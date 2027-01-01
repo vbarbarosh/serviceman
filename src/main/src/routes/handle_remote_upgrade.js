@@ -41,7 +41,7 @@ async function link_join(app, req, socket, head)
     // so a stolen token cannot push the real machine out. A link this end has not noticed is
     // dead keeps the door shut until tcp keepalive drops it.
     if (remote.state.socket !== null) {
-        refuse(app, socket, 409, 'Conflict', `an agent is already connected as remote ${remote.name}`, {remote: remote.name, from: socket.remoteAddress, reason: 'token_in_use'});
+        refuse(app, socket, 409, 'Conflict', `${remote.name} is already connected`, {remote: remote.name, from: socket.remoteAddress, reason: 'token_in_use'});
         return;
     }
     // A machine that added itself is handed the token of its own the config holds for it, and
@@ -75,23 +75,23 @@ async function remote_of(app, req, socket)
     // deletes nothing there.
     const gone = remote_removed_of(app, req.headers.authorization);
     if (gone !== null) {
-        refuse(app, socket, 410, 'Gone', `remote ${gone.name} was taken out of the config on this host — this machine is not part of it any more`, {remote: gone.name, from: socket.remoteAddress, reason: 'removed'}, 'removed');
+        refuse(app, socket, 410, 'Gone', `${gone.name} was removed from the config`, {remote: gone.name, from: socket.remoteAddress, reason: 'removed'}, 'removed');
         return null;
     }
     if ((app.config.join === null) || (token_same(app.config.join.token, req.headers.authorization) === false)) {
         // Marked, so an agent dialling with a token it kept from a host that has since lost
         // its data/, or from another host, tries the token it was started with next
-        refuse(app, socket, 403, 'Forbidden', 'no remote in the config holds that token', {from: socket.remoteAddress, reason: 'unknown_token'}, 'unknown_token');
+        refuse(app, socket, 403, 'Forbidden', 'unknown token', {from: socket.remoteAddress, reason: 'unknown_token'}, 'unknown_token');
         return null;
     }
     const machine = String(req.headers['serviceman-machine'] || '').trim();
     if (RE_MACHINE.test(machine) === false) {
-        refuse(app, socket, 400, 'Bad Request', 'a machine that adds itself must say which machine it is', {from: socket.remoteAddress, reason: 'no_machine'});
+        refuse(app, socket, 400, 'Bad Request', 'serviceman-machine header required', {from: socket.remoteAddress, reason: 'no_machine'});
         return null;
     }
     const before = app.remotes.find(v => v.machine === machine);
     if ((before !== undefined) && remotes_claimed_read(app).has(before.name)) {
-        refuse(app, socket, 403, 'Forbidden', `${machine} joined before and holds a token of its own: the join token joins a machine once`, {remote: before.name, machine, from: socket.remoteAddress, reason: 'joined_before'});
+        refuse(app, socket, 403, 'Forbidden', `${machine} has already joined: use its own token`, {remote: before.name, machine, from: socket.remoteAddress, reason: 'joined_before'});
         return null;
     }
     return {remote: await remote_join(app, machine, tags_claimed(req), socket.remoteAddress, tailnet_claimed(req)), joined: true};

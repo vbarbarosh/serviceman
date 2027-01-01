@@ -54,7 +54,7 @@ test('a machine\'s line about Logline\'s folder that is no JSON object fails the
         }};
         delete require.cache[compare_path];
         const compare = require('../src/main/src/helpers/logline_compare');
-        await assert.rejects(compare({}, {remote: {name: 'vps1'}, dir: '/home/user/logline'}), {message: 'vps1 said a line of /home/user/logline that is no JSON object'}, line);
+        await assert.rejects(compare({}, {remote: {name: 'vps1'}, dir: '/home/user/logline'}), {message: 'Invalid response from vps1: /home/user/logline'}, line);
     }
 });
 
@@ -78,7 +78,7 @@ test('Update Logline puts what differs on its machine, builds, and starts again 
 
     const said = [];
     const done = await logline_update(world.app, v => said.push(v));
-    assert.match(done.said, /files put, started again/);
+    assert.match(done.said, /^Logline on vps1 updated: \d+ files$/);
     for (const item of logline_files()) {
         assert.strictEqual(fs.readFileSync(path.join(there, item.path), 'utf8'), fs.readFileSync(item.abs, 'utf8'), item.path);
     }
@@ -97,7 +97,7 @@ test('Update Logline puts what differs on its machine, builds, and starts again 
 
 test('Logline\'s machine not found is said in words', async function (t) {
     const world = await world_make(t, {services: []});
-    await assert.rejects(logline_place(world.app), /no service is named logline/);
+    await assert.rejects(logline_place(world.app), /^Error: No service named logline$/);
 });
 
 async function world_make(t, over)

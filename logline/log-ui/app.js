@@ -327,7 +327,7 @@
                 const since = new Date(this.rangeSince);
                 const until = new Date(this.rangeUntil);
                 if (Number.isNaN(since.getTime())) {
-                    return 'Choose a range';
+                    return 'Invalid range';
                 }
                 const day = {month: 'short', day: 'numeric'};
                 const clock = {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false};
@@ -352,7 +352,7 @@
                 if (!this.active) {
                     return '';
                 }
-                return `${this.intervalLabel(this.bucketSeconds)} · click a bar to zoom`;
+                return `${this.intervalLabel(this.bucketSeconds)}`;
             },
 
             chartPoints: function () {
@@ -452,8 +452,8 @@
                 const others = Math.max(0, this.disk.used - this.disk.clickhouse);
                 return [
                     {value: 'logs', label: 'Logs', bytes: this.disk.logs.bytes},
-                    {value: 'clickhouse', label: 'Rest of ClickHouse', bytes: this.disk.clickhouse - this.disk.logs.bytes},
-                    {value: 'others', label: 'Everything else', bytes: others},
+                    {value: 'clickhouse', label: 'Other ClickHouse', bytes: this.disk.clickhouse - this.disk.logs.bytes},
+                    {value: 'others', label: 'Other', bytes: others},
                     {value: 'free', label: 'Free', bytes: this.disk.free},
                 ].map(v => ({value: v.value, label: v.label, bytes: v.bytes, percent: v.bytes/total*100}));
             },
@@ -488,7 +488,7 @@
                 }
                 if (this.investigation.kind === 'context') {
                     const groupSuffix = this.investigation.groupUid ? ' + matching group · ±1 hour' : '';
-                    return `Surrounding logs · ${this.investigation.service || 'all services'} · ±2 minutes${groupSuffix}`;
+                    return `Context · ${this.investigation.service || 'all services'} · ±2 min${groupSuffix}`;
                 }
                 return `${(this.investigation.kind === 'parent') ? 'Parent group' : 'Group'} · ${this.investigation.groupUid}`;
             },
@@ -586,13 +586,13 @@
                 const sinceDate = new Date(this.rangeSince);
                 const untilDate = this.followLive ? new Date() : new Date(this.rangeUntil);
                 if (!this.rangeSince || Number.isNaN(sinceDate.getTime())) {
-                    throw new Error('Choose a valid start time.');
+                    throw new Error('Invalid start time');
                 }
                 if ((!this.followLive && !this.rangeUntil) || Number.isNaN(untilDate.getTime())) {
-                    throw new Error('Choose a valid end time.');
+                    throw new Error('Invalid end time');
                 }
                 if (sinceDate >= untilDate) {
-                    throw new Error('The start time must be before the end time.');
+                    throw new Error('Start must be before end');
                 }
                 if (this.followLive) {
                     this.rangeUntil = this.toLocalInputValue(untilDate);
@@ -1473,7 +1473,7 @@
                     this.showToast(`Copied ${this.formatCount(count)} ${(count === 1) ? 'line' : 'lines'} as ${this.exportFormatNow.label}`);
                 }
                 catch (error) {
-                    this.showToast(`Could not copy: ${error.message}`);
+                    this.showToast(`Copy failed: ${error.message}`);
                 }
             },
 
@@ -1753,7 +1753,7 @@
                 }
                 catch (error) {
                     if ((generation === this.requestGeneration) && (error.name !== 'AbortError')) {
-                        this.queryStatus = 'Live retry pending';
+                        this.queryStatus = 'Retrying…';
                         console.error(error);
                     }
                 }
@@ -1768,7 +1768,7 @@
                 const remaining = event.target.scrollHeight - event.target.scrollTop - event.target.clientHeight;
                 if ((remaining > ROW_HEIGHT*2) && this.followLive && !this.isAutoScrolling) {
                     this.followLive = false;
-                    this.queryStatus = `${this.formatCount(this.rows.length)} loaded · paused on scroll`;
+                    this.queryStatus = `${this.formatCount(this.rows.length)} loaded · paused`;
                     this.syncUrlState();
                 }
                 if (event.target.scrollTop < ROW_HEIGHT*24) {
@@ -1972,11 +1972,11 @@
                 const since = this.parseRangeInput(this.rangeSinceInput);
                 const until = this.parseRangeInput(this.rangeUntilInput);
                 if (!since || !until) {
-                    this.rangeError = `Cannot read ${!since ? 'From' : 'To'}: write a time like 2026-09-26 14:30, 14:30 or now-2h.`;
+                    this.rangeError = `Invalid ${!since ? 'From' : 'To'}: use 2026-09-26 14:30, 14:30 or now-2h`;
                     return;
                 }
                 if (since.date >= until.date) {
-                    this.rangeError = 'From must be before To.';
+                    this.rangeError = 'From must be before To';
                     return;
                 }
                 this.activeRange = (until.now && RELATIVE_RANGES.some(v => v.value === since.relative)) ? since.relative : null;
@@ -2055,10 +2055,10 @@
                     }
                     this.syncUrlState();
                     await this.copyText(window.location.href);
-                    this.showToast(wasLive ? 'Share link copied · live view was paused' : 'Share link copied');
+                    this.showToast(wasLive ? 'Link copied · live paused' : 'Link copied');
                 }
                 catch (error) {
-                    this.showToast(`Could not copy link: ${error.message}`);
+                    this.showToast(`Copy failed: ${error.message}`);
                 }
                 finally {
                     this.sharing = false;
@@ -2122,7 +2122,7 @@
             investigateGroup: function (row, useParent = false) {
                 const groupUid = useParent ? row.parent_group_uid : row.group_uid;
                 if (!groupUid) {
-                    this.showToast(useParent ? 'This entry has no parent group ID' : 'No group ID found in this entry');
+                    this.showToast(useParent ? 'No parent group' : 'No group');
                     return;
                 }
                 this.saveSearchForInvestigation();
@@ -2191,7 +2191,7 @@
                     return;
                 }
                 await this.copyText(this.displayBody(this.selectedRow.body));
-                this.showToast('Copied log body');
+                this.showToast('Copied');
             },
 
             copyText: async function (value) {

@@ -22,19 +22,19 @@ const EMPTY = '{\n    \n}';
 // Emits: done(answer), what the API answered; cancel
 const data_row_form = {
     template: `
-<step-frame :title="title" :steps="steps" :step="0" mode="page" :switchable="false" :can_create="can_type" :busy="busy" busy_label="Saving…" :create_label="(is_new ? ('Add the ' + words.item) : 'Save')" @cancel="$emit('cancel')" @create="save">
+<step-frame :title="title" :steps="steps" :step="0" mode="page" :switchable="false" :can_create="can_type" :busy="busy" busy_label="Saving…" :create_label="(is_new ? 'Add' : 'Save')" @cancel="$emit('cancel')" @create="save">
     <template #text>
         <div class="sf-field">
             <textarea ref="text" class="dbr-row-text" :value="text" :aria-label="title" :disabled="(busy || (can_type === false))" spellcheck="false" autocomplete="off" autocapitalize="off" @input="text = $event.target.value" @keydown.ctrl.enter.prevent="save" @keydown.meta.enter.prevent="save"/>
-            <p v-if="(error !== '')" class="bad dbr-error" role="alert">{{ error }} <button v-if="can_read_again" type="button" class="link" :disabled="(busy || reading)" title="Reads it as it is now, in place of what is typed here" @click="read">Read it as it is now</button></p>
+            <p v-if="(error !== '')" class="bad dbr-error" role="alert">{{ error }} <button v-if="can_read_again" type="button" class="link" :disabled="(busy || reading)" title="Changes will be lost" @click="read">Reload</button></p>
             <p class="sf-hint">{{ hint }}</p>
         </div>
     </template>
     <template #summary>
-        <p v-for="line of lines" :key="line.icon" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/><span>{{ line.text }}</span></p>
+        <p v-for="row of sum_rows" :key="row.name" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span class="sum-name">{{ row.name }}</span><span>{{ row.value }}</span></p>
     </template>
     <template #note>
-        <span class="muted">Ctrl+Enter {{ is_new ? 'adds' : 'saves' }} it too</span>
+        <span class="muted">Ctrl+Enter</span>
     </template>
 </step-frame>
 `,
@@ -58,7 +58,7 @@ const data_row_form = {
             return (this.id === undefined);
         },
         steps: function () {
-            return [{key: 'text', name: this.words.Item, says: '', answer: ''}];
+            return [{key: 'text', name: this.words.Item, answer: ''}];
         },
         can_type: function () {
             return (this.text !== null) && (this.reading === false);
@@ -70,28 +70,24 @@ const data_row_form = {
         // What is typed: the shell's words, or a SQL row's JSON
         hint: function () {
             if (this.words.sql === false) {
-                return 'Typed as the shell types it: ObjectId(\'…\'), ISODate(\'…\'), NumberLong(\'…\').';
+                return 'ObjectId(\'…\'), ISODate(\'…\'), NumberLong(\'…\')';
             }
-            if (this.is_new) {
-                return 'A JSON object of the columns to set, null for NULL.';
-            }
-            return `Each value as this page reads it: a date as its text, binary data as ${this.words.bytes}, null for NULL.`;
+            return this.is_new ? 'JSON, null for NULL' : `JSON, binary as ${this.words.bytes}`;
         },
-        // What is written, and where
-        lines: function () {
-            const written = {icon: TABLE_ICON, text: `${this.is_new ? 'A' : 'The'} ${this.words.item} in ${this.collection}`};
-            const said = this.is_new ? this.filled_said : `Only the ${this.words.fields_label.toLowerCase()} you change${this.words.sql ? '' : '; one left out is taken out'}`;
-            return (said === '') ? [written] : [written, {icon: PEN_ICON, text: said}];
-        },
-        // The columns a new SQL row takes from its table when they are left out
-        filled_said: function () {
-            if (this.words.sql === false) {
-                return '';
+        // What is written and where, a value a line: a new SQL row's columns its table fills when
+        // they are left out, or what of an edited one is saved
+        sum_rows: function () {
+            const out = [{name: this.words.Kind, icon: TABLE_ICON, value: this.collection}];
+            if (this.is_new && this.words.sql) {
+                out.push({name: 'Defaults', icon: PEN_ICON, value: this.filled.join(', ') || 'columns left out'});
             }
-            if (this.filled.length === 0) {
-                return 'The columns left out take their defaults';
+            if (this.is_new === false) {
+                out.push({name: 'Saved', icon: PEN_ICON, value: `changed ${this.words.fields_label.toLowerCase()}`});
             }
-            return `${this.filled.join(', ')}: ${(this.filled.length === 1) ? 'its default' : 'their defaults'}`;
+            if ((this.is_new === false) && (this.words.sql === false)) {
+                out.push({name: 'Deleted', icon: PEN_ICON, value: 'fields left out'});
+            }
+            return out;
         },
     },
     mounted: function () {
@@ -132,7 +128,7 @@ const data_row_form = {
         edited_read: async function () {
             const found = await data_row_read(this.base, this.collection, this.words.sql ? JSON.stringify(this.id) : mongo_text_of(this.id, false));
             if (found === null) {
-                throw new Error('It is not there any more: deleted, or its key changed, since it was read.');
+                throw new Error('Not found: deleted or key changed');
             }
             this.was = this.words.sql ? sql_text_of(new Map(found.columns.map(v => [v, found.item[v]])), true) : mongo_text_of(found.item, true);
             this.text = this.was;

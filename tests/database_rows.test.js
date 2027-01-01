@@ -36,13 +36,14 @@ test('a server with no database, coming up, failed or away is a row of its own',
         server_make({name: 'postgresql-2', online: false}),
     ], ENGINES);
     assert.deepStrictEqual(rows.map(v => [v.key, v.database, v.aside, v.state, v.bad, v.busy]), [
-        ['postgresql-1/', '', 'no database in it yet', 'running', false, false],
-        ['mysql-1/', '', 'a server', 'coming up', false, true],
-        ['mysql-2/', '', 'a server', 'failed', true, false],
-        ['postgresql-2/', '', 'a server', 'machine offline', true, false],
+        ['postgresql-1/', '', 'empty server', 'running', false, false],
+        ['mysql-1/', '', 'server', 'starting', false, true],
+        ['mysql-2/', '', 'server', 'failed', true, false],
+        ['postgresql-2/', '', 'server', 'machine offline', true, false],
     ]);
-    // What it says, in its Detail: what it is doing, why it failed, where its machine is
-    assert.deepStrictEqual(rows.map(v => v.detail), ['', 'pulling mysql:8.4', 'no space left on device', 'laptop is offline: its databases show once it is back']);
+
+    // What it says, in its Detail: what it is doing, why it failed; its machine away, its state says it
+    assert.deepStrictEqual(rows.map(v => v.detail), ['', 'pulling mysql:8.4', 'no space left on device', '']);
 });
 
 // A CouchDB is one row, its admin, with how many users have a database in it

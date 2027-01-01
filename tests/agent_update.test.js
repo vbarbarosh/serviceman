@@ -72,7 +72,7 @@ test('an agent file sent over the link is written only when the host this machin
         for (const bad of [{text}, {text, signature: 'AAAA'}, {text, signature: agent_signature({state_dir: path.join(dir, 'other')}, text)}, {text: `${text} `, signature: agent_signature(app, text)}]) {
             const refused = agent_update(bad, 'c1');
             assert.strictEqual(refused.started, false);
-            assert.match(refused.reason, /not signed by the host this machine was installed from/);
+            assert.match(refused.reason, /^Invalid signature, nothing written$/);
         }
         assert.strictEqual(fs.readFileSync(own, 'utf8'), 'modules["agent/index"] = 1; // the old agent\n', 'nothing was written');
 
@@ -143,7 +143,7 @@ test('the end of a run another agent asked for is a run that worked, not a refus
 
         // The same end, from a run this agent asked for: it is still here, so it did not take
         fs.writeFileSync(log_file, `serviceman: bin/update asked by pid ${process.pid}\n${ended}`);
-        assert.strictEqual(agent_update().reason, 'bin/update ran to the end, and this agent is still the old one — it said: serviceman: the agent is up — systemctl --user status serviceman-agent');
+        assert.strictEqual(agent_update().reason, 'bin/update finished, version unchanged — it said: serviceman: the agent is up — systemctl --user status serviceman-agent');
     }
     finally {
         if (was === undefined) {

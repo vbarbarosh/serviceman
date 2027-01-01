@@ -7,7 +7,7 @@ const ICONS = {
 };
 
 // What its button says while what it asked for is on its way, by what it does
-const BUSY_WORDS = {update: 'Updating…', look: 'Asking GitHub…'};
+const BUSY_WORDS = {update: 'Updating…', look: 'Checking…'};
 
 // The note under a service's head while its repository on GitHub waits for a person: newer commits
 // with the press that takes the last one, a press that failed and why, a repository GitHub does not
@@ -24,12 +24,12 @@ const service_github_note = {
     <svg class="svc-note-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS[note.icon]"/>
     <div class="svc-note-body">
         <b>{{ note.title }}</b>
-        <p>{{ note.text }}</p>
+        <p v-for="text of note.texts" :key="text">{{ text }}</p>
         <pre v-if="(note.lines.length > 0)" ref="lines" class="svc-note-lines">{{ note.lines.join('\\n') }}</pre>
         <p v-if="is_waiting">{{ waits }}</p>
-        <p v-if="(note.error !== '')" class="bad" role="alert">Not updated: {{ note.error }}</p>
+        <p v-if="(note.error !== '')" class="bad" role="alert">Update failed: {{ note.error }}</p>
     </div>
-    <button v-if="(note.action !== '')" type="button" :class="{primary: note.is_first}" :disabled="(busy || is_waiting)" @click="$emit('act', note.action)"><span v-if="busy" class="spin"/>{{ busy ? BUSY_WORDS[note.action] : note.label }}</button>
+    <button v-if="(note.action !== '')" type="button" :class="{primary: note.is_first}" :disabled="(busy || is_waiting)" :data-words="words" @click="$emit('act', note.action)"><span v-if="busy" class="spin"/>{{ busy ? BUSY_WORDS[note.action] : note.label }}</button>
 </div>
 `,
     props: {
@@ -42,6 +42,10 @@ const service_github_note = {
         return {BUSY_WORDS, ICONS};
     },
     computed: {
+        // Every word its button may show, for its width to hold them all
+        words: function () {
+            return [this.note.label, BUSY_WORDS[this.note.action]].filter(Boolean).map(v => v.replaceAll(' ', '\u00a0')).join(' ');
+        },
         is_waiting: function () {
             return (this.note.action === 'update') && (this.waits !== '');
         },

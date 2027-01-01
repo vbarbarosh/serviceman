@@ -27,7 +27,7 @@ test('every form that asks for a folder of a machine offers that machine\'s fold
         ['shared_mount_fields.js', {remote: 'laptop', path: '/srv/team', mode: 'rw'}, {}, ['sf-path laptop']],
         ['log_folder_form.js', {remote: 'laptop', dirs: []}, {}, ['log-folder-path laptop']],
         ['app_file_browser_add.js', {tiles: TILES, names: [], suffix: 'localhost'}, {from: 'machine', step: 1}, ['app-new-path laptop']],
-        ['app_data_tab.js', {app, host: 'notes.localhost'}, {}, ['The folder on its machine laptop']],
+        ['app_data_tab.js', {app, host: 'notes.localhost'}, {}, ['Path laptop']],
         ['service_form.js', Object.assign({original: NOTES, source: null, start: ''}, service), {laid: [{key: 'left', cards: ['runs']}]}, ['set-cwd laptop']],
         ['service_form.js', Object.assign({original: null, source: NOTES, start: ''}, service), {}, ['Folder laptop']],
     ]) {
@@ -44,12 +44,12 @@ test('a form says what is at the folder before it is sent, and only of the folde
     const folder_found_said = await page_import('folder_found_said.js');
     for (const [is, why, none_says, said] of [
         ['dir', '', 'nothing is read', null],
-        ['', 'the machine is not connected', 'nothing is read', null],
+        ['', 'the machine is offline', 'nothing is read', null],
         ['none', '', '', null],
-        ['none', '', 'nothing is read', {text: '/srv/x is not there: nothing is read', tone: 'warn'}],
-        ['file', '', '', {text: '/srv/x is a file: pick a folder', tone: 'bad'}],
-        ['not_empty', '', '', {text: '/srv/x has files of its own: nothing is mounted over them', tone: 'warn'}],
-        ['closed', 'permission denied', '', {text: '/srv/x cannot be read: permission denied', tone: 'warn'}],
+        ['none', '', 'nothing is read', {text: 'Not found, nothing is read', tone: 'warn'}],
+        ['file', '', '', {text: 'Not a folder', tone: 'bad'}],
+        ['not_empty', '', '', {text: 'Not empty', tone: 'warn'}],
+        ['closed', 'permission denied', '', {text: 'Failed to read: permission denied', tone: 'warn'}],
     ]) {
         assert.deepStrictEqual(folder_found_said({path: '/srv/x', is, why}, '/srv/x', none_says), said, is);
     }
@@ -61,14 +61,14 @@ test('a mount from a folder that is not there may be made and is warned of, one 
     const form = component_drive(await page_import('mount_form.js'), {mount: null, state: STATE});
     Object.assign(form.fresh, {from_remote: 'laptop', from: '/home/user/Picture'});
     form.from_found = {path: '/home/user/Picture', is: 'none', why: ''};
-    assert.deepStrictEqual(form.from_says, {text: '/home/user/Picture is not there: nothing is mounted until it is there', bad: false, warn: true});
+    assert.deepStrictEqual(form.from_says, {text: 'Not found, mounted once created', bad: false, warn: true});
     assert.strictEqual(form.step_ok.ok, true);
     form.from_found = {path: '/home/user/Picture', is: 'file', why: ''};
-    assert.deepStrictEqual(form.step_ok, {ok: false, why: '/home/user/Picture is a file: pick a folder'});
+    assert.deepStrictEqual(form.step_ok, {ok: false, why: 'Not a folder'});
 
     Object.assign(form.fresh, {from: '/home/user/Pictures', to_remote: 'server', to: '/mnt/photos'});
     form.to_found = {path: '/mnt/photos', is: 'none', why: ''};
-    assert.strictEqual(form.to_says.text, 'mounted at /mnt/photos; a folder with files of its own is left as it is', 'it is made');
+    assert.deepStrictEqual([form.to_says.text, form.ready], ['Must be empty', true], 'it is made');
     form.to_found = {path: '/mnt/photos', is: 'not_empty', why: ''};
     assert.deepStrictEqual([form.to_says.warn, form.ready], [true, true]);
 });
@@ -101,12 +101,12 @@ test('the folder a mount has now is not said to be full of files, and another on
 test('a log folder says which of its files are read, and how one file is read alone', async function () {
     const log_files_said = await page_import('log_files_said.js');
     for (const [names, pattern, said] of [
-        [['error.log', 'access.log', 'access.log.2.gz', '.swp'], '', '2 files to read: access.log, error.log'],
-        [['app.log', 'app.log.1', 'notes.txt'], 'app.log*', '2 files fit: app.log, app.log.1'],
-        [['a.log', 'aXlog'], '*.log', '1 file fits: a.log'],
-        [['10', '9', '1', '2', '3'], '', '5 files to read: 1, 2, 3 and 2 more'],
-        [[], '', 'No file in it to read yet.'],
-        [['old.gz'], '*.log', 'No file in it fits *.log yet.'],
+        [['error.log', 'access.log', 'access.log.2.gz', '.swp'], '', '2 files: access.log, error.log'],
+        [['app.log', 'app.log.1', 'notes.txt'], 'app.log*', '2 matches: app.log, app.log.1'],
+        [['a.log', 'aXlog'], '*.log', '1 match: a.log'],
+        [['10', '9', '1', '2', '3'], '', '5 files: 1, 2, 3 +2'],
+        [[], '', 'No files'],
+        [['old.gz'], '*.log', 'No files match *.log'],
     ]) {
         assert.strictEqual(log_files_said(names, pattern), said);
     }
@@ -118,9 +118,9 @@ test('a log folder says which of its files are read, and how one file is read al
 
     const form = component_drive(await page_import('log_folder_form.js'), {remote: 'server', dirs: []});
     Object.assign(form, {path: '/var/log/syslog', found: {path: '/var/log/syslog', is: 'file', why: ''}});
-    assert.deepStrictEqual(form.step_ok, {ok: false, why: 'A file, not a folder: to read it alone, write /var/log/syslog*'});
+    assert.deepStrictEqual(form.step_ok, {ok: false, why: 'A file: use /var/log/syslog*'});
     Object.assign(form, {path: '/var/log/ngin', found: {path: '/var/log/ngin', is: 'none', why: ''}});
-    assert.deepStrictEqual([form.step_ok.ok, form.path_found.text], [true, '/var/log/ngin is not there: it is read once it is there']);
+    assert.deepStrictEqual([form.step_ok.ok, form.path_found.text], [true, 'Not found, read once created']);
 });
 
 test('an app\'s folder is kept once, when it is no longer being written, and never a file', async function (t) {
@@ -155,14 +155,14 @@ test('an app\'s folder is kept once, when it is no longer being written, and nev
 test('a program\'s working directory says what comes of one that is not there', async function () {
     const service_form = await page_import('service_form.js');
     for (const [cwd, install, image, said] of [
-        ['/srv/ap', '', '', {text: '/srv/ap is not there: the program does not start until it is there', tone: 'warn'}],
-        ['/srv/ap', '', 'node:26', {text: '/srv/ap is not there: docker will make it, empty', tone: 'warn'}],
+        ['/srv/ap', '', '', {text: 'Not found: the program will not start', tone: 'warn'}],
+        ['/srv/ap', '', 'node:26', {text: 'Not found: Docker creates it empty', tone: 'warn'}],
         // It is made for the install line
         ['/srv/ap', 'git clone .', '', null],
         // A folder of serviceman's own
         ['', '', '', null],
         // The program would be started in a folder called ~
-        ['~/ap', '', '', {text: 'Write it from /: ~ is not the home folder here.', tone: 'warn'}],
+        ['~/ap', '', '', {text: 'Absolute path required, no ~', tone: 'warn'}],
     ]) {
         const m = {cwd, install, image};
         const cwd_none = service_form.computed.cwd_none.call({m});

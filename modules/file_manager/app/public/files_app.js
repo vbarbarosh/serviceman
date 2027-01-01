@@ -16,7 +16,7 @@ const files_app = {
         <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
     </button>
 </div>
-<file-manager :key="opened" class="list fa-files" base="api/files" :theme="theme" :offline="false" title="Files" home_title="The root folder: all the app shows is in it" :start="start" @path="path_keep"/>
+<file-manager :key="opened" class="list fa-files" base="api/files" :theme="theme" :offline="false" title="Files" home_title="Root" :start="start" @path="path_keep"/>
 `,
     components: {'file-manager': file_manager},
     data: function () {

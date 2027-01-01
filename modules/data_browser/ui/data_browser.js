@@ -54,48 +54,46 @@ import {markRaw} from 'vue';
 const SQL_WORDS = {
     sql: true,
     kinds: 'Tables',
+    Kind: 'Table',
     kind: 'table',
     item: 'row',
     Item: 'Row',
     items: 'rows',
-    find_title: 'Words to look for, or a condition; the order and the columns under it',
     aggregate: 'Query',
-    aggregate_title: 'A SELECT of your own: joins, GROUP BY, functions…',
+    aggregate_title: 'SELECT',
     pipeline_word: 'query',
     Pipeline: 'Query',
-    filter_label: 'Words, or a condition',
+    filter_label: 'Text or condition',
     sort_label: 'Order by',
     fields_label: 'Columns',
-    options: 'Order by and columns',
-    filter: 'a word, or status = \'active\' AND joined > \'2025-06-01\'',
+    filter: 'text, or status = \'active\'',
     sort: 'joined DESC',
     fields: 'name, email',
-    sorts_own: 'A query sorts with its own ORDER BY',
-    none: 'No table in it yet.',
+    sorts_own: 'Use ORDER BY',
+    none: 'No tables',
 };
 const WORDS = {
     mongodb: {
         sql: false,
         kinds: 'Collections',
+        Kind: 'Collection',
         kind: 'collection',
         item: 'document',
         Item: 'Document',
         items: 'documents',
-        find_title: 'Words to look for, or a filter; a sort and the fields under it',
         aggregate: 'Aggregate',
-        aggregate_title: 'A pipeline of stages: $match, $group, $sort, $lookup…',
+        aggregate_title: '$match, $group, $sort, $lookup',
         pipeline_word: 'pipeline',
         Pipeline: 'Pipeline',
-        filter_label: 'Words, or a filter',
+        filter_label: 'Text or filter',
         sort_label: 'Sort',
         fields_label: 'Fields',
-        options: 'Sort and fields',
-        filter: 'a word, or {status: \'active\', at: {$gt: ISODate(\'2026-01-01\')}}',
+        filter: 'text, or {status: \'active\'}',
         sort: '{at: -1}',
         fields: '{name: 1, status: 1}',
         pipeline: '[{$match: {status: \'active\'}}, {$group: {_id: \'$city\', n: {$sum: 1}}}]',
-        sorts_own: 'A pipeline sorts with its own $sort',
-        none: 'No collection in it yet: MongoDB makes one at an app\'s first write to it.',
+        sorts_own: 'Use $sort',
+        none: 'No collections',
         changes: true,
     },
     postgresql: Object.assign({quote: '"', schemas: true, changes: true, bytes: '"\\\\x00ff"'}, SQL_WORDS),
@@ -105,9 +103,9 @@ const WORDS = {
 // Why a SQL table's rows are read alone, said in its head: a view, a table no key names a row
 // of, a SQLite file
 const READ_ONLY = {
-    view: {text: 'read only: a view', title: 'A view\'s rows are found by its query: they are changed in the tables it reads'},
-    keyless: {text: 'read only: no primary key', title: 'A row is changed here by its primary key, or by a unique key of NOT NULL columns, which names one row: this table has neither, so a change could reach another row with the same values'},
-    file: {text: 'read only: an app\'s file', title: 'A SQLite file on a machine is its app\'s own data: it is read here, never written under its app'},
+    view: 'view, read-only',
+    keyless: 'no primary key, read-only',
+    file: 'read-only',
 };
 
 // The steps under the list that are no row's: the form of a new one, and, under a row's, the form
@@ -136,12 +134,12 @@ const data_browser = {
     <aside class="card dbr-side">
         <div class="card-head">
             <h2><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>{{ words.kinds }}<span v-if="(collections !== null)" class="dbr-chip">{{ collections.length }}</span></h2>
-            <button type="button" class="link" :disabled="(offline || (collections === null))" title="Read the list again" @click="collections_read">Refresh</button>
+            <button type="button" class="link" :disabled="(offline || (collections === null))" @click="collections_read">Refresh</button>
         </div>
-        <input v-if="((collections !== null) && (collections.length > SEARCH_FROM))" v-model.trim="search" class="dbr-search" type="search" :placeholder="('Find a ' + words.kind)" spellcheck="false" :aria-label="('Find a ' + words.kind)">
-        <p v-if="offline" class="muted dbr-say">Its machine is offline: the data is read again when it is back.</p>
+        <input v-if="((collections !== null) && (collections.length > SEARCH_FROM))" v-model.trim="search" class="dbr-search" type="search" placeholder="Filter" spellcheck="false" aria-label="Filter">
+        <p v-if="offline" class="muted dbr-say">Machine offline</p>
         <p v-else-if="(collections_error !== '')" class="bad dbr-say">{{ collections_error }}</p>
-        <p v-else-if="(collections === null)" class="muted dbr-say"><span class="spin"/>reading…</p>
+        <p v-else-if="(collections === null)" class="muted dbr-say"><span class="spin"/>Loading…</p>
         <p v-else-if="(collections.length === 0)" class="muted dbr-say">{{ words.none }}</p>
         <ul v-else class="dbr-list">
             <li v-for="item of collections_shown" :key="item.name">
@@ -155,21 +153,21 @@ const data_browser = {
     </aside>
     <section class="card dbr-main">
         <div v-if="(open === '')" class="dbr-pick muted">
-            <template v-if="offline">Nothing is read while its machine is away.</template>
-            <template v-else-if="((collections !== null) && (collections.length > 0))">Pick a {{ words.kind }} to see its {{ words.items }}.</template>
-            <template v-else-if="(collections !== null)">No {{ words.kind }} to open.</template>
+            <template v-if="offline">Machine offline</template>
+            <template v-else-if="((collections !== null) && (collections.length > 0))">Pick a {{ words.kind }}</template>
+            <template v-else-if="(collections !== null)">{{ words.none }}</template>
         </div>
         <template v-else>
             <div class="card-head">
                 <h2 class="dbr-title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>{{ open }}</h2>
                 <span class="muted dbr-facts">{{ open_facts }}</span>
-                <button v-if="changeable" type="button" class="dbr-add" :disabled="offline" :title="('Add a ' + words.item + ' to ' + open)" @click="click_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ words.Item }}</button>
-                <span v-else-if="(read_only !== null)" class="tag dbr-readonly" :title="read_only.title">{{ read_only.text }}</span>
+                <button v-if="changeable" type="button" class="dbr-add" :disabled="offline" :aria-label="('New ' + words.item)" @click="click_add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ words.Item }}</button>
+                <span v-else-if="(read_only !== null)" class="tag dbr-readonly">{{ read_only }}</span>
             </div>
             <form class="dbr-find" @submit.prevent="find">
                 <div class="dbr-field">
-                    <span class="dbr-modes" role="tablist" :aria-label="('How the ' + words.items + ' are found')">
-                        <button type="button" role="tab" :aria-selected="((mode === 'find') ? 'true' : 'false')" :class="{on: (mode === 'find')}" :title="words.find_title" @click="mode = 'find'">Find</button>
+                    <span class="dbr-modes" role="tablist" aria-label="Mode">
+                        <button type="button" role="tab" :aria-selected="((mode === 'find') ? 'true' : 'false')" :class="{on: (mode === 'find')}" @click="mode = 'find'">Find</button>
                         <button type="button" role="tab" :aria-selected="((mode === 'aggregate') ? 'true' : 'false')" :class="{on: (mode === 'aggregate')}" :title="words.aggregate_title" @click="mode = 'aggregate'">{{ words.aggregate }}</button>
                     </span>
                     <span v-if="(mode === 'find')" class="dbr-line">
@@ -179,9 +177,9 @@ const data_browser = {
                     <textarea v-else v-model="pipeline" class="dbr-code dbr-pipeline" rows="4" :placeholder="pipeline_placeholder" :aria-label="words.Pipeline" spellcheck="false" autocomplete="off" autocapitalize="off" @keydown.ctrl.enter.prevent="find" @keydown.meta.enter.prevent="find"/>
                 </div>
                 <div class="dbr-find-acts">
-                    <button type="submit" class="primary" :disabled="offline" :title="((mode === 'find') ? '' : ('Ctrl+Enter in the ' + words.pipeline_word + ' runs it too'))">{{ (mode === 'find') ? 'Find' : 'Run' }}</button>
+                    <button type="submit" class="primary" :disabled="offline" :title="((mode === 'find') ? '' : 'Ctrl+Enter')" data-words="Find Run">{{ (mode === 'find') ? 'Find' : 'Run' }}</button>
                     <button v-if="asked_any" type="button" @click="reset">Reset</button>
-                    <button v-if="(mode === 'find')" type="button" class="link" :aria-expanded="(options ? 'true' : 'false')" @click="options = !options">{{ options ? ('Hide ' + words.options.toLowerCase()) : words.options }}</button>
+                    <button v-if="(mode === 'find')" type="button" class="link" :aria-expanded="(options ? 'true' : 'false')" data-words="Options Hide&nbsp;options" @click="options = !options">{{ options ? 'Hide options' : 'Options' }}</button>
                     <span v-if="(recent_shown.length > 0)" class="dbr-recent-wrap">
                         <button type="button" class="link" :aria-expanded="(recent_open ? 'true' : 'false')" @click="recent_open = (recent_open === false)">Recent ▾</button>
                         <span v-if="recent_open" class="dbr-recent" role="menu">
@@ -203,24 +201,24 @@ const data_browser = {
             <p v-if="(error !== '')" class="bad dbr-error" role="alert">{{ error }}</p>
             <div v-if="(page !== null)" class="dbr-bar">
                 <span class="dbr-range" :class="{dim: (error !== '')}"><span v-if="busy" class="spin"/>{{ range_text }}</span>
-                <span v-if="page.cut" class="dbr-cut" title="A page carries 4 MB at most">the rest of this page is over 4 MB: Next shows it</span>
+                <span v-if="page.cut" class="dbr-cut">Cut at 4 MB</span>
                 <span class="muted dbr-took" :class="{dim: (error !== '')}">{{ took_text }}</span>
                 <span v-if="(said !== '')" class="dbr-said" role="status">{{ said }}</span>
-                <span class="seg dbr-view" role="group" aria-label="Shown as">
+                <span class="seg dbr-view" role="group" aria-label="View">
                     <button type="button" :class="{on: (view === 'table')}" @click="view = 'table'">Table</button>
                     <button type="button" :class="{on: (view === 'json')}" @click="view = 'json'">JSON</button>
                 </span>
-                <select v-model.number="limit" class="dbr-limit" aria-label="How many a page shows" @change="documents_read(0)">
-                    <option v-for="value of LIMITS" :key="value" :value="value">{{ value }} a page</option>
+                <select v-model.number="limit" class="dbr-limit" aria-label="Page size" @change="documents_read(0)">
+                    <option v-for="value of LIMITS" :key="value" :value="value">{{ value }} per page</option>
                 </select>
                 <span class="dbr-pager">
-                    <button v-if="(last_skip !== null)" type="button" :disabled="(busy || (page.skip === 0))" aria-label="The first page" @click="click_first">‹‹ First</button>
-                    <button type="button" :disabled="(busy || (page.skip === 0))" aria-label="The page before" @click="page_go(-1)">‹</button>
-                    <button type="button" :disabled="(busy || (next_skip === null))" aria-label="The next page" @click="page_go(1)">›</button>
-                    <button v-if="(last_skip !== null)" type="button" :disabled="(busy || (next_skip === null) || (page.skip >= last_skip))" :title="last_title" aria-label="The last page" @click="click_last">Last ››</button>
+                    <button v-if="(last_skip !== null)" type="button" :disabled="(busy || (page.skip === 0))" aria-label="First page" @click="click_first">‹‹ First</button>
+                    <button type="button" :disabled="(busy || (page.skip === 0))" aria-label="Previous page" @click="page_go(-1)">‹</button>
+                    <button type="button" :disabled="(busy || (next_skip === null))" aria-label="Next page" @click="page_go(1)">›</button>
+                    <button v-if="(last_skip !== null)" type="button" :disabled="(busy || (next_skip === null) || (page.skip >= last_skip))" :title="last_title" aria-label="Last page" @click="click_last">Last ››</button>
                 </span>
             </div>
-            <p v-else-if="busy" class="muted dbr-say"><span class="spin"/>reading…</p>
+            <p v-else-if="busy" class="muted dbr-say"><span class="spin"/>Loading…</p>
             <pre v-if="((page !== null) && (page.items.length > 0) && (view === 'json'))" class="dbr-json dbr-page-json" :class="{dim: (busy || (error !== ''))}">{{ page_text }}</pre>
             <div v-else-if="((page !== null) && (page.items.length > 0))" class="dbr-room" :class="{dim: (busy || (error !== ''))}">
                 <table class="dbr-table">
@@ -324,13 +322,14 @@ const data_browser = {
             return (this.collections === null) ? null : (this.collections.find(v => v.name === this.open) || null);
         },
         // Its count, its size and its indexes, as its engine keeps them; a count it estimates
-        // said so; a view has none, but a materialized one's
+        // said so; a view has none, but a materialized one's. That it is a view is said here where
+        // its tag beside them does not
         open_facts: function () {
             const item = this.open_item;
             if ((item === null) || ((item.type === 'view') && (item.count === null))) {
-                return (item === null) ? '' : 'a view';
+                return ((item === null) || (this.read_only === READ_ONLY.view)) ? '' : 'view';
             }
-            const facts = [`${(item.type === 'view') ? 'a view · ' : ''}${this.count_long(item)} ${(item.count === 1) ? this.words.item : this.words.items}`];
+            const facts = [`${((item.type === 'view') && (this.read_only !== READ_ONLY.view)) ? 'view · ' : ''}${this.count_long(item)} ${(item.count === 1) ? this.words.item : this.words.items}`];
             if (item.bytes !== null) {
                 facts.push(format_bytes(item.bytes));
             }
@@ -389,12 +388,12 @@ const data_browser = {
         },
         range_text: function () {
             if (this.page.items.length === 0) {
-                return (this.page.skip === 0) ? `0 ${this.words.items}` : `none past ${this.page.skip.toLocaleString('en-US')}`;
+                return (this.page.skip === 0) ? `0 ${this.words.items}` : `No more ${this.words.items}`;
             }
             return `${(this.page.skip + 1).toLocaleString('en-US')}–${(this.page.skip + this.page.items.length).toLocaleString('en-US')} of ${this.count_text}`;
         },
         took_text: function () {
-            return (typeof this.page.took_ms === 'number') ? `found in ${this.page.took_ms} ms` : '';
+            return (typeof this.page.took_ms === 'number') ? `${this.page.took_ms} ms` : '';
         },
         // Where the next page begins; null when this one is the last
         next_skip: function () {
@@ -418,7 +417,7 @@ const data_browser = {
             if ((this.last_skip === null) || (this.page.count === 0)) {
                 return null;
             }
-            return `The last page: ${(this.last_skip + 1).toLocaleString('en-US')}–${this.page.count.toLocaleString('en-US')}`;
+            return `${(this.last_skip + 1).toLocaleString('en-US')}–${this.page.count.toLocaleString('en-US')}`;
         },
         // What an empty page says of the query that found it; nothing under a query refused, whose
         // words are said above it, the page under them being the one before
@@ -427,15 +426,9 @@ const data_browser = {
                 return '';
             }
             if (this.asked.mode === 'aggregate') {
-                return this.words.sql ? 'The query gives no row.' : `The pipeline makes no ${this.words.item} of ${this.open}.`;
+                return 'No results';
             }
-            if (this.asked.is_words) {
-                return `No ${this.words.item} has ${this.asked.filter.split(/\s+/).map(v => `“${v}”`).join(' and ')} in it.`;
-            }
-            if (this.asked.filter !== '') {
-                return `No ${this.words.item} matches the ${this.words.sql ? 'condition' : 'filter'}.`;
-            }
-            return `${this.open} has no ${this.words.item} yet.`;
+            return (this.asked.filter === '') ? `No ${this.words.items}` : 'No matches';
         },
         // Its documents can be changed: a collection, not a view; a SQL table's rows when its
         // engine's are changed here and a key names one of them
@@ -491,13 +484,12 @@ const data_browser = {
         // some of its columns that could not be read whole
         row_note: function () {
             if (this.row_error !== '') {
-                return `With the ${this.words.fields_label.toLowerCase()} the list shows alone: ${this.row_error}`;
+                return this.row_error;
             }
             if ((this.changeable === false) || (this.row.id !== undefined) || (this.row.from !== this.collection)) {
                 return '';
             }
-            const key = this.words.sql ? `its key, ${this.open_item.key.join(', ')}` : 'its _id';
-            return `Edit and Delete find a ${this.words.item} by ${key}: show it among the ${this.words.fields_label.toLowerCase()} to change this one.`;
+            return `Read-only: ${this.words.sql ? this.open_item.key.join(', ') : '_id'} not shown`;
         },
         // Why what the address names is not shown, said in its place (under_room); '' while it
         // is, and while it is read
@@ -509,7 +501,7 @@ const data_browser = {
                 return '';
             }
             if (this.offline) {
-                return 'Its machine is offline: the data is read again when it is back.';
+                return 'Machine offline';
             }
             if (this.row_error !== '') {
                 return this.row_error;
@@ -519,9 +511,9 @@ const data_browser = {
         // Why the open table's rows get no form
         unchanged_said: function () {
             if (this.open_item === null) {
-                return (this.collections_error === '') ? `There is no ${this.words.kind} "${this.open}" here.` : this.collections_error;
+                return (this.collections_error === '') ? `No ${this.words.kind} "${this.open}"` : this.collections_error;
             }
-            return (this.read_only === null) ? `${this.open} is a view: its ${this.words.items} are changed in the ${this.words.kinds.toLowerCase()} it reads.` : `${this.read_only.title}.`;
+            return `${this.open}: ${this.read_only || READ_ONLY.view}`;
         },
     },
     watch: {
@@ -595,7 +587,7 @@ const data_browser = {
                 const answer = await fetch(`${this.base}/collections`, {cache: 'no-store'});
                 const body = await answer.json();
                 if (answer.ok === false) {
-                    throw new Error(body.error || `serviceman answered ${answer.status}`);
+                    throw new Error(body.error || `HTTP ${answer.status}`);
                 }
                 this.collections = body.items;
                 this.count_keep();
@@ -694,7 +686,7 @@ const data_browser = {
                 return query.pipeline;
             }
             const filter = query.is_words ? `has ${query.filter}` : (words.sql ? ((query.filter === '') ? 'all rows' : `WHERE ${query.filter}`) : `filter ${query.filter || '{}'}`);
-            return [filter, `${words.sort_label.toLowerCase()} ${query.sort || 'as found'}`, `${words.fields_label.toLowerCase()} ${query.fields || 'all'}`].join('\n');
+            return [filter, `${words.sort_label.toLowerCase()} ${query.sort || 'unsorted'}`, `${words.fields_label.toLowerCase()} ${query.fields || 'all'}`].join('\n');
         },
         page_go: function (step) {
             const skip = (step < 0) ? Math.max(0, this.page.skip - this.page.limit) : this.next_skip;
@@ -814,7 +806,7 @@ const data_browser = {
             const answer = await fetch(`${this.base}/${door}?${query}`, {cache: 'no-store'});
             const body = await answer.json();
             if (answer.ok === false) {
-                throw new Error(body.error || `serviceman answered ${answer.status}`);
+                throw new Error(body.error || `HTTP ${answer.status}`);
             }
             return body;
         },
@@ -913,7 +905,7 @@ const data_browser = {
                 return this.words.sql ? JSON.stringify(this.row.id) : mongo_text_of(this.row.id, false);
             }
             if (RE_PLACE.test(this.row_step)) {
-                throw new Error(`This ${this.words.item} has no key to be found by again after a reload: open it from the list.`);
+                throw new Error('No key: open from the list');
             }
             if (this.words.sql === false) {
                 return this.row_step;
@@ -1039,7 +1031,7 @@ const data_browser = {
             if (Array.isArray(done.saved) === false) {
                 return `Saved ${named}`;
             }
-            return (done.saved.length === 0) ? `Nothing changed in ${named}` : `Saved ${named}: ${done.saved.join(', ')}`;
+            return (done.saved.length === 0) ? 'No changes' : `Saved ${named}: ${done.saved.join(', ')}`;
         },
         // A change made: said under the page, the page and the counts read again
         changed: function (said) {
@@ -1084,14 +1076,14 @@ const data_browser = {
             if (item.count === null) {
                 return 'many';
             }
-            return `${item.estimated ? 'about ' : ''}${item.count.toLocaleString('en-US')}`;
+            return `${item.estimated ? '~' : ''}${item.count.toLocaleString('en-US')}`;
         },
         collection_title: function (item) {
             if ((item.type === 'view') && (item.count === null)) {
-                return this.words.sql ? `${item.name}: a view, its rows found by a query` : `${item.name}: a view, its documents found by a pipeline`;
+                return `${item.name} · view`;
             }
-            const count = (item.count === null) ? '' : `${this.count_long(item)} ${(item.count === 1) ? this.words.item : this.words.items}${item.estimated ? ', as its engine estimates them' : ''}`;
-            return [item.name, (item.type === 'view') ? 'a view' : '', count, (item.bytes === null) ? '' : format_bytes(item.bytes)].filter(v => v !== '').join(' · ');
+            const count = (item.count === null) ? '' : `${this.count_long(item)} ${(item.count === 1) ? this.words.item : this.words.items}`;
+            return [item.name, (item.type === 'view') ? 'view' : '', count, (item.bytes === null) ? '' : format_bytes(item.bytes)].filter(v => v !== '').join(' · ');
         },
     },
 };

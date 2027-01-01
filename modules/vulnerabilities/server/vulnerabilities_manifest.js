@@ -17,7 +17,7 @@ const vulnerabilities_manifest = {
             columns: [
                 {key: 'id', label: 'CVE', as: 'code'},
                 {key: 'score', label: 'Score', as: 'text', fold: 3, align: 'right', sort: true},
-                {key: 'what', label: 'Hits', fold: 4, sort: true},
+                {key: 'what', label: 'Affected', fold: 4, sort: true},
                 {key: 'fix', label: 'Fix', wraps: true},
                 {key: 'published', label: 'Published', fold: 2, muted: true, sort: true},
                 {key: 'found_at', label: 'Found', as: 'ago', fold: 1, sort: true, none: '—'},

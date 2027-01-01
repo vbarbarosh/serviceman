@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Remotes</a></li>
+<li><a href="remotes.html">Machines</a></li>
 <li class="current"><a href="shared-folders.html" aria-current="page">Shared folders</a><ul class="toc"><li><a href="#the-home">The home</a></li><li><a href="#a-folder-on-a-machine">A folder on a machine</a></li><li><a href="#what-is-encrypted">What is encrypted</a></li><li><a href="#read-only">Read-only</a></li><li><a href="#what-it-cannot-do">What it cannot do</a></li><li><a href="#for-the-operator">For the operator</a></li></ul></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -770,8 +770,8 @@ row per machine under each folder.</p>
 </ul>
 <p>Each machine mounts the folders with <a href="https://juicefs.com">JuiceFS</a>: it asks Redis for the
 names and Garage for the bytes, and keeps what it read in a cache of its own.</p>
-<p><strong>Set up the home</strong> on the page picks a machine that is online and has docker, the agent&#39;s root
-half and a tailnet address. serviceman makes every password and key itself and keeps them in
+<p><strong>Set up storage</strong> on the page picks a machine that is online and has docker, the agent&#39;s root
+half and a tailnet address, and <strong>Set up</strong> makes it the home. serviceman makes every password and key itself and keeps them in
 <code>data/shared_folders.json</code>, mode 600; the page never sees one. Then the machine&#39;s root half:</p>
 <ol>
 <li>writes the configs under <code>/var/lib/serviceman/shared/home/</code>, root&#39;s alone;</li>
@@ -794,7 +794,7 @@ digits and hyphens; <strong>Machine</strong>, the first one it is mounted on and
 mounted on its row. It
 belongs to the person whose agent runs on the home, by number: uid 1000 there is uid 1000 on
 every machine.</p>
-<p><strong>Mount on a machine…</strong>, on a folder&#39;s page and behind the <strong>⋯</strong> at the end of its row, picks the machine, the path and the mode. serviceman sends the machine
+<p><strong>Mount…</strong>, on a folder&#39;s page and behind the <strong>⋯</strong> at the end of its row, picks the machine, the path and the mode. serviceman sends the machine
 its whole table of mounts, the way it sends the door table. The agent keeps the table, root&#39;s
 alone, and its root half mounts each folder:</p>
 <pre><code>juicefs mount -d --subdir /media [--read-only] redis://100.64.0.20:16379/1 /srv/media
@@ -817,7 +817,7 @@ A machine that is away keeps its row and is mounted the moment its agent dials i
 <td>It is there, as the row says</td>
 </tr>
 <tr>
-<td>on its way</td>
+<td>pending</td>
 <td>Sent to the machine, not answered yet</td>
 </tr>
 <tr>

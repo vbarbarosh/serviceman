@@ -3,8 +3,8 @@ import config_entry from './config_entry.js';
 import snippet from './snippet.js';
 
 // What the one command does, said under it; the other ways to put the agent on a machine, a tab each
-const INSTALL_FACTS = ['needs node', 'its token kept beside it', 'up again after a reboot, where there is systemd'];
-const INSTALL_WAYS = [{key: 'node', label: 'No node'}, {key: 'hand', label: 'By hand'}, {key: 'docker', label: 'Docker'}, {key: 'file', label: 'The file'}];
+const INSTALL_FACTS = ['Node required', 'Starts on boot (systemd)'];
+const INSTALL_WAYS = [{key: 'node', label: 'Without Node'}, {key: 'hand', label: 'Manual'}, {key: 'docker', label: 'Docker'}, {key: 'file', label: 'Download'}];
 // A machine with no node cannot run the agent, and the whole of node it needs is one file.
 // The archive is unpacked as it arrives and only bin/node is kept, in ~/bin; the install line
 // prints the same command when it finds no node. a is the machine's own processor, as node names
@@ -21,25 +21,25 @@ const IMAGE_TEXT = 'docker build -f Dockerfile.agent -t serviceman-agent https:/
 const remote_install = {
     template: `
 <article id="detail" class="ins">
-    <p v-if="(door === null)" class="bad">The agent has no way in: the config gives the control page no port and no socket file.</p>
+    <p v-if="(door === null)" class="bad">No port and no socket in the config</p>
     <template v-else>
     <section class="card ins-card">
         <div class="ins-head">
-            <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Install the agent on {{ view.name }}</h2>
-            <span class="muted">one command, run there as yourself</span>
+            <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Install command</h2>
+            <span class="muted">run as a normal user</span>
         </div>
         <div class="ins-dials">
-            <label for="ins-where">{{ (door.socket === null) ? 'It dials' : 'The socket file there' }}</label>
+            <label for="ins-where">{{ (door.socket === null) ? 'URL' : 'Socket' }}</label>
             <input id="ins-where" v-model.trim="typed" class="sf-mono" spellcheck="false" autocomplete="off">
-            <span v-if="(doors.length > 1)" class="seg ins-doors" role="group" aria-label="How it dials">
+            <span v-if="(doors.length > 1)" class="seg ins-doors" role="group" aria-label="Connection">
                 <button v-for="item of doors" :key="item.key" type="button" :class="{on: (item.key === door.key)}" :aria-pressed="(item.key === door.key)" @click="door_pick(item)">{{ item.label }}</button>
             </span>
-            <p class="muted ins-hint">{{ door.hint }}</p>
-            <p v-if="(door.socket !== null)" class="muted ins-hint">The socket file must be on that machine; this copies it there, and no port stays open on the two machines: <code>ssh -R {{ door_where }}:{{ door.socket }} {{ view.name }}</code></p>
-            <label class="ins-root"><input v-model="root_half" type="checkbox"><span><b>Root half too</b> <span class="muted">for mounts, the firewall and updates; it asks your password once</span></span></label>
+            <p v-if="(door.hint !== '')" class="muted ins-hint">{{ door.hint }}</p>
+            <p v-if="(door.socket !== null)" class="muted ins-hint">Forward the socket: <code>ssh -R {{ door_where }}:{{ door.socket }} {{ view.name }}</code></p>
+            <label class="ins-root"><input v-model="root_half" type="checkbox"><span><b>Root agent</b> <span class="muted">mounts, firewall, updates (sudo)</span></span></label>
         </div>
         <snip :text="install_text" :secret="token" prompt primary/>
-        <p v-if="(token_trouble !== '')" class="ins-hint"><span class="bad">{{ token_trouble }}</span> <button type="button" class="link" @click="token_read">Try again</button></p>
+        <p v-if="(token_trouble !== '')" class="ins-hint"><span class="bad value-line">{{ token_trouble }}</span><button type="button" class="link" @click="token_read">Retry</button></p>
         <ul class="ins-facts">
             <li v-for="fact of FACTS" :key="fact"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{ fact }}</li>
         </ul>
@@ -47,27 +47,26 @@ const remote_install = {
     <section class="card ins-card">
         <div class="ins-head">
             <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-11 6"/></svg>Other ways</h2>
-            <span class="muted">when the command cannot run there</span>
         </div>
         <div class="ins-tabs" role="tablist" aria-label="Other ways">
             <button v-for="item of WAYS" :key="item.key" type="button" role="tab" :class="{on: (item.key === way)}" :aria-selected="(item.key === way)" @click="way = item.key">{{ item.label }}</button>
         </div>
         <ol v-if="(way === 'node')" class="ins-steps">
-            <li><p><b>Put node in ~/bin</b><span class="muted">one file: nothing is installed, nothing else touched</span></p><snip :text="node_text" prompt/></li>
-            <li><p><b>Install the agent</b><span class="muted">it finds that node</span></p><snip :text="install_text" :secret="token" prompt/></li>
+            <li><p><b>Install Node</b></p><snip :text="node_text" prompt/></li>
+            <li><p><b>Install the agent</b></p><snip :text="install_text" :secret="token" prompt/></li>
         </ol>
         <ol v-else-if="(way === 'hand')" class="ins-steps">
-            <li><p><b>Fetch the agent</b><span class="muted">one file, in a folder of its own</span></p><snip :text="fetch_text" prompt/></li>
-            <li><p><b>Run it</b><span class="muted">it dials, and keeps dialling until it is stopped</span></p><snip :text="run_text" :secret="token" prompt/></li>
+            <li><p><b>Download the agent</b></p><snip :text="fetch_text" prompt/></li>
+            <li><p><b>Run</b></p><snip :text="run_text" :secret="token" prompt/></li>
         </ol>
         <ol v-else-if="(way === 'docker')" class="ins-steps">
-            <li><p><b>Make its image</b><span class="muted">on that machine, from the repository</span></p><snip :text="image_text" prompt/></li>
-            <li><p><b>Start it</b><span class="muted">a container, up again after a reboot</span></p><snip :text="docker_text" :secret="token" prompt/></li>
+            <li><p><b>Build the image</b></p><snip :text="image_text" prompt/></li>
+            <li><p><b>Run the container</b></p><snip :text="docker_text" :secret="token" prompt/></li>
         </ol>
         <ol v-else class="ins-steps">
-            <li><p><b>Download the agent</b><span class="muted">one file, to this computer</span></p><a class="button" href="/api/v1/agent.js" download><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>serviceman-agent.js</a></li>
-            <li><p><b>Take it there</b><span class="muted">into a folder of its own, by ssh or any other way</span></p><snip :text="take_text" prompt/></li>
-            <li><p><b>Run it there</b><span class="muted">it dials, and keeps dialling until it is stopped</span></p><snip :text="run_text" :secret="token" prompt/></li>
+            <li><p><b>Download the agent</b></p><a class="button" href="/api/v1/agent.js" download><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>serviceman-agent.js</a></li>
+            <li><p><b>Copy to the machine</b></p><snip :text="take_text" prompt/></li>
+            <li><p><b>Run</b></p><snip :text="run_text" :secret="token" prompt/></li>
         </ol>
     </section>
     </template>
@@ -81,7 +80,7 @@ const remote_install = {
     },
     computed: {
         token_text: function () {
-            return (this.token === null) ? '<the token in the config>' : this.token;
+            return (this.token === null) ? '<token>' : this.token;
         },
         // serviceman's own name on the tailnet, at its control port, where tailscale has given
         // it one; else what this page was opened on
@@ -98,19 +97,19 @@ const remote_install = {
             if (this.control.port !== null) {
                 out.push({
                     key: 'http',
-                    label: 'address',
+                    label: 'URL',
                     socket: null,
                     mark: this.agent_url,
-                    hint: `this serviceman, as ${this.view.name} reaches it`,
+                    hint: '',
                 });
             }
             if (this.control.socket !== null) {
                 out.push({
                     key: 'socket',
-                    label: 'socket file',
+                    label: 'Socket',
                     socket: this.control.socket,
                     mark: this.control.socket,
-                    hint: 'The path of the socket file on that machine — where an ssh forward puts it, which need not be the path it has here.',
+                    hint: 'Path on the machine',
                 });
             }
             return out;
@@ -202,7 +201,7 @@ const remote_install = {
             }
             catch (error) {
                 this.token = null;
-                this.token_trouble = `Its token could not be read: ${error.message}`;
+                this.token_trouble = `Failed to load the token: ${error.message}`;
             }
         },
     },

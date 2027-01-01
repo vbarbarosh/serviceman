@@ -17,7 +17,7 @@ function sql_row_from_text(text, what)
         throw Object.assign(new Error(`the ${what} is no JSON: ${error.message}`), {status: 400});
     }
     if ((out === null) || (typeof out !== 'object') || Array.isArray(out)) {
-        throw Object.assign(new Error(`the ${what} is a JSON object of its columns, {"name": "…"}`), {status: 400});
+        throw Object.assign(new Error(`${what} must be an object: {"name": "…"}`), {status: 400});
     }
     return out;
 }

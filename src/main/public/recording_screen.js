@@ -8,7 +8,7 @@ const recording_screen = {
     template: `
 <div class="tr-room">
     <div ref="room" :style="{height: (Math.ceil(size.height*scale) + 'px')}">
-        <div ref="screen" class="tr-screen" :style="{transform: ('scale(' + scale + ')')}" role="img" aria-label="The terminal as it was then"/>
+        <div ref="screen" class="tr-screen" :style="{transform: ('scale(' + scale + ')')}" role="img" aria-label="Terminal"/>
     </div>
 </div>
 `,

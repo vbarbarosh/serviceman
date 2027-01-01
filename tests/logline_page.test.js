@@ -19,16 +19,16 @@ test('Where Logline is: an address with its path, then the token and the viewer'
         form.endpoint = endpoint;
         said.push([form.step_ok.why, form.steps[0].answer]);
     }
-    const wrong = 'An address with its path, like http://logline:3000/lines';
-    assert.deepStrictEqual(said, [['The address first', ''], [wrong, ''], [wrong, ''], [wrong, ''], ['', 'http://logline:3000/lines']]);
+    const wrong = 'URL with a path: http://logline:3000/lines';
+    assert.deepStrictEqual(said, [['Address required', ''], [wrong, ''], [wrong, ''], [wrong, ''], ['', 'http://logline:3000/lines']]);
 
     form.keydown_enter();
     form.token = 's3cret';
     form.keydown_enter();
-    assert.deepStrictEqual([form.step, form.token_line, asks], [2, 'its token goes to the Secrets library, as logline', []]);
+    assert.deepStrictEqual([form.step, form.token_line, asks], [2, 'token: secret logline', []]);
     form.viewer = 'logline:8081';
     await form.save();
-    assert.deepStrictEqual([form.note, form.step, asks.length], ['An address like http://logline:8081/', 2, 0]);
+    assert.deepStrictEqual([form.note, form.step, asks.length], ['URL: http://logline:8081/', 2, 0]);
 
     // What serviceman refuses is said, and what was typed stays
     form.viewer = '';
@@ -43,7 +43,7 @@ test('Where Logline is, changed: on one page, and a token left empty stays the o
     const asks = asks_taken(t, [[200, {}]]);
     const {vm: form} = await form_live(t, Object.assign({}, LOGLINE, {ui: 'http://logline:8081/'}));
     assert.deepStrictEqual([form.mode_now, form.endpoint, form.viewer, form.token], ['page', 'http://logline:3000/lines', 'http://logline:8081/', '']);
-    assert.deepStrictEqual([form.steps[1].answer, form.token_line, form.step_ok.ok], ['kept in Secrets', 'its token stays as it is kept, logline', true]);
+    assert.deepStrictEqual([form.steps[1].answer, form.token_line, form.step_ok.ok], ['in Secrets', 'token: secret logline, unchanged', true]);
     await form.save();
     assert.deepStrictEqual(asks, [['PUT', '/api/v1/logline', {endpoint: 'http://logline:3000/lines', admin_token: '', ui: 'http://logline:8081/'}]]);
 });
@@ -71,8 +71,8 @@ test('Logline on its machine: the same, a file older there, a machine not found'
         said.push([page.place_found, page.place_says, page.place_changed.map(v => v.path)]);
     }
     assert.deepStrictEqual(said, [
-        [true, 'the same as the one serviceman carries', []],
-        [true, '1 file differs from the one serviceman carries', ['a.js']],
+        [true, 'up to date', []],
+        [true, '1 file differs', ['a.js']],
     ]);
     page.place = {error: 'no service is named logline'};
     assert.deepStrictEqual([page.place_found, page.place_changed], [false, []]);
@@ -89,12 +89,12 @@ test('Logline’s list of the machines has no column empty in every row, and fol
         const table = component_drive(data_table, {columns: page.columns, rows: page.rows});
         return table.columns_shown.map(v => `${v.label}${Number.isFinite(v.fold) ? ', folds' : ''}`);
     }
-    assert.deepStrictEqual(await shown([quiet]), ['Remote', 'Status']);
-    assert.deepStrictEqual(await shown([quiet, sends]), ['Remote', 'Status', 'Sent, folds', 'Waiting, folds', 'Last sent, folds']);
+    assert.deepStrictEqual(await shown([quiet]), ['Machine', 'Status']);
+    assert.deepStrictEqual(await shown([quiet, sends]), ['Machine', 'Status', 'Sent, folds', 'Queued, folds', 'Last sent, folds']);
 });
 
 // With one day kept its bar is today's, at the right end, not the whole chart
-test('Space: the bars stand for a month at least, and for every day when they go back further', async function () {
+test('Disk usage: the bars stand for a month at least, and for every day when they go back further', async function () {
     const days = (await import(path.join(PUBLIC, 'logline_days.js'))).default;
     const page = component_drive(days, {viewer: '/logline/viewer/'});
     page.said = {today: '2026-12-22', ttl: null, undated: {bytes: 0}, days: [{day: '2026-12-22', rows: 5, bytes: 10, raw: 90}]};

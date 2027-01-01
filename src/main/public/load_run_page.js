@@ -38,7 +38,7 @@ const load_run_page = {
                     this.$refs.log.scrollTop = this.$refs.log.scrollHeight;
                     return;
                 }
-                this.note = (await answer.json()).error;
+                this.note = `Failed to load the log: ${(await answer.json()).error}`;
             }
             catch {
                 this.note = 'Failed to load the log: no response';

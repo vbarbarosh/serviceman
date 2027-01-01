@@ -1,14 +1,14 @@
 # A copy that does not fit asks, and brings what fits
 
 Sol keeps his films on his laptop and wants them on his VPS too. In **Files** he ticks the folder
-and the one film beside it, presses **Copy to…**, picks the VPS and goes to make tea. The VPS has
+and the one film beside it, presses **Copy…**, picks the VPS and goes to make tea. The VPS has
 room for some of them, not for all.
 
 ## Expected
 
-Nothing has gone when he is back. The page says how much room is free there and how much his films
-need, and has two buttons: **Copy what fits**, with how many files that is and how big they are, and
-**Don't copy**. He presses the first. The films that have room arrive whole, the VPS keeps a little
+Nothing has gone when he is back. The page says how much his films need, how much is free there
+and how much of them fits, files and size, and has two buttons: **Copy what fits** and **Cancel**.
+He presses the first. The films that have room arrive whole, the VPS keeps a little
 free, and the page says how many did not fit and names them.
 
 Had he pressed the other, nothing of them would be on the VPS.

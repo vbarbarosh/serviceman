@@ -59,7 +59,7 @@ async function answer_make(app, remote)
     const resources = remote.state.resources;
     const ips = ((resources === null) || (Array.isArray(resources.addresses) === false)) ? [] : resources.addresses;
     if (ips.length === 0) {
-        throw new Error('its agent named no address of its own, so there is nothing to bind a token to');
+        throw new Error('No address of the machine');
     }
     const kept = await logline_token(app, remote.name, ips);
     remote.state.logline_ips = kept.ips;

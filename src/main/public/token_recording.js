@@ -29,28 +29,28 @@ const token_recording = {
         <span v-if="(index !== null)" class="muted" :title="('in ' + index.dir)">{{ format_bytes(index.bytes) }}</span>
         <a v-if="(index !== null)" class="tr-save" :href="(url + '.cast')" download>Download</a>
     </div>
-    <p v-if="(index === null)" class="card-body tr-none" :class="((bad || (not_recorded !== null)) ? 'bad' : 'muted')"><span v-if="is_reading" class="spin"/>{{ none_said }} <button v-if="may_ask" type="button" class="link" @click="read">Try again</button></p>
+    <p v-if="(index === null)" class="card-body tr-none" :class="((bad || (not_recorded !== null)) ? 'bad' : 'muted')"><span class="value-line"><span v-if="is_reading" class="spin"/>{{ none_said }}</span><button v-if="may_ask" type="button" class="link" @click="read">Retry</button></p>
     <div v-else class="card-body">
-        <p v-if="(not_recorded !== null)" class="tr-note bad">Some of it was not recorded: {{ not_recorded }}</p>
+        <p v-if="(not_recorded !== null)" class="tr-note bad">Partial recording: {{ not_recorded }}</p>
         <p v-if="(note !== '')" class="tr-note" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-        <p v-if="is_empty" class="tr-note muted">{{ index.open ? 'Nothing was shown in it yet.' : 'Nothing was shown in it.' }}</p>
+        <p v-if="is_empty" class="tr-note muted">No output</p>
         <div class="tr-bar">
             <button type="button" class="tr-play" :aria-label="(playing ? 'Pause' : 'Play')" :title="(playing ? 'Pause' : 'Play')" @click="click_play"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="(playing ? PAUSE_ICON : PLAY_ICON)"/></button>
             <div class="tr-line">
-                <input type="range" min="0" :max="total" step="any" :value="moment" :style="{'--tr-share': share_of(moment)}" aria-label="Where in the recording" :aria-valuetext="time_said" @input="input_moment">
+                <input type="range" min="0" :max="total" step="any" :value="moment" :style="{'--tr-share': share_of(moment)}" aria-label="Position" :aria-valuetext="time_said" @input="input_moment">
                 <i v-for="share of marks" :key="share" :style="{'--tr-share': share}" aria-hidden="true"/>
             </div>
             <span class="tr-time">{{ time_said }}</span>
-            <span class="dt-chips tr-speeds" role="group" aria-label="How fast it plays">
+            <span class="dt-chips tr-speeds" role="group" aria-label="Speed">
                 <button v-for="value of SPEEDS" :key="value" type="button" class="chip" :class="{on: (value === speed)}" :aria-pressed="(value === speed)" @click="click_speed(value)">{{ value }}x</button>
             </span>
-            <label class="check"><input type="checkbox" :checked="is_short" @change="change_short"> waits cut to {{ index.wait_ms/1000 }} s</label>
+            <label class="check"><input type="checkbox" :checked="is_short" @change="change_short"> pauses max {{ index.wait_ms/1000 }} s</label>
         </div>
         <div class="tr-play-room" :class="{'with-lines': (lines.length > 0)}">
             <recording-screen :part="part" :count="count"/>
             <recording-lines v-if="(lines.length > 0)" :lines="lines" :now="line_now" @pick="line_pick"/>
         </div>
-        <p v-if="index.open" class="muted tr-open">The terminal is still open, and its recording goes on. <button type="button" class="link" @click="click_read_on">Read what came since</button></p>
+        <p v-if="index.open" class="muted tr-open">Still recording <button type="button" class="link" @click="click_read_on">Refresh</button></p>
     </div>
 </div>
 `,
@@ -143,24 +143,24 @@ const token_recording = {
         none_said: function () {
             const {use} = this;
             if (this.is_reading) {
-                return 'reading the recording…';
+                return 'Loading…';
             }
             if (this.bad) {
-                return `The recording could not be read: ${this.note}`;
+                return `Failed to load the recording: ${this.note}`;
             }
             if (use.outcome === 'refused') {
-                return 'None: it was refused, and no terminal was opened.';
+                return 'None: access refused';
             }
             if (this.not_recorded !== null) {
-                return `Not recorded: ${this.not_recorded}. The terminal itself went on, and the lines entered in it are in the history.`;
+                return `Not recorded: ${this.not_recorded}`;
             }
             if (use.outcome === 'open') {
-                return 'Nothing of it is recorded yet.';
+                return 'No data';
             }
             if (this.is_recorded === false) {
-                return (use.outcome === 'failed') ? 'None: no terminal was opened.' : 'None: it was joined before terminals were recorded.';
+                return (use.outcome === 'failed') ? 'None: no terminal opened' : 'None: joined before recording began';
             }
-            return 'Kept no more: recordings take 10 GB at most, and the oldest go first.';
+            return 'Deleted: 10 GB limit';
         },
     },
     watch: {
@@ -191,7 +191,7 @@ const token_recording = {
             }
             const line = this.lines.find(v => (v.id === this.use.id));
             if ((line !== undefined) && (line.moment === null)) {
-                this.note = 'The part of the recording this line is in is gone: the oldest go first.';
+                this.note = 'Deleted: 10 GB limit';
             }
             this.moment = ((line === undefined) || (line.moment === null)) ? 0 : line.moment;
             await this.part_read();
@@ -242,7 +242,7 @@ const token_recording = {
                         this.asked = null;
                         this.playing = false;
                         this.bad = true;
-                        this.note = `This part of it could not be read: ${error.message}`;
+                        this.note = `Failed to load: ${error.message}`;
                     }
                     return;
                 }

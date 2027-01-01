@@ -11,7 +11,7 @@ function secret_name_said(name)
     if ((text === '') || RE_SECRET_NAME.test(text)) {
         return '';
     }
-    return 'A secret\'s name is letters, digits, - . and _ only, starting with a letter or a digit.';
+    return 'a-z A-Z 0-9 - . _, starting with a letter or a digit';
 }
 
 export default secret_name_said;

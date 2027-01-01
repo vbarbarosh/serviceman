@@ -96,7 +96,7 @@ const service_move_left = {
         const left = (moves.left[name] || []).find(v => v.machine === machine);
         const remote = app.remote_by_name[machine];
         if ((left === undefined) || (remote === undefined)) {
-            throw Object.assign(new Error(`nothing of ${name} is left on ${machine} that serviceman knows of`), {status: 404});
+            throw Object.assign(new Error(`No old files on ${machine}`), {status: 404});
         }
         const own = left.things.filter(v => v.kind !== 'outside');
         const used = await service_move_used(app, app.service_by_name[name], remote, left, own);

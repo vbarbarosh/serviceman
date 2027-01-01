@@ -25,13 +25,17 @@ test('the page of a restart says what it ends, asks for it and leads back', asyn
     page.vm.load();
     await settled();
     assert.strictEqual(page.vm.title, 'Restart vps1');
-    assert.match(page.vm.away_text, /^about 1m 3s: its last restart, /);
-    assert.strictEqual(page.vm.back_text, 'its agent, as systemd starts it · db (1 container), by their restart policy · shop and thumbs (2 containers), as serviceman starts its services');
+    assert.match(page.vm.away_text, /^~1m 3s, last /);
+    assert.deepStrictEqual(page.vm.back.map(v => [v.text, v.small]), [['agent', ''], ['db', ''], ['shop', 'service'], ['thumbs', 'service']]);
     assert.deepStrictEqual(page.vm.ends, [
-        {text: 'a, b, c and 2 more (5 containers), with no restart policy', tone: 'bad'},
-        {text: 'worker (1 container), on-failure: back only if it ended with an error', tone: 'warn'},
-        {text: '1 kept terminal', tone: 'bad'},
-        {text: 'whatever else runs there that nothing starts at boot', tone: ''},
+        {text: 'a', small: 'no restart policy', tone: 'bad'},
+        {text: 'b', small: 'no restart policy', tone: 'bad'},
+        {text: 'c', small: 'no restart policy', tone: 'bad'},
+        {text: 'd', small: 'no restart policy', tone: 'bad'},
+        {text: 'e', small: 'no restart policy', tone: 'bad'},
+        {text: 'worker', small: 'on-failure', tone: 'warn'},
+        {text: '1 terminal', small: '', tone: 'bad'},
+        {text: 'processes without autostart', small: '', tone: ''},
     ]);
     await page.vm.click_restart_now();
     assert.deepStrictEqual(asks, ['GET /api/v1/remotes/vps1/restart', 'POST /api/v1/remotes/vps1/restart']);
@@ -40,20 +44,20 @@ test('the page of a restart says what it ends, asks for it and leads back', asyn
 
 test('a restart refused says why, and Look again asks anew', async function (t) {
     const {page, page_under} = await page_live(t, [
-        answer_make(409, {error: 'vps1 is not connected'}),
+        answer_make(409, {error: 'vps1 is offline'}),
         answer_make(200, FACTS),
-        answer_make(409, {error: 'vps2 is restarting: one machine at a time, this one once it is back'}),
+        answer_make(409, {error: 'vps2 is restarting: one machine at a time'}),
         answer_make(200, Object.assign({}, FACTS, {refused: 'vps1 has no root agent'})),
     ]);
     page_under.back_to(['restart', 'vps1']);
     page.vm.load();
     await settled();
-    assert.deepStrictEqual([page.vm.facts, page.vm.refused], [null, 'vps1 is not connected']);
+    assert.deepStrictEqual([page.vm.facts, page.vm.refused], [null, 'vps1 is offline']);
     page.vm.click_look_again();
     await settled();
     assert.deepStrictEqual([page.vm.facts, page.vm.refused], [FACTS, null]);
     await page.vm.click_restart_now();
-    assert.deepStrictEqual([page.vm.refused, page.vm.asking, page_under.at], ['vps2 is restarting: one machine at a time, this one once it is back', false, ['restart', 'vps1']]);
+    assert.deepStrictEqual([page.vm.refused, page.vm.asking, page_under.at], ['vps2 is restarting: one machine at a time', false, ['restart', 'vps1']]);
     page.vm.click_look_again();
     await settled();
     assert.strictEqual(page.vm.refused, 'vps1 has no root agent');
@@ -78,15 +82,15 @@ test('with nothing there that wants a restart, its address says so', async funct
     page.props.why = null;
     page_under.back_to(['restart', 'vps1']);
     await nextTick();
-    assert.strictEqual(page.vm.none_said, 'vps1 wants no restart now.');
-    page.props.why = 'an installed update wants the machine restarted';
+    assert.strictEqual(page.vm.none_said, 'No restart required');
+    page.props.why = 'update installed';
     await nextTick();
     assert.strictEqual(page.vm.none_said, '');
 });
 
 test('a machine wants a restart where an update installed on it says so', async function () {
     const restart_why = (await import(path.join(PUBLIC, 'restart_why.js'))).default;
-    assert.strictEqual(restart_why({machine: {updates: {pending: 0, reboot: true}}}), 'an installed update wants the machine restarted');
+    assert.strictEqual(restart_why({machine: {updates: {pending: 0, reboot: true}}}), 'update installed');
     for (const remote of [undefined, {}, {machine: null}, {machine: {}}, {machine: {updates: null}}, {machine: {updates: {pending: 3, reboot: false}}}]) {
         assert.strictEqual(restart_why(remote), null);
     }

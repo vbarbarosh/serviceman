@@ -75,7 +75,7 @@ async function listen(app, item, error_before)
         }
         else {
             if (Buffer.byteLength(at) > SOCKET_PATH_MAX) {
-                throw new Error(`${at} is ${Buffer.byteLength(at)} bytes long, and a socket file's path may have at most ${SOCKET_PATH_MAX}`);
+                throw new Error(`Socket path too long: ${at}, over ${SOCKET_PATH_MAX} bytes`);
             }
             fs.mkdirSync(app.state_dir, {recursive: true});
             owner = owner_of(app);
@@ -155,13 +155,13 @@ function socket_take(file)
             return;
         }
         if (stat.isSocket() === false) {
-            reject(new Error(`${file} is there and is not a socket`));
+            reject(new Error(`${file} exists, not a socket`));
             return;
         }
         const probe = net.connect({path: file});
         probe.on('connect', function () {
             probe.destroy();
-            reject(new Error(`${file} is answered by another program`));
+            reject(new Error(`${file} in use by another program`));
         });
         probe.on('error', function () {
             try {

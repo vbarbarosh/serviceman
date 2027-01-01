@@ -87,7 +87,7 @@ test('in the image, a tailnet device that types a .localhost name gets the 404 o
     app.doors = IN_THE_IMAGE;
     const refused = await fetch_host({port, host: 'va.localhost', token: null});
     assert.strictEqual(refused.status, 404);
-    assert.match(refused.body, /No service answers on this address/);
+    assert.match(refused.body, /<h1>Unknown address<\/h1>/);
     assert.ok(app.log_lines.some(v => v.includes('[localhost_refused]') && v.includes('va.localhost')), 'the log says who asked for which name');
     assert.strictEqual((await fetch_host({port, host: 'va.apps.example.com', token: null})).status, 200, 'its tailnet name is answered');
     assert.strictEqual((await fetch_host({port, host: 'serviceman.localhost', path: '/api/v1/status'})).status, 200, 'the control page keeps its own wall, its token');

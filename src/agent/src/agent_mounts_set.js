@@ -74,7 +74,7 @@ async function agent_mounts_set(options, mounts, group)
         if (error.code !== 'NOROOT') {
             throw error;
         }
-        const why = (error.root_old === true) ? 'its root half is from before mounts; it updates itself within half a minute' : `no root half to mount with: sudo ${path.join(agent_dir(), 'bin', 'install-root')}`;
+        const why = (error.root_old === true) ? 'Root agent is outdated' : `No root agent: sudo ${path.join(agent_dir(), 'bin', 'install-root')}`;
         return {root: false, items: mounts.map(v => item_refused(v, why)), leaving: []};
     }
     if (answer.ok === false) {
@@ -110,10 +110,10 @@ function sockets_dir()
     }
     const stat = fs.lstatSync(out);
     if ((stat.isDirectory() === false) || (stat.uid !== uid) || ((stat.mode & 0o077) !== 0)) {
-        throw new Error(`${out} is not a folder of this user's alone, and the agent's own ${own} is too long a path for a socket file`);
+        throw new Error(`Socket path too long: ${own}, and ${out} is open to others`);
     }
     if ((Buffer.byteLength(path.join(out, 'x'.repeat(SOCKET_NAME_LENGTH))) > SOCKET_PATH_MAX) || /[\s,]/.test(out)) {
-        throw new Error(`neither ${own} nor ${out} can hold a socket file sshfs dials: too long a path, or a space or a comma in it`);
+        throw new Error(`Socket path too long, or with a space or a comma: ${own}, ${out}`);
     }
     return out;
 }

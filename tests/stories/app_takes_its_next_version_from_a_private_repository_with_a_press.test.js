@@ -35,20 +35,20 @@ describe('App takes its next version from a private repository with a press | st
         assert.deepStrictEqual([page.takes_github, page.github_at], [true, '']);
         const card = component_drive(await component_from_file('service_github_card.js', 'service_github_card'), {view: page.view, asked: true});
         Object.assign(card, {address: 'https://github.com/you/scores', token: GITHUB_TOKEN});
-        assert.deepStrictEqual(card.change.changes, ['repository none → you/scores', 'token for GitHub changed']);
+        assert.deepStrictEqual(card.change.changes, ['repository none → you/scores', 'token changed']);
         assert.strictEqual(await card.change.save('scores'), '');
         assert.deepStrictEqual(card.emitted, [['saved', '']]);
         const github_said = component_drive(await component_from_file('service_github.js', 'service_github'), {view: page.view, remotes: [], shown: true});
         await page_refresh(rig, page, github_said);
         Object.assign(card, {view: page.view, news: github_said.news});
-        assert.deepStrictEqual([page.github_at, github_said.note, card.says], ['github.com/you/scores', null, 'the last commit there: A table of the season, committed on 2 Jan 2020']);
+        assert.deepStrictEqual([page.github_at, github_said.note, card.says], ['github.com/you/scores', null, 'latest: A table of the season, 2 Jan 2020']);
 
         // Two commits are pushed: said, and nothing changes for the club
         github.push('you/scores', {title: 'Half of the draws', at: AT, files: version('draws, half')});
         github.push('you/scores', {title: 'Draws count too', at: AT, files: version('draws')});
         await page_refresh(rig, page, github_said);
-        assert.deepStrictEqual([github_said.note.title, github_said.note.label], ['2 newer commits on GitHub', 'Update']);
-        assert.match(github_said.note.text, /^The last one: Draws count too, committed on 2 Jan 2020 to you\/scores$/);
+        assert.deepStrictEqual([github_said.note.title, github_said.note.label], ['2 commits behind', 'Update']);
+        assert.deepStrictEqual(github_said.note.texts, ['Latest: Draws count too', 'Committed: 2 Jan 2020']);
         assert.strictEqual(await scores(rig), 'season: Ann 3, Dan 2');
 
         // Update
@@ -60,14 +60,15 @@ describe('App takes its next version from a private repository with a press | st
         github.push('you/scores', {title: 'Colours', at: AT, files: version('colours', {'bin/build': '#!/bin/sh\necho "drawing the colours"\necho "colours.css: no such file" >&2\nexit 1\n'})});
         await page_refresh(rig, page, github_said);
         await github_said.act(github_said.note.action);
-        assert.match(github_said.note.title, /^Not updated at \d\d:\d\d: Colours$/);
+        assert.match(github_said.note.title, /^Update failed at \d\d:\d\d$/);
+        assert.strictEqual(github_said.note.texts[0], 'Commit: Colours');
         assert.deepStrictEqual(github_said.note.lines.slice(-2), ['drawing the colours', 'colours.css: no such file']);
         assert.strictEqual(await scores(rig), 'draws: Ann 3, Dan 2');
 
         // The fix
         github.push('you/scores', {title: 'Colours, with their file', at: AT, files: version('colours')});
         await page_refresh(rig, page, github_said);
-        assert.strictEqual(github_said.note.title, '2 newer commits on GitHub');
+        assert.strictEqual(github_said.note.title, '2 commits behind');
         await github_said.act(github_said.note.action);
         assert.strictEqual(await scores(rig), 'colours: Ann 3, Dan 2');
 

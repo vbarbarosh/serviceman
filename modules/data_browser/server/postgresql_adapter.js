@@ -131,7 +131,7 @@ const DOCUMENTS = [
     `        WHERE ${LISTED} AND (${NAME}) = ask->>'collection' ORDER BY n.nspname <> 'public' LIMIT 1`,
     '    );',
     '    IF target IS NULL THEN',
-    '        RAISE EXCEPTION \'no table called % in %\', ask->>\'collection\', current_database();',
+    '        RAISE EXCEPTION \'No table % in %\', ask->>\'collection\', current_database();',
     '    END IF;',
     '    filtered := CASE WHEN ask->>\'filter\' = \'\' THEN \'\' ELSE format(E\' WHERE (\\n%s\\n)\', ask->>\'filter\') END;',
     '    statement := \'SELECT \' || CASE WHEN ask->>\'fields\' = \'\' THEN \'*\' ELSE format(E\'\\n%s\\n\', ask->>\'fields\') END || \' FROM \' || target;',
@@ -273,7 +273,7 @@ const ROW_DECLARED = [
     '    FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace',
     `    WHERE ${LISTED} AND (${NAME}) = ask->>'collection' ORDER BY n.nspname <> 'public' LIMIT 1;`,
     '    IF NOT FOUND THEN',
-    '        RAISE EXCEPTION \'no table called % in %\', ask->>\'collection\', current_database();',
+    '        RAISE EXCEPTION \'No table % in %\', ask->>\'collection\', current_database();',
     '    END IF;',
 ];
 // A table whose rows are changed: one named by a key, never a view; and the row asked, by the
@@ -281,10 +281,10 @@ const ROW_DECLARED = [
 // (json_populate_record), so a value is never SQL
 const KEYED = [
     '    IF relation.relkind IN (\'v\', \'m\') THEN',
-    '        RAISE EXCEPTION USING ERRCODE = \'SMRO1\', MESSAGE = format(\'%s is a view: its rows are changed in the tables it reads\', ask->>\'collection\');',
+    '        RAISE EXCEPTION USING ERRCODE = \'SMRO1\', MESSAGE = format(\'Read-only: %s is a view\', ask->>\'collection\');',
     '    END IF;',
     '    IF relation.key IS NULL THEN',
-    '        RAISE EXCEPTION USING ERRCODE = \'SMRO1\', MESSAGE = format(\'%s has no primary key, nor a unique key of NOT NULL columns, to name one row by: its rows are read alone\', ask->>\'collection\');',
+    '        RAISE EXCEPTION USING ERRCODE = \'SMRO1\', MESSAGE = format(\'Read-only: no primary or unique key in %s\', ask->>\'collection\');',
     '    END IF;',
 ];
 const MATCHED = [
@@ -345,7 +345,7 @@ const INSERT = ROW_DECLARED.concat(KEYED, KNOWN, [
 const REPLACE = ROW_DECLARED.concat(KEYED, MATCHED, KNOWN, [
     '    EXECUTE format(\'SELECT to_json(serviceman_row) FROM %s AS serviceman_row, json_populate_record(NULL::%s, $1) AS serviceman_key WHERE %s FOR UPDATE OF serviceman_row\', relation.target, relation.target, matches) INTO current USING ask->\'id\';',
     '    IF current IS NULL THEN',
-    '        RAISE EXCEPTION USING ERRCODE = \'SMGON\', MESSAGE = \'it is not there any more: deleted, or its key changed, since it was read\';',
+    '        RAISE EXCEPTION USING ERRCODE = \'SMGON\', MESSAGE = \'Row deleted or its key changed\';',
     '    END IF;',
     '    changed := (SELECT coalesce(json_agg(k), \'[]\') FROM json_object_keys(ask->\'set\') AS k WHERE ((ask->\'was\'->k) IS NOT NULL) AND (((current::jsonb)->k) IS DISTINCT FROM (ask->\'was\'->k)::jsonb));',
     '    line := current;',
@@ -360,7 +360,7 @@ const REPLACE = ROW_DECLARED.concat(KEYED, MATCHED, KNOWN, [
 const REMOVE = ROW_DECLARED.concat(KEYED, MATCHED, [
     '    EXECUTE format(\'DELETE FROM %s AS serviceman_row USING json_populate_record(NULL::%s, $1) AS serviceman_key WHERE %s RETURNING to_json(serviceman_row)\', relation.target, relation.target, matches) INTO line USING ask->\'id\';',
     '    IF line IS NULL THEN',
-    '        RAISE EXCEPTION USING ERRCODE = \'SMGON\', MESSAGE = \'it is not there any more: deleted, or its key changed, since it was read\';',
+    '        RAISE EXCEPTION USING ERRCODE = \'SMGON\', MESSAGE = \'Row deleted or its key changed\';',
     '    END IF;',
     '    SET CONSTRAINTS ALL IMMEDIATE;',
 ], ROW_ANSWERED, REFUSED);
@@ -558,7 +558,7 @@ function answer_read(printed)
 {
     const line = printed.split('\n').find(v => v.startsWith(ANSWER) && (v.length > ANSWER.length));
     if (line === undefined) {
-        throw Object.assign(new Error(`psql printed no answer: ${printed.trim().slice(0, 300) || 'nothing'}`), {status: 502});
+        throw Object.assign(new Error(`No output from psql: ${printed.trim().slice(0, 300) || 'empty'}`), {status: 502});
     }
     const answer = ejson_from_json(line.slice(ANSWER.length));
     if (answer.error !== undefined) {
@@ -582,18 +582,18 @@ function page_read(printed)
 function said_of(answer)
 {
     if (answer.code === '57014') {
-        return `it took longer than ${FIND_MS/1000} s, and PostgreSQL stopped it: a condition on a column with an index makes it quick`;
+        return `Timeout after ${FIND_MS/1000}s: filter by an indexed column`;
     }
     if (answer.code === '25006') {
-        return `it writes, and what is typed here is only read, a row being changed by its own buttons: ${answer.error}`;
+        return `Read-only: ${answer.error}`;
     }
     // What gives no rows, a DELETE or a DROP typed into the query box, or two statements, is no
     // cursor's
     if (answer.code === '42P11') {
-        return `only what one SELECT gives is read here, a row being changed by its own buttons: ${answer.error}`;
+        return `SELECT only: ${answer.error}`;
     }
     if (answer.code === '55P03') {
-        return `another transaction holds the row, an app's or a page's, and it was waited for ${LOCK_MS/1000} s: nothing was changed, try again in a moment`;
+        return `Row locked for over ${LOCK_MS/1000}s, nothing changed`;
     }
     const detail = ((answer.detail === null) || (answer.detail === undefined) || (answer.detail === '')) ? '' : `: ${answer.detail}`;
     const hint = ((answer.hint === null) || (answer.hint === undefined) || (answer.hint === '')) ? '' : ` (${answer.hint})`;

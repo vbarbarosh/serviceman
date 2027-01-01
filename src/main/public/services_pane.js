@@ -43,7 +43,7 @@ const services_pane = {
     <template v-if="(embedded === false)">
     <page-head category="services" :count="services.length">
         <template #acts>
-            <button type="button" :aria-expanded="String(every_open)" title="The page of every app, the wall in front of them, their ports on the tailnet" @click="every_open = (every_open === false)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l4 4"/></svg>Settings</button>
+            <button type="button" :aria-expanded="String(every_open)" @click="every_open = (every_open === false)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l4 4"/></svg>Settings</button>
             <button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New service</button>
         </template>
     </page-head>
@@ -51,19 +51,19 @@ const services_pane = {
     <apps-every v-if="every_open" :state="state" @close="every_open = false" @saved="$emit('saved')" @walls="$emit('walls')"/>
     <service-drop v-if="(state !== null)" ref="drop" :state="state" @saved="$emit('saved')" @sending="sending = $event"/>
     </template>
-    <data-table :columns="columns" :rows="rows" row_key="name" :row_class="(row => ((row.tone === '') ? [] : ('dt-' + row.tone)))" :on_row="(row => $emit('select', row.name))" :chosen="is_current" :limit="(as_cards ? services.length : null)" framed :title="(embedded ? ('Services on ' + ((place === null) ? remote : place.title)) : '')" :total="services_here.length" :foot="foot" :empty_icon="SERVICES_ICON" :empty_title="(embedded ? 'No service runs here yet' : 'No services yet')" :empty="(embedded ? 'Service here puts one on this machine: a docker image, an app folder or a program.' : 'Drop a page or a folder above, and it answers at an address of its own at once. New service adds the rest: a docker image, an app folder, a program, or an address that already runs.')">
-        <template v-if="embedded" #head_acts><button type="button" class="link dt-head-act" @click="$emit('create')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Service here</button></template>
+    <data-table :columns="columns" :rows="rows" row_key="name" :row_class="(row => ((row.tone === '') ? [] : ('dt-' + row.tone)))" :on_row="(row => $emit('select', row.name))" :chosen="is_current" :limit="(as_cards ? services.length : null)" framed :title="(embedded ? ('Services on ' + ((place === null) ? remote : place.title)) : '')" :total="services_here.length" :foot="foot" :empty_icon="SERVICES_ICON" empty_title="No services">
+        <template v-if="embedded" #head_acts><button type="button" class="link dt-head-act" @click="$emit('create')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Service</button></template>
         <template #tools>
-            <input ref="search" v-model.trim="filter" type="search" :placeholder="(embedded ? 'Find a service' : 'Find a service; Enter opens it')" aria-label="Find a service by its name, address, image or machine" spellcheck="false" @input="current = 0">
+            <input ref="search" v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter" spellcheck="false" @input="current = 0">
             <span class="dt-chips">
-                <button v-if="((place !== null) && (embedded === false))" type="button" class="chip on" title="Show the services of every machine again" @click="$emit('only', null)"><span class="dt-chip-name">on {{ place.title }}</span> ×</button>
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     <span v-if="(chip.phase !== null)" class="dot" :class="chip.phase"/>
                     {{ chip.label }}
                     <span class="muted">{{ chip.count }}</span>
                 </button>
+                <button v-if="((place !== null) && (embedded === false))" type="button" class="chip on" @click="$emit('only', null)"><span class="dt-chip-name">{{ place.title }}</span> ×</button>
             </span>
-            <span v-if="(embedded === false)" class="seg apps-view" role="group" aria-label="How the services are shown">
+            <span v-if="(embedded === false)" class="seg apps-view" role="group" aria-label="View">
                 <button type="button" :class="{on: as_cards}" :aria-pressed="String(as_cards)" @click="click_view('cards')">Cards</button>
                 <button type="button" :class="{on: (as_cards === false)}" :aria-pressed="String(as_cards === false)" @click="click_view('table')">Table</button>
             </span>
@@ -71,26 +71,26 @@ const services_pane = {
         <template v-if="as_cards" #rows="shown">
             <service-cells :state="state" :rows="shown.rows" :current="current_now" :updates="updates" :sending="sending" @select="$emit('select', $event)" @update="github_update" @version="$refs.drop.pick_for($event)" @dropped="(transfer, name) => $refs.drop.dropped_on(transfer, name)"/>
         </template>
-        <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ embedded ? 'Service here' : 'New service' }}</button></template>
+        <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Service</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="row.icon" :name="row.name" :line="row.line" :tone="row.tone"/>
             <template v-else-if="(column.key === 'what')">{{ row.what }}</template>
             <span v-else-if="(column.key === 'machine')" :class="{'muted dt-none': (row.machine === '—')}">{{ row.machine }}</span>
             <template v-else-if="(column.key === 'address')">
                 <a v-if="(row.host !== '')" class="dt-address" :href="row.url" target="_blank" rel="noopener">{{ row.host }}</a>
-                <span v-else-if="(row.brought !== '')" class="muted" title="Its port, brought to these machines">→ {{ row.brought }}</span>
+                <span v-else-if="(row.brought.length > 0)" class="muted" title="Port forwards"><span v-for="title of row.brought" :key="title" class="value-line">→ {{ title }}</span></span>
                 <span v-else class="muted">no address</span>
                 <span v-if="(row.more > 0)" class="tag">+{{ row.more }}</span>
             </template>
             <state-pill v-else-if="(column.key === 'state')" :tone="row.pill" :text="row.state"/>
         </template>
-        <template v-if="(page_link !== null)" #foot_acts><span>every app on one page at <a class="dt-address" :href="page_link.href" target="_blank" rel="noopener">{{ page_link.text }}</a></span></template>
+        <template v-if="(page_link !== null)" #foot_acts><span>All apps: <a class="dt-address" :href="page_link.href" target="_blank" rel="noopener">{{ page_link.text }}</a></span></template>
     </data-table>
 </component>
 `,
     components: {'apps-every': apps_every, 'data-table': data_table, 'https-off-note': https_off_note, 'name-cell': name_cell, 'page-head': page_head, 'service-cells': service_cells, 'service-drop': service_drop, 'state-pill': state_pill},
     // remote: the one machine the list is narrowed to, or null for all of them; embedded: the
-    // table card alone, on that machine's page, titled with it and with Service here in its band
+    // table card alone, on that machine's page, titled with it and with Service in its band
     // every: it opens with the settings of every app shown
     props: {
         state: {type: Object, default: null},
@@ -131,7 +131,7 @@ const services_pane = {
                 {value: 'all', label: 'All', phase: null, count: services.length},
                 {value: 'running', label: 'Running', phase: 'running', count: services.filter(v => this.show_of(v) === 'running').length},
                 {value: 'stopped', label: 'Asleep', phase: 'stopped', count: services.filter(v => this.show_of(v) === 'stopped').length},
-                {value: 'attention', label: 'Needs you', phase: 'failed', count: services.filter(v => this.show_of(v) === 'attention').length},
+                {value: 'attention', label: 'Issues', phase: 'failed', count: services.filter(v => this.show_of(v) === 'attention').length},
             ];
         },
         // The table's columns, each that may fold with when, the address last; on a phone the
@@ -140,8 +140,8 @@ const services_pane = {
             // On a machine's own page, every row is on it: no Machine column
             return [
                 {key: 'name', label: 'Name'},
-                {key: 'what', label: 'What', fold: 1},
-                {key: 'machine', label: 'Remote', fold: 2},
+                {key: 'what', label: 'Type', fold: 1},
+                {key: 'machine', label: 'Machine', fold: 2},
                 {key: 'address', label: 'Address', fold: 3, phone: 'row'},
                 {key: 'state', label: 'Status', phone: 'state'},
             ].filter(v => (this.embedded === false) || (v.key !== 'machine'));
@@ -160,7 +160,7 @@ const services_pane = {
                 out.push({text: `${asleep} asleep`, tone: ''});
             }
             if (attention > 0) {
-                out.push({text: `${attention} ${(attention === 1) ? 'needs' : 'need'} you`, tone: 'bad'});
+                out.push({text: `${attention} ${(attention === 1) ? 'issue' : 'issues'}`, tone: 'bad'});
             }
             return out;
         },
@@ -244,7 +244,7 @@ const services_pane = {
                 url,
                 more: Math.max(0, service.publish.hosts.length - 1),
                 // Where its port is brought, for a program with no address of its own
-                brought: this.brought_text(service),
+                brought: this.brought_to(service),
                 type: service.type,
                 state: service_state_word(service, this.remotes),
             };
@@ -272,22 +272,21 @@ const services_pane = {
                 return `up ${format_ms(service.uptime_ms)}`;
             }
             if ((service.phase === 'stopped') && (service.policy.start === 'on_demand')) {
-                return 'starts on the first request';
+                return 'on demand';
             }
             return '';
         },
         // The machines a program's port is brought to by the forwards that are part of it
-        brought_text: function (service) {
+        brought_to: function (service) {
             const forwards = (this.state.forwards === undefined) ? [] : this.state.forwards.filter(v => v.service === service.name);
-            const titles = forwards.map(v => (v.to.here ? 'this host' : this.remote_title(v.to.remote)));
-            return titles.filter((title, index) => titles.indexOf(title) === index).join(', ');
+            return Array.from(new Set(forwards.map(v => (v.to.here ? 'serviceman host' : this.remote_title(v.to.remote)))));
         },
-        // The machine it is on by its title; a tag as written; serviceman for what it keeps itself,
+        // The machine it is on by its title; a tag as written; serviceman host for what it keeps itself,
         // on none of these machines; a dash for an address that runs somewhere else
         machine_text: function (service) {
             const name = service_machine_of(service, this.remotes);
             if ((name === '') && (service.remotes.length === 0)) {
-                return ((service.type === 'files') || (service.socket !== null)) ? 'serviceman' : '—';
+                return ((service.type === 'files') || (service.socket !== null)) ? 'serviceman host' : '—';
             }
             const first = this.remote_title(name || service.remotes[0]);
             return (service.remotes.length < 2) ? first : `${first} +${service.remotes.length - 1}`;
@@ -310,10 +309,10 @@ const services_pane = {
             this.updates.set(service.name, {busy: true, said: 'updating…', error: ''});
             try {
                 const done = await control_call(`/api/v1/apps/${encodeURIComponent(service.name)}/github`, 'PUT', {address: service.github});
-                this.updates.set(service.name, {busy: false, said: (done.taken === false) ? 'nothing newer' : 'updated', error: ''});
+                this.updates.set(service.name, {busy: false, said: (done.taken === false) ? 'up to date' : 'updated', error: ''});
             }
             catch (error) {
-                this.updates.set(service.name, {busy: false, said: 'not updated', error: error.message});
+                this.updates.set(service.name, {busy: false, said: 'update failed', error: error.message});
             }
 
             // An app folder was stopped and started for it: its card says so beside how it went

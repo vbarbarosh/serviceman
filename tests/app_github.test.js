@@ -13,6 +13,8 @@ const profile_from_db = require('../src/main/src/helpers/profile_from_db');
 const server_start = require('../src/main/src/helpers/server_start');
 const test = require('node:test');
 const zip_bytes = require('./fixtures/zip_bytes');
+const {createSSRApp} = require('vue');
+const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 
@@ -66,7 +68,7 @@ test('a repository of pages answers at once: its one page opens, several are a l
     assert.deepStrictEqual(world.asks, ['https://github.com/you/games/archive/HEAD.zip'], 'GitHub\'s own Download ZIP, asked once');
 
     const list = await world.visit('games', '/');
-    assert.match(list.body, /<h1>you\/games<\/h1>\n<p>3 pages, as they are on <a href="https:\/\/github\.com\/you\/games">GitHub<\/a><\/p>/);
+    assert.match(list.body, /<h1>you\/games<\/h1>\n<p>3 pages · <a href="https:\/\/github\.com\/you\/games">GitHub<\/a><\/p>/);
     const links = Array.from(list.body.matchAll(/<li><a href="([^"]+)"><b>(.*?)<\/b><span>(.*?)<\/span>/g), v => v.slice(1));
     assert.deepStrictEqual(links, [
         ['arcade/snake/index.html', 'snake', 'arcade/snake/index.html'],
@@ -133,7 +135,7 @@ test('an app from GitHub is taken again as it is there now', async function (t) 
 
     const asked = world.asks.length;
     for (const [name, address] of [['games', 'you/other'], ['games', 'https://github.com/you/games/tree/main'], ['far', 'you/games']]) {
-        assert.deepStrictEqual(await world.put(name, address), {status: 409, body: {error: `${name} is taken: pick another name for the app`}});
+        assert.deepStrictEqual(await world.put(name, address), {status: 409, body: {error: `Name ${name} is taken`}});
     }
     assert.strictEqual(world.asks.length, asked, 'said before GitHub is asked');
     delete zips['you/games/archive/HEAD.zip'];
@@ -165,26 +167,26 @@ test('what cannot be taken from GitHub is said, and nothing is made of it', asyn
         answers.push([address.replace('https://github.com/', ''), answer.status, answer.body.error]);
     }
     assert.deepStrictEqual(answers, [
-        ['you/none', 404, 'GitHub has no public repository you/none: a private one needs a token'],
-        ['you/games/tree/dev/arcade', 404, 'GitHub has no public repository you/games with a branch dev: a private one needs a token'],
-        ['you/games/tree/main/puzzle', 400, 'you/games has no folder puzzle'],
+        ['you/none', 404, 'No public repository you/none: a private one needs a token'],
+        ['you/games/tree/dev/arcade', 404, 'No public repository you/games with a branch dev: a private one needs a token'],
+        ['you/games/tree/main/puzzle', 400, 'No folder puzzle in you/games'],
         ['you/games/tree/main/arcade', 400, 'arcade of you/games has no page in it: not one .html file'],
         ['you/readme', 400, 'you/readme has no page in it: not one .html file'],
-        ['you/busy', 502, 'GitHub answered 503 for you/busy: try again in a while'],
-        ['you/page', 400, 'you/page: it is an HTML page, not a zip'],
+        ['you/busy', 502, 'GitHub: HTTP 503 for you/busy'],
+        ['you/page', 400, 'you/page: Not a zip: HTML'],
         ['you/cut', 502, 'the zip of you/cut was not read whole: terminated'],
-        ['you/offline', 502, 'GitHub could not be reached: getaddrinfo ENOTFOUND github.com'],
-        ['you/refused', 502, 'GitHub could not be reached: ECONNREFUSED'],
+        ['you/offline', 502, 'GitHub unreachable: getaddrinfo ENOTFOUND github.com'],
+        ['you/refused', 502, 'GitHub unreachable: ECONNREFUSED'],
     ]);
 
     // Nobody is asked about an address that names no repository, or for a name no app can have
     const asked = world.asks.length;
     for (const address of ['https://gitlab.com/you/games', 'http://127.0.0.1:3001/you/games', '', undefined]) {
-        assert.deepStrictEqual(await world.put('games', address), {status: 400, body: {error: 'an app from GitHub starts with the address of its repository: https://github.com/you/games, or of a folder in it'}});
+        assert.deepStrictEqual(await world.put('games', address), {status: 400, body: {error: 'Repository required: https://github.com/you/games'}});
     }
     assert.strictEqual(world.asks.length, asked);
     assert.strictEqual((await fetch_host({port: world.control, host: '127.0.0.1', path: '/api/v1/apps/games/github'})).status, 405);
-    await assert.rejects(app_github_put(world.app, 'games', 'https://github.com/you/games/tree/main', 10, new AbortController().signal), {status: 413, message: 'the zip of you/games was not read whole: the body is above 10 bytes'});
+    await assert.rejects(app_github_put(world.app, 'games', 'https://github.com/you/games/tree/main', 10, new AbortController().signal), {status: 413, message: 'the zip of you/games was not read whole: Body too large: over 10 bytes'});
 
     assert.deepStrictEqual(world.services().map(v => v.name), ['far']);
     assert.deepStrictEqual(fs.readdirSync(world.dir).filter(v => v.startsWith('serviceman-zip-')), [], 'no zip is left behind');
@@ -231,25 +233,25 @@ test('Update on an app\'s card takes it again, and that card says how it goes', 
     assert.deepStrictEqual(cells.update_of('games'), {busy: false, said: 'updated', error: ''});
     answer = [200, {name: 'games', made: false, taken: false}];
     await pane.github_update(games);
-    assert.strictEqual(cells.update_of('games').said, 'nothing newer');
+    assert.strictEqual(cells.update_of('games').said, 'up to date');
     answer = [404, {error: 'GitHub has no public repository you/games'}];
     await pane.github_update(games);
-    assert.deepStrictEqual(cells.update_of('games'), {busy: false, said: 'not updated', error: 'GitHub has no public repository you/games'});
+    assert.deepStrictEqual(cells.update_of('games'), {busy: false, said: 'update failed', error: 'GitHub has no public repository you/games'});
     assert.strictEqual(cells.update_of('constructor').said, '');
     assert.deepStrictEqual(pane.emitted, [['saved'], ['saved'], ['saved']], 'how it stands is read again after each');
 });
 
-test('Update on a card says what stays, and why it waits while the app\'s machine is away', async function () {
+test('Update on a card says why it waits while the app\'s machine is away', async function () {
     const service_cells = (await import(path.join(PUBLIC, 'service_cells.js'))).default;
-    const laptop = {name: 'laptop', phase: 'online'};
-    const cells = component_drive(service_cells, {state: {services: [], remotes: [laptop]}, rows: [], updates: new Map()});
-    const notes = {name: 'notes', type: 'shell', github: 'https://github.com/you/notes', remotes: ['laptop'], instances: [{remote: 'laptop'}]};
-    const what = 'What is at https://github.com/you/notes now, in place of what';
-    assert.strictEqual(cells.update_title(notes), `${what} notes has: its data/ stays as it is`);
-    assert.strictEqual(cells.update_title(Object.assign({}, notes, {name: 'games', type: 'files', remotes: [], instances: []})), `${what} games has`);
-    laptop.phase = 'offline';
-    assert.strictEqual(cells.update_title(notes), 'laptop is offline: a new version can come once it is back');
-    assert.match(service_cells.template, /:disabled="\(update_of\(row\.name\)\.busy \|\| \(service_version_waits\(row\.service, state\.remotes\) !== ''\)\)" :title="update_title\(row\.service\)"/);
+    const notes = {name: 'notes', title: null, type: 'shell', github: 'https://github.com/you/notes', socket: null, auth: null, remotes: ['laptop'], instances: [{remote: 'laptop'}]};
+    const rows = [{name: 'notes', title: 'notes', service: notes, tone: '', dot: 'running', state: 'running', line: '', host: 'notes.localhost', url: 'http://notes.localhost/', path: '/services/notes', brought: '', machine: 'laptop'}];
+    async function update_of(phase) {
+        const state = {services: [notes], remotes: [{name: 'laptop', phase}], app_ports: {}, tailnet: null, apps: null};
+        const html = await renderToString(createSSRApp(service_cells, {state, rows, updates: new Map()}));
+        return /<button type="button"([^>]*)>Update<\/button>/.exec(html)[1];
+    }
+    assert.strictEqual(await update_of('online'), ' title=""');
+    assert.strictEqual(await update_of('offline'), ' disabled title="laptop is offline"');
 });
 
 // A serviceman with a service of another kind, far, and GitHub as it asks it: `zips` has the files

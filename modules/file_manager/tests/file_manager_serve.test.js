@@ -73,7 +73,7 @@ test('every door of the API answers from the disk it was given, under the base t
     const walked = await call(running, 'POST', `/fs/upload?dir=/home/user&name=${encodeURIComponent('../x')}`, 'x');
     assert.strictEqual(walked.status, 400);
     const nowhere = await call(running, 'POST', '/fs/upload?name=x.txt', 'x');
-    assert.deepStrictEqual([nowhere.status, JSON.parse(nowhere.body).error], [400, 'a folder is required']);
+    assert.deepStrictEqual([nowhere.status, JSON.parse(nowhere.body).error], [400, 'Folder required']);
 
     // A folder made, a name carried to another, a name taken away; a body that is not json
     assert.strictEqual((await call(running, 'POST', '/fs/mkdir', JSON.stringify({path: '/home/user/made/deep'}))).status, 200);
@@ -91,7 +91,7 @@ test('every door of the API answers from the disk it was given, under the base t
 
     // An address under the base that is no door, or a door asked the wrong way
     const nothing = await call(running, 'GET', '/fs/nothing');
-    assert.deepStrictEqual([nothing.status, JSON.parse(nothing.body).error], [404, 'no such door: /fs/nothing']);
+    assert.deepStrictEqual([nothing.status, JSON.parse(nothing.body).error], [404, 'Not found: /fs/nothing']);
     assert.strictEqual((await call(running, 'POST', '/fs')).status, 404);
 
     // What was done, for the host's log
@@ -162,7 +162,7 @@ test('a copy between two disks goes in parts, waits for a disk that is away, and
     // The disk it goes to is away at first; once back, the third part fails as a dropped link
     const item = queue.add({disk: 'a', path: '/a/film.bin'}, {disk: 'b', dir: '/b'});
     await until(() => item.phase === 'retrying');
-    assert.match(item.said, /b cannot be reached/);
+    assert.match(item.said, /^b is offline$/);
     away.b = false;
     const write = b.part_write;
     let parts = 0;
@@ -237,7 +237,7 @@ test('a file that got shorter while it was copied ends its copy at once and land
     const first = queue.add({disk: 'a', path: '/a/film.bin'}, {disk: 'b', dir: '/b'});
     const next = queue.add({disk: 'a', path: '/a/next.txt'}, {disk: 'b', dir: '/b'});
     await until(() => (first.phase !== 'copying') || (a.reads.length > 50));
-    assert.deepStrictEqual([first.phase, first.said, a.reads.filter(v => v === '/a/film.bin').length], ['error', 'the file got shorter while it was copied: it had 95 bytes when the copy began, and ended at 12', 2]);
+    assert.deepStrictEqual([first.phase, first.said, a.reads.filter(v => v === '/a/film.bin').length], ['error', 'File truncated during the copy: 95 bytes, then 12', 2]);
     assert.deepStrictEqual([b.files['/b/film.bin'], b.parts[first.id]], [undefined, 'f'.repeat(12)]);
     await until(() => next.phase === 'ok');
     assert.strictEqual(b.files['/b/next.txt'], 'next', 'the copy behind it goes');
@@ -255,7 +255,7 @@ test('a file that got shorter while it was copied ends its copy at once and land
     };
     const again = queue.add({disk: 'a', path: '/a/film.bin'}, {disk: 'b', dir: '/c'});
     await until(() => (again.phase === 'ok') || (again.phase === 'error'));
-    assert.deepStrictEqual([again.phase, again.said, b.files['/c/film.bin']], ['error', 'the file got shorter while it was copied: it had 95 bytes when the copy began, and ended at 12', undefined]);
+    assert.deepStrictEqual([again.phase, again.said, b.files['/c/film.bin']], ['error', 'File truncated during the copy: 95 bytes, then 12', undefined]);
 
     // A file that grew lands as it was weighed, its first bytes whole
     a.happens['/a/grow.log'] = function (read, asked, range) {
@@ -270,7 +270,7 @@ test('a file that got shorter while it was copied ends its copy at once and land
     a.happens['/a/set/big.bin'] = cut;
     const folder = queue.add({disk: 'a', path: '/a/set'}, {disk: 'b', dir: '/d'});
     await until(() => (folder.phase === 'ok') || (folder.phase === 'error'));
-    assert.deepStrictEqual([folder.phase, folder.said, folder.left.names], ['ok', '1 name could not be copied', [{path: 'big.bin', said: 'the file got shorter while it was copied: it had 45 bytes when the copy began, and ended at 12'}]]);
+    assert.deepStrictEqual([folder.phase, folder.said, folder.left.names], ['ok', '1 name not copied', [{path: 'big.bin', said: 'File truncated during the copy: 45 bytes, then 12'}]]);
     assert.deepStrictEqual([b.files['/d/set/small.txt'], b.files['/d/set/big.bin']], ['small', undefined]);
 });
 
@@ -312,11 +312,11 @@ test('a part whose bytes come late is waited for, and one whose link drops is tr
     a.happens['/a/drop.bin'] = function (read, asked, range) {
         const out = new stream.PassThrough();
         out.write(Buffer.from(a.files[asked]).subarray(range.start, range.start + 4));
-        setTimeout(() => out.destroy(Object.assign(new Error('the link to remote laptop dropped'), {code: 'ECONNRESET'})), 50);
+        setTimeout(() => out.destroy(Object.assign(new Error('laptop disconnected'), {code: 'ECONNRESET'})), 50);
         return out;
     };
     const drop = queue.add({disk: 'a', path: '/a/drop.bin'}, {disk: 'b', dir: '/b'});
-    assert.deepStrictEqual(await seen(drop), ['retrying: the link to remote laptop dropped', 'ok']);
+    assert.deepStrictEqual(await seen(drop), ['retrying: laptop disconnected', 'ok']);
     assert.strictEqual(b.files['/b/drop.bin'], 'd'.repeat(25));
 });
 
@@ -387,7 +387,7 @@ test('a folder goes whole: small files in a tar, a big one in parts across a dro
     const plain = queue_old.add({disk: 'a', path: '/a/proj'}, {disk: 'c', dir: '/c'});
     await until(() => (plain.phase === 'ok') || (plain.phase === 'error'), 10000);
     assert.deepStrictEqual([plain.phase, plain.files_done, c.tars], ['ok', 4, []]);
-    assert.strictEqual(plain.said, "1 name could not be copied · 1 link left out: c's agent makes no links yet");
+    assert.strictEqual(plain.said, '1 name not copied · 1 symlink skipped: agent on c is outdated');
     assert.deepStrictEqual(plain.left.names, [{path: 'src/deep/x.js', said: 'EACCES: permission denied'}]);
     assert.strictEqual(c.files['/c/proj/run.sh'], 'echo hi\n');
     assert.strictEqual(c.files['/c/proj/empty/'], '');
@@ -396,7 +396,7 @@ test('a folder goes whole: small files in a tar, a big one in parts across a dro
     // A folder into itself never starts; one given up halfway says how many files landed
     const itself = queue_old.add({disk: 'a', path: '/a/proj'}, {disk: 'a', dir: '/a/proj/src'});
     await until(() => itself.phase === 'error');
-    assert.strictEqual(itself.said, 'a folder is not copied into itself');
+    assert.strictEqual(itself.said, 'Source and target are the same');
     // The part on its way when Cancel comes hangs, as a link that went quiet does; Cancel ends it
     const c_write = c.part_write;
     let written = 0;
@@ -558,7 +558,7 @@ test('a copy whose bytes stand still is cut and goes on by itself; one still bei
         }
         return folder.phase === 'ok';
     }, 10000);
-    assert.match(said[0], /^nothing moved for \d+s$/);
+    assert.match(said[0], /^Stalled for \d+s$/);
     assert.deepStrictEqual([tars, b.tars], [2, ['/b/set', '/b/set']], 'the tar went again whole, not file by file');
     assert.strictEqual(b.files['/b/set/two.txt'], 'two');
     const stalled = logged.filter(v => v[0] === 'transfer_stalled');
@@ -747,9 +747,9 @@ test('a whole tree is objects of one shape, as one JSON array or as events, endi
     // A walk that stops before its end: a 502 before anything is sent; under way, an error
     // object with no path and no end
     const cut = await call(running, 'GET', '/fs?path=/cut&tree=1');
-    assert.deepStrictEqual([cut.status, JSON.parse(cut.body).error], [502, 'the disk stopped before the whole tree was read']);
+    assert.deepStrictEqual([cut.status, JSON.parse(cut.body).error], [502, 'List interrupted']);
     const cut_events = await call(running, 'GET', '/fs?path=/cut&tree=1', null, {accept: 'text/event-stream'});
-    assert.deepStrictEqual([cut_events.status, cut_events.body.split('\n\n').filter(v => v !== '').at(-1)], [200, 'data: {"type":"error","error":"the disk stopped before the whole tree was read"}']);
+    assert.deepStrictEqual([cut_events.status, cut_events.body.split('\n\n').filter(v => v !== '').at(-1)], [200, 'data: {"type":"error","error":"List interrupted"}']);
 
     // A folder that cannot be read is an error before anything is answered, in both forms
     assert.deepStrictEqual(JSON.parse((await call(running, 'GET', '/fs?path=/nothing&tree=1')).body), {error: 'ENOENT: /nothing'});
@@ -786,7 +786,7 @@ test('a whole tree is objects of one shape, as one JSON array or as events, endi
         return out;
     }}});
     const cut_json = JSON.parse((await call(big, 'GET', '/fs?path=/big&tree=1')).body);
-    assert.deepStrictEqual([cut_json.length, cut_json.at(-2).path, cut_json.at(-1)], [50001, 'f49999', {type: 'error', error: 'more than 50000 names: the list stops here'}]);
+    assert.deepStrictEqual([cut_json.length, cut_json.at(-2).path, cut_json.at(-1)], [50001, 'f49999', {type: 'error', error: 'Over 50000 names, list cut'}]);
     await until(() => destroyed);
     assert.ok(read < 60000, 'the walk stops once the answer is cut');
     const uncut = await call(big, 'GET', '/fs?path=/big&tree=1', null, {accept: 'text/event-stream'});
@@ -929,7 +929,7 @@ test('a line of the disk that is no JSON object fails the tree, the watch and th
 test('a walk that names a path outside its folder fails the copy for good, before anything is written; a name that only looks like one still copies', async function () {
     const key = 'a key of the attacker\n';
     function refusal_of(named) {
-        return `laptop walked the folder and named ${named}, which is no path under it: nothing was copied`;
+        return `Invalid path from laptop: ${named}, nothing copied`;
     }
     // One copy of laptop's /srv/photos into desktop's /home/user/incoming, until it stops
     async function copy_run(from, to, logged) {
@@ -1023,7 +1023,7 @@ test('a walk that names a path outside its folder fails the copy for good, befor
     // The folder itself, the empty path, is what an error names when the folder cannot be read:
     // said as before, with the copy. A line of a kind the walk does not take names nothing.
     const closed = await copy_run(disk_that_walks([{type: 'error', path: '', error: 'EACCES: permission denied'}, {type: 'note', path: '../x'}]), disk_that_copies_folders({}), []);
-    assert.deepStrictEqual([closed.phase, closed.said, closed.left.names], ['ok', '1 name could not be copied', [{path: '', said: 'EACCES: permission denied'}]]);
+    assert.deepStrictEqual([closed.phase, closed.said, closed.left.names], ['ok', '1 name not copied', [{path: '', said: 'EACCES: permission denied'}]]);
 });
 
 // A folder's copy makes one folder, <dir>/<its name>, and the disk it comes from says every
@@ -1164,7 +1164,7 @@ test('a folder\'s copy is written through a disk kept within the folder it makes
     const named = disk_that_walks([{type: 'file', path: 'a.jpg', size: 1, mtime_ms: 0, mode: 0o644}, {type: 'file', path: 'what is outside.txt', size: 1, mtime_ms: 0, mode: 0o644}]);
     named.files['/srv/photos/what is outside.txt'] = 'x';
     const left = await copy_run(named, closed, []);
-    assert.deepStrictEqual([left.phase, left.said, left.left.names.map(v => v.path), closed.files['/home/user/incoming/photos/a.jpg']], ['ok', '1 name could not be copied', ['what is outside.txt'], 'a']);
+    assert.deepStrictEqual([left.phase, left.said, left.left.names.map(v => v.path), closed.files['/home/user/incoming/photos/a.jpg']], ['ok', '1 name not copied', ['what is outside.txt'], 'a']);
 });
 
 // What a folder's copy did before it was kept within its folder, it still does: the owner's
@@ -1330,7 +1330,7 @@ test('the room left on a folder\'s disk, for an upload to check it fits; a disk 
     delete plain_disk.room;
     const plain = await serve(t, {disk: plain_disk});
     const unknown = await call(plain, 'GET', '/fs/room?path=/home/user');
-    assert.deepStrictEqual([unknown.status, JSON.parse(unknown.body)], [501, {error: 'this disk cannot say how much room it has'}]);
+    assert.deepStrictEqual([unknown.status, JSON.parse(unknown.body)], [501, {error: 'Free space unknown'}]);
 });
 
 test('many files as one tar: written as they come, with their times; a bad name refuses the tar, before the disk is asked when it is the first', async function (t) {
@@ -1373,14 +1373,14 @@ test('many files as one tar: written as they come, with their times; a bad name 
     // A first name that walks out, or is absolute: refused before the disk is asked
     const tars = disk.tars.length;
     const out_of = await call(running, 'POST', '/fs/upload/tar?dir=/home/user', tar_of([{name: '../escape.txt', text: 'x'}]));
-    assert.deepStrictEqual([out_of.status, JSON.parse(out_of.body).error], [400, '"../escape.txt" walks out of the folder the tar is sent to']);
+    assert.deepStrictEqual([out_of.status, JSON.parse(out_of.body).error], [400, 'Path outside the folder: "../escape.txt"']);
     const absolute = await call(running, 'POST', '/fs/upload/tar?dir=/home/user', tar_of([{name: '/etc/passwd', text: 'x'}]));
     assert.deepStrictEqual([absolute.status, /is an absolute name/.test(JSON.parse(absolute.body).error)], [400, true]);
     assert.strictEqual(disk.tars.length, tars, 'the disk was not asked');
 
     // A bad name later: what came before it is in, nothing after it
     const later = await call(running, 'POST', '/fs/upload/tar?dir=/home/user/later', tar_of([{name: 'one.txt', text: '1'}, {name: 'a/../../two.txt', text: '2'}, {name: 'three.txt', text: '3'}]));
-    assert.deepStrictEqual([later.status, /walks out/.test(JSON.parse(later.body).error)], [400, true]);
+    assert.deepStrictEqual([later.status, /^Path outside the folder: /.test(JSON.parse(later.body).error)], [400, true]);
     assert.deepStrictEqual(Object.keys(disk.files).filter(v => v.startsWith('/home/user/later/')), ['/home/user/later/one.txt']);
     assert.strictEqual(disk.files['/home/user/two.txt'], undefined);
 
@@ -1414,7 +1414,7 @@ test('many files as one tar: written as they come, with their times; a bad name 
     delete plain_disk.write_tar;
     const plain = await serve(t, {disk: plain_disk});
     const unknown = await call(plain, 'POST', '/fs/upload/tar?dir=/home/user', whole);
-    assert.deepStrictEqual([unknown.status, JSON.parse(unknown.body)], [501, {error: 'this disk cannot take a tar'}]);
+    assert.deepStrictEqual([unknown.status, JSON.parse(unknown.body)], [501, {error: 'Tar upload not supported'}]);
 });
 
 test('a size in a tar that is no whole number of 0 or more refuses the tar at that header and names the entry; a time or a mode that is none is 0', function () {

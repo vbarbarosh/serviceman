@@ -58,19 +58,19 @@ const ENGINES = {
 // at its own address.
 const app_data_tab = {
     template: `
-<section class="card app-data" :aria-label="('What ' + app.name + ' is given')">
+<section class="card app-data" aria-label="Data">
     <div class="card-head app-data-head">
         <h2>Data <span class="muted">{{ count }}</span></h2>
         <span v-if="(count > 0)" class="app-data-adds">
-            <button v-for="item of adds" :key="item.key" type="button" class="link dt-head-act" :disabled="(item.off || saving)" :title="(item.off ? item.why : item.says)" @click="click_add(item.key)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ item.name }}</button>
+            <button v-for="item of adds" :key="item.key" type="button" class="link dt-head-act" :disabled="(item.off || saving)" :title="(item.off ? item.why : '')" @click="click_add(item.key)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ item.name }}</button>
         </span>
     </div>
     <p v-if="(error !== '')" class="app-data-line"><span class="bad">{{ error }}</span></p>
-    <p v-if="(servers_trouble !== '')" class="app-data-line"><span class="bad">{{ servers_trouble }}</span> · <button type="button" class="link" @click="servers_read">Try again</button></p>
-    <p v-if="(removed !== null)" class="app-data-line">Removed {{ removed_title }} · <button type="button" class="link" :disabled="saving" @click="click_undo">Undo</button></p>
+    <p v-if="(servers_trouble !== '')" class="app-data-line"><span class="bad value-line">{{ servers_trouble }}</span><button type="button" class="link" @click="servers_read">Retry</button></p>
+    <p v-if="(removed !== null)" class="app-data-line"><span class="value-line">Removed {{ removed_title }}</span><button type="button" class="link" :disabled="saving" @click="click_undo">Undo</button></p>
     <!-- With nothing yet: what it can be given, a tile each, and why not where it cannot -->
     <div v-if="(lists.length === 0)" class="app-data-none">
-        <p class="muted">{{ (runs ? ('Nothing yet. What ' + app.name + ' is given here fills one variable of it each.') : 'Nothing yet.') }}</p>
+        <p class="muted">No data</p>
         <div class="kind-tiles app-data-tiles">
             <button v-for="item of adds" :key="item.key" type="button" class="kind-tile" :disabled="(item.off || saving)" @click="click_add(item.key)">
                 <span class="kt-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="item.icon"/></span>
@@ -83,72 +83,72 @@ const app_data_tab = {
         <li v-for="(pick, index) of list.picks" :key="('pick-' + index)" class="app-data-item">
             <span class="app-data-kind">Database</span>
             <div class="app-data-what">
-                <select :value="key_of(pick)" :disabled="saving" aria-label="Which database" @change="change_pick(pick, $event.target.value)">
-                    <option v-if="(option_of(pick) === null)" :value="key_of(pick)">{{ pick.database }} on {{ pick.server }}, not there now</option>
+                <select :value="key_of(pick)" :disabled="saving" aria-label="Database" @change="change_pick(pick, $event.target.value)">
+                    <option v-if="(option_of(pick) === null)" :value="key_of(pick)">{{ pick.database }} on {{ pick.server }} (missing)</option>
                     <optgroup v-for="group of groups" :key="group.server" :label="group.label">
                         <option v-for="option of group.options" :key="option.key" :value="option.key" :disabled="option.disabled">{{ option.label }}</option>
                     </optgroup>
                 </select>
             </div>
             <div class="app-data-var">
-                <input :value="pick.env" class="app-data-env" :class="{wrong: (env_taken(pick.env, pick) || (pick.env === ''))}" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="The variable it fills" @input="input_env_row(pick, $event)" @change="change_env(pick, $event.target.value)">
+                <input :value="pick.env" class="app-data-env" :class="{wrong: (env_taken(pick.env, pick) || (pick.env === ''))}" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="Env" @input="input_env_row(pick, $event)" @change="change_env(pick, $event.target.value)">
                 <code class="app-data-value"><span class="muted">=&nbsp;</span>{{ url_of(pick) }}</code>
             </div>
             <app-data-acts v-if="(list.key === 'adding')" :why="adding_problem" :saving="saving" @add="adding_save" @cancel="adding_cancel"/>
-            <button v-else type="button" class="link app-data-remove" :disabled="saving" :title="('Remove ' + pick.database + '; Undo brings it back')" @click="click_remove_pick(index)">Remove</button>
-            <p class="app-data-says" :class="(pick_problem(pick) === '') ? 'muted' : 'bad'">{{ pick_says(pick) }}</p>
+            <button v-else type="button" class="link app-data-remove" :disabled="saving" @click="click_remove_pick(index)">Remove</button>
+            <p v-if="(pick_says(pick) !== '')" class="app-data-says" :class="(pick_problem(pick) === '') ? 'muted' : 'bad'">{{ pick_says(pick) }}</p>
         </li>
         <li v-if="(list.store !== null)" key="store" class="app-data-item">
             <span class="app-data-kind">Store</span>
             <div class="app-data-what">
-                <select :value="list.store.server" :disabled="saving" aria-label="Which CouchDB" @change="change_store(list.store, $event.target.value)">
-                    <option v-if="(couch_of(list.store.server) === null)" :value="list.store.server">each user · {{ list.store.server }}, not there now</option>
-                    <option v-for="server of couches" :key="server.name" :value="server.name">each user · {{ server.name }} on {{ server.title }}</option>
+                <select :value="list.store.server" :disabled="saving" aria-label="CouchDB" @change="change_store(list.store, $event.target.value)">
+                    <option v-if="(couch_of(list.store.server) === null)" :value="list.store.server">per user, {{ list.store.server }} (missing)</option>
+                    <option v-for="server of couches" :key="server.name" :value="server.name">per user, {{ server.name }}</option>
                 </select>
             </div>
             <div class="app-data-var">
                 <code class="app-data-value">{{ host }}/_couch</code>
             </div>
             <app-data-acts v-if="(list.key === 'adding')" :why="adding_problem" :saving="saving" @add="adding_save" @cancel="adding_cancel"/>
-            <button v-else type="button" class="link app-data-remove" :disabled="saving" title="Remove the store; Undo brings it back" @click="click_remove_store">Remove</button>
+            <button v-else type="button" class="link app-data-remove" :disabled="saving" @click="click_remove_store">Remove</button>
             <p class="app-data-says" :class="(store_problem === '') ? 'muted' : 'bad'">{{ store_says }}</p>
         </li>
         <li v-for="(folder, index) of list.folders" :key="('folder-' + index)" class="app-data-item">
             <span class="app-data-kind">Folder</span>
             <div class="app-data-what">
-                <select :value="((folder.path === null) ? 'kept' : 'machine')" :disabled="saving" aria-label="Which folder" @change="change_from(folder, $event.target.value)">
-                    <option value="kept">a folder kept for it</option>
-                    <option value="machine">a folder of its machine</option>
+                <select :value="((folder.path === null) ? 'kept' : 'machine')" :disabled="saving" aria-label="Folder" @change="change_from(folder, $event.target.value)">
+                    <option value="kept">New folder</option>
+                    <option value="machine">Existing folder</option>
                 </select>
-                <folder-field v-if="(folder.path !== null)" v-model="folder.path" :base="files_base" :where="(machine || '')" none_says="it will be made" use_row full placeholder="/srv/photos" :disabled="saving" aria-label="The folder on its machine" @found="path_found(folder, $event)" @escape="press_escape(folder)"/>
+                <folder-field v-if="(folder.path !== null)" v-model="folder.path" :base="files_base" :where="(machine || '')" none_says="will be created" use_row full placeholder="/srv/photos" :disabled="saving" aria-label="Path" @found="path_found(folder, $event)" @escape="press_escape(folder)"/>
             </div>
             <div class="app-data-var">
-                <input :value="folder.env" class="app-data-env" :class="{wrong: (env_taken(folder.env, folder) || (folder.env === ''))}" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="The variable it fills" @input="input_env_row(folder, $event)" @change="change_env(folder, $event.target.value)">
+                <input :value="folder.env" class="app-data-env" :class="{wrong: (env_taken(folder.env, folder) || (folder.env === ''))}" :disabled="saving" spellcheck="false" autocomplete="off" aria-label="Env" @input="input_env_row(folder, $event)" @change="change_env(folder, $event.target.value)">
                 <code class="app-data-value"><span class="muted">=&nbsp;</span>{{ folder_value(folder, index) }}</code>
             </div>
             <app-data-acts v-if="(list.key === 'adding')" :why="adding_problem" :saving="saving" @add="adding_save" @cancel="adding_cancel"/>
-            <button v-else type="button" class="link app-data-remove" :disabled="saving" title="Remove the folder; Undo brings it back" @click="click_remove_folder(index)">Remove</button>
-            <p class="app-data-says" :class="folder_says(folder).tone">{{ folder_says(folder).text }}</p>
+            <button v-else type="button" class="link app-data-remove" :disabled="saving" @click="click_remove_folder(index)">Remove</button>
+            <p v-if="(folder_says(folder).text !== '')" class="app-data-says" :class="folder_says(folder).tone">{{ folder_says(folder).text }}</p>
         </li>
         <li v-for="(item, index) of list.items" :key="item.id" class="app-data-item">
             <span class="app-data-kind">{{ KIND_WORDS[item.kind] }}</span>
             <div class="app-data-what">
-                <select v-model="item.keep" aria-label="Where its documents are kept" @change="row_save(item)">
-                    <option value="serviceman">documents kept by serviceman</option>
+                <select v-model="item.keep" aria-label="Storage" @change="row_save(item)">
+                    <option value="serviceman">Documents</option>
                 </select>
-                <span class="pill" title="Kept in this browser; nothing is made behind it yet">sketch</span>
+                <span class="pill" title="Only in this browser">draft</span>
             </div>
             <div class="app-data-var">
-                <input v-if="runs" :value="item.env" class="app-data-env" :class="{wrong: (env_taken(item.env, item) || (item.env === ''))}" spellcheck="false" autocomplete="off" aria-label="The variable it fills" @input="input_env_item(item, $event)" @change="row_save(item)">
+                <input v-if="runs" :value="item.env" class="app-data-env" :class="{wrong: (env_taken(item.env, item) || (item.env === ''))}" spellcheck="false" autocomplete="off" aria-label="Env" @input="input_env_item(item, $event)" @change="row_save(item)">
                 <code class="app-data-value"><span v-if="runs" class="muted">=&nbsp;</span>{{ value_of(item) }}</code>
-                <button type="button" class="link" @click="click_copy(item)">{{ ((copied === item.id) ? 'Copied' : 'Copy') }}</button>
+                <button type="button" class="link" data-words="Copy Copied" @click="click_copy(item)">{{ ((copied === item.id) ? 'Copied' : 'Copy') }}</button>
             </div>
             <app-data-acts v-if="(list.key === 'adding')" :why="adding_problem" :saving="saving" @add="adding_save" @cancel="adding_cancel"/>
-            <button v-else type="button" class="link app-data-remove" :title="('Remove ' + title_of(item) + '; Undo brings it back')" @click="click_remove(index)">Remove</button>
+            <button v-else type="button" class="link app-data-remove" @click="click_remove(index)">Remove</button>
             <p v-if="(says_of(item) !== '')" class="app-data-says bad">{{ says_of(item) }}</p>
         </li>
     </ul>
-    <div class="dt-foot">{{ how }}</div>
+    <div v-if="(how !== '')" class="dt-foot">{{ how }}</div>
 </section>
 `,
     components: {'app-data-acts': app_data_acts, 'folder-field': folder_field},
@@ -199,18 +199,18 @@ const app_data_tab = {
         // says what it is, or why it cannot be had where it is off. One row is added at a time; a
         // new database is asked on a page of its own
         adds: function () {
-            const machine = this.machine || 'its machine';
+            const machine = this.machine || 'the machine';
             const out = [
-                {key: 'database', name: 'Database', icon: ICONS.database, off: (this.pick_free === null), says: 'one of the Databases page, handed to it at every start', why: this.pick_title},
-                {key: 'new_database', name: 'New database…', icon: ICONS.plus, off: (this.takes_databases === false) || (this.machine === null), says: `made on ${machine} and given to it`, why: this.takes_databases ? 'it has no machine yet to make one on' : this.database_none},
-                {key: 'folder', name: 'Folder', icon: ICONS.folder, off: (this.started === false), says: 'kept for it, or one of its machine, at every start', why: this.folder_none},
-                {key: 'store', name: 'Store for each user', icon: ICONS.users, off: (this.store !== null) || (this.store_free === null), says: 'a database of their own for each user its wall signs in', why: this.store_title},
-                {key: 'rest', name: 'REST', icon: ICONS.rest, off: this.has_rest, says: 'documents over http; a sketch for now, kept in this browser', why: 'It has REST already'},
+                {key: 'database', name: 'Database', icon: ICONS.database, off: (this.pick_free === null), says: 'existing', why: this.pick_title},
+                {key: 'new_database', name: 'New database…', icon: ICONS.plus, off: (this.takes_databases === false) || (this.machine === null), says: `on ${machine}`, why: this.takes_databases ? 'No machine' : this.database_none},
+                {key: 'folder', name: 'Folder', icon: ICONS.folder, off: (this.started === false), says: 'new or existing', why: this.folder_none},
+                {key: 'store', name: 'Per-user store', icon: ICONS.users, off: (this.store !== null) || (this.store_free === null), says: 'one database per user', why: this.store_title},
+                {key: 'rest', name: 'REST', icon: ICONS.rest, off: this.has_rest, says: 'documents over HTTP, draft', why: 'Already added'},
             ];
             for (const item of out) {
                 if ((this.adding !== null) && (item.key !== 'new_database')) {
                     item.off = true;
-                    item.why = 'One at a time: Add or Cancel the open row first';
+                    item.why = 'One at a time';
                 }
             }
             return out;
@@ -222,10 +222,10 @@ const app_data_tab = {
             }
             const {key, row} = this.adding;
             if (this.runs && (row.env === '')) {
-                return 'a variable needs a name';
+                return 'Env name required';
             }
             if (this.runs && this.env_taken(row.env, row)) {
-                return `another row fills ${row.env} already`;
+                return `${row.env} is already used`;
             }
             return (key === 'folder') ? this.path_problem(row) : '';
         },
@@ -240,10 +240,10 @@ const app_data_tab = {
         // Why it is handed no database, and no folder: serviceman does not start it; a compose
         // folder's compose.yaml gives it its volumes
         database_none: function () {
-            return 'serviceman does not start it, so it hands it no database';
+            return 'Not started by serviceman';
         },
         folder_none: function () {
-            return (this.kind === 'compose folder') ? 'its compose.yaml gives it its volumes: a folder goes in there' : 'serviceman does not start it, so it hands it no folder';
+            return (this.kind === 'compose folder') ? 'Add volumes in compose.yaml' : 'Not started by serviceman';
         },
         files_base: function () {
             return remote_fs_base(this.machine || '');
@@ -271,18 +271,20 @@ const app_data_tab = {
                 const reach = (forward !== null) && (this.app.runs_in !== 'machine');
                 let away = '';
                 if ((server.remote !== this.machine) && (forward === null)) {
-                    away = `, on ${server.title}, not brought here`;
+                    away = 'no port forward';
                 }
                 else if (reach) {
-                    away = `, on ${server.title}, out of a container's reach`;
+                    away = 'unreachable from a container';
                 }
                 else if ((forward !== null) && forward.off) {
-                    away = `, on ${server.title}, its forward set aside`;
+                    away = 'forward disabled';
+                }
+                else if (server.phase !== 'up') {
+                    away = 'not running';
                 }
                 const options = server.databases.map(function (database) {
-                    const why = (away !== '') ? away : ((database.user === null) ? ', made outside serviceman' : '');
-                    const through = ((why === '') && (forward !== null)) ? `, from ${server.title}` : '';
-                    return {key: `${server.name}/${database.name}`, label: `${database.name} · ${server.name}${why}${through}`, disabled: (why !== '') || (server.phase !== 'up'), server, database, forward, reach};
+                    const why = away || ((database.user === null) ? 'external' : '');
+                    return {key: `${server.name}/${database.name}`, label: `${database.name} · ${server.name}${(why === '') ? '' : ` (${why})`}`, disabled: (why !== ''), server, database, forward, reach};
                 });
                 if (options.length > 0) {
                     out.push({server: server.name, label: `${server.name} · ${engine_of(server).label} ${server.version} on ${server.title}`, options});
@@ -304,20 +306,17 @@ const app_data_tab = {
                 return this.database_none;
             }
             if (this.servers === null) {
-                return this.servers_trouble || 'reading the databases…';
+                return this.servers_trouble || 'Loading…';
             }
             // One brought to its machine that a container there does not reach is said by name
             const reach = this.groups.flatMap(v => v.options).find(v => v.reach && (this.picks.some(vv => this.key_of(vv) === v.key) === false));
             if ((this.pick_free === null) && (reach !== undefined)) {
-                return `${reach.database.name} on ${reach.server.name} is brought to ${this.machine}'s 127.0.0.1, which a container does not reach: a program or an app folder there picks it`;
+                return `${reach.database.name}: unreachable from a container`;
             }
             if ((this.pick_free === null) && this.groups.some(v => v.options.some(vv => vv.disabled === false))) {
-                return 'It has every database it reaches already: New database brings another up';
+                return 'All databases added';
             }
-            if (this.pick_free === null) {
-                return `No database on ${this.machine || 'its machine'}, or brought to it, to pick: New database brings one up`;
-            }
-            return 'A database of the Databases page, handed to it at every start';
+            return (this.pick_free === null) ? 'No databases' : '';
         },
         // The CouchDBs of the Databases page: a store for each user is one of them
         couches: function () {
@@ -333,18 +332,15 @@ const app_data_tab = {
         },
         store_title: function () {
             if (this.store !== null) {
-                return 'It has a store for each user already';
+                return 'Already added';
             }
             if ((this.app.auth === null) || (this.app.auth === undefined)) {
-                return 'A store for each user needs a wall in front of the app, to say who the user is: give it one in its Settings';
+                return 'Needs Auth: see Settings';
             }
             if (this.servers === null) {
-                return this.servers_trouble || 'reading the databases…';
+                return this.servers_trouble || 'Loading…';
             }
-            if (this.store_free === null) {
-                return 'No CouchDB is up: New database brings one up';
-            }
-            return 'A database of their own for each user its wall signs in, at /_couch on its own address';
+            return (this.store_free === null) ? 'No CouchDB running' : '';
         },
         // The store its row speaks of: the one it has, or the one being added; never both
         // (click_undo)
@@ -362,45 +358,37 @@ const app_data_tab = {
             }
             const server = this.couch_of(this.store_row.server);
             if ((this.app.auth === null) || (this.app.auth === undefined)) {
-                return 'No wall in front of it to say who the user is: give it one in its Settings';
+                return 'Needs Auth: see Settings';
             }
             if ((server === null) && (this.servers !== null)) {
-                return `${this.store_row.server} is not on Databases now`;
+                return `${this.store_row.server} is missing`;
             }
             if ((server !== null) && (server.phase !== 'up')) {
-                return `${this.store_row.server} is not up: see Databases`;
+                return `${this.store_row.server} is not running`;
             }
             return '';
         },
         store_says: function () {
-            if (this.store_problem !== '') {
-                return this.store_problem;
-            }
-            const server = this.couch_of(this.store_row.server);
-            const where = (server === null) ? 'its machine' : server.title;
-            return `A database of their own for each user ${this.app.auth} signs in. The agent of ${where} answers it at its door, for a name of this app that comes in there.`;
+            return this.store_problem || 'one database per user';
         },
-        // What becomes of every value, said once over the rows
+        // When a change reaches it, said once under the rows; '' for a page, which reads none
         how: function () {
-            if (this.runs === false) {
-                return 'A page has no program to read a variable: it keeps its data through REST, at its own address.';
-            }
             if (this.started) {
-                return 'A database and a folder are handed to it at its next start, as their variables say. REST is a sketch for now, kept in this browser.';
+                return 'Restart to apply';
             }
             if (this.kind === 'compose folder') {
-                return 'A database is written into its env, and it joins the databases\' network, at every start; picked while it runs, it starts again. A folder goes into its compose.yaml, as a volume.';
+                return 'A change restarts the app';
             }
-            return 'serviceman does not start it: it hands it no database and no folder.';
+            return this.runs ? 'Not started by serviceman' : '';
         },
         removed_title: function () {
             if (this.removed.kind === 'store') {
-                return 'the store for each user';
+                return 'per-user store';
             }
             if (this.removed.kind === 'pick') {
                 return this.removed.row.database;
             }
-            return (this.removed.kind === 'folder') ? 'the folder' : this.title_of(this.removed.row);
+            return (this.removed.kind === 'folder') ? 'folder' : this.title_of(this.removed.row);
         },
     },
     mounted: function () {
@@ -413,7 +401,7 @@ const app_data_tab = {
                 this.servers = (await control_call('/api/v1/databases', 'GET')).servers;
             }
             catch (error) {
-                this.servers_trouble = `The databases could not be read: ${error.message}`;
+                this.servers_trouble = `Failed to load databases: ${error.message}`;
             }
         },
         click_add: function (key) {
@@ -504,7 +492,7 @@ const app_data_tab = {
                 return;
             }
             if ((value === '') || this.env_taken(value, pick)) {
-                this.error = (value === '') ? 'A variable needs a name.' : `Another row fills ${value} already.`;
+                this.error = (value === '') ? 'Env name required' : `${value} is already used`;
                 return;
             }
             pick.env = value;
@@ -654,7 +642,7 @@ const app_data_tab = {
                 return '';
             }
             catch (error) {
-                return `Not kept: ${error.message}`;
+                return `Save failed: ${error.message}`;
             }
             finally {
                 this.saving = false;
@@ -710,23 +698,23 @@ const app_data_tab = {
             }
             const given = this.option_of(pick);
             if (this.adminer && (pick.env === 'DATABASE_URL') && (given !== null) && (given.server.engine === 'mongodb')) {
-                return 'Adminer opens SQL databases, not MongoDB';
+                return 'Adminer: SQL only';
             }
             if (this.adminer && (pick.env === 'DATABASE_URL') && (this.app.auth === null) && (given !== null)) {
-                return 'Adminer opens on it only behind a wall: pick one in Settings';
+                return 'Adminer needs Auth';
             }
             if ((pick.env === '') || this.env_taken(pick.env, pick)) {
-                return 'another row fills this variable too: one of them is lost';
+                return (pick.env === '') ? 'Env name required' : 'Env set twice';
             }
             if (this.servers === null) {
                 return '';
             }
             const option = this.option_of(pick);
             if (option === null) {
-                return `${pick.server} has no ${pick.database} now: its next start stops with that reason`;
+                return `${pick.database} is missing: next start fails`;
             }
             if (option.disabled) {
-                return `${option.label}: its next start stops with that reason`;
+                return `${option.label}: next start fails`;
             }
             return '';
         },
@@ -738,16 +726,16 @@ const app_data_tab = {
                 return problem;
             }
             if (this.adminer && (pick.env === 'DATABASE_URL')) {
-                return (this.app.auth === null) ? 'Adminer opens on it only behind a wall: pick one in Settings' : `Adminer opens on it, logged in, for whoever ${this.app.auth} lets in`;
+                return (this.app.auth === null) ? 'Adminer needs Auth' : `Opens logged in, Auth: ${this.app.auth}`;
             }
             const option = this.option_of(pick);
             if ((option !== null) && (option.server.engine === 'couchdb')) {
-                return `its admin, at every start, and ${secret_env(pick.env)}, the secret it trusts a signed user name by`;
+                return `admin, secret in ${secret_env(pick.env)}`;
             }
             if ((option !== null) && (option.forward !== null)) {
-                return `its own user and password, at every start, through the forward from ${option.server.title}`;
+                return `forward from ${option.server.title}`;
             }
-            return 'its own user and password, at every start';
+            return '';
         },
         env_taken: function (env, row) {
             return this.picks.concat(this.folders, this.items).some(v => (v !== row) && (v.env === env));
@@ -772,7 +760,7 @@ const app_data_tab = {
                 return said;
             }
             if ((folder.env === '') || this.env_taken(folder.env, folder)) {
-                return 'another row fills this variable too: one of them is lost';
+                return (folder.env === '') ? 'Env name required' : 'Env set twice';
             }
             return this.path_problem(folder);
         },
@@ -780,14 +768,11 @@ const app_data_tab = {
             if (folder.path === null) {
                 return '';
             }
-            if (folder.path === '') {
-                return 'type its full path, like /srv/photos';
-            }
             if ((folder.path.startsWith('/') === false) || folder.path.endsWith('/') || folder.path.includes('//') || /(^|\/)\.\.?(\/|$)/.test(folder.path)) {
-                return 'a full path, like /srv/photos';
+                return 'Absolute path: /srv/photos';
             }
             if (/^\/(bin|boot|dev|etc|lib|lib32|lib64|proc|run|sbin|sys|usr)(\/|$)|^\/var\/lib\/serviceman(\/|$)/.test(folder.path)) {
-                return 'a folder of the system\'s own: it gets a folder of its own, like /srv/photos';
+                return 'System folder, not allowed';
             }
             const said = folder_found_said(folder.found, folder.path, '');
             return ((said !== null) && (said.tone === 'bad')) ? said.text : '';
@@ -802,10 +787,7 @@ const app_data_tab = {
             if (said !== null) {
                 return said;
             }
-            if (this.app.runs_in === 'container') {
-                return {text: (folder.path === null) ? 'kept for it on its machine, mounted at every start' : `${folder.path} of its machine, mounted at every start`, tone: 'muted'};
-            }
-            return {text: (folder.path === null) ? 'kept for it on its machine, made at its next start' : 'made at its next start when it is not there', tone: 'muted'};
+            return {text: '', tone: 'muted'};
         },
         title_of: function () {
             return 'REST';
@@ -821,10 +803,10 @@ const app_data_tab = {
                 return said;
             }
             if (this.runs && (item.env === '')) {
-                return 'a variable needs a name';
+                return 'Env name required';
             }
             if (this.runs && this.env_taken(item.env, item)) {
-                return `another row fills ${item.env} too: one of them is lost`;
+                return 'Env set twice';
             }
             return '';
         },

@@ -124,7 +124,7 @@ async function file_manager_serve(req, res, options)
         await part_end_serve(ctx, res, url, tail.slice('/upload/'.length));
         return;
     }
-    send_json(res, 404, {error: `no such door: ${url.pathname}`});
+    send_json(res, 404, {error: `Not found: ${url.pathname}`});
 }
 
 // GET <base> (query)
@@ -158,7 +158,7 @@ async function list_serve(ctx, req, res, url)
 function tree_serve(ctx, req, res, url)
 {
     if (ctx.disk.tree === undefined) {
-        send_json(res, 501, {error: 'this disk cannot list a whole tree'});
+        send_json(res, 501, {error: 'Recursive list not supported'});
         return;
     }
     const hash = url.searchParams.get('hash');
@@ -295,7 +295,7 @@ function tree_serve(ctx, req, res, url)
 
     function finish() {
         if (end_line === null) {
-            fail(new Error('the disk stopped before the whole tree was read'));
+            fail(new Error('List interrupted'));
             return;
         }
         if (events) {
@@ -335,7 +335,7 @@ function tree_serve(ctx, req, res, url)
             stream.destroy();
         }
         listed.items.sort((a, b) => (a.path < b.path) ? -1 : ((a.path > b.path) ? 1 : 0));
-        listed.items.push(cut ? {type: 'error', error: `more than ${TREE_JSON_MAX_ITEMS} names: the list stops here`} : {type: 'end'});
+        listed.items.push(cut ? {type: 'error', error: `Over ${TREE_JSON_MAX_ITEMS} names, list cut`} : {type: 'end'});
         // Compact, unlike the other doors: a tree is thousands of items, and indents add 60%
         send_json(res, 200, listed.items, 0);
     }
@@ -379,7 +379,7 @@ async function file_serve(ctx, req, res, asked)
         return;
     }
     if (stat.kind === 'dir') {
-        send_json(res, 400, {error: `${asked} is a folder — a folder comes as a tar`});
+        send_json(res, 400, {error: `${asked} is a folder: download it as a tar`});
         return;
     }
     const range = range_of(req.headers.range, stat.size);
@@ -513,7 +513,7 @@ function tar_serve(ctx, req, res, url)
 function watch_serve(ctx, req, res, url)
 {
     if (ctx.disk.watch === undefined) {
-        send_json(res, 501, {error: 'this disk cannot watch a folder'});
+        send_json(res, 501, {error: 'Watching not supported'});
         return;
     }
     const dir = url.searchParams.get('path');
@@ -586,7 +586,7 @@ function watch_serve(ctx, req, res, url)
 async function room_serve(ctx, res, url)
 {
     if (ctx.disk.room === undefined) {
-        send_json(res, 501, {error: 'this disk cannot say how much room it has'});
+        send_json(res, 501, {error: 'Free space unknown'});
         return;
     }
     try {
@@ -648,7 +648,7 @@ async function upload_serve(ctx, req, res, url)
         return;
     }
     if (dir === '') {
-        send_json(res, 400, {error: 'a folder is required'});
+        send_json(res, 400, {error: 'Folder required'});
         return;
     }
     try {
@@ -673,12 +673,12 @@ async function upload_serve(ctx, req, res, url)
 async function tar_upload_serve(ctx, req, res, url)
 {
     if (ctx.disk.write_tar === undefined) {
-        send_json(res, 501, {error: 'this disk cannot take a tar'});
+        send_json(res, 501, {error: 'Tar upload not supported'});
         return;
     }
     const dir = (url.searchParams.get('dir') === null) ? '' : url.searchParams.get('dir').trim();
     if (dir === '') {
-        send_json(res, 400, {error: 'a folder is required'});
+        send_json(res, 400, {error: 'Folder required'});
         return;
     }
     const time0 = Date.now();
@@ -741,7 +741,7 @@ async function tar_upload_serve(ctx, req, res, url)
         wake();
     });
     req.on('aborted', function () {
-        given_up(new Error('the copy was given up before the tar was in'));
+        given_up(new Error('Upload interrupted'));
     });
     req.on('error', given_up);
     // The entries before a refusal go to the disk, and the tar ends there: the disk finds it cut
@@ -863,7 +863,7 @@ function part_where(ctx, res, url)
         return null;
     }
     if (dir === '') {
-        send_json(res, 400, {error: 'a folder is required'});
+        send_json(res, 400, {error: 'Folder required'});
         return null;
     }
     if (RE_UPLOAD_ID.test(id) === false) {
@@ -941,7 +941,7 @@ function body_read(req, limit_bytes)
         req.on('data', function (chunk) {
             size += chunk.length;
             if (size > limit_bytes) {
-                reject(new Error(`the body is above ${limit_bytes} bytes`));
+                reject(new Error(`Body too large: over ${limit_bytes} bytes`));
                 req.destroy();
                 return;
             }

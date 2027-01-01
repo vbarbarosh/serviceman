@@ -46,11 +46,11 @@ const home_pane = {
         <section v-for="card of cards" :key="card.key" class="card" :aria-label="card.name">
             <div class="card-head">
                 <h2><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="card.icon"/><button type="button" class="link home-head" :title="card.says" @click="$emit('pick', card.key)">{{ card.name }}</button><span v-if="(card.total > 0)" class="muted">{{ card.total }}</span></h2>
-                <span v-if="card.cells.some(v => (v.levels.length > 0))" class="home-legend" title="How much of each is taken: orange from 80%, red from 92%"><span class="home-levels" aria-hidden="true"><span class="meter"><i style="height: 45%"/></span><span class="meter"><i style="height: 70%"/></span><span class="meter"><i style="height: 30%"/></span></span>CPU, memory, disk</span>
+                <span v-if="card.cells.some(v => (v.levels.length > 0))" class="home-legend" title="Amber from 80%, red from 92%"><span class="home-levels" aria-hidden="true"><span class="meter"><i style="height: 45%"/></span><span class="meter"><i style="height: 70%"/></span><span class="meter"><i style="height: 30%"/></span></span>CPU, memory, disk</span>
                 <button v-if="(card.total > 0)" type="button" class="link dt-head-act" @click="$emit(card.make)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ card.make_text }}</button>
             </div>
             <div v-if="(card.total === 0)" class="home-none">
-                <p><b>{{ card.none }}</b><br>{{ card.none_says }}</p>
+                <p><b>{{ card.none }}</b><template v-if="(card.none_says !== '')"><br>{{ card.none_says }}</template></p>
                 <button type="button" class="primary add" @click="$emit(card.make)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ card.make_text }}</button>
             </div>
             <ul v-else class="home-cells">
@@ -65,7 +65,7 @@ const home_pane = {
                     <span v-if="(item.levels.length > 0)" class="home-levels" role="img" :aria-label="item.levels_said" :title="item.levels_said"><span v-for="level of item.levels" :key="level.key" class="meter" :class="level.level"><i v-if="(level.percent !== null)" :style="{height: (level.percent + '%')}"/></span></span>
                 </li>
             </ul>
-            <div v-if="(card.total > card.cells.length)" class="dt-foot"><button type="button" class="link" @click="$emit('pick', card.key)">and {{ card.total - card.cells.length }} more, on {{ card.name }} →</button></div>
+            <div v-if="(card.total > card.cells.length)" class="dt-foot"><button type="button" class="link" @click="$emit('pick', card.key)">All {{ card.total }} →</button></div>
         </section>
     </div>
 </article>
@@ -98,15 +98,15 @@ const home_pane = {
                 open: 'select',
                 make: 'create',
                 make_text: 'New service',
-                none: 'No services yet',
-                none_says: 'A service is something serviceman runs and answers for: a docker image, a program, a folder of files.',
+                none: 'No services',
+                none_says: '',
             };
             const remotes = {
                 open: 'remote',
                 make: 'remote_new',
-                make_text: 'New remote',
-                none: 'No machines yet',
-                none_says: 'A machine joins when its agent dials in: one line to run on it.',
+                make_text: 'New machine',
+                none: 'No machines',
+                none_says: 'Run the install command on a machine',
             };
             return [
                 Object.assign(services, card_of('services', this.service_cells, this.services_order, SERVICES_MAX)),
@@ -187,7 +187,7 @@ const home_pane = {
             return LEVELS.map(function ({key, label}) {
                 const bar = bars.find(v => v.key === key);
                 if (bar === undefined) {
-                    return {key, label, percent: null, level: '', said: `${label}: the machine says no number`};
+                    return {key, label, percent: null, level: '', said: `${label}: unknown`};
                 }
                 return {key, label, percent: bar.percent, level: bar.level, said: (key === 'cpu') ? `${label}: ${bar.text}` : `${label}: ${bar.percent}%, ${bar.text}`};
             });

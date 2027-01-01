@@ -195,9 +195,9 @@ test('a CouchDB is brought up with its admin and its secret, as one row an app p
 
     const refused = await control(world, 'POST', '/api/v1/databases/couch-1/databases', {name: 'notes'});
     assert.strictEqual(refused.status, 409);
-    assert.match(refused.body.error, /its databases are made by the app given it, as its admin/);
+    assert.match(refused.body.error, /^CouchDB: databases are created by the app$/);
     const kept_with_it = await control(world, 'DELETE', '/api/v1/databases/couch-1/databases/admin');
-    assert.deepStrictEqual([kept_with_it.status, kept_with_it.body], [409, {error: 'couch-1 is a CouchDB: its databases are made by the app given it, and go with the server'}]);
+    assert.deepStrictEqual([kept_with_it.status, kept_with_it.body], [409, {error: 'CouchDB: databases are deleted with the server'}]);
 
     // An app whose store for each user it is shows on its page among the apps given it, and the
     // page knows when its databases were read, for while its machine is away
@@ -209,7 +209,7 @@ test('a CouchDB is brought up with its admin and its secret, as one row an app p
 
     // Its data is not browsed here: it has no user of its own to read it as
     const browsed = await control(world, 'GET', '/api/v1/databases/couch-1/admin/browse/collections');
-    assert.deepStrictEqual([browsed.status, browsed.body.error], [501, 'couch-1 is a CouchDB: its data is not browsed here, only a MongoDB\'s, a PostgreSQL\'s and a MySQL\'s']);
+    assert.deepStrictEqual([browsed.status, browsed.body.error], [501, 'Browsing not supported for CouchDB']);
 
     const said = JSON.stringify(up) + JSON.stringify(refused.body);
     assert.strictEqual(said.includes(kept.root) || said.includes(kept.secret), false, 'neither is ever in an answer');
@@ -292,8 +292,8 @@ test('a MongoDB is brought up empty, and a database made in it is its user\'s al
     assert.ok(browsed[1].Cmd[2].startsWith('mongosh --quiet --norc \'mongodb://127.0.0.1:27017/orders\' '), browsed[1].Cmd[2]);
     assert.deepStrictEqual(browsed[1].Env, ['SERVICEMAN_DB_USER=orders', `SERVICEMAN_DB_PASSWORD=${JSON.parse(fs.readFileSync(kept_file, 'utf8')).servers[0].users.orders.password}`]);
     const refused = [
-        ['/api/v1/databases/mongodb-1/nope/browse/collections', 404, 'mongodb-1 has no database "nope" made by serviceman'],
-        ['/api/v1/databases/mongodb-2/orders/browse', 404, 'no database server called "mongodb-2"'],
+        ['/api/v1/databases/mongodb-1/nope/browse/collections', 404, 'No database "nope" on mongodb-1'],
+        ['/api/v1/databases/mongodb-2/orders/browse', 404, 'No database server "mongodb-2"'],
         ['/api/v1/databases/mongodb-1/orders/browse/documents?collection=items&filter=%7Ba%3A%20db.x()%7D', 400, 'the filter: "db.x" is not a value: a query is data, the shell\'s types (ObjectId, ISODate, NumberLong…) and no code, at 5'],
     ];
     for (const [asked, status, said] of refused) {
@@ -340,7 +340,7 @@ test('one database is removed with its user, and its server and the others stay'
 
         for (const nothing of ['orders', 'postgres', 'mysql', 'admin', 'SHOP', '%zz']) {
             const refused = await control(world, 'DELETE', `/api/v1/databases/${name}/databases/${nothing}`);
-            assert.deepStrictEqual([refused.status, refused.body], [404, {error: `${name} has no database called ${JSON.stringify(nothing)}`}]);
+            assert.deepStrictEqual([refused.status, refused.body], [404, {error: `No database ${JSON.stringify(nothing)}`}]);
         }
 
         const removed = await control(world, 'DELETE', `/api/v1/databases/${name}/databases/shop`);
@@ -366,7 +366,7 @@ test('one database is removed with its user, and its server and the others stay'
     // Its machine away: refused, as nothing there could be told
     world.app.remote_by_name.laptop.state.phase = 'offline';
     const away = await control(world, 'DELETE', '/api/v1/databases/mysql-1/databases/shop');
-    assert.deepStrictEqual([away.status, away.body], [409, {error: 'mysql-1 is not up on laptop now'}]);
+    assert.deepStrictEqual([away.status, away.body], [409, {error: 'mysql-1 is not running'}]);
 });
 
 // A server's port shows up on another machine as a forward that is part of it: written from the
@@ -407,7 +407,7 @@ test('a database server\'s port goes to another machine as its forward, follows 
     const there = await control(world, 'GET', '/api/v1/databases/mongodb-1/url?database=orders&remote=vps2');
     assert.deepStrictEqual([there.status, there.body], [200, {url: `mongodb://orders:${password}@127.0.0.1:27017/orders`}]);
     const unknown = await control(world, 'GET', '/api/v1/databases/mongodb-1/url?database=sales&remote=vps2');
-    assert.deepStrictEqual([unknown.status, unknown.body.error], [409, 'mongodb-1 has no database sales made by serviceman']);
+    assert.deepStrictEqual([unknown.status, unknown.body.error], [409, 'No database sales on mongodb-1']);
     assert.strictEqual((await control(world, 'GET', '/api/v1/databases/mongodb-1/url?database=orders&remote=phone')).status, 404);
     assert.strictEqual((await control(world, 'GET', '/api/v1/databases/mongodb-9/url?database=orders&remote=vps2')).status, 404);
     // A program on vps2 that picked it finds it at the forward's port, and the forward names it
@@ -419,7 +419,7 @@ test('a database server\'s port goes to another machine as its forward, follows 
     assert.deepStrictEqual((await control(world, 'GET', '/api/v1/databases')).body.servers[0].forwards[0].apps, ['shop']);
     const service = world.app.services.find(v => v.name === 'shop');
     assert.deepStrictEqual(database_env(world.app, {name: 'vps2'}, service, false), {MONGODB_URL: there.body.url});
-    assert.throws(() => database_env(world.app, {name: 'vps2'}, service, true), /mongodb-1 is on laptop, its port brought to vps2's 127\.0\.0\.1, which a container does not reach/);
+    assert.throws(() => database_env(world.app, {name: 'vps2'}, service, true), /^Error: mongodb-1 is at 127\.0\.0\.1 of vps2: unreachable from a container$/);
 
     // Docker picked another port at a start: read again, kept, and the forward follows it
     engine.host_port = 41338;
@@ -481,7 +481,7 @@ test('a MongoDB\'s public port listens on every address, with TLS a setting and 
     assert.strictEqual(opened.status, 200, JSON.stringify(opened.body));
     assert.deepStrictEqual(file(), [{label: 'mongodb-1 → the internet', database: 'mongodb-1', from: {remote: 'laptop', port: 41337}, to: {remote: 'laptop', port, host: '0.0.0.0'}, tls: true}]);
     const line = opened.body.servers[0].forwards[0];
-    assert.deepStrictEqual([line.to.host, line.tls, line.allow, line.apps, line.firewall], ['0.0.0.0', true, [], [], `its firewall lets port ${port} in from anywhere`]);
+    assert.deepStrictEqual([line.to.host, line.tls, line.allow, line.apps, line.firewall], ['0.0.0.0', true, [], [], `ufw: port ${port} open to anyone`]);
     assert.deepStrictEqual(rules(), [`ufw allow proto tcp from any to any port ${port} comment 'serviceman:mongodb-1:public'`]);
     assert.deepStrictEqual([told().host, told().allow, Object.keys(told().tls)], ['0.0.0.0', undefined, ['cert', 'key']]);
     await view_until(world, v => (v.servers[0].forwards[0].state === 'ready'));
@@ -505,7 +505,7 @@ test('a MongoDB\'s public port listens on every address, with TLS a setting and 
 
     // Copy URL from anywhere: at the machine's public address, once one is known
     const unknown = await control(world, 'GET', '/api/v1/databases/mongodb-1/url?database=orders&public=1');
-    assert.deepStrictEqual([unknown.status, unknown.body.error], [409, 'laptop has no public address serviceman knows: its agent says none, and it dials in from a private one']);
+    assert.deepStrictEqual([unknown.status, unknown.body.error], [409, 'No public address of laptop']);
     laptop.state.resources.addresses = ['10.0.0.5', '100.64.0.20', '203.0.113.5'];
     const anywhere = await control(world, 'GET', '/api/v1/databases/mongodb-1/url?database=orders&public=1');
     assert.deepStrictEqual([anywhere.status, anywhere.body], [200, {url: `mongodb://orders:${kept.users.orders.password}@203.0.113.5:${port}/orders?tls=true&tlsCAFile=mongodb-1-ca.pem`}]);
@@ -515,7 +515,7 @@ test('a MongoDB\'s public port listens on every address, with TLS a setting and 
     assert.strictEqual(listed.status, 200, JSON.stringify(listed.body));
     assert.deepStrictEqual(rules(), [`ufw allow proto tcp from 198.51.100.7 to any port ${port} comment 'serviceman:mongodb-1:public'`, `ufw allow proto tcp from 10.0.0.0/8 to any port ${port} comment 'serviceman:mongodb-1:public'`]);
     assert.deepStrictEqual([told().allow, told().tls], [['198.51.100.7', '10.0.0.0/8'], undefined]);
-    assert.strictEqual(listed.body.servers[0].forwards[0].firewall, `its firewall lets port ${port} in from 198.51.100.7, 10.0.0.0/8 alone`);
+    assert.strictEqual(listed.body.servers[0].forwards[0].firewall, `ufw: port ${port} open to 198.51.100.7, 10.0.0.0/8`);
     const plain = await control(world, 'GET', '/api/v1/databases/mongodb-1/url?database=orders&public=1');
     assert.strictEqual(plain.body.url, `mongodb://orders:${kept.users.orders.password}@203.0.113.5:${port}/orders`);
 
@@ -528,7 +528,7 @@ test('a MongoDB\'s public port listens on every address, with TLS a setting and 
     assert.strictEqual((await control(world, 'POST', '/api/v1/databases', {name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'laptop'})).status, 202);
     await view_until(world, v => v.servers.every(vv => vv.phase === 'up'));
     const mysql = await control(world, 'PUT', '/api/v1/databases/mysql-1/forwards', {forwards: [{to: {remote: 'laptop', port, host: '0.0.0.0'}}]});
-    assert.deepStrictEqual([mysql.status, mysql.body.error], [400, 'a public port is a MongoDB\'s: mysql-1 is mysql']);
+    assert.deepStrictEqual([mysql.status, mysql.body.error], [400, 'Public port not supported for mysql']);
 });
 
 // A sample whose file is not the one pinned is refused, and the server says why; brought up
@@ -539,7 +539,7 @@ test('a sample that is not the one pinned fails the server, and it can be brough
     const made = await control(world, 'POST', '/api/v1/databases', {name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'laptop', sample: 'tiny'});
     assert.strictEqual(made.status, 202);
     const failed = await view_until(world, v => (v.servers[0].phase === 'failed'));
-    assert.match(failed.servers[0].error, /^Tiny at http:\/\/127\.0\.0\.1:\d+\/tiny\.sql is not the one pinned: its sha256 is [0-9a-f]{64}/);
+    assert.match(failed.servers[0].error, /^Checksum mismatch: http:\/\/127\.0\.0\.1:\d+\/tiny\.sql, [0-9a-f]{64} instead of [0-9a-f]{64}$/);
     const sql = [...world.docker.engine.execs.values()].filter(v => v.spec.Cmd[0] === 'sh');
     assert.deepStrictEqual(sql, [], 'nothing of it was run');
     const root = JSON.parse(fs.readFileSync(path.join(world.state_dir, 'databases.json'), 'utf8')).servers[0].root;
@@ -569,11 +569,11 @@ test('a server docker does not start is failed with docker\'s own words, and it 
 // again brings it up where it was: its file still says starting, and nothing is on its way
 test('a server left coming up by a restart is failed, and it can be brought up again', async function (t) {
     const world = await world_start(t);
-    const kept = {servers: [{name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'laptop', sample: 'tiny', root: 'a'.repeat(32), users: {}, phase: 'starting', said: 'making its container', error: null, port: null, made: '2026-11-19T00:00:00.000Z'}]};
+    const kept = {servers: [{name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'laptop', sample: 'tiny', root: 'a'.repeat(32), users: {}, phase: 'starting', said: 'creating container', error: null, port: null, made: '2026-11-19T00:00:00.000Z'}]};
     fs.writeFileSync(path.join(world.state_dir, 'databases.json'), JSON.stringify(kept), {mode: 0o600});
     const failed = await view_until(world, v => (v.servers.length === 1));
     assert.strictEqual(failed.servers[0].phase, 'failed');
-    assert.strictEqual(failed.servers[0].error, 'serviceman restarted while it came up; bring it up again');
+    assert.strictEqual(failed.servers[0].error, 'serviceman restarted during the start: retry');
     assert.strictEqual(failed.servers[0].sample, 'tiny', 'what bringing it up again asks for');
     world.sample_bytes = Buffer.from(SAMPLE_SQL);
     const again = await control(world, 'POST', '/api/v1/databases', {name: 'mysql-1', engine: 'mysql', version: '8.4', remote: 'laptop', sample: 'tiny'});
@@ -620,7 +620,7 @@ test('a PHP file becomes an app folder on the machine, an Adminer with its login
     assert.ok(builds[0].body.includes('docker-php-ext-install mysqli pdo_mysql pgsql pdo_pgsql'));
     world.docker.engine.images.clear();
     world.docker.engine.fail_build = true;
-    await assert.rejects(php_image_make(world.app, remote, service), /could not make serviceman-php:8\.4: no space left on device/);
+    await assert.rejects(php_image_make(world.app, remote, service), /^Error: docker build failed: no space left on device$/);
 });
 
 // A file browser: serviceman's own File Manager put on the machine as an app folder, over the

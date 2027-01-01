@@ -11,11 +11,11 @@ async function logline_admin_call(app, method, url, body)
 {
     const logline = app.config.logline;
     if (logline === null) {
-        throw new Error('the config has no logline, so there is no admin token to ask with');
+        throw new Error('Logline not set up');
     }
     const secret = secrets_read(app).global[logline.admin];
     if (secret === undefined) {
-        throw new Error(`the Secrets library has no ${JSON.stringify(logline.admin)} — the config names it as Logline's ADMIN_TOKEN`);
+        throw new Error(`No secret ${JSON.stringify(logline.admin)}: Logline's ADMIN_TOKEN`);
     }
     const headers = {authorization: `Bearer ${secret}`};
     const text_body = (body === undefined) ? undefined : JSON.stringify(body);
@@ -28,7 +28,7 @@ async function logline_admin_call(app, method, url, body)
         answer = await tailnet_request(url, {method, headers, body: text_body, timeout_ms: ADMIN_TIMEOUT_MS, proxy: process.env.TAILNET_PROXY});
     }
     catch (error) {
-        throw new Error(`Logline at ${url.origin} did not answer: ${error.message}`);
+        throw new Error(`No response from Logline at ${url.origin}: ${error.message}`);
     }
     let json = null;
     try {

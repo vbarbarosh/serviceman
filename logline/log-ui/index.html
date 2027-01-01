@@ -43,7 +43,7 @@
                                 class="disk-button"
                                 :class="diskLevel"
                                 :aria-expanded="(diskOpen ? 'true' : 'false')"
-                                :title="(diskError || 'Disk used by logs and free on the Logline machine')"
+                                :title="(diskError || 'Disk usage')"
                                 @click="toggleDisk"
                             ><span class="disk-mark" aria-hidden="true"></span>{{ diskSummary }}</button>
                             <section v-if="diskOpen" class="disk-popover" aria-label="Disk usage">
@@ -64,8 +64,8 @@
                                         </template>
                                     </dl>
                                     <p class="disk-note">
-                                        {{ formatCount(disk.logs.rows) }} lines<template v-if="disk.logs.since"> since {{ formatDate(disk.logs.since) }}</template>
-                                        <template v-if="disk.logs.raw"> · {{ formatBytes(disk.logs.raw) }} before compression (×{{ (disk.logs.raw / Math.max(1, disk.logs.bytes)).toFixed(1) }})</template>
+                                        {{ formatCount(disk.logs.rows) }} lines<template v-if="disk.logs.since"> from {{ formatDate(disk.logs.since) }}</template>
+                                        <template v-if="disk.logs.raw"> · {{ formatBytes(disk.logs.raw) }} uncompressed (×{{ (disk.logs.raw / Math.max(1, disk.logs.bytes)).toFixed(1) }})</template>
                                         · disk {{ formatBytes(disk.total) }}
                                     </p>
                                     <span class="eyebrow">Largest tables</span>
@@ -76,18 +76,18 @@
                                             <td>{{ formatBytes(table.bytes) }}</td>
                                         </tr>
                                     </table>
-                                    <small v-if="disk.tablesHidden" class="disk-more">and {{ disk.tablesHidden }} smaller</small>
+                                    <small v-if="disk.tablesHidden" class="disk-more">+{{ disk.tablesHidden }} smaller</small>
                                 </template>
                                 <p v-else-if="diskError" class="disk-error">{{ diskError }}</p>
-                                <p v-else class="disk-note">Reading…</p>
+                                <p v-else class="disk-note">Loading…</p>
                             </section>
                         </div>
                         <button type="button" class="share-button" :disabled="sharing" @click="shareCurrentView">
                             <span aria-hidden="true">↗</span>{{ sharing ? 'Preparing…' : 'Copy link' }}
                         </button>
                         <span class="status-pill" :class="{live: followLive}"><i></i>{{ followLive ? 'Live' : 'Paused' }}</span>
-                        <label class="theme-switch" :title="(lightTheme ? 'Switch to dark theme' : 'Switch to light theme')">
-                            <input v-model="lightTheme" type="checkbox" :aria-label="(lightTheme ? 'Use dark theme' : 'Use light theme')">
+                        <label class="theme-switch" title="Theme">
+                            <input v-model="lightTheme" type="checkbox" aria-label="Light theme">
                             <span class="theme-track" aria-hidden="true">
                                 <span class="theme-icon">☾</span>
                                 <i></i>
@@ -103,32 +103,32 @@
                         type="text"
                         class="embed-find"
                         spellcheck="false"
-                        placeholder="Find in these lines"
-                        aria-label="Find in these lines"
+                        placeholder="Find"
+                        aria-label="Find"
                         @input="scheduleSearch"
                     >
-                    <span class="embed-state" :class="{live: followLive}"><i aria-hidden="true"></i>{{ (followLive ? 'live' : 'paused') }}</span>
+                    <span class="embed-state" :class="{live: followLive}"><i aria-hidden="true"></i>{{ (followLive ? 'Live' : 'Paused') }}</span>
                     <span class="embed-status">{{ (searching ? 'Querying…' : queryStatus) }}</span>
-                    <a class="embed-open" href="./" target="_blank" rel="noopener" @click="embedOpen">Open in Logline ↗</a>
+                    <a class="embed-open" href="./" target="_blank" rel="noopener" @click="embedOpen">Logline ↗</a>
                 </header>
 
                 <aside class="labels-panel" aria-label="Labels">
                     <div class="labels-head">
                         <span class="eyebrow">Labels</span>
-                        <button v-if="labelChips.length" type="button" @click="clearLabels">Clear {{ labelChips.length }}</button>
+                        <button v-if="labelChips.length" type="button" @click="clearLabels">Clear</button>
                     </div>
                     <input
                         v-model="labelFind"
                         class="labels-find"
                         type="text"
                         spellcheck="false"
-                        placeholder="Find a label or value"
-                        aria-label="Find a label or value"
+                        placeholder="Find"
+                        aria-label="Find a label"
                         @input="scheduleLabels"
                     >
                     <div class="labels-list" :class="{stale: (loading.labels || loadErrors.labels)}">
-                        <div v-if="loading.labels" class="labels-note" role="status"><i class="spinner" aria-hidden="true"></i>Counting labels · {{ loadingSeconds }}</div>
-                        <div v-else-if="loadErrors.labels" class="labels-note failed" :title="loadErrors.labels">Not counted for this range, these are from before: {{ loadErrors.labels }}</div>
+                        <div v-if="loading.labels" class="labels-note" role="status"><i class="spinner" aria-hidden="true"></i>Loading… {{ loadingSeconds }}</div>
+                        <div v-else-if="loadErrors.labels" class="labels-note failed" :title="loadErrors.labels">Failed to load: {{ loadErrors.labels }}</div>
                         <section v-for="group in labelGroups" :key="group.name" class="label-group" :class="{open: group.open}">
                             <button
                                 type="button"
@@ -157,18 +157,18 @@
                                     <span class="label-text">{{ item.value }}</span>
                                     <span class="label-count">{{ formatCount(item.count) }}</span>
                                 </button>
-                                <span v-if="group.hidden" class="label-more">{{ group.hidden }} more · find them above</span>
+                                <span v-if="group.hidden" class="label-more">+{{ group.hidden }} more</span>
                             </div>
                         </section>
-                        <div v-if="(!labelGroups.length && !loading.labels)" class="labels-empty">
-                            {{ labelFind.trim() ? 'No label or value matches' : 'No labels in this range' }}
+                        <div v-if="(!labelGroups.length && !loading.labels && !loadErrors.labels)" class="labels-empty">
+                            {{ labelFind.trim() ? 'No matches' : 'No labels' }}
                         </div>
                     </div>
                 </aside>
 
                 <section class="filter-panel" aria-label="Log filters">
                     <div class="field terms-field">
-                        <label for="terms">Contains all substrings</label>
+                        <label for="terms">Contains</label>
                         <input
                             id="terms"
                             v-model="termsInput"
@@ -202,7 +202,7 @@
                                 <label for="rangeUntilInput">To</label>
                                 <input id="rangeUntilInput" v-model="rangeUntilInput" type="text" spellcheck="false" autocomplete="off" @input="rangeError = ''">
                                 <p v-if="rangeError" class="range-error" role="alert">{{ rangeError }}</p>
-                                <p v-else class="range-hint"><code>2026-09-26 14:30</code>, <code>14:30</code> for today, <code>now-2h</code>, <code>now</code>. To <code>now</code> follows live.</p>
+                                <p v-else class="range-hint"><code>2026-09-26 14:30</code>, <code>14:30</code>, <code>now-2h</code>, <code>now</code></p>
                                 <button type="submit" class="range-apply">Apply</button>
                             </form>
                             <div class="range-quick">
@@ -235,18 +235,18 @@
                         <label class="toggle">
                             <input v-model="followLive" type="checkbox" @change="onFollowChange">
                             <span></span>
-                            Follow live
+                            Follow
                         </label>
 
                         <label class="refresh-control">
-                            Refresh every
+                            Refresh
                             <input
                                 v-model.number="refreshSeconds"
                                 type="number"
                                 min="1"
                                 max="300"
                                 step="0.5"
-                                aria-label="Automatic refresh interval in seconds"
+                                aria-label="Refresh, seconds"
                                 @change="applyRefreshInterval"
                             >
                             <span>sec</span>
@@ -264,11 +264,11 @@
                             Hide empty
                         </label>
 
-                        <span class="syntax-note">Space-separated AND · !text excludes</span>
+                        <span class="syntax-note">Space: AND · !text: NOT</span>
                     </div>
 
                     <div v-if="labelChips.length" class="label-chips" aria-label="Selected labels">
-                        <span class="label-chips-title" title="Values of one label: any of them. Different labels: all of them.">Only lines with</span>
+                        <span class="label-chips-title" title="Same label: OR, different labels: AND">Filter</span>
                         <button
                             v-for="chip in labelChips"
                             :key="(chip.name + '\u0000' + chip.value)"
@@ -284,7 +284,6 @@
                         <span class="investigation-icon" aria-hidden="true">⌖</span>
                         <div>
                             <strong>{{ investigationLabel }}</strong>
-                            <span>Body terms can further narrow this scoped view.</span>
                         </div>
                         <button type="button" @click="restoreSearch">← Back to search</button>
                     </div>
@@ -294,8 +293,8 @@
                     <div class="chart-heading">
                         <div>
                             <span class="eyebrow">Volume</span>
-                            <span v-if="loading.volume" class="part-waiting"><i class="spinner" aria-hidden="true"></i>Counting · {{ rangeLabel }} · {{ loadingSeconds }}</span>
-                            <span v-else-if="loadErrors.volume" class="part-failed" :title="loadErrors.volume">Not counted: {{ loadErrors.volume }}</span>
+                            <span v-if="loading.volume" class="part-waiting"><i class="spinner" aria-hidden="true"></i>Loading… {{ loadingSeconds }}</span>
+                            <span v-else-if="loadErrors.volume" class="part-failed" :title="loadErrors.volume">Failed to load: {{ loadErrors.volume }}</span>
                             <template v-else>
                                 <strong>{{ formattedEventCount }}</strong>
                                 <span>events</span>
@@ -328,14 +327,14 @@
                             class="row-check"
                             :class="loadedPicked"
                             :disabled="!rows.length"
-                            :aria-label="(loadedPicked === 'all' ? 'Unselect the loaded lines' : 'Select every loaded line')"
-                            :title="(loadedPicked === 'all' ? 'Unselect the loaded lines' : 'Select every loaded line')"
+                            :aria-label="(loadedPicked === 'all' ? 'Clear selection' : 'Select all loaded')"
+                            :title="(loadedPicked === 'all' ? 'Clear selection' : 'Select all loaded')"
                             @click="toggleLoadedPicks"
                         ></button>
                         <template v-if="!pickedCount">
                             <span aria-hidden="true">Time</span>
                             <span class="log-head-service" aria-hidden="true">Service</span>
-                            <span aria-hidden="true">Message <small>· drag to select lines · Ctrl toggles · Shift adds</small></span>
+                            <span aria-hidden="true">Message</span>
                         </template>
                         <div v-else class="pick-bar" role="toolbar" aria-label="Selected lines">
                             <strong>{{ formatCount(pickedCount) }} {{ pickedCount === 1 ? 'line' : 'lines' }} selected<small v-if="pickedElsewhere"> · {{ formatCount(pickedElsewhere) }} from other searches</small></strong>
@@ -351,7 +350,7 @@
                                 >{{ format.label }}</button>
                             </div>
                             <button type="button" class="pick-action" @click="copyPicked">Copy</button>
-                            <button type="button" class="pick-action" @click="savePicked">Save .{{ exportFormatNow.extension }}</button>
+                            <button type="button" class="pick-action" @click="savePicked">Download</button>
                             <button type="button" class="pick-clear" @click="clearPicks">Clear</button>
                         </div>
                     </div>
@@ -384,7 +383,7 @@
                                     class="row-check"
                                     :class="{all: picked[item.row.key]}"
                                     :aria-pressed="(picked[item.row.key] ? 'true' : 'false')"
-                                    aria-label="Select this line"
+                                    aria-label="Select"
                                     tabindex="-1"
                                     @click.stop="togglePick(item.row, $event)"
                                 ></button>
@@ -397,19 +396,18 @@
                         </div>
                         <div v-if="(loading.rows && !rows.length)" class="empty-state" role="status">
                             <i class="spinner large" aria-hidden="true"></i>
-                            <strong>Loading lines · {{ rangeLabel }}</strong>
+                            <strong>Loading…</strong>
                             <span>{{ loadingSeconds }}</span>
                         </div>
                         <div v-else-if="(loadErrors.rows && !rows.length)" class="empty-state failed" role="alert">
-                            <strong>The lines did not load</strong>
+                            <strong>Failed to load lines</strong>
                             <span class="failed-reason" :title="loadErrors.rows">{{ loadErrors.rows }}</span>
-                            <button type="button" @click="runSearch">Try again</button>
+                            <button type="button" @click="runSearch">Retry</button>
                         </div>
                         <div v-else-if="(!rows.length && !loadingInitial)" class="empty-state">
-                            <strong>No logs in this range</strong>
-                            <span>Change the substrings or widen the date range.</span>
+                            <strong>No lines</strong>
                         </div>
-                        <div v-if="loadingOlder" class="loading-older">Loading older logs…</div>
+                        <div v-if="loadingOlder" class="loading-older">Loading…</div>
                     </div>
                 </section>
             </main>
@@ -420,7 +418,7 @@
                         <span class="eyebrow">Log detail</span>
                         <strong>{{ selectedRow ? selectedRow.service : '' }}</strong>
                     </div>
-                    <button type="button" aria-label="Close details" @click="closeDetail">×</button>
+                    <button type="button" aria-label="Close" @click="closeDetail">×</button>
                 </div>
                 <dl>
                     <template v-for="item in detailMetadata" :key="item.name">
@@ -428,7 +426,7 @@
                     </template>
                 </dl>
                 <section v-if="selectedRow" class="detail-labels" aria-label="Labels of this log entry">
-                    <span class="eyebrow">Labels · click to filter</span>
+                    <span class="eyebrow">Labels</span>
                     <div>
                         <button
                             v-for="label in rowLabels"
@@ -437,22 +435,22 @@
                             class="label-chip"
                             :class="{selected: labelSelected(label.name, label.value)}"
                             :aria-pressed="(labelSelected(label.name, label.value) ? 'true' : 'false')"
-                            :title="(labelSelected(label.name, label.value) ? `Stop filtering by ${label.name}=${label.value}` : `Only lines with ${label.name}=${label.value}`)"
+                            :title="(labelSelected(label.name, label.value) ? 'Remove filter' : 'Add filter')"
                             @click="toggleLabel(label.name, label.value)"
                         ><span>{{ label.name }}</span>{{ label.value }}</button>
-                        <small v-if="!rowLabels.length">This line has no labels</small>
+                        <small v-if="!rowLabels.length">None</small>
                     </div>
                 </section>
                 <section v-if="selectedRow" class="investigation-actions" aria-label="Investigate this log entry">
                     <span class="eyebrow">Investigate</span>
                     <div>
                         <button type="button" @click="investigateContext(selectedRow)">
-                            <strong>Surroundings</strong>
-                            <small>{{ inferGroupUid(selectedRow) ? 'Nearby + same group' : (selectedRow.container_id ? 'Same container · ±2 min' : 'Same service · ±2 min') }}</small>
+                            <strong>Context</strong>
+                            <small>{{ inferGroupUid(selectedRow) ? '±2 min + group' : (selectedRow.container_id ? 'Same container · ±2 min' : 'Same service · ±2 min') }}</small>
                         </button>
                         <button type="button" :disabled="!selectedRow.group_uid" @click="investigateGroup(selectedRow)">
-                            <strong>This group</strong>
-                            <small>{{ selectedRow.group_uid || 'No group ID found' }}</small>
+                            <strong>Group</strong>
+                            <small>{{ selectedRow.group_uid || 'None' }}</small>
                         </button>
                         <button v-if="selectedRow.parent_group_uid" type="button" @click="investigateGroup(selectedRow, true)">
                             <strong>Parent group</strong>

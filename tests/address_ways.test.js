@@ -17,21 +17,21 @@ const test = require('node:test');
 test('a .localhost name is this computer, with nothing to look up', function () {
     const facts = facts_make({services: [{name: 'notes', hosts: ['notes.localhost']}, {name: 'grafana', hosts: ['grafana.localhost/dash']}]});
     const ways = address_ways(facts);
-    assert.deepStrictEqual(pick(ways['service notes notes.localhost']), {who: 'this computer', check: 'ok', why: ''});
-    assert.deepStrictEqual(pick(ways['service grafana grafana.localhost/dash']), {who: 'this computer', check: 'ok', why: ''});
+    assert.deepStrictEqual(pick(ways['service notes notes.localhost']), {who: 'localhost', check: 'ok', why: ''});
+    assert.deepStrictEqual(pick(ways['service grafana grafana.localhost/dash']), {who: 'localhost', check: 'ok', why: ''});
     assert.deepStrictEqual(address_ways.names(facts), [], 'a .localhost name is never looked up');
 });
 
 test('an app\'s own port opens from the tailnet on serviceman\'s tailnet name', function () {
     const facts = facts_make({app_ports: {notes: {port: 3400, error: null}, todo: {port: 3402, error: 'listen EADDRINUSE: address already in use 0.0.0.0:3402'}, board: {port: 3401, error: 'listen EACCES: permission denied 0.0.0.0:3401'}}});
     const ways = address_ways(facts);
-    assert.deepStrictEqual(pick(ways['port notes']), {who: 'your tailnet', check: 'ok', why: ''});
+    assert.deepStrictEqual(pick(ways['port notes']), {who: 'tailnet', check: 'ok', why: ''});
     assert.match(ways['port notes'].found, /serviceman\.tail1234\.ts\.net/);
-    assert.deepStrictEqual(pick(ways['port todo']), {who: 'your tailnet', check: 'bad', why: 'another program holds 3402'});
-    assert.deepStrictEqual(pick(ways['port board']), {who: 'your tailnet', check: 'bad', why: 'port 3401 does not listen: listen EACCES: permission denied 0.0.0.0:3401'});
+    assert.deepStrictEqual(pick(ways['port todo']), {who: 'tailnet', check: 'bad', why: 'port 3402 in use'});
+    assert.deepStrictEqual(pick(ways['port board']), {who: 'tailnet', check: 'bad', why: 'port 3401 closed: listen EACCES: permission denied 0.0.0.0:3401'});
     // A serviceman with no tailnet name gives no address to open the port at
     facts.tailnet = {name: null, ip: null};
-    assert.deepStrictEqual(pick(address_ways(facts)['port notes']), {who: 'your tailnet', check: 'bad', why: 'tailscale gives serviceman no tailnet name'});
+    assert.deepStrictEqual(pick(address_ways(facts)['port notes']), {who: 'tailnet', check: 'bad', why: 'No tailnet name'});
 });
 
 test('a name under the apps domain is found by serviceman\'s DNS', function () {
@@ -41,12 +41,12 @@ test('a name under the apps domain is found by serviceman\'s DNS', function () {
         lookups: {'notes.apps.internal': {addresses: ['100.64.0.20'], error: null}, 'board.apps.internal': {addresses: [], error: 'ENOTFOUND'}},
     });
     const ways = address_ways(facts);
-    assert.deepStrictEqual(pick(ways['service notes notes.apps.internal']), {who: 'your tailnet', check: 'ok', why: ''});
+    assert.deepStrictEqual(pick(ways['service notes notes.apps.internal']), {who: 'tailnet', check: 'ok', why: ''});
     // This computer's DNS does not ask serviceman: whether a device does is not measured here
-    assert.deepStrictEqual(pick(ways['service board board.apps.internal']), {who: 'your tailnet', check: 'unsure', why: 'no DNS answer for it here'});
+    assert.deepStrictEqual(pick(ways['service board board.apps.internal']), {who: 'tailnet', check: 'unsure', why: 'No DNS record'});
     // No DNS answered by serviceman at all: no device can find them
     facts.apps.dns = null;
-    assert.deepStrictEqual(pick(address_ways(facts)['service notes notes.apps.internal']), {who: 'your tailnet', check: 'bad', why: 'serviceman answers no DNS for the apps domain: apps.dns is not set'});
+    assert.deepStrictEqual(pick(address_ways(facts)['service notes notes.apps.internal']), {who: 'tailnet', check: 'bad', why: 'No DNS for the apps domain: apps.dns not set'});
 });
 
 test('a name of serviceman\'s own is opened by whoever its DNS leads to serviceman', function () {
@@ -60,10 +60,10 @@ test('a name of serviceman\'s own is opened by whoever its DNS leads to servicem
         },
     });
     const ways = address_ways(facts);
-    assert.deepStrictEqual(pick(ways['service va va.example.com']), {who: 'your tailnet', check: 'ok', why: ''});
-    assert.deepStrictEqual(pick(ways['service wiki wiki.example.com']), {who: 'anyone', check: 'unsure', why: 'its DNS says 192.0.2.9; serviceman is at 100.64.0.20'});
-    assert.deepStrictEqual(pick(ways['service dev dev.example.test']), {who: 'this computer', check: 'ok', why: ''});
-    assert.deepStrictEqual(pick(ways['service gone gone.example.com']), {who: '', check: 'bad', why: 'no DNS answer for it here'});
+    assert.deepStrictEqual(pick(ways['service va va.example.com']), {who: 'tailnet', check: 'ok', why: ''});
+    assert.deepStrictEqual(pick(ways['service wiki wiki.example.com']), {who: 'public', check: 'unsure', why: 'DNS: 192.0.2.9; serviceman is at 100.64.0.20'});
+    assert.deepStrictEqual(pick(ways['service dev dev.example.test']), {who: 'localhost', check: 'ok', why: ''});
+    assert.deepStrictEqual(pick(ways['service gone gone.example.com']), {who: '', check: 'bad', why: 'No DNS record'});
 });
 
 test('a public name on a machine\'s door is opened by anyone where its DNS leads to that machine', function () {
@@ -72,21 +72,21 @@ test('a public name on a machine\'s door is opened by anyone where its DNS leads
         lookups: {
             'my-site.example.test': {addresses: ['192.0.2.9'], error: null},
             'blog.example.test': {addresses: ['192.0.2.10'], error: null},
-            'old.example.test': {addresses: [], error: 'no answer in 3 s'},
+            'old.example.test': {addresses: [], error: 'timeout after 3s'},
             'new.example.test': {addresses: ['192.0.2.20'], error: null},
         },
     });
     const ways = address_ways(facts);
-    assert.deepStrictEqual(pick(ways['door vps1 blog.example.test']), {who: 'anyone', check: 'ok', why: ''});
-    assert.match(ways['door vps1 blog.example.test'].found, /192\.0\.2\.10, the door of vps1/);
+    assert.deepStrictEqual(pick(ways['door vps1 blog.example.test']), {who: 'public', check: 'ok', why: ''});
+    assert.match(ways['door vps1 blog.example.test'].found, /192\.0\.2\.10, vps1$/);
     // An address the machine does not list may be a NAT in front of it: said, not called broken
-    assert.deepStrictEqual(pick(ways['door vps1 my-site.example.test']), {who: 'anyone', check: 'unsure', why: 'its DNS says 192.0.2.9; vps1 has 192.0.2.10, 100.64.0.31'});
-    assert.deepStrictEqual(pick(ways['door vps1 old.example.test']), {who: '', check: 'bad', why: 'no DNS answer for it here: no answer in 3 s'});
-    assert.deepStrictEqual(pick(ways['door vps1 *.example.test']), {who: '', check: 'none', why: 'a pattern: nothing to look up'});
-    assert.deepStrictEqual(pick(ways['door vps2 new.example.test']), {who: 'anyone', check: 'unsure', why: 'its DNS says 192.0.2.20; vps2 has not said its addresses yet'});
+    assert.deepStrictEqual(pick(ways['door vps1 my-site.example.test']), {who: 'public', check: 'unsure', why: 'DNS: 192.0.2.9; vps1 has 192.0.2.10, 100.64.0.31'});
+    assert.deepStrictEqual(pick(ways['door vps1 old.example.test']), {who: '', check: 'bad', why: 'No DNS record: timeout after 3s'});
+    assert.deepStrictEqual(pick(ways['door vps1 *.example.test']), {who: '', check: 'none', why: 'pattern, no lookup'});
+    assert.deepStrictEqual(pick(ways['door vps2 new.example.test']), {who: 'public', check: 'unsure', why: 'DNS: 192.0.2.20; Addresses of vps2 unknown'});
     // A long answer is said in a line: IPv4 first, the rest counted
     facts.lookups['my-site.example.test'] = {addresses: ['2001:db8::9', '192.0.2.7', '2001:db8::8', '192.0.2.8'], error: null};
-    assert.strictEqual(address_ways(facts)['door vps1 my-site.example.test'].why, 'its DNS says 192.0.2.7, 192.0.2.8 and 2 more; vps1 has 192.0.2.10, 100.64.0.31');
+    assert.strictEqual(address_ways(facts)['door vps1 my-site.example.test'].why, 'DNS: 192.0.2.7, 192.0.2.8 and 2 more; vps1 has 192.0.2.10, 100.64.0.31');
     assert.deepStrictEqual(address_ways.names(facts), ['blog.example.test', 'my-site.example.test', 'new.example.test', 'old.example.test']);
 });
 
@@ -95,9 +95,9 @@ test('a door name that leads to the machine on the tailnet is opened by the tail
         remotes: [{name: 'desktop', title: 'Desktop', hosts: ['music.example.test/radio'], addresses: ['192.168.1.5', '100.64.0.32']}],
         lookups: {'music.example.test': {addresses: ['100.64.0.32'], error: null}},
     });
-    assert.deepStrictEqual(pick(address_ways(facts)['door desktop music.example.test/radio']), {who: 'your tailnet', check: 'ok', why: ''});
+    assert.deepStrictEqual(pick(address_ways(facts)['door desktop music.example.test/radio']), {who: 'tailnet', check: 'ok', why: ''});
     facts.lookups['music.example.test'] = {addresses: ['192.168.1.5'], error: null};
-    assert.deepStrictEqual(pick(address_ways(facts)['door desktop music.example.test/radio']), {who: 'your network', check: 'ok', why: ''});
+    assert.deepStrictEqual(pick(address_ways(facts)['door desktop music.example.test/radio']), {who: 'LAN', check: 'ok', why: ''});
 });
 
 // The page asks serviceman for every address's way; only the owner may, as for the rest of the
@@ -127,9 +127,9 @@ test('serviceman answers the ways of its addresses to its owner alone', async fu
     const answer = await fetch_host({port, host: 'serviceman.localhost', path: '/api/v1/addresses/ways'});
     assert.strictEqual(answer.status, 200);
     const ways = JSON.parse(answer.body).ways;
-    assert.deepStrictEqual(pick(ways['service notes notes.localhost']), {who: 'this computer', check: 'ok', why: ''});
+    assert.deepStrictEqual(pick(ways['service notes notes.localhost']), {who: 'localhost', check: 'ok', why: ''});
     assert.strictEqual(ways['door vps1 gone.example.invalid'].check, 'bad');
-    assert.match(ways['door vps1 gone.example.invalid'].why, /^no DNS answer for it here/);
+    assert.match(ways['door vps1 gone.example.invalid'].why, /^No DNS record/);
     assert.strictEqual(control_route_right('GET', '/api/v1/addresses/ways'), null, 'no right a token holds reaches it: the owner\'s alone');
     const stranger = await fetch_host({port, host: 'serviceman.localhost', path: '/api/v1/addresses/ways', token: null});
     assert.notStrictEqual(stranger.status, 200);

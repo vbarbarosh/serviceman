@@ -27,25 +27,25 @@ async function handle_database_browse(app, req, res, url, name, database, tail)
 {
     const server = databases_read(app).servers.find(v => v.name === name);
     if (server === undefined) {
-        send_json(res, 404, {error: `no database server called ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No database server ${JSON.stringify(name)}`});
         return;
     }
     const engine = database_engines.find(v => v.value === server.engine);
     if (ADAPTERS[server.engine] === undefined) {
-        send_json(res, 501, {error: `${name} is a ${engine.label}: its data is not browsed here, only a MongoDB's, a PostgreSQL's and a MySQL's`});
+        send_json(res, 501, {error: `Browsing not supported for ${engine.label}`});
         return;
     }
     if (server.users[database] === undefined) {
-        send_json(res, 404, {error: `${name} has no database ${JSON.stringify(database)} made by serviceman`});
+        send_json(res, 404, {error: `No database ${JSON.stringify(database)} on ${name}`});
         return;
     }
     const remote = app.remote_by_name[server.remote];
     if ((remote === undefined) || (remote.state.phase !== 'online')) {
-        send_json(res, 409, {error: `${server.remote} is offline: ${database} is read again when it is back`});
+        send_json(res, 409, {error: `${server.remote} is offline`});
         return;
     }
     if (server.phase !== 'up') {
-        send_json(res, 409, {error: `${name} is not up: see its page`});
+        send_json(res, 409, {error: `${name} is not running`});
         return;
     }
     const connect = docker_exec_connect(app, remote);

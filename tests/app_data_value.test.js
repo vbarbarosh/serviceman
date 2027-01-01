@@ -31,9 +31,9 @@ test('an app\'s kind in the words of the New service form', async function () {
     assert.strictEqual(app_kind_of({type: 'docker', socket: null, app_folder: null, image: 'nginx'}), 'docker image');
     assert.strictEqual(app_kind_of({type: 'docker', socket: null, app_folder: null, image: null}), 'compose folder', 'a docker service kept as a folder');
     assert.strictEqual(app_kind_of({type: 'shell', socket: null, app_folder: null}), 'program');
-    assert.strictEqual(app_kind_of({type: 'external', socket: null, app_folder: null}), 'already running');
+    assert.strictEqual(app_kind_of({type: 'external', socket: null, app_folder: null}), 'external');
     assert.strictEqual(app_kind_of({type: 'other', socket: null, app_folder: null}), 'other');
     const service_kind = (await import('../src/main/public/service_kind.js')).default;
-    assert.strictEqual(service_kind({type: 'docker', image: 'nginx'}).word, 'Docker image');
-    assert.strictEqual(service_kind({type: 'docker', image: null}).word, 'Compose folder', 'as its row and its header say it');
+    assert.strictEqual(service_kind({type: 'docker', image: 'nginx'}).word, 'Image');
+    assert.strictEqual(service_kind({type: 'docker', image: null}).word, 'Compose', 'as its row and its header say it');
 });

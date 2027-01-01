@@ -43,8 +43,8 @@ const LATELY_KEY = 'serviceman.file_manager.lately';
 
 const THERE_COLUMNS = [
     {key: 'path', label: 'Name', wraps: true},
-    {key: 'there', label: 'There now', phone: 'row'},
-    {key: 'from', label: 'The copy', phone: 'row'},
+    {key: 'there', label: 'Existing', phone: 'row'},
+    {key: 'from', label: 'New', phone: 'row'},
 ];
 
 // Names in the order a person counts them, a2 before a10
@@ -64,7 +64,7 @@ const RENDERED_MAX_BYTES = 1024*1024;
 const RENDERED_KEY = 'serviceman.file_manager.rendered';
 
 // What a disk says of a rename or a move onto a name that is taken, which it never replaces
-const RE_TAKEN = / is there already$/;
+const RE_TAKEN = / (?:already exists|is there already)$/;
 
 // Names that are not text whatever their size: opened in a tab, never read into the editor
 const RE_NOT_TEXT = /\.(png|jpe?g|gif|webp|avif|ico|bmp|tiff?|pdf|zip|gz|tgz|bz2|xz|zst|7z|rar|tar|jar|war|deb|rpm|iso|img|dmg|exe|dll|so|o|a|class|pyc|wasm|mp3|mp4|m4a|webm|mkv|mov|avi|ogg|oga|flac|wav|woff2?|ttf|otf|eot|sqlite3?|db)$/i;
@@ -131,14 +131,14 @@ const file_manager = {
 <article class="fm" @dragover="drag_over" @dragleave="drag_leave" @drop="dropped">
     <!-- Where this is: every folder on the way is a step back to it -->
     <div class="fm-path">
-        <button type="button" class="fm-icon" title="Up one folder" aria-label="Up one folder" :disabled="(busy || offline || parent === null)" @click="go(parent)">
+        <button type="button" class="fm-icon" title="Up" aria-label="Up" :disabled="(busy || offline || parent === null)" @click="go(parent)">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
         </button>
-        <button type="button" class="fm-icon" :title="(home_title || 'The folder it starts in')" aria-label="Home folder" :disabled="(busy || offline)" @click="go('')">
+        <button type="button" class="fm-icon" :title="(home_title || 'Home')" aria-label="Home folder" :disabled="(busy || offline)" @click="go('')">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>
         </button>
         <input v-if="editing" ref="path_field" v-model.trim="typed" class="fm-typed" spellcheck="false" @keyup.enter="typed_open" @keyup.esc="editing = false" @blur="edit_end">
-        <nav v-else ref="crumbs" class="fm-crumbs" title="Click a folder to go back to it, or the empty space to type a path" @click.self="edit_start">
+        <nav v-else ref="crumbs" class="fm-crumbs" @click.self="edit_start">
             <template v-for="(crumb, i) of crumbs" :key="crumb.path">
                 <span v-if="(i > 1)" class="muted">/</span>
                 <button type="button" class="fm-crumb" :class="{on: (i === crumbs.length - 1 && open_file === null)}" :disabled="(busy || offline)" @click="go(crumb.path)">{{ crumb.label }}</button>
@@ -151,7 +151,7 @@ const file_manager = {
         <button type="button" class="fm-icon" title="Type a path" aria-label="Type a path" :disabled="offline" @click="edit_start">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg>
         </button>
-        <button type="button" class="fm-icon" :title="(open_file === null ? 'Refresh this folder' : 'Refresh this file')" aria-label="Refresh" :disabled="(busy || offline || path === null)" @click="refresh">
+        <button type="button" class="fm-icon" title="Refresh" aria-label="Refresh" :disabled="(busy || offline || path === null)" @click="refresh">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>
         </button>
     </div>
@@ -168,12 +168,12 @@ const file_manager = {
                 <span class="fm-there-acts">
                     <button v-if="(there_words.rest !== '')" type="button" class="primary" @click="there_answer('keep')">{{ there_words.rest }}</button>
                     <button v-if="(there_words.over !== '')" type="button" class="danger" @click="there_answer('over')">{{ there_words.over }}</button>
-                    <button type="button" @click="there_answer('')">Don't copy</button>
+                    <button type="button" @click="there_answer('')">Cancel</button>
                 </span>
             </template>
             <template v-else-if="(mode === 'folder')">
-                <span>New folder in <code>{{ here }}</code></span>
-                <input ref="ask" v-model.trim="folder_name" placeholder="its name — foo/bar goes deep" spellcheck="false" @keyup.enter="folder_make" @keyup.esc="mode = ''">
+                <span>New folder <code>{{ here }}</code></span>
+                <input ref="ask" v-model.trim="folder_name" placeholder="name or path" spellcheck="false" @keyup.enter="folder_make" @keyup.esc="mode = ''">
                 <button type="button" class="primary" :disabled="(acting || offline || folder_name === '')" @click="folder_make">Create</button>
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
@@ -185,21 +185,21 @@ const file_manager = {
             </template>
             <template v-else-if="(mode === 'move')">
                 <span>Move {{ chosen_text }} to</span>
-                <folder-field ref="ask" v-model="move_to" :base="base" beside none_says="make it first, with New folder" placeholder="the folder to move to" aria-label="The folder to move to" @found="ask_found = $event" @enter="move" @escape="mode = ''"/>
+                <folder-field ref="ask" v-model="move_to" :base="base" beside none_says="Not found" placeholder="folder" aria-label="Folder" @found="ask_found = $event" @enter="move" @escape="mode = ''"/>
                 <button type="button" class="primary" :disabled="(acting || offline || move_to === '' || move_to === path || ask_refusal !== '')" @click="move">Move</button>
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
             <template v-else-if="(mode === 'copy')">
                 <span>Copy {{ chosen_text }} to</span>
-                <select v-model="copy_disk" aria-label="The machine to copy to" @pointerdown="disk_pressed = true" @keydown="disk_pressed = false" @change="disk_picked">
+                <select v-model="copy_disk" aria-label="Machine" @pointerdown="disk_pressed = true" @keydown="disk_pressed = false" @change="disk_picked">
                     <option v-for="item of targets" :key="item.value" :value="item.value">{{ item.label }}</option>
                 </select>
-                <folder-field ref="ask" v-model="copy_dir" :base="copy_target.base" :where="copy_target.title" beside none_says="the copy makes it" :lately="copy_lately" placeholder="the folder there" aria-label="The folder there" @found="ask_found = $event" @lately="lately_take" @enter="copy_start" @escape="mode = ''"/>
-                <button type="button" class="primary" :disabled="(acting || copy_disk === '' || copy_dir === '' || copy_here || ask_refusal !== '')" :title="(copy_here ? 'Already in that folder: pick another machine or another folder' : '')" @click="copy_start">Copy</button>
+                <folder-field ref="ask" v-model="copy_dir" :base="copy_target.base" :where="copy_target.title" beside none_says="new folder" :lately="copy_lately" placeholder="folder" aria-label="Folder" @found="ask_found = $event" @lately="lately_take" @enter="copy_start" @escape="mode = ''"/>
+                <button type="button" class="primary" :disabled="(acting || copy_disk === '' || copy_dir === '' || copy_here || ask_refusal !== '')" :title="(copy_here ? 'Same folder' : '')" @click="copy_start">Copy</button>
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
             <template v-else-if="(mode === 'delete')">
-                <span class="bad">Delete {{ chosen_text }}{{ (title ? ' from ' + title : '') }}? {{ delete_says }}</span>
+                <span class="bad">Delete {{ chosen_text }}? {{ delete_says }}</span>
                 <button type="button" class="danger" :disabled="(acting || offline)" @click="remove">Delete</button>
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
@@ -208,18 +208,18 @@ const file_manager = {
                 <button v-for="act of chosen_acts" :key="act.act" type="button" class="primary" :disabled="(offline || (act.refusal !== undefined))" :title="((act.refusal === undefined) ? act.title : act.refusal)" @click="click_act(act, chosen_file)">{{ act.label }}</button>
                 <a class="button" :href="download_url" download>Download</a>
                 <button v-if="(chosen_names.length === 1)" type="button" :disabled="offline" @click="mode_open('rename')">Rename</button>
-                <button type="button" :disabled="offline" @click="mode_open('move')">Move to…</button>
-                <button v-if="copy_able" type="button" :disabled="offline" title="Copy to another folder, on this machine or another" @click="mode_open('copy')">Copy to…</button>
+                <button type="button" :disabled="offline" @click="mode_open('move')">Move…</button>
+                <button v-if="copy_able" type="button" :disabled="offline" @click="mode_open('copy')">Copy…</button>
                 <button type="button" class="danger" :disabled="offline" @click="mode_open('delete')">Delete…</button>
-                <span class="list-right"><button type="button" class="fm-icon" title="Untick them all" aria-label="Untick them all" @click="chosen = {}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+                <span class="list-right"><button type="button" class="fm-icon" title="Clear selection" aria-label="Clear selection" @click="chosen = {}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
             </template>
             <template v-else>
-                <input v-model.trim="filter" type="search" class="find-box" placeholder="Find in this folder" aria-label="Find in this folder" spellcheck="false">
-                <button type="button" class="chip" :class="{on: show_dot_files}" :aria-pressed="(show_dot_files ? 'true' : 'false')" :title="(show_dot_files ? 'Hide the names that start with a dot' : 'Show the names that start with a dot')" @click="click_dot_files"><span class="chip-check" aria-hidden="true"></span>Dot files <span class="muted">{{ dot_count }}</span></button>
+                <input v-model.trim="filter" type="search" class="find-box" placeholder="Filter" aria-label="Filter" spellcheck="false">
+                <button type="button" class="chip" :class="{on: show_dot_files}" :aria-pressed="(show_dot_files ? 'true' : 'false')" @click="click_dot_files"><span class="chip-check" aria-hidden="true"></span>Dot files <span class="muted">{{ dot_count }}</span></button>
                 <span class="list-right">
                     <button type="button" class="add" :disabled="(offline || path === null)" @click="mode_open('folder')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New folder</button>
-                    <button type="button" :disabled="(offline || path === null)" title="A whole folder, its inner folders too; or drop it on the list" @click="$refs.folder_picker.click()">Upload folder</button>
-                    <button type="button" class="primary" :disabled="(offline || path === null)" title="Or drop them on the list, or paste them with Ctrl+V" @click="$refs.picker.click()">Upload files</button>
+                    <button type="button" :disabled="(offline || path === null)" @click="$refs.folder_picker.click()">Upload folder</button>
+                    <button type="button" class="primary" :disabled="(offline || path === null)" @click="$refs.picker.click()">Upload files</button>
                 </span>
             </template>
         </div>
@@ -236,7 +236,7 @@ const file_manager = {
     </div>
     <!-- A copy asked for deep in a long folder has its panel far above: a line stays where the
          person is, says how the copies stand and leads to the panel -->
-    <p v-if="(copies_away && (transfers_here.length > 0))" class="fm-said"><b>{{ transfer_copy.title }}</b> <span class="muted">{{ transfer_summary }}</span> <button type="button" class="link" @click="top_show">{{ ((transfers_here.length > 1) ? 'Show them' : 'Show it') }}</button></p>
+    <p v-if="(copies_away && (transfers_here.length > 0))" class="fm-said"><b>{{ transfer_copy.title }}</b> <span class="muted">{{ transfer_summary }}</span> <button type="button" class="link" @click="top_show">Show</button></p>
     <input ref="picker" type="file" multiple hidden @change="picked">
     <input ref="folder_picker" type="file" webkitdirectory hidden @change="picked">
     <!-- What is on its way there, one file at a time, above the folder it lands in -->
@@ -253,9 +253,10 @@ const file_manager = {
             <span class="muted fm-copy-summary">{{ room_ask.files }} {{ plural(room_ask.files, 'file', 'files') }} · {{ format_bytes(room_ask.bytes) }}</span>
         </div>
         <p class="fm-room-what">{{ room_ask.text }}</p>
+        <div class="fm-facts"><span v-for="fact of room_ask.facts" :key="fact.name"><b>{{ fact.name }}</b> {{ fact.said }}</span></div>
         <div class="fm-room-acts">
-            <button v-if="(room_ask.fit_files > 0)" type="button" class="primary" @click="room_answer(true)">Copy what fits: {{ room_ask.fit_files }} {{ plural(room_ask.fit_files, 'file', 'files') }}, {{ format_bytes(room_ask.fit_bytes) }}</button>
-            <button type="button" @click="room_answer(false)">Don't copy</button>
+            <button v-if="(room_ask.fit_files > 0)" type="button" class="primary" @click="room_answer(true)">Copy what fits</button>
+            <button type="button" @click="room_answer(false)">Cancel</button>
         </div>
     </div>
     <copy-progress v-if="(queue.copies.length > 0)" :copy="upload_copy">
@@ -263,7 +264,7 @@ const file_manager = {
             <button v-if="(queue.copying && (queue.paused === false))" type="button" @click="queue.pause()">Pause</button>
             <button v-if="queue.paused" type="button" class="primary" @click="queue.resume()">Resume</button>
             <button v-if="queue.copying" type="button" @click="queue.stop()">Cancel</button>
-            <button v-else type="button" class="fm-icon" title="Take it off the page: the files stay in the folder" aria-label="Close" @click="queue.clear()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <button v-else type="button" class="fm-icon" title="Close" aria-label="Close" @click="queue.clear()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </template>
         <!-- What failed stays in view, the last few of it, until its × takes the card off -->
         <div v-for="item of copy_failed" :key="item.label" class="fm-copy">
@@ -279,10 +280,11 @@ const file_manager = {
             <span class="muted fm-copy-summary">{{ ask.summary }}</span>
         </div>
         <p class="fm-room-what">{{ ask.text }}</p>
+        <div class="fm-facts"><span v-for="fact of ask.facts" :key="fact.name"><b>{{ fact.name }}</b> {{ fact.said }}</span></div>
         <div class="fm-room-acts">
-            <button v-if="ask.fits" type="button" class="primary" :disabled="acting" @click="copy_fit(ask)">Copy all of it</button>
-            <button v-else-if="(ask.fit_files > 0)" type="button" class="primary" :disabled="acting" @click="copy_fit(ask)">Copy what fits: {{ ask.fit_files.toLocaleString('en-US') }} {{ plural(ask.fit_files, 'file', 'files') }}, {{ format_bytes(ask.fit_bytes) }}</button>
-            <button type="button" :disabled="acting" @click="copy_refuse(ask)">Don't copy</button>
+            <button v-if="ask.fits" type="button" class="primary" :disabled="acting" @click="copy_fit(ask)">Copy all</button>
+            <button v-else-if="(ask.fit_files > 0)" type="button" class="primary" :disabled="acting" @click="copy_fit(ask)">Copy what fits</button>
+            <button type="button" :disabled="acting" @click="copy_refuse(ask)">Cancel</button>
         </div>
     </div>
     <!-- Copies between this disk and another, run by the server: they go on with the page closed.
@@ -291,8 +293,8 @@ const file_manager = {
         <template #acts>
             <button v-if="(transfer_going && (transfers_paused === false))" type="button" @click="transfers_pause">Pause</button>
             <button v-if="(transfer_going && transfers_paused)" type="button" class="primary" @click="transfers_resume">Resume</button>
-            <button v-if="transfer_going" type="button" @click="transfers_cancel">{{ ((transfers_here.filter(transfer_going_of).length > 1) ? 'Cancel all' : 'Cancel') }}</button>
-            <button v-else type="button" class="fm-icon" title="Take it off the page: what was copied stays where it went" aria-label="Close" @click="transfers_clear"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <button v-if="transfer_going" type="button" data-words="Cancel&nbsp;all Cancel" @click="transfers_cancel">{{ ((transfers_here.filter(transfer_going_of).length > 1) ? 'Cancel all' : 'Cancel') }}</button>
+            <button v-else type="button" class="fm-icon" title="Close" aria-label="Close" @click="transfers_clear"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </template>
         <!-- Each copy in line, in the order they go: two folders asked for one after the other
              read as two, and one of them can be taken off the line -->
@@ -304,11 +306,11 @@ const file_manager = {
                 <span class="fm-line-name"><b>{{ row.item.name }}</b> <span v-if="(row.where !== '')" class="muted">{{ row.where }}</span></span>
                 <span class="fm-line-state" :class="row.tone"><span v-if="(row.share !== null)" class="meter"><i :style="{width: (Math.max(2, Math.round(row.share*100)) + '%')}"/></span><span v-if="row.busy" class="spin"/>{{ row.said }}</span>
                 <span class="fm-line-size muted">{{ row.size }}</span>
-                <button v-if="transfer_going_of(row.item)" type="button" class="fm-icon" :title="((row.item.phase === 'waiting') ? 'Take it off the line' : 'Stop this copy: the others go on')" :aria-label="('Cancel ' + row.item.name)" @click="transfer_cancel(row.item)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                <button v-if="transfer_going_of(row.item)" type="button" class="fm-icon" :title="((row.item.phase === 'waiting') ? 'Remove' : 'Cancel')" :aria-label="('Cancel ' + row.item.name)" @click="transfer_cancel(row.item)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                 <span v-else/>
             </li>
         </ul>
-        <button v-if="((transfer_rows.length > 0) && (transfers_here.length > COPIES_SHOWN))" type="button" class="link fm-line-all" @click="transfers_whole = (transfers_whole === false)">{{ (transfers_whole ? 'Show fewer' : ('Show all ' + transfers_here.length)) }}</button>
+        <button v-if="((transfer_rows.length > 0) && (transfers_here.length > COPIES_SHOWN))" type="button" class="link fm-line-all" data-words="Show&nbsp;all Show&nbsp;less" @click="transfers_whole = (transfers_whole === false)">{{ (transfers_whole ? 'Show less' : 'Show all') }}</button>
         <!-- What failed or was left out stays in view, the last few of it, until its × takes the card off -->
         <div v-for="item of transfer_failed" :key="item.id" class="fm-copy">
             <code :title="item.title">{{ item.name }}</code>
@@ -322,13 +324,13 @@ const file_manager = {
                 <svg v-if="(row.kind === 'dir')" class="dt-icon fm-dir" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>
                 <svg v-else class="dt-icon fm-file" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9z"/><path d="M13 3v6h6"/></svg>
                 <b v-if="(row.kind === 'dir')">{{ row.name }}</b>
-                <a v-else :href="file_url(row)" target="_blank" rel="noreferrer" :title="(is_editable(row) ? ('Open it here — Ctrl-click opens it ' + opens_said) : ('Open it ' + opens_said))" @click.stop="name_click(row, $event)">{{ row.name }}</a>
+                <a v-else :href="file_url(row)" target="_blank" rel="noreferrer" @click.stop="name_click(row, $event)">{{ row.name }}</a>
             </template>
             <template v-else-if="(column.key === 'size')">{{ (row.kind === 'dir' ? '—' : (row.size === null ? '' : format_bytes(row.size))) }}</template>
             <span v-else class="muted" :title="mtime_title(row)">{{ (row.mtime_ms === null ? '' : format_ms_ago(now - row.mtime_ms)) }}</span>
         </template>
     </data-table>
-    <p v-if="(path !== null)" class="muted fm-foot">{{ summary }} · drop files or folders here, or paste them with Ctrl+V, to copy them in</p>
+    <p v-if="(path !== null)" class="muted fm-foot">{{ summary }}</p>
     </template>
     <!-- One file of the folder, read into an editor in place of the list -->
     <template v-else>
@@ -336,44 +338,44 @@ const file_manager = {
         <div class="fm-head">
             <div class="list-tools fm-bar picked" :class="{'fm-bar-rendered': is_rendered}">
                 <template v-if="(edit_ask === 'conflict')">
-                    <span class="bad">{{ open_file.name }} changed on the disk since it was opened here.</span>
-                    <button type="button" class="danger" :disabled="saving" @click="save(true)">Overwrite it</button>
-                    <button type="button" @click="discard('reload')">Load theirs</button>
+                    <span class="bad">Changed on disk</span>
+                    <button type="button" class="danger" :disabled="saving" @click="save(true)">Overwrite</button>
+                    <button type="button" title="Discards unsaved changes" @click="discard('reload')">Reload</button>
                     <button type="button" @click="edit_ask = ''">Cancel</button>
                 </template>
                 <template v-else-if="(edit_ask !== '')">
                     <span class="bad">{{ ask_text }}</span>
                     <button type="button" class="primary" :disabled="saving" @click="save_then_go">Save</button>
-                    <button type="button" class="danger" @click="discard(edit_ask)">Discard changes</button>
-                    <button type="button" @click="edit_ask = ''">Keep editing</button>
+                    <button type="button" class="danger" @click="discard(edit_ask)">Discard</button>
+                    <button type="button" @click="edit_ask = ''">Cancel</button>
                 </template>
                 <template v-else>
                     <b>{{ open_file.name }}</b>
                     <span class="muted">{{ file_meta }}</span>
                     <!-- A Markdown file as it reads, or its text to be edited -->
                     <span v-if="can_render" class="seg">
-                        <button type="button" :class="{on: is_rendered}" :aria-pressed="(is_rendered ? 'true' : 'false')" title="As it reads" @click="click_rendered">Rendered</button>
-                        <button type="button" :class="{on: (is_rendered === false)}" :aria-pressed="(is_rendered ? 'false' : 'true')" title="Its text, to be edited" @click="click_markdown">Markdown</button>
+                        <button type="button" :class="{on: is_rendered}" :aria-pressed="(is_rendered ? 'true' : 'false')" @click="click_rendered">Rendered</button>
+                        <button type="button" :class="{on: (is_rendered === false)}" :aria-pressed="(is_rendered ? 'false' : 'true')" @click="click_markdown">Markdown</button>
                     </span>
-                    <span v-if="dirty" class="fm-dirty">● not saved</span>
+                    <span v-if="dirty" class="fm-dirty">● Unsaved</span>
                     <span class="list-right">
                         <select v-model="language" aria-label="Language" :disabled="(open_file.state !== 'ready')">
                             <option v-for="item of LANGUAGES" :key="item.value" :value="item.value">{{ item.label }}</option>
                         </select>
-                        <button type="button" class="chip" :class="{on: wrap}" :aria-pressed="(wrap ? 'true' : 'false')" title="Wrap long lines" @click="wrap = !wrap"><span class="chip-check" aria-hidden="true"></span>wrap</button>
-                        <a class="button" :href="file_url(open_file)" target="_blank" rel="noreferrer">Open {{ opens_said }}</a>
-                        <button type="button" class="primary" :disabled="(dirty === false || saving || offline)" title="Ctrl+S" @click="save(false)"><span v-if="saving" class="spin"/>{{ saving ? 'saving…' : 'Save' }}</button>
+                        <button type="button" class="chip" :class="{on: wrap}" :aria-pressed="(wrap ? 'true' : 'false')" title="Wrap long lines" @click="wrap = !wrap"><span class="chip-check" aria-hidden="true"></span>Wrap</button>
+                        <a class="button" :href="file_url(open_file)" target="_blank" rel="noreferrer" :title="opens_in">Open ↗</a>
+                        <button type="button" class="primary" :disabled="(dirty === false || saving || offline)" title="Ctrl+S" data-words="Save Saving…" @click="save(false)"><span v-if="saving" class="spin"/>{{ saving ? 'Saving…' : 'Save' }}</button>
                         <button type="button" @click="file_close">Close</button>
                     </span>
                 </template>
             </div>
             <p v-if="(edit_note !== '')" :class="(edit_bad ? 'bad' : 'muted')" class="fm-note"><span v-if="saving" class="spin"/>{{ edit_note }}</p>
         </div>
-        <div v-if="(open_file.state === 'loading')" class="card fm-editor-msg muted"><span class="spin"/>reading {{ open_file.name }}…</div>
+        <div v-if="(open_file.state === 'loading')" class="card fm-editor-msg muted"><span class="spin"/>Loading…</div>
         <div v-else-if="(open_file.state === 'binary')" class="card fm-editor-msg">
-            <p><b>{{ open_file.name }}</b> is not text, so it is not opened here.</p>
+            <p>Not a text file</p>
             <p v-if="(open_acts.length > 0)" class="fm-acts"><button v-for="act of open_acts" :key="act.act" type="button" class="primary" :disabled="(offline || (act.refusal !== undefined))" :title="((act.refusal === undefined) ? act.title : act.refusal)" @click="click_act(act, open_file)">{{ act.label }}</button></p>
-            <p><a :href="file_url(open_file)" target="_blank" rel="noreferrer">Open it {{ opens_said }}</a> · <a :href="download_one(open_file)" download>Download it</a></p>
+            <p><a :href="file_url(open_file)" target="_blank" rel="noreferrer" :title="opens_in">Open ↗</a> · <a :href="download_one(open_file)" download>Download</a></p>
         </div>
         <div v-else-if="(open_file.state === 'error')" class="card fm-editor-msg bad">{{ open_file.error }}</div>
         <markdown-view v-if="((open_file.state === 'ready') && is_rendered)" :text="rendered_text" :path="open_file.path" :file_url="path_url" :picture_url="picture_url" @open="link_open"/>
@@ -381,18 +383,18 @@ const file_manager = {
     </template>
     <!-- Files and folders dropped anywhere on the file manager are copied into the folder shown.
          Fixed over the part of it in view, wherever the page is scrolled. -->
-    <div v-if="dragging" class="fm-drop" :style="drop_style"><span>Drop files or folders to copy into <code>{{ here }}</code><template v-if="user">, written as {{ user }}</template></span></div>
+    <div v-if="dragging" class="fm-drop" :style="drop_style"><span>Drop to upload</span></div>
 </article>
 `,
     // base       where the API is: GET base?path=, base/file/<path>, base/tar, POST base/upload…
     // open_base  where a file opens in a tab of its own, its path appended; base/file by default
-    // opens_in   where that is, in the host's words, `in a tab` by default: a desktop app hands the
-    //            file to another program, and says so
-    // title      the name of the place, for the question before a delete
+    // opens_in   where that is, in the host's words, the tooltip of Open: a desktop app hands the
+    //            file to another program, and says so. None by default: in a tab
+    // title      the name of the place, for the question of a copy that does not fit
     // deletes_to where a deleted name goes, in the host's words, for that question too: a desktop
     //            app says `the trash of this computer`. None by default: nothing brings it back
-    // user       who the files are written as, for the hint on a drop
-    // home_title what the home button says it goes to
+    // user       who the files are read as, said of a folder this user has no access to
+    // home_title what the home button goes to, `Home` by default
     // start      the folder opened first, or a file to show in its folder; the disk's starting
     //            folder when none. Another one named later is gone to.
     // transfers  where the host's copies between disks are; none, and no file is copied away
@@ -522,7 +524,7 @@ const file_manager = {
         // Of thousands the first are named, and the table says so
         there_foot: function () {
             const shown = this.there_ask.names.length;
-            return (this.there_ask.there > shown) ? [{text: `the first ${shown} of ${this.there_ask.there.toLocaleString('en-US')}`, tone: ''}] : null;
+            return (this.there_ask.there > shown) ? [{text: `${shown} of ${this.there_ask.there.toLocaleString('en-US')}`, tone: ''}] : null;
         },
         // The very folder the names stand in, as the question opens: there is nothing to bring there
         copy_here: function () {
@@ -609,26 +611,24 @@ const file_manager = {
             out.ratio = (out.bytes === 0) ? ((out.files === 0) ? 0 : out.files_done/out.files) : Math.min(1, out.bytes_done/out.bytes);
             return out;
         },
-        // "48% · 1417 of 2940 files · 1.4GB of 2.9GB", as Uploads says it
+        // None of the copies is weighed yet: there is no number to say
+        transfer_counting: function () {
+            return (this.transfer_total.files === 0) && (this.transfer_total.unweighed > 0);
+        },
         transfer_summary: function () {
+            return this.transfer_counting ? 'Counting…' : `${Math.floor(this.transfer_total.ratio*100)}%`;
+        },
+        // What the panel's head says besides how far the copies are
+        transfer_notes: function () {
             const total = this.transfer_total;
-            if ((total.files === 0) && (total.unweighed > 0)) {
-                return 'counting what to copy…';
-            }
-            const said = [`${total.files_done} of ${total.files} ${plural(total.files, 'file', 'files')}`, `${format_bytes(total.bytes_done)} of ${format_bytes(total.bytes)}`];
-            if (total.files > 1) {
-                said.unshift(`${Math.floor(total.ratio*100)}%`);
-            }
+            const out = [];
             if (total.unweighed > 0) {
-                said.push(`${total.unweighed} more ${plural(total.unweighed, 'copy', 'copies')} counted…`);
-            }
-            if (total.failed > 0) {
-                said.push(`${total.failed} failed`);
+                out.push(`counting ${total.unweighed} more…`);
             }
             if (total.room > 0) {
-                said.push(`${total.room.toLocaleString('en-US')} did not fit`);
+                out.push(`${total.room.toLocaleString('en-US')} skipped: no space`);
             }
-            return said.join(' · ');
+            return out;
         },
         // From the rate the copies have carried at, their pauses aside; null while it is too
         // early to tell, while a copy in line is not counted yet, and while no byte moves
@@ -648,10 +648,10 @@ const file_manager = {
                 return [];
             }
             if (item.way === 'straight') {
-                return [{name: 'Route', said: 'straight, machine to machine'}];
+                return [{name: 'Route', said: 'direct'}];
             }
             if (item.way === 'serviceman') {
-                return [{name: 'Route', said: (item.way_why === '') ? 'through serviceman' : `through serviceman: ${item.way_why}`}];
+                return [{name: 'Route', said: (item.way_why === '') ? 'via serviceman' : `via serviceman: ${item.way_why}`}];
             }
             return [{name: 'Route', said: '…'}];
         },
@@ -719,8 +719,9 @@ const file_manager = {
             return {
                 title: (count === 1) ? `Copy ${this.transfers_here[0].name}${where}` : `${count} copies${where}`,
                 state,
-                summary: this.transfer_summary,
-                counting: ((total.files === 0) && (total.unweighed > 0)),
+                summary: this.transfer_counting ? this.transfer_summary : '',
+                notes: this.transfer_notes,
+                counting: this.transfer_counting,
                 files: total.files,
                 files_done: total.files_done,
                 failed: total.failed,
@@ -742,18 +743,18 @@ const file_manager = {
             const now = ((item.now === null) || (item.now === undefined)) ? {label: item.name, size: item.size, done: item.received} : item.now;
             const out = {label: now.label, size: now.size, done: now.done, unit: now.unit, going: ['copying', 'paused'].includes(item.phase), said: '', bad: false, busy: false};
             if (item.phase === 'waiting') {
-                out.said = this.transfers_paused ? 'not started yet' : 'waits for a copy between other machines';
+                out.said = 'Queued';
             }
             else if ((item.size === null) && transfer_going_of(item)) {
-                out.said = (item.kind === 'dir') ? 'reading the folder…' : 'weighing the file…';
+                out.said = 'Counting…';
                 out.busy = true;
             }
             else if (item.phase === 'retrying') {
-                out.said = `${item.said} — trying again in ${item.wait_s}s`;
+                out.said = `${item.said}, retry in ${item.wait_s}s`;
                 out.bad = true;
             }
             else if ((item.phase === 'copying') && (item.still_ms >= STILL_SHOWN_MS)) {
-                out.said = `waiting for ${this.target_label(item.waits_for)} · ${Math.floor(item.still_ms/1000)}s`;
+                out.said = `Waiting for ${this.target_label(item.waits_for)}, ${Math.floor(item.still_ms/1000)}s`;
                 out.busy = true;
             }
             return out;
@@ -805,9 +806,6 @@ const file_manager = {
         open_root: function () {
             return this.open_base ? this.open_base : `${this.base}/file`;
         },
-        opens_said: function () {
-            return this.opens_in ? this.opens_in : 'in a tab';
-        },
         parent: function () {
             if ((this.path === null) || (this.path === '/')) {
                 return null;
@@ -830,11 +828,7 @@ const file_manager = {
             return said.join(' · ');
         },
         ask_text: function () {
-            const name = this.open_file.name;
-            if (this.edit_ask === 'reload') {
-                return `Read ${name} again, and lose what was changed here?`;
-            }
-            return `${name} has changes that are not saved.`;
+            return (this.edit_ask === 'reload') ? `Reload ${this.open_file.name}? Unsaved changes will be lost` : 'Unsaved changes';
         },
         // Every folder on the way from the root to here, each one a place to go back to
         crumbs: function () {
@@ -904,17 +898,11 @@ const file_manager = {
         },
         // What Delete takes along: a folder goes with all it holds. And where to, when the host says
         delete_says: function () {
-            const dirs = this.items.filter(v => (v.kind === 'dir') && this.chosen_names.includes(v.name));
             if (this.deletes_to) {
-                if (this.chosen_names.length === 1) {
-                    return (dirs.length === 1) ? `It goes with everything in it, to ${this.deletes_to}.` : `It goes to ${this.deletes_to}.`;
-                }
-                return (dirs.length === 0) ? `They go to ${this.deletes_to}.` : `A folder goes with everything in it, to ${this.deletes_to}.`;
+                return `Moves to ${this.deletes_to}`;
             }
-            if (this.chosen_names.length === 1) {
-                return (dirs.length === 1) ? 'It goes with everything in it, and nothing brings it back.' : 'Nothing brings it back.';
-            }
-            return (dirs.length === 0) ? 'Nothing brings them back.' : 'A folder goes with everything in it, and nothing brings them back.';
+            const has_dirs = this.items.some(v => (v.kind === 'dir') && this.chosen_names.includes(v.name));
+            return has_dirs ? 'Everything inside is deleted. Cannot be undone' : 'Cannot be undone';
         },
         // The one file ticked, {name, path, size, mtime_ms}; null for a folder or several names
         chosen_file: function () {
@@ -935,18 +923,18 @@ const file_manager = {
         // that is not shown, so the disk is asked all the same and has the last word.
         ask_refusal: function () {
             if ((this.mode === 'rename') && (this.new_name !== this.chosen_names[0]) && this.items.some(v => v.name === this.new_name)) {
-                return `${this.new_name} is there already. A rename replaces nothing: type another name, or delete that one first.`;
+                return `${this.new_name} already exists`;
             }
             return ((this.ask_place !== null) && this.ask_place.stops) ? this.ask_place.text : '';
         },
         empty_text: function () {
             if (this.items.length === 0) {
-                return 'An empty folder.';
+                return 'Empty';
             }
             if (this.filter !== '') {
-                return 'Nothing in this folder matches the filter.';
+                return 'No matches';
             }
-            return 'Only dot files here — the dot files chip shows them.';
+            return 'Only hidden files';
         },
         // What the folder holds, under the list: what is shown, and what is not
         summary: function () {
@@ -959,7 +947,7 @@ const file_manager = {
             const said = [`${dirs} ${plural(dirs, 'folder', 'folders')}`, `${files} ${plural(files, 'file', 'files')}`, format_bytes(bytes)];
             const hidden = this.items.length - this.items_shown.length;
             if (hidden > 0) {
-                said.push(`${hidden} not shown`);
+                said.push(`${hidden} hidden`);
             }
             return said.join(' · ');
         },
@@ -1007,25 +995,6 @@ const file_manager = {
             out.ratio = (out.bytes === 0) ? ((out.files === 0) ? 0 : out.files_done/out.files) : out.bytes_done/out.bytes;
             return out;
         },
-        // "48% · 1417 of 2940 files · 1.4GB of 2.9GB"; the speed and the time left are under the
-        // graph. One file has no graph: its own row says it all.
-        copy_summary: function () {
-            const total = this.copy_total;
-            if (this.queue.making !== null) {
-                return `making ${this.queue.making.total} ${plural(this.queue.making.total, 'folder', 'folders')}: ${this.queue.making.done} made`;
-            }
-            const said = [`${total.files_done} of ${total.files} ${plural(total.files, 'file', 'files')}`, `${format_bytes(total.bytes_done)} of ${format_bytes(total.bytes)}`];
-            if (total.files > 1) {
-                said.unshift(`${Math.floor(total.ratio*100)}%`);
-            }
-            if (total.failed > 0) {
-                said.push(`${total.failed} failed`);
-            }
-            if (this.queue.bad && (this.queue.copying === false)) {
-                said.push(this.queue.note);
-            }
-            return said.join(' · ');
-        },
         // The longer of two guesses, from the whole copy's rate: by bytes, and by files, since a
         // thousand small files are a thousand answers to wait for, whatever their bytes; null
         // while it is too early to tell
@@ -1070,7 +1039,8 @@ const file_manager = {
             return {
                 title: 'Uploads',
                 state,
-                summary: this.copy_summary,
+                summary: (this.queue.making === null) ? '' : `Creating folders: ${this.queue.making.done} of ${this.queue.making.total}`,
+                notes: (this.queue.bad && (this.queue.copying === false)) ? [this.queue.note] : [],
                 files: total.files,
                 files_done: total.files_done,
                 failed: total.failed,
@@ -1188,7 +1158,7 @@ const file_manager = {
             const place = this.place;
             const before = this.path;
             this.busy = true;
-            this.report('reading…', false);
+            this.report('Loading…', false);
             this.act_report('', false);
             try {
                 const answer = await fetch(`${this.base}?path=${encodeURIComponent(where)}`, {cache: 'no-store'});
@@ -1216,7 +1186,7 @@ const file_manager = {
             }
             catch {
                 if (place === this.place) {
-                    this.report('the answer never came back', true);
+                    this.report('No response', true);
                 }
             }
             finally {
@@ -1255,10 +1225,10 @@ const file_manager = {
                 await (((read === true) && this.is_editable(item)) ? this.file_open(item) : this.file_show(name));
             }
             else if ((item !== undefined) && (item.kind === 'dir')) {
-                this.act_report(`${above}${name} may not be opened${this.user ? ` as ${this.user}` : ''}: the folder it is in is shown`, true);
+                this.act_report(`No access to ${above}${name}${this.user ? ` as ${this.user}` : ''}`, true);
             }
             else {
-                this.act_report(`${where} is not there: the nearest folder on its way is shown`, true);
+                this.act_report(`Not found: ${where}`, true);
             }
         },
         // One file of the folder open, ticked and in view, whatever the list was narrowed to
@@ -1414,7 +1384,7 @@ const file_manager = {
             try {
                 const answer = await fetch(this.download_one(file), {cache: 'no-store', headers: {range: `bytes=0-${length - 1}`}});
                 if (answer.ok === false) {
-                    throw new Error(`the server answered ${answer.status}`);
+                    throw new Error(`HTTP ${answer.status}`);
                 }
                 this.heads[key] = head_text_of(new Uint8Array(await answer.arrayBuffer()));
             }
@@ -1443,7 +1413,7 @@ const file_manager = {
                 const answer = await fetch(this.download_one(this.open_file), {cache: 'no-store'});
                 if (answer.ok === false) {
                     const said = await answer.json().catch(() => null);
-                    throw new Error((said === null) ? `the server answered ${answer.status}` : said.error);
+                    throw new Error((said === null) ? `HTTP ${answer.status}` : said.error);
                 }
                 bytes = new Uint8Array(await answer.arrayBuffer());
             }
@@ -1514,7 +1484,7 @@ const file_manager = {
             const file = this.open_file;
             const dir = file.path.slice(0, file.path.lastIndexOf('/')) || '/';
             this.saving = true;
-            this.edit_report('saving…', false);
+            this.edit_report('Saving…', false);
             try {
                 if (overwrite !== true) {
                     const now = await this.file_stat(dir, file.name);
@@ -1539,11 +1509,11 @@ const file_manager = {
                     file.mtime_ms = now.mtime_ms;
                     file.size = now.size;
                 }
-                this.edit_report(`saved · ${format_bytes(outcome.bytes)}`, false);
+                this.edit_report(`Saved, ${format_bytes(outcome.bytes)}`, false);
                 return true;
             }
             catch (error) {
-                this.edit_report(error.message || 'the answer never came back', true);
+                this.edit_report(error.message || 'No response', true);
                 return false;
             }
             finally {
@@ -1751,13 +1721,13 @@ const file_manager = {
             if (this.acting || this.offline || (this.new_name === '') || (this.new_name === this.chosen_names[0]) || (this.ask_refusal !== '')) {
                 return;
             }
-            await this.carry([[this.chosen_names[0], `${this.path}/${this.new_name}`]], 'renamed');
+            await this.carry([[this.chosen_names[0], `${this.path}/${this.new_name}`]], 'Renamed');
         },
         move: async function () {
             if (this.acting || this.offline || (this.move_to === '') || (this.move_to === this.path) || (this.ask_refusal !== '')) {
                 return;
             }
-            await this.carry(this.chosen_names.map(v => [v, `${this.move_to}/${v}`]), 'moved');
+            await this.carry(this.chosen_names.map(v => [v, `${this.move_to}/${v}`]), 'Moved');
         },
         // Names of the folder shown carried one after another, each to its new place. A disk
         // replaces nothing: a name taken where it was to go stays here and the rest go on,
@@ -1766,7 +1736,7 @@ const file_manager = {
         // keep their ticks, and the note says how many went and why the others did not.
         carry: async function (list, done_word) {
             this.acting = true;
-            this.act_report('asking the disk…', false, true);
+            this.act_report('Checking…', false, true);
             const taken = [];
             let stopped = '';
             let done = 0;
@@ -1791,7 +1761,7 @@ const file_manager = {
                 return;
             }
             await this.reread();
-            this.act_report(rename_said(done_word, list.length, done, taken, stopped), true);
+            this.act_report(rename_said(done_word.toLowerCase(), list.length, done, taken, stopped), true);
             const self = this;
             this.$nextTick(function () {
                 if (self.$refs.ask) {
@@ -1800,10 +1770,10 @@ const file_manager = {
             });
         },
         remove: function () {
-            return this.changes_run(this.chosen_names.map(v => ['delete', {path: `${this.path}/${v}`}]), 'deleted');
+            return this.changes_run(this.chosen_names.map(v => ['delete', {path: `${this.path}/${v}`}]), 'Deleted');
         },
         folder_make: async function () {
-            await this.changes_run([['mkdir', {path: `${this.path}/${this.folder_name}`}]], 'made');
+            await this.changes_run([['mkdir', {path: `${this.path}/${this.folder_name}`}]], 'Created');
             if (this.act_bad === false) {
                 this.folder_name = '';
             }
@@ -1812,7 +1782,7 @@ const file_manager = {
         // middle left standing is on the screen, not in somebody's guess
         changes_run: async function (list, done_word) {
             this.acting = true;
-            this.act_report('asking the disk…', false, true);
+            this.act_report('Checking…', false, true);
             let said = [done_word, false];
             try {
                 for (const [action, request] of list) {
@@ -1887,7 +1857,7 @@ const file_manager = {
             if (read.stopped) {
                 return;
             }
-            this.queue.refuse(read.unread, 'not sent: the browser could not read it; a folder also goes by Upload folder');
+            this.queue.refuse(read.unread, 'Unreadable, use Upload folder');
             await this.take(read.files, read.dirs);
         },
         // Which files of an upload are there already, in the folder it goes into (there_in): the
@@ -1932,10 +1902,10 @@ const file_manager = {
         there_file: function (row, key) {
             const file = (key === 'there') ? row : row.from;
             if (file === null) {
-                return 'a folder';
+                return 'folder';
             }
             if ((key === 'there') && (row.kind !== 'file')) {
-                return (row.kind === 'other') ? 'no file' : `a ${(row.kind === 'dir') ? 'folder' : row.kind}`;
+                return (row.kind === 'other') ? 'not a file' : ((row.kind === 'dir') ? 'folder' : row.kind);
             }
             return [(file.size === null) ? '' : format_bytes(file.size), (file.mtime_ms === null) ? '' : format_date(file.mtime_ms)].filter(v => v !== '').join(' · ');
         },
@@ -1963,12 +1933,13 @@ const file_manager = {
                 return {files, dirs};
             }
             const fit = files_that_fit(files, room);
-            const said = [`Not room enough on ${this.title ? this.title : 'this disk'} for all of it.`];
-            said.push(`${format_bytes(room.bytes_free)} free, this needs ${format_bytes(needs)}.`);
-            if (room.inodes_free !== null) {
-                said.push(`Inodes: ${files.length + folders.length} needed, ${room.inodes_free} free.`);
-            }
-            this.room_ask = {files: files.length, bytes, text: said.join(' '), fit_files: fit.files.length, fit_bytes: fit.bytes};
+            this.room_ask = {
+                files: files.length,
+                bytes,
+                text: `Not enough space on ${this.title ? this.title : 'the disk'}`,
+                facts: room_facts({needed: needs, free: room.bytes_free, inodes_needed: files.length + folders.length, inodes_free: room.inodes_free, fit_files: fit.files.length, fit_bytes: fit.bytes}),
+                fit_files: fit.files.length,
+            };
             const self = this;
             const yes = await new Promise(function (resolve) {
                 self.room_resolve = resolve;
@@ -2010,7 +1981,7 @@ const file_manager = {
                 return;
             }
             const why = await this.queue.folders_make(path, made);
-            this.act_report((why === '') ? `${made.length} ${plural(made.length, 'folder', 'folders')} made` : why, (why !== ''));
+            this.act_report((why === '') ? `${made.length} ${plural(made.length, 'folder', 'folders')} created` : why, (why !== ''));
         },
         // One copy for each file or folder ticked, into the folder named on the machine picked, all
         // asked for at once: the host holds them together against the room there is, and runs them
@@ -2023,7 +1994,7 @@ const file_manager = {
             const to = {disk: this.copy_disk, dir: this.copy_dir};
             const title = `Copy ${this.chosen_text} to ${this.target_label(to.disk)}`;
             this.acting = true;
-            this.act_report('looking what is there already…', false, true);
+            this.act_report('Checking…', false, true);
             let said = '';
             try {
                 const there = await this.transfers_ask('/there', {from, to});
@@ -2032,7 +2003,7 @@ const file_manager = {
                 if (answer === '') {
                     return;
                 }
-                this.act_report('asking for the copies…', false, true);
+                this.act_report('Starting…', false, true);
                 const names = from.names.filter(v => (answer === 'over') || (there.taken.includes(v) === false));
                 if (names.length > 0) {
                     await this.transfers_ask('', {from: {disk: from.disk, dir: from.dir, names}, to, there: answer});
@@ -2057,20 +2028,15 @@ const file_manager = {
             const [first] = items;
             const {bytes_free, inodes_free, bytes, files, fit_bytes, fit_files, fits} = first.short;
             const where = this.target_label(first.to.disk);
-            const said = fits ? [`There is room on ${where} for all of it now.`] : [`Not room enough on ${where} for all of it.`];
-            said.push(`${format_bytes(bytes_free)} free, this needs ${format_bytes(bytes)}.`);
-            if ((inodes_free !== null) && (files >= inodes_free)) {
-                said.push(`It has room for ${inodes_free.toLocaleString('en-US')} more files and folders.`);
-            }
             return {
                 id: first.batch,
                 items,
                 title: `Copy ${(items.length === 1) ? first.name : `${items.length} items`} ${this.transfer_where(first)}`,
                 summary: `${files.toLocaleString('en-US')} ${plural(files, 'file', 'files')} · ${format_bytes(items.reduce((sum, v) => sum + v.size, 0))}`,
-                text: said.join(' '),
+                text: fits ? `Enough space on ${where}` : `Not enough space on ${where}`,
+                facts: room_facts({needed: bytes, free: bytes_free, inodes_needed: files, inodes_free, fit_files: fits ? 0 : fit_files, fit_bytes}),
                 fits,
                 fit_files,
-                fit_bytes,
             };
         },
         copy_fit: function (ask) {
@@ -2110,7 +2076,7 @@ const file_manager = {
             const answer = await fetch(`${this.transfers}${tail}`, {method: 'POST', body: JSON.stringify(body)});
             const said = await answer.json().catch(() => null);
             if ((answer.ok === false) || (said === null)) {
-                throw new Error((said === null) ? `the server answered ${answer.status}` : said.error);
+                throw new Error((said === null) ? `HTTP ${answer.status}` : said.error);
             }
             return said;
         },
@@ -2216,7 +2182,7 @@ const file_manager = {
                 out.size = ((item.phase === 'ok') || (item.received === 0)) ? format_bytes(item.size) : `${format_bytes(item.received)} of ${format_bytes(item.size)}`;
             }
             if (item.phase === 'ok') {
-                out.said = 'done';
+                out.said = 'Done';
                 out.tone = 'ok';
             }
             else if (item.phase === 'error') {
@@ -2224,21 +2190,21 @@ const file_manager = {
                 out.tone = 'bad';
             }
             else if (item.phase === 'cancelled') {
-                out.said = (item.said === '') ? 'stopped' : `stopped · ${item.said}`;
+                out.said = (item.said === '') ? 'Stopped' : `Stopped, ${item.said}`;
                 out.tone = 'muted';
             }
             else if (item.size === null) {
-                out.said = 'being counted…';
+                out.said = 'Counting…';
                 out.tone = 'muted';
                 out.busy = true;
             }
             else if (item.phase === 'waiting') {
-                out.said = 'waits its turn';
+                out.said = 'Queued';
                 out.tone = 'muted';
             }
             else if (item.phase === 'retrying') {
                 out.share = share;
-                out.said = `trying again in ${item.wait_s}s`;
+                out.said = `Retry in ${item.wait_s}s`;
                 out.tone = 'bad';
             }
             else {
@@ -2262,7 +2228,7 @@ const file_manager = {
             return [this.transfer_done(item)].concat((item.said === '') ? [] : [item.said], names.map(v => `${v.path}: ${v.said}`)).join('\n');
         },
         copy_retry: function (item) {
-            return `${item.said} — trying again in ${item.wait_s}s · ${format_bytes(item.sent)} of ${format_bytes(item.size)} is in`;
+            return `${item.said}, retry in ${item.wait_s}s, ${format_bytes(item.sent)} of ${format_bytes(item.size)}`;
         },
     },
     mounted: function () {
@@ -2391,6 +2357,20 @@ function files_that_fit(files, room)
 function blocks_of(size)
 {
     return Math.ceil(size/BLOCK_BYTES)*BLOCK_BYTES;
+}
+
+// A copy held against the room for it, a name and a value each: [{name, said}]. Inodes are said
+// where it may be them that are short, and what fits where anything does.
+function room_facts({needed, free, inodes_needed, inodes_free, fit_files, fit_bytes})
+{
+    const out = [{name: 'Needed', said: format_bytes(needed)}, {name: 'Free', said: format_bytes(free)}];
+    if ((inodes_free !== null) && (inodes_needed >= inodes_free)) {
+        out.push({name: 'Inodes needed', said: inodes_needed.toLocaleString('en-US')}, {name: 'Inodes free', said: inodes_free.toLocaleString('en-US')});
+    }
+    if (fit_files > 0) {
+        out.push({name: 'Fits', said: `${fit_files.toLocaleString('en-US')} ${plural(fit_files, 'file', 'files')}, ${format_bytes(fit_bytes)}`});
+    }
+    return out;
 }
 
 // ['a', 'a/b', 'a/b/c', 'd'] -> ['a/b/c', 'd']: each folder no other one is inside of

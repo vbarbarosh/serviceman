@@ -12,7 +12,7 @@ import charts_range_of from './charts_range_of.js';
 const charts_range_switch = {
     template: `
 <span class="charts-switch">
-    <span class="seg" role="group" aria-label="The span History shows">
+    <span class="seg" role="group" aria-label="Range">
         <button v-for="item of ranges" :key="item.value" type="button" :class="{on: item.on}" :disabled="item.disabled" :title="item.title" @click="$emit('range', item.value)">{{ item.label }}</button>
     </span>
 </span>
@@ -26,22 +26,16 @@ const charts_range_switch = {
             const live = (charts_range_of(this.view, '10m') === '10m');
             return CHARTS_RANGES.map(function (range) {
                 const disabled = (range.value === '10m') && (live === false);
-                return {value: range.value, label: range.label, on: (range.value === self.range), disabled, title: title_of(range, disabled, self.view)};
+                return {value: range.value, label: range.label, on: (range.value === self.range), disabled, title: title_of(disabled, self.view)};
             });
         },
     },
 };
 
-// What a span's button says of it: what it shows and how often it is read, or why it is off
-function title_of(range, disabled, view)
+// Why a span's button is off, '' where it is not
+function title_of(disabled, view)
 {
-    if (disabled) {
-        return `The ten minutes need agent 1.32 or newer; this machine runs ${view.agent_version || 'an older one'}`;
-    }
-    if (range.value === '10m') {
-        return 'The last ten minutes, read with the numbers at the head';
-    }
-    return `The last ${range.said}, read again every half minute`;
+    return disabled ? `Needs agent 1.32+, has ${view.agent_version || 'an older one'}` : '';
 }
 
 export default charts_range_switch;

@@ -29,7 +29,7 @@ test('the web terminal asks for its token: on the page as a cookie, from a progr
     // Nothing without it but the sign-in form, and the page's files
     const page = await fetch_host({port, host: '127.0.0.1', path: '/', token: null});
     assert.strictEqual(page.status, 401);
-    assert.match(page.body, /Paste the token/);
+    assert.match(page.body, /Token: <code>WEB_TERMINAL_TOKEN<\/code>/);
     const named = await fetch_host({port, host: '127.0.0.1', path: '/work', token: null});
     assert.strictEqual(named.status, 401);
     const listed = await fetch_host({port, host: '127.0.0.1', path: '/_/sessions', token: null});
@@ -41,7 +41,7 @@ test('the web terminal asks for its token: on the page as a cookie, from a progr
 
     // The token once, for a cookie; a wrong one is refused
     const wrong = await fetch_host({port, host: '127.0.0.1', path: '/_/session', method: 'POST', body: JSON.stringify({token: 'wt_nobody'}), token: null});
-    assert.deepStrictEqual([wrong.status, JSON.parse(wrong.body).error], [401, 'That is not the token']);
+    assert.deepStrictEqual([wrong.status, JSON.parse(wrong.body).error], [401, 'Invalid token']);
     const signed = await fetch_host({port, host: '127.0.0.1', path: '/_/session', method: 'POST', body: JSON.stringify({token: TOKEN}), token: null});
     assert.strictEqual(signed.status, 200);
     const cookie = signed.headers['set-cookie'][0];

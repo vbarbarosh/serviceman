@@ -56,7 +56,7 @@ async function run_whole(app, remote)
     if (cancelled_early.has(run)) {
         // Cancel came while the machine's containers were asked: apt is never asked, and
         // nothing stopped that would have to run again
-        await apt_ended(app, remote, null, 'cancelled', 'cancelled before it began');
+        await apt_ended(app, remote, null, 'cancelled', 'Cancelled');
         return;
     }
     let phase = 'error';

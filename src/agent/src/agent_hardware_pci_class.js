@@ -6,7 +6,7 @@ const WORDS_BY_CLASS = {
     '0107': 'SAS controller',
     '0108': 'NVMe controller',
     '0200': 'Ethernet controller',
-    '0300': 'Video card',
+    '0300': 'GPU',
     '0302': '3D controller',
     '0380': 'Display controller',
     '0403': 'Audio device',

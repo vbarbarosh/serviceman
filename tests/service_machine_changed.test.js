@@ -20,7 +20,7 @@ test('a program given another machine stops on the one it leaves, and the next v
 
     const saved = await rig.call('PUT', '/api/v1/services/whoami', {service: Object.assign({}, service, {remote: 'vps1'})});
     assert.strictEqual(saved.status, 200, JSON.stringify(saved.body));
-    assert.deepStrictEqual(saved.body.notes, ['whoami: the definition changed', 'whoami: stopped on laptop, which it runs on no more']);
+    assert.deepStrictEqual(saved.body.notes, ['whoami: definition changed', 'whoami: stopped on laptop']);
     assert.strictEqual(is_running(pid), false, 'the one on the laptop has ended');
     assert.strictEqual((await rig.visit('whoami.localhost', '/')).body.split(' ')[1], machines.vps1.dir);
 });
@@ -33,7 +33,7 @@ test('a program goes on running where it is when its machine is renamed, and whi
     const [pid] = (await rig.visit('whoami.localhost', '/')).body.split(' ');
 
     const listed = await rig.call('PUT', '/api/v1/services/whoami', {service: Object.assign({}, service, {remote: undefined, remotes: ['vps1', 'laptop']})});
-    assert.deepStrictEqual(listed.body.notes, ['whoami: the definition changed']);
+    assert.deepStrictEqual(listed.body.notes, ['whoami: definition changed']);
     assert.strictEqual((await rig.visit('whoami.localhost', '/')).body.split(' ')[0], pid, 'the same program answers');
 
     const held = (await rig.call('GET', '/api/v1/config')).body;
@@ -52,7 +52,7 @@ test('an app that already runs is given another machine with nothing stopped', a
     const service = {name: 'dashboard', type: 'external', remote: 'laptop', upstream: '127.0.0.1:7000', publish: {host: 'dashboard.localhost'}};
     await rig.call('POST', '/api/v1/services', {service});
     const saved = await rig.call('PUT', '/api/v1/services/dashboard', {service: Object.assign({}, service, {remote: 'vps1'})});
-    assert.deepStrictEqual(saved.body.notes, ['dashboard: the definition changed']);
+    assert.deepStrictEqual(saved.body.notes, ['dashboard: definition changed']);
     assert.strictEqual(rig.lines.some(v => /\[service_stop_begin\]/.test(v)), false);
 });
 
@@ -66,7 +66,7 @@ test('a program given another machine while its own is away is saved, and what i
 
     const saved = await rig.call('PUT', '/api/v1/services/whoami', {service: Object.assign({}, service, {remote: 'vps1'})});
     assert.strictEqual(saved.status, 200, JSON.stringify(saved.body));
-    assert.strictEqual(saved.body.notes.filter(v => v.startsWith('whoami: left running on laptop — ')).length, 1, saved.body.notes.join('; '));
+    assert.strictEqual(saved.body.notes.filter(v => v.startsWith('whoami: still running on laptop: ')).length, 1, saved.body.notes.join('; '));
     assert.strictEqual(is_running(pid), true);
 });
 

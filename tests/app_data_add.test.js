@@ -13,14 +13,14 @@ const SERVERS = [
     {name: 'couchdb-2', engine: 'couchdb', version: '3.5', remote: 'vps1', title: 'vps1', phase: 'stopped', port: 41340, forwards: [], databases: []},
 ];
 const KEPT = {path: null, env: 'FILES_DIR'};
-const ADDS = ['Database', 'New database…', 'Folder', 'Store for each user', 'REST'];
+const ADDS = ['Database', 'New database…', 'Folder', 'Per-user store', 'REST'];
 
 // A press on Folder wrote a folder into the app's config at once, with nothing to say no by
 test('nothing an app is given is written before its Add, and Cancel and Esc leave all as it was', async function (t) {
     for (const [name, written] of [
         ['Database', {databases: [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]}],
         ['Folder', {folders: [KEPT]}],
-        ['Store for each user', {store: {server: 'couchdb-1'}}],
+        ['Per-user store', {store: {server: 'couchdb-1'}}],
         ['REST', null],
     ]) {
         const tab = await tab_open(t, {});
@@ -49,36 +49,36 @@ test('nothing an app is given is written before its Add, and Cancel and Esc leav
 test('Add is off while the row could not be kept, and the row says why', async function (t) {
     const tab = await tab_open(t, {folders: [KEPT]});
     await tab.press('Folder');
-    assert.deepStrictEqual(tab.says(), ['', 'muted', 'kept for it on its machine, made at its next start']);
+    assert.deepStrictEqual(tab.says(), ['', '', '']);
     assert.strictEqual(tab.open().find('input').props.value, 'FILES_DIR_2', 'a name no other row fills');
-    await tab.write('Which folder', 'machine');
+    await tab.write('Folder', 'machine');
     for (const [at, why] of [
-        ['', 'type its full path, like /srv/photos'],
-        ['srv/photos', 'a full path, like /srv/photos'],
-        ['/etc/shop', 'a folder of the system\'s own: it gets a folder of its own, like /srv/photos'],
+        ['', 'Absolute path: /srv/photos'],
+        ['srv/photos', 'Absolute path: /srv/photos'],
+        ['/etc/shop', 'System folder, not allowed'],
     ]) {
-        await tab.write('The folder on its machine', at);
+        await tab.write('Path', at);
         assert.deepStrictEqual(tab.says(), [why, 'bad', why], at);
     }
-    await tab.write('The folder on its machine', '/srv/photos.txt');
+    await tab.write('Path', '/srv/photos.txt');
     assert.strictEqual(tab.says()[0], '', 'nobody has looked what is there');
     await tab.found({path: '/srv/photos.txt', is: 'file', why: ''});
-    assert.deepStrictEqual(tab.says(), ['/srv/photos.txt is a file: pick a folder', 'bad', '/srv/photos.txt is a file: pick a folder']);
-    await tab.write('The folder on its machine', '/srv/photos');
+    assert.deepStrictEqual(tab.says(), ['Not a folder', 'bad', 'Not a folder']);
+    await tab.write('Path', '/srv/photos');
     await tab.found({path: '/srv/photos', is: 'none', why: ''});
-    assert.deepStrictEqual(tab.says(), ['', 'muted', 'made at its next start when it is not there']);
-    for (const [env, why] of [['', 'a variable needs a name'], ['files_dir', 'another row fills FILES_DIR already']]) {
-        await tab.write('The variable it fills', env);
+    assert.deepStrictEqual(tab.says(), ['', '', '']);
+    for (const [env, why] of [['', 'Env name required'], ['files_dir', 'FILES_DIR is already used']]) {
+        await tab.write('Env', env);
         assert.deepStrictEqual(tab.says(), [why, 'bad', why]);
-        await tab.key(tab.field('The variable it fills'), 'Enter');
+        await tab.key(tab.field('Env'), 'Enter');
     }
     assert.deepStrictEqual([tab.written, tab.trouble()], [[], ''], 'nor does Enter add it');
 
     // Said in red, and kept all the same: a server that is not up may be up by the next start
     await tab.press('Cancel');
-    await tab.press('Store for each user');
-    await tab.write('Which CouchDB', 'couchdb-2');
-    assert.deepStrictEqual(tab.says(), ['', 'bad', 'couchdb-2 is not up: see Databases']);
+    await tab.press('Per-user store');
+    await tab.write('CouchDB', 'couchdb-2');
+    assert.deepStrictEqual(tab.says(), ['', 'bad', 'couchdb-2 is not running']);
     await tab.press('Add');
     assert.deepStrictEqual(tab.written.map(v => v.store), [{server: 'couchdb-2'}]);
 });
@@ -90,41 +90,41 @@ test('Esc and Enter in a path\'s field are the Cancel and the Add of its own row
     await tab.press('Folder');
     await tab.escape();
     assert.strictEqual(tab.is_open(), true, 'it was the Esc of a row that is there');
-    await tab.write('Which folder', 'machine');
+    await tab.write('Folder', 'machine');
     await tab.escape();
     assert.strictEqual(tab.is_open(), false);
 
     await tab.press('Folder');
-    await tab.write('Which folder', 'machine');
-    await tab.write('The folder on its machine', '/srv/photos.txt');
-    const pressed = tab.key(tab.field('The folder on its machine'), 'Enter');
+    await tab.write('Folder', 'machine');
+    await tab.write('Path', '/srv/photos.txt');
+    const pressed = tab.key(tab.field('Path'), 'Enter');
     await tab.found({path: '/srv/photos.txt', is: 'file', why: ''});
     await pressed;
-    assert.deepStrictEqual([tab.written, tab.says()[0]], [[], '/srv/photos.txt is a file: pick a folder']);
-    await tab.write('The folder on its machine', '/srv/photos');
-    await tab.key(tab.field('The folder on its machine'), 'Enter');
+    assert.deepStrictEqual([tab.written, tab.says()[0]], [[], 'Not a folder']);
+    await tab.write('Path', '/srv/photos');
+    await tab.key(tab.field('Path'), 'Enter');
     assert.deepStrictEqual([tab.written.map(v => v.folders[1]), tab.is_open()], [[{path: '/srv/photos', env: 'FILES_DIR_2'}], false]);
 });
 
 test('a row serviceman refuses stays open as it was typed, and says why', async function (t) {
     const tab = await tab_open(t, {databases: [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]});
     await tab.press('Folder');
-    await tab.write('Which folder', 'machine');
-    await tab.write('The folder on its machine', '/srv/photos');
-    await tab.write('The variable it fills', '2x');
+    await tab.write('Folder', 'machine');
+    await tab.write('Path', '/srv/photos');
+    await tab.write('Env', '2x');
     tab.refuse('a variable\'s name (got "2X")');
     await tab.press('Add');
-    assert.deepStrictEqual([tab.says(), tab.trouble()], [['', 'bad', 'Not kept: a variable\'s name (got "2X")'], '']);
+    assert.deepStrictEqual([tab.says(), tab.trouble()], [['', 'bad', 'Save failed: a variable\'s name (got "2X")'], '']);
     assert.deepStrictEqual(tab.open().find_all('input').map(v => v.props.value), ['/srv/photos', '2X']);
     assert.deepStrictEqual([tab.rows().length, tab.emitted], [2, []]);
 
     // What was refused is not said of what is typed after it, and is not written with another row
-    await tab.write('The variable it fills', 'PHOTOS');
-    assert.deepStrictEqual(tab.says(), ['', 'muted', 'made at its next start when it is not there']);
+    await tab.write('Env', 'PHOTOS');
+    assert.deepStrictEqual(tab.says(), ['', '', '']);
     tab.refuse('');
-    await tab.write('Which database', 'mysql-1/blog');
+    await tab.write('Database', 'mysql-1/blog');
     assert.deepStrictEqual(tab.written.pop(), {name: 'shop', type: 'shell', databases: [{server: 'mysql-1', database: 'blog', env: 'DATABASE_URL'}]});
-    await tab.key(tab.field('The variable it fills'), 'Enter');
+    await tab.key(tab.field('Env'), 'Enter');
     assert.deepStrictEqual(tab.written.pop().folders, [{path: '/srv/photos', env: 'PHOTOS'}], 'Enter in its name is Add');
     assert.strictEqual(tab.is_open(), false);
 });
@@ -134,12 +134,12 @@ test('one row is added at a time, and New database leads to its own page all the
     const free = ADDS.map(v => [v, false]);
     assert.deepStrictEqual(tab.adds().map(v => [v.name, v.off]), free);
     await tab.press('REST');
-    const why = 'One at a time: Add or Cancel the open row first';
+    const why = 'One at a time';
     assert.deepStrictEqual(tab.adds(), [
         {name: 'Database', off: true, title: why},
-        {name: 'New database…', off: false, title: 'made on vps1 and given to it'},
+        {name: 'New database…', off: false, title: ''},
         {name: 'Folder', off: true, title: why},
-        {name: 'Store for each user', off: true, title: why},
+        {name: 'Per-user store', off: true, title: why},
         {name: 'REST', off: true, title: why},
     ]);
     await tab.press('New database…');
@@ -152,9 +152,9 @@ test('one row is added at a time, and New database leads to its own page all the
 test('a row that is there is kept as it is changed, and goes at once, with one being added under it', async function (t) {
     const tab = await tab_open(t, {folders: [KEPT, {path: '/srv/photos', env: 'PHOTOS'}]});
     await tab.press('Database');
-    await tab.write('Which database', 'mongodb-1/events', tab.open());
+    await tab.write('Database', 'mongodb-1/events', tab.open());
     assert.strictEqual(tab.open().find('input').props.value, 'MONGODB_URL', 'its name follows the server it is on');
-    await tab.write('The variable it fills', 'own_dir', tab.rows()[0]);
+    await tab.write('Env', 'own_dir', tab.rows()[0]);
     assert.deepStrictEqual(tab.written.pop(), {name: 'shop', type: 'shell', folders: [{path: null, env: 'OWN_DIR'}, {path: '/srv/photos', env: 'PHOTOS'}]});
     await tab.press('Remove');
     assert.deepStrictEqual(tab.written.pop().folders, [{path: '/srv/photos', env: 'PHOTOS'}]);
@@ -167,19 +167,19 @@ test('a row that is there is kept as it is changed, and goes at once, with one b
     // Kept in this browser, it is kept there at once too
     await tab.press('REST');
     await tab.press('Add');
-    await tab.write('The variable it fills', 'DOCS_URL', tab.rows()[3]);
+    await tab.write('Env', 'DOCS_URL', tab.rows()[3]);
     assert.deepStrictEqual(tab.stored.map(v => v.map(vv => vv.env)), [['REST_URL'], ['DOCS_URL']]);
     assert.strictEqual(tab.written.length, 1);
 
     const picked = await tab_open(t, {folders: [{path: '/srv/photos', env: 'PHOTOS'}], store: {server: 'couchdb-1'}});
-    await picked.write('Which CouchDB', 'couchdb-2');
-    await picked.write('Which folder', 'kept');
+    await picked.write('CouchDB', 'couchdb-2');
+    await picked.write('Folder', 'kept');
     assert.deepStrictEqual(picked.written.map(v => [v.store.server, v.folders[0].path]), [['couchdb-2', '/srv/photos'], ['couchdb-2', null]]);
 });
 
 // An app has one store and one REST: with the one removed brought back, another could only be refused
 test('Undo of a store or of REST takes the place of the one being added', async function (t) {
-    for (const name of ['Store for each user', 'REST']) {
+    for (const name of ['Per-user store', 'REST']) {
         const tab = await tab_open(t, {});
         await tab.press(name);
         await tab.press('Add');
@@ -281,12 +281,12 @@ async function tab_open(t, given)
         tiles: () => page.root.find_class('kind-tile').map(v => v.find('b').text()),
         adds: () => page.root.find_class('dt-head-act').map(v => ({name: v.text(), off: v.props.disabled, title: v.props.title})),
         has: v => (button(v) !== undefined),
-        // [why Add is off, or '', the tone of what the row says, what it says]
+        // [why Add is off, or '', the tone of what the row says, what it says], the last two '' for a row that says nothing
         says: function () {
             const [add] = open().find_all('button').filter(v => v.text() === 'Add');
             const [line] = open().find_class('app-data-says');
             assert.strictEqual(add.props.disabled, (add.props.title !== ''));
-            return [add.props.title, line.props.class.split(' ').pop(), line.text()];
+            return [add.props.title].concat((line === undefined) ? ['', ''] : [line.props.class.split(' ').pop(), line.text()]);
         },
         // What is said over the rows
         trouble: () => page.root.find_class('app-data-line').filter(v => v.find_class('bad').length > 0).map(v => v.text()).join(' '),

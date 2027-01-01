@@ -24,7 +24,7 @@ test('a new version whose bin/configure fails gives way to the one before, which
 
     const sent = await zip_put(world, version('v2', {'bin/configure': `#!/bin/sh\n${PRINTS_45}\nexit 1\n`, 'data/notes.txt': 'the zip\'s own'}));
     assert.strictEqual(sent.status, 502);
-    assert.match(sent.body.error, /^the new version of notes failed, and the version before is back and runs: the install line failed — /);
+    assert.match(sent.body.error, /^Update failed, old version restored: install failed: /);
     assert.deepStrictEqual([sent.body.kept, sent.body.step, sent.body.said.length], ['old', 'configure', 40]);
     assert.deepStrictEqual([sent.body.said[0], sent.body.said[39]], ['line 6', 'line 45 is the last'], 'its last lines, both streams in the order they came');
 
@@ -49,7 +49,7 @@ test('a new version whose bin/build fails says so, by both calls', async functio
     const world = await world_start(t, {lifecycle: {install: 'bin/configure'}});
     const {rig} = world;
     const files = version('v2', {'bin/configure': '#!/bin/sh\necho "configure is done"\n', 'bin/build': '#!/bin/sh\necho "building"\necho "v2 does not build" >&2\nexit 1\n'});
-    const wanted = {error: 'the new version of notes failed, and the version before is back and runs: bin/build failed — v2 does not build', kept: 'old', step: 'build', said: ['building', 'v2 does not build']};
+    const wanted = {error: 'Update failed, old version restored: bin/build failed: v2 does not build', kept: 'old', step: 'build', said: ['building', 'v2 does not build']};
     const sent = await zip_put(world, files);
     assert.deepStrictEqual([sent.status, sent.body], [502, wanted]);
     const posted = await rig.call('POST', '/api/v1/services/notes/replace');
@@ -116,7 +116,7 @@ test('a new version that never answers is stopped, and the one before runs again
     const run = `#!/bin/sh\necho $$ > ${pid_file}\necho "changed by v2" > data/notes.txt\necho "v2 listens nowhere"\necho "and waits" >&2\nexec sleep 300\n`;
     const sent = await zip_put(world, version('v2', {'bin/run': run}));
     assert.deepStrictEqual([sent.status, sent.body.kept, sent.body.step], [502, 'old', 'start'], JSON.stringify(sent.body));
-    assert.match(sent.body.error, /^the new version of notes failed, and the version before is back and runs: nothing answered on 127\.0\.0\.1:\d+ — /);
+    assert.match(sent.body.error, /^Update failed, old version restored: No response on 127\.0\.0\.1:\d+: /);
     assert.deepStrictEqual(sent.body.said, ['v2 listens nowhere', 'and waits'], 'what it printed, and no word of serviceman\'s');
     assert.strictEqual(fs.existsSync(`/proc/${fs.readFileSync(pid_file, 'utf8').trim()}`), false, 'it runs no more');
     assert.strictEqual(await visit(world), 'v1 configured, data: changed by v2\n', 'data/ is one folder, and what v2 wrote there stays');
@@ -130,7 +130,7 @@ test('a new version whose program ends on its way up gives way at once, and its 
     const story = path.join(rig.dir, 'story.txt');
     const sent = await zip_put(world, version('v2', {'bin/run': `#!/bin/sh\necho "run v2" >> ${story}\n${PRINTS_45}\nexit 3\n`}));
     assert.deepStrictEqual([sent.status, sent.body.kept, sent.body.step], [502, 'old', 'start'], JSON.stringify(sent.body));
-    assert.match(sent.body.error, /and runs: its program ended \(code 3\) before anything answered on /);
+    assert.match(sent.body.error, /^Update failed, old version restored: exited with code 3 before a response on /);
     assert.deepStrictEqual([sent.body.said.length, sent.body.said[39]], [40, 'line 45 is the last']);
     assert.strictEqual(await visit(world), 'v1 configured, data: hers');
 
@@ -172,7 +172,7 @@ test('a service removed while its new version starts has its folder back, and is
     assert.strictEqual((await rig.call('DELETE', '/api/v1/services/notes')).status, 200);
     const sent = await sending;
     assert.deepStrictEqual([sent.status, sent.body.kept, sent.body.step], [502, null, 'start'], JSON.stringify(sent.body));
-    assert.match(sent.body.error, /the version before is back in its folder but did not start \(it is not in the config any more\): /);
+    assert.match(sent.body.error, /^Update failed, old version restored, not started \(removed from the config\): /);
     assert.match(fs.readFileSync(path.join(folder, 'server.js'), 'utf8'), /'v1 '/);
     assert.strictEqual(fs.readFileSync(path.join(folder, 'data', 'notes.txt'), 'utf8'), 'hers');
     assert.strictEqual(fs.existsSync(`/proc/${fs.readFileSync(story, 'utf8').trim()}`), false, 'v2 runs no more');
@@ -206,18 +206,18 @@ test('a way back that fails says both reasons, starts nothing, and is told from 
         'bin/configure': '#!/bin/sh\nmkdir ../notes.old/data\necho "v2 cannot be set up" >&2\nexit 1\n',
         'bin/run': `#!/bin/sh\necho "run v2" >> ${story}\nexit 1\n`,
     }));
-    const wanted = `the new version of notes failed, and the version before could not be put back from ${folder}.old (remote laptop: data is there already): the install line failed — v2 cannot be set up`;
+    const wanted = `Update failed, rollback from ${folder}.old failed (laptop: data already exists): install failed: v2 cannot be set up`;
     assert.deepStrictEqual([sent.status, sent.body], [502, {error: wanted, kept: null, step: 'configure', said: ['v2 cannot be set up']}]);
     const service = await service_of(rig);
     assert.deepStrictEqual([service.phase, service.gave_up, service.error], ['stopped', true, wanted]);
     const visited = await rig.visit('notes.localhost', '/');
-    assert.deepStrictEqual([visited.status, visited.body.includes('could not be put back')], [502, true]);
+    assert.deepStrictEqual([visited.status, visited.body.includes('Update failed, rollback from ')], [502, true]);
     assert.strictEqual(fs.existsSync(story), false, 'v2 is not started, by a visitor either');
     assert.strictEqual(fs.readFileSync(path.join(folder, 'data', 'notes.txt'), 'utf8'), 'hers');
 
     // The old version may be all there is of the app: the next one does not take its place
     const next = await zip_put(world, version('v3'));
-    assert.deepStrictEqual([next.status, next.body], [409, {error: `${folder}.old is left from a replacement that did not finish: look in it, and remove it once nothing in it is needed`}]);
+    assert.deepStrictEqual([next.status, next.body], [409, {error: `${folder}.old left by an unfinished update: check it, then delete it`}]);
     assert.ok(fs.existsSync(path.join(`${folder}.old`, 'server.js')));
 });
 
@@ -228,10 +228,10 @@ test('a version before that does not start either is back in its folder, and bot
     const {rig, folder} = world;
     const sent = await zip_put(world, version('v2', {'bin/run': '#!/bin/sh\necho "v2 is broken too" >&2\nsleep 4\nexit 2\n'}));
     assert.deepStrictEqual([sent.status, sent.body.kept, sent.body.step, sent.body.said], [502, null, 'start', ['v2 is broken too']], JSON.stringify(sent.body));
-    assert.match(sent.body.error, /^the new version of notes failed, and the version before is back in its folder but did not start \(its program ended \(code 1\) before .*\): its program ended \(code 2\) before /);
+    assert.match(sent.body.error, /^Update failed, old version restored, not started \(exited with code 1 before .*\): exited with code 2 before /);
     assert.match(fs.readFileSync(path.join(folder, 'bin', 'run'), 'utf8'), /v1 is broken/);
     assert.deepStrictEqual([fs.existsSync(`${folder}.old`), fs.readFileSync(path.join(folder, 'data', 'notes.txt'), 'utf8')], [false, 'hers']);
-    assert.match((await service_of(rig)).error, /its program ended \(code 1\)/, 'its page says what is true of the one in place');
+    assert.match((await service_of(rig)).error, /^notes: exited with code 1 before a response on /, 'its page says what is true of the one in place');
 });
 
 // The new files' folder takes no data/ in: nothing may be written there
@@ -242,7 +242,7 @@ test('folders that cannot change places are put back as they were, and the app r
     fs.chmodSync(`${folder}.new`, 0o555);
     const replaced = await rig.call('POST', '/api/v1/services/notes/replace');
     fs.chmodSync(`${folder}.new`, 0o755);
-    assert.deepStrictEqual([replaced.status, replaced.body], [502, {error: `the new version of notes could not be put in its place, and the version before is back and runs: remote laptop: EACCES: permission denied, rename '${folder}.old/data' -> '${folder}/data'`, kept: 'old', step: 'send', said: []}]);
+    assert.deepStrictEqual([replaced.status, replaced.body], [502, {error: `Update failed, old version restored: laptop: EACCES: permission denied, rename '${folder}.old/data' -> '${folder}/data'`, kept: 'old', step: 'send', said: []}]);
     assert.strictEqual((await service_of(rig)).phase, 'running');
     assert.strictEqual(await visit(world), 'v1 configured, data: hers');
     assert.deepStrictEqual([fs.existsSync(`${folder}.old`), fs.existsSync(path.join(`${folder}.new`, 'server.js'))], [false, true]);
@@ -270,7 +270,7 @@ test('a <folder>.old left behind goes when it is the version kept before, and st
 
     // Cut short before data/ was moved: it is the app's own, whatever has made another since
     const pid = await pid_of(world);
-    const refused = {error: `${old} is left from a replacement that did not finish: look in it, and remove it once nothing in it is needed`};
+    const refused = {error: `${old} left by an unfinished update: check it, then delete it`};
     version_write(old, version('v1', {'data/notes.txt': 'the real ones'}));
     const with_both = await zip_put(world, version('v4'));
     assert.deepStrictEqual([with_both.status, with_both.body], [409, refused]);
@@ -304,7 +304,7 @@ test('a version before that cannot be removed is no failure of the new one, and 
         assert.ok(rig.lines.some(v => v.includes(`[service_replace_old_error] service=notes folder=${old} reason=`)), rig.lines.filter(v => /replace/.test(v)).join('\n'));
         const next = await zip_put(world, version('v3'));
         assert.strictEqual(next.status, 409);
-        assert.match(next.body.error, /\/notes\.old, the version kept before, cannot be removed: .*EACCES.*\. Remove it on laptop, then send the new version again$/);
+        assert.match(next.body.error, /^Failed to delete the old version .*\/notes\.old: laptop: EACCES: /);
         assert.strictEqual(await visit(world), 'v2 configured, data: hers', 'nothing was stopped');
     }
     finally {
@@ -319,7 +319,7 @@ test('a docker folder whose new compose file has a fault in it runs the version 
     const {rig, folder} = world;
     const sent = await zip_put(world, {'compose.yaml': compose_of('web', 'demo/blog:2').replace('services:', 'servces:')});
     assert.deepStrictEqual([sent.status, sent.body.kept, sent.body.step], [502, 'old', 'start'], JSON.stringify(sent.body));
-    assert.match(sent.body.error, /and runs: docker compose up -d in .* failed: validating .*additional properties 'servces' not allowed$/);
+    assert.match(sent.body.error, /^Update failed, old version restored: docker compose up -d in .* failed: validating .*additional properties 'servces' not allowed$/);
     assert.ok(sent.body.said.some(v => /'servces' not allowed/.test(v)), JSON.stringify(sent.body.said));
     assert.strictEqual((await rig.visit('notes.localhost', '/')).status, 200);
     assert.match(fs.readFileSync(path.join(folder, 'compose.yaml'), 'utf8'), /demo\/blog:1/);
@@ -340,7 +340,7 @@ test('what a docker folder ran from its new version alone is taken down, and the
     const {rig, folder} = world;
     const sent = await zip_put(world, {'compose.yaml': compose_of('worker', 'demo/worker:1').replace(/ {4}ports:\n.*\n/, '')});
     assert.deepStrictEqual([sent.status, sent.body.kept, sent.body.step], [502, 'old', 'start'], JSON.stringify(sent.body));
-    assert.match(sent.body.error, /runs no container that publishes port 8080/);
+    assert.match(sent.body.error, /^Update failed, old version restored: No container publishes port 8080 in /);
     assert.ok(sent.body.said.includes('worker-1  | the inside of notes-worker-1 says hello'), JSON.stringify(sent.body.said));
     assert.deepStrictEqual(containers(), [['notes-web-1', 'demo/blog:1', true]]);
     assert.ok(docker_state().commands.some(v => /logs --tail 40 --since \d+ms$/.test(v)), 'asked for the lines of this start, not of the runs before it');

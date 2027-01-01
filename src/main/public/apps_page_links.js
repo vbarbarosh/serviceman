@@ -17,9 +17,9 @@ function apps_page_links(state)
     // Off the tailnet, the apps have no page there either
     const is_on_tailnet = (state.apps.ports !== null) && (state.tailnet !== undefined) && (state.tailnet !== null);
     const out = [];
-    const names = [[`apps.${apps_suffix(state)}`, 'on this computer'], [is_on_tailnet ? state.tailnet.name : null, 'on every device of your tailnet']];
+    const names = [[`apps.${apps_suffix(state)}`, 'localhost'], [is_on_tailnet ? state.tailnet.name : null, 'tailnet']];
     if (apps_names_on(state)) {
-        names.push([state.apps.domain, 'on your tailnet, by its name']);
+        names.push([state.apps.domain, 'tailnet']);
     }
     for (const [name, where] of names) {
         if ((name !== null) && (taken.has(name.toLowerCase()) === false)) {

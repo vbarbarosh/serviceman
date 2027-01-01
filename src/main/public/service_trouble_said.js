@@ -41,9 +41,9 @@ function silence_said(service)
     }
     const running = service.instances.filter(v => v.phase === 'running').length;
     if (running > 1) {
-        return `${silent.length} of ${running} copies ${(silent.length === 1) ? 'does' : 'do'} not answer`;
+        return `${silent.length} of ${running} instances: no response`;
     }
-    return (silent[0].remote === null) ? 'does not answer' : `does not answer on ${silent[0].remote}`;
+    return (silent[0].remote === null) ? 'no response' : `no response on ${silent[0].remote}`;
 }
 
 export default service_trouble_said;

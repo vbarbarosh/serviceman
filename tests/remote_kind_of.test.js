@@ -28,7 +28,7 @@ test('a machine drawn as a laptop stays so, on every page; nonsense is refused',
     assert.deepStrictEqual(refused.map(v => [v.status, v.body.error]), [
         [400, 'kind is one of server, laptop, home'],
         [400, 'kind is one of server, laptop, home'],
-        [404, 'no remote named "ghost"'],
+        [404, 'No machine named "ghost"'],
     ]);
 
     // The status says it of every machine of the config, a server until set

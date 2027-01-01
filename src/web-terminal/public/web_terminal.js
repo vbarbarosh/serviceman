@@ -13,11 +13,11 @@ const web_terminal = {
         <header>
             <h1>{{ title }}</h1>
             <nav>
-                <span class="muted">Kept:</span>
-                <span v-if="(sessions.length === 0)" class="muted">none yet</span>
+                <span class="muted">Sessions</span>
+                <span v-if="(sessions.length === 0)" class="muted">none</span>
                 <a v-for="item in sessions" :key="item.name" :href="('/' + item.name)" :class="{now: (item.name === name)}" :title="(item.attached + ' attached')">{{ item.name }}</a>
             </nav>
-            <button type="button" class="theme" :title="('Switch to ' + (theme === 'dark' ? 'light' : 'dark'))" @click="theme_toggle">{{ (theme === 'dark' ? 'Dark' : 'Light') }}</button>
+            <button type="button" class="theme" title="Theme" @click="theme_toggle">{{ (theme === 'dark' ? 'Dark' : 'Light') }}</button>
         </header>
     </template>
 </terminal>
@@ -37,7 +37,7 @@ const web_terminal = {
             return location.pathname.replace(/^\/|\/$/g, '');
         },
         title: function () {
-            return (this.name === '') ? 'A terminal of its own' : this.name;
+            return (this.name === '') ? 'Terminal' : this.name;
         },
     },
     methods: {

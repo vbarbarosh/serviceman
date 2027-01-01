@@ -22,6 +22,6 @@ test('a dial that gets no answer is given up within its deadline', async functio
         delete require.cache[agent_connect_path];
     });
     const began = Date.now();
-    await assert.rejects(agent_connect({url: `http://127.0.0.1:${server.address().port}`, token: 'x', machine: 'box', tags: []}), /no answer within 400ms/);
+    await assert.rejects(agent_connect({url: `http://127.0.0.1:${server.address().port}`, token: 'x', machine: 'box', tags: []}), /timeout after 400ms/);
     assert.ok(Date.now() - began < 5000, 'given up, not waited out');
 });

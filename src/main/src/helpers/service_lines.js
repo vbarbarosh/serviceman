@@ -88,7 +88,8 @@ async function service_lines(app, service, ask)
         params.set(`param_label_${i}`, label.value);
         where.push(`${label_expr(label.name, i, params)} = {label_${i}:String}`);
     }
-    // The last day: the newest first, turned around below. Surroundings: the nearest first, put
+
+    // The last day: the newest first, turned around below. Context: the nearest first, put
     // in time's order below.
     const order = (ask.around_ms === null) ? 'Timestamp DESC' : 'abs(toUnixTimestamp64Milli(Timestamp) - {around:Int64}) ASC, Timestamp ASC';
     const [rows, counted] = await Promise.all([clickhouse(app, params, `
@@ -195,7 +196,7 @@ async function clickhouse(app, params, sql)
     }
     catch (error) {
         if (signal.aborted) {
-            throw new Error(`Logline gave no answer within ${TIMEOUT_MS/1000}s`);
+            throw new Error(`No response from Logline in ${TIMEOUT_MS/1000}s`);
         }
         throw error;
     }
@@ -206,13 +207,13 @@ async function clickhouse(app, params, sql)
             app.logline_by_second = false;
             return clickhouse(app, params, sql);
         }
-        throw new Error(`Logline answered ${status}: ${why.trim().slice(0, 300)}`);
+        throw new Error(`Logline: HTTP ${status}: ${why.trim().slice(0, 300)}`);
     }
     try {
         return text.split('\n').filter(v => v.trim() !== '').map(v => JSON.parse(v));
     }
     catch {
-        throw new Error(`Logline answered something that is not lines: ${text.trim().slice(0, 80)}`);
+        throw new Error(`Invalid response from Logline: ${text.trim().slice(0, 80)}`);
     }
 }
 

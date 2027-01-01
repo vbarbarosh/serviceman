@@ -66,7 +66,7 @@ The server half, once the host has a websocket and has opened the far end:
     const terminal_refuse = require('../modules/terminal/server/terminal_refuse');
 
     terminal_attach(client, stream, {
-        note: 'a shell on box',
+        note: 'Shell on box',
         resize: function (size) {
             // size is {cols, rows}; the far end takes it
         },

@@ -206,7 +206,7 @@ function mysql_adapter(run)
             const state = state_read(printed);
             const item = row_read(printed);
             if ((state === null) || (item === null)) {
-                throw Object.assign(new Error('it is not there any more: deleted, or its key changed, since it was read'), {status: 400});
+                throw Object.assign(new Error('Row deleted or its key changed'), {status: 400});
             }
             if (state !== '') {
                 const changed = state.split(',').map(v => names[Number(v)]);
@@ -230,7 +230,7 @@ function mysql_adapter(run)
             const printed = await change_printed_read(run, lines.join('\n'));
             const item = row_read(printed);
             if ((state_read(printed) !== '1') || (item === null)) {
-                throw Object.assign(new Error('it is not there any more: deleted, or its key changed, since it was read'), {status: 400});
+                throw Object.assign(new Error('Row deleted or its key changed'), {status: 400});
             }
             return {id: key_values_of(table.key, item), item, saved: []};
         },
@@ -399,14 +399,14 @@ function line_of(text, at)
 function said_of(code, said, query)
 {
     if (code === 3024) {
-        return `it took longer than ${FIND_MS/1000} s, and MySQL stopped it: a condition on a column with an index makes it quick`;
+        return `Timeout after ${FIND_MS/1000}s: filter by an indexed column`;
     }
     if (code === 1792) {
-        return `it writes, and what is typed here is only read, a row being changed by its own buttons: ${said}`;
+        return `Read-only: ${said}`;
     }
     // A DELETE or a DROP typed into the query box is no query the page can be read from
     if ((code === 1064) && (query !== '') && (/^[(\s]*(SELECT|WITH|TABLE|VALUES)\b/i.test(query) === false)) {
-        return `only what one SELECT gives is read here, a row being changed by its own buttons: ${said}`;
+        return `SELECT only: ${said}`;
     }
     return said;
 }
@@ -426,7 +426,7 @@ async function change_printed_read(run, script)
             throw error;
         }
         if (Number(said[1]) === LOCK_WAIT_TIMEOUT) {
-            throw Object.assign(new Error(`another transaction holds the row, an app's or a page's, and it was waited for ${LOCK_S} s: nothing was changed, try again in a moment`), {status: 409});
+            throw Object.assign(new Error(`Row locked for over ${LOCK_S}s, nothing changed`), {status: 409});
         }
         throw Object.assign(new Error(said[2].trim().replace(/\s+/g, ' ')), {status: 400});
     }
@@ -469,7 +469,7 @@ async function table_read(run, name)
 function table_known_of(table)
 {
     if (table.type === null) {
-        throw Object.assign(new Error(`no table called ${table.name} in ${table.database}`), {status: 400});
+        throw Object.assign(new Error(`No table ${table.name} in ${table.database}`), {status: 400});
     }
     return table;
 }
@@ -480,10 +480,10 @@ function changed_table_of(table, change)
 {
     table_known_of(table);
     if (table.type !== 'BASE TABLE') {
-        throw Object.assign(new Error(`${table.name} is a view: its rows are changed in the tables it reads`), {status: 405});
+        throw Object.assign(new Error(`Read-only: ${table.name} is a view`), {status: 405});
     }
     if (table.key === null) {
-        throw Object.assign(new Error(`${table.name} has no primary key, nor a unique key of NOT NULL columns, to name one row by: its rows are read alone`), {status: 405});
+        throw Object.assign(new Error(`Read-only: no primary or unique key in ${table.name}`), {status: 405});
     }
     const unknown = Object.keys((change.set === null) ? {} : change.set).find(v => table.column_by_name[v] === undefined);
     if (unknown !== undefined) {
@@ -499,7 +499,7 @@ function where_of(table, id)
     const asked = Object.keys(id).sort();
     const key = table.key.slice().sort();
     if ((asked.join('\n') !== key.join('\n')) || table.key.some(v => (id[v] === null) || (id[v] === undefined))) {
-        throw Object.assign(new Error(`a row of ${table.name} is named by its key: ${table.key.join(', ')}`), {status: 400});
+        throw Object.assign(new Error(`Key required: ${table.key.join(', ')}`), {status: 400});
     }
     return table.key.map(v => `${name_quoted(v)} = ${match_sql_of(table.column_by_name[v], id[v])}`).join(' AND ');
 }
@@ -598,7 +598,7 @@ function bytes_sql_of(column, value)
 {
     const text = text_of(value);
     if (/^0x/i.test(text) && (RE_HEX.test(text) === false)) {
-        throw Object.assign(new Error(`${column.name} is binary data, written 0x and two hex digits a byte: 0x00ff`), {status: 400});
+        throw Object.assign(new Error(`${column.name}: hex required, like 0x00ff`), {status: 400});
     }
     return `X'${RE_HEX.test(text) ? text.slice(2) : Buffer.from(text, 'utf8').toString('hex')}'`;
 }
@@ -608,7 +608,7 @@ function number_text_of(column, value, re)
 {
     const text = text_of(value);
     if (re.test(text) === false) {
-        throw Object.assign(new Error(`${column.name} is a number column (${column.column_type}): ${JSON.stringify(text)} is none it holds`), {status: 400});
+        throw Object.assign(new Error(`${column.name} (${column.column_type}): invalid number ${JSON.stringify(text)}`), {status: 400});
     }
     return text;
 }

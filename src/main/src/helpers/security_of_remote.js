@@ -45,7 +45,7 @@ async function security_of_remote(app, remote)
             return null;
         }),
         vulnerabilities_of_remote(app, remote).catch(function (error) {
-            return {at: Date.now(), codename: null, kernel: null, list: null, reason: `its packages could not be read: ${error.message}`, items: null};
+            return {at: Date.now(), codename: null, kernel: null, list: null, reason: `Failed to read packages: ${error.message}`, items: null};
         }),
     ]);
     const firewall_ports = (await import(FIREWALL_PORTS)).default;
@@ -65,13 +65,13 @@ async function security_of_remote(app, remote)
 async function facts_read(app, remote)
 {
     if (remote_can(remote, 'security') === false) {
-        throw new Error('its agent is from before the security check; it is asked to update, and is checked again once it has');
+        throw new Error('Agent too old');
     }
     const facts = await remote_call(app, remote, 'security', {}, FACTS_TIMEOUT_MS);
     // An answer that is no set of facts (an agent of another version's shape, or one gone
     // hostile) is a part that could not be asked: it says why, and the rest goes on
     if ((typeof facts !== 'object') || (facts === null) || Array.isArray(facts)) {
-        throw new Error('its agent answered the security check with something that is not its facts');
+        throw new Error('Bad agent response: no security facts');
     }
     return facts;
 }
@@ -79,12 +79,12 @@ async function facts_read(app, remote)
 async function ports_read(app, remote)
 {
     if (remote_can(remote, 'port_list') === false) {
-        throw new Error('its agent is from before the port list');
+        throw new Error('Agent too old');
     }
     const ports = await remote_call(app, remote, 'port_list', {}, PORTS_TIMEOUT_MS);
     // As with the facts: no list of ports is ports that could not be read, never no port open
     if ((typeof ports !== 'object') || (ports === null) || (Array.isArray(ports.items) === false)) {
-        throw new Error('its agent answered the port list with something that is not its ports');
+        throw new Error('Bad agent response: no port list');
     }
     return ports;
 }
@@ -92,7 +92,7 @@ async function ports_read(app, remote)
 async function firewall_read(app, remote)
 {
     if (remote_can(remote, 'ufw') === false) {
-        throw new Error('its agent is from before the firewall');
+        throw new Error('Agent too old');
     }
     return await firewall_serve.read(v => remote_call(app, remote, 'ufw', {argv: v}, UFW_TIMEOUT_MS));
 }
@@ -123,7 +123,7 @@ function knock_where(app, remote, facts, addresses, ip_kind)
 {
     const docker = (facts === null) ? null : facts.docker;
     if ((app.own_container !== null) && (docker !== null) && (docker !== undefined) && Array.isArray(docker.ids) && docker.ids.includes(app.own_container)) {
-        return {addresses: [], nat: false, skipped: 'serviceman runs on this machine, and a knock from it on itself does not come from outside'};
+        return {addresses: [], nat: false, skipped: 'serviceman host'};
     }
     const own = (addresses === null) ? [] : addresses.filter(v => ip_kind(v) === 'public');
     const known = own.slice();
@@ -136,7 +136,7 @@ function knock_where(app, remote, facts, addresses, ip_kind)
     const v6 = known.find(v => v.includes(':'));
     const picked = [v4, v6].filter(v => v !== undefined);
     if (picked.length === 0) {
-        return {addresses: [], nat: false, skipped: 'no public address of this machine is known: its interfaces have none, and its agent dials in from a private one'};
+        return {addresses: [], nat: false, skipped: 'no public address'};
     }
     // Reached at an address none of its interfaces has: the cloud hands what comes to it on to
     // a private one, so a port on a private address may be open to the internet too

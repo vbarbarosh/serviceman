@@ -99,7 +99,7 @@ test('the File Manager app, unpacked from its zip, works on a folder of this com
     assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['file-manager.zip', 'files', 'outside', 'tmp', 'unpacked']);
     assert.deepStrictEqual(fs.readdirSync(files).sort(), ['b.txt', 'escape']);
     // The root itself stays, and a missing folder is said from the root
-    assert.deepStrictEqual(await json_of(post(api, 'delete', {path: '/'})), [502, {error: 'the root folder itself is not deleted: what is in it is'}]);
+    assert.deepStrictEqual(await json_of(post(api, 'delete', {path: '/'})), [502, {error: 'The root folder cannot be deleted'}]);
     assert.deepStrictEqual(await json_of(fetch(`${api}?path=/nope`)), [502, {error: 'ENOENT: no such file or directory, scandir \'/nope\''}]);
     // Another site open in the same browser cannot post to it
     assert.strictEqual((await post(api, 'mkdir', {path: '/x'}, 'http://evil.example.com')).status, 403);

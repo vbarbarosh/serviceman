@@ -53,7 +53,7 @@ async function entry_change(app, name, change)
 async function entry_write(app, name, change)
 {
     if (app.config.path === undefined) {
-        throw new Error('serviceman runs without a config file');
+        throw new Error('No config file');
     }
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
     const entry = json.services.find(v => (v.name === name));

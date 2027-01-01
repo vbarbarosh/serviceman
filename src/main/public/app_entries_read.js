@@ -37,13 +37,13 @@ function app_entries_read(label, entries, problem)
     const compose = COMPOSE_FILES.find(v => names.includes(v));
     out.compose = ((out.run === false) && (compose !== undefined)) ? compose : null;
     if ((out.problem === null) && entries.some(v => v.link)) {
-        out.problem = `${label} holds links, which are not sent: put the files they point at in their place.`;
+        out.problem = `${label} has links, not sent: replace with files`;
     }
     else if ((out.problem === null) && (out.files === 0)) {
-        out.problem = `${label} is empty.`;
+        out.problem = `${label} is empty`;
     }
     else if ((out.problem === null) && (out.run === false) && (out.compose === null)) {
-        out.problem = `${label} has no bin/run or compose.yaml, at its top or in its one folder: an app folder starts with one of them.`;
+        out.problem = `No bin/run or compose.yaml in ${label}`;
     }
     return out;
 }

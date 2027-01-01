@@ -35,7 +35,7 @@ async function volumes_serve(req, res, options)
             await action_serve(res, options, log, Object.assign(fields_of(body, ['key', 'size']), {action: door[2], name: door[1]}));
             return;
         }
-        send_json(res, 404, {error: `no such door: ${tail}`});
+        send_json(res, 404, {error: `Not found: ${tail}`});
     }
     catch (error) {
         send_json(res, (error.status === undefined) ? 502 : error.status, {error: error.message});
@@ -45,7 +45,7 @@ async function volumes_serve(req, res, options)
 async function action_serve(res, options, log, params)
 {
     if ((params.key !== undefined) && (options.key_safe !== true)) {
-        send_json(res, 403, {code: 'key_not_safe', error: 'a key is taken only over https or from this machine'});
+        send_json(res, 403, {code: 'key_not_safe', error: 'HTTPS required for a key'});
         return;
     }
     const value = await options.call(params);
@@ -96,7 +96,7 @@ function body_json(req)
         req.on('data', function (chunk) {
             bytes += chunk.length;
             if (bytes > BODY_LIMIT_BYTES) {
-                reject(status_error(413, 'the body is too big'));
+                reject(status_error(413, 'Body too large'));
                 req.destroy();
                 return;
             }
@@ -108,7 +108,7 @@ function body_json(req)
                 resolve(((parsed === null) || (typeof parsed !== 'object')) ? {} : parsed);
             }
             catch {
-                reject(status_error(400, 'the body is not JSON'));
+                reject(status_error(400, 'Invalid JSON'));
             }
         });
         req.on('error', reject);

@@ -28,7 +28,7 @@ const LOKI = {label: 'Loki on vps1', from: {remote: 'vps1', port: 3100}, to: {re
 test('a forward that is part of a service reads with it, and one part of nobody is refused', function () {
     const config = config_of([LLM], [LOKI, Object.assign({service: 'llm'}, TO_LAPTOP)]);
     assert.deepStrictEqual(config.forwards.map(v => [v.label, v.service]), [['Loki on vps1', null], ['llm → laptop', 'llm']]);
-    assert.throws(() => config_of([LLM], [Object.assign({service: 'nobody'}, TO_LAPTOP)]), {message: 'forwards[0].service: no service named "nobody" is in the config'});
+    assert.throws(() => config_of([LLM], [Object.assign({service: 'nobody'}, TO_LAPTOP)]), {message: 'forwards[0].service: no service named "nobody"'});
     for (const wrong of [null, '', 'Two Words', 7, {name: 'llm'}]) {
         assert.throws(() => config_of([LLM], [Object.assign({}, TO_LAPTOP, {service: wrong})]), {message: `forwards[0].service: the name of the service it is part of, or left out (got ${JSON.stringify(wrong)})`});
     }
@@ -168,8 +168,8 @@ test('a forward changed on Forwards stays part of its database server', async fu
     try {
         // Its line on Forwards, with nothing in its way
         const lines = Object.assign(forwards_section.data(), forwards_section.methods, {wrong_text: () => ''});
-        assert.strictEqual(lines.line_of({by: null, service: null, database: 'mongodb-1', to: {host: null}}), 'part of mongodb-1, on Databases');
-        assert.strictEqual(lines.line_of({by: null, service: null, database: 'mongodb-1', to: {host: '0.0.0.0'}, tls: true}), 'its public port, TLS, part of mongodb-1, on Databases');
+        assert.strictEqual(lines.line_of({by: null, service: null, database: 'mongodb-1', to: {host: null}}), 'database mongodb-1');
+        assert.strictEqual(lines.line_of({by: null, service: null, database: 'mongodb-1', to: {host: '0.0.0.0'}, tls: true}), 'database mongodb-1\npublic port, TLS');
         const form = await forward_form_of(running, 'mongodb-1 → laptop');
         form.fresh.to = '27018';
         await form.write();
@@ -250,24 +250,24 @@ test('the program\'s card says what is wrong where it is wrong', async function 
     const fine = said('8080', [target('laptop', 'socket', '', ''), target('server', 'port', '', '8081'), target('vps1', 'socket', '', '')], {});
     assert.strictEqual(fine.problem, null);
     assert.deepStrictEqual(fine.targets.map(v => v.text), [
-        '~/.sockets/llm.sock on Laptop: a socket file only its agent\'s user may open; ~ is that user\'s home.',
-        'Port 8081 on the loopback of server, beside it: its agent joins the two itself.',
-        '~/.sockets/llm.sock on vps1: a socket file only its agent\'s user may open; ~ is that user\'s home.',
+        'Socket on Laptop, agent user only',
+        '127.0.0.1:8081 on server',
+        'Socket on vps1, agent user only',
     ]);
-    assert.deepStrictEqual(fine.targets.map(v => v.away), ['', '', 'vps1\'s agent is not connected now: it listens once the agent dials in.']);
+    assert.deepStrictEqual(fine.targets.map(v => v.away), ['', '', 'vps1: agent offline']);
 
     // Typed wrong: said at once. Left empty: said once Save is pressed
     const cases = [
-        [said('80x', [target('laptop', 'socket', '', '')], {}), 'A port is a whole number from 1 to 65535.'],
-        [said('8080', [target('laptop', 'socket', 'llm.sock', '')], {}), 'A socket file from / or ~/, as ~/.sockets/llm.sock.'],
-        [said('8080', [target('laptop', 'socket', `~/${'x'.repeat(99)}`, '')], {}), 'A socket file\'s path of at most 100 characters: this one has 101.'],
-        [said('8080', [target('server', 'port', '', '8080')], {}), '8080 is where the program listens on server: another port, or a socket file.'],
-        [said('8080', [target('laptop', 'port', '', '70000')], {}), 'A port is a whole number from 1 to 65535.'],
-        [said('8080', [target('laptop', 'socket', '', ''), target('laptop', 'socket', '~/.sockets/llm.sock', '')], {}), 'a line above already brings it there: another socket file or port'],
-        [said('8080', [target('laptop', 'socket', '', '')], {machine: null}), 'It is brought over from the one machine it runs on: pick that one, not a list or a tag.'],
-        [said('', [target('laptop', 'socket', '', '')], {tried: true}), 'The port it listens on is needed, to be brought over.'],
-        [said('8080', [target('server', 'port', '', '')], {tried: true}), 'On server itself, a port of its own: 8080 is the program\'s.'],
-        [said('8080', [target('', 'socket', '', '')], {tried: true}), 'Pick the machine it is brought to.'],
+        [said('80x', [target('laptop', 'socket', '', '')], {}), 'Port: 1–65535'],
+        [said('8080', [target('laptop', 'socket', 'llm.sock', '')], {}), 'Absolute path or ~/: ~/.sockets/llm.sock'],
+        [said('8080', [target('laptop', 'socket', `~/${'x'.repeat(99)}`, '')], {}), 'Max 100 characters, has 101'],
+        [said('8080', [target('server', 'port', '', '8080')], {}), 'Port 8080 is taken'],
+        [said('8080', [target('laptop', 'port', '', '70000')], {}), 'Port: 1–65535'],
+        [said('8080', [target('laptop', 'socket', '', ''), target('laptop', 'socket', '~/.sockets/llm.sock', '')], {}), 'Duplicate'],
+        [said('8080', [target('laptop', 'socket', '', '')], {machine: null}), 'One machine, no tag'],
+        [said('', [target('laptop', 'socket', '', '')], {tried: true}), 'Port required'],
+        [said('8080', [target('server', 'port', '', '')], {tried: true}), 'Port required, 8080 is taken'],
+        [said('8080', [target('', 'socket', '', '')], {tried: true}), 'Machine required'],
     ];
     for (const [given, problem] of cases) {
         assert.strictEqual(given.problem, problem);
@@ -290,13 +290,13 @@ test('the program\'s card brings its port to this host, where serviceman runs', 
     const said = brought_said(fresh, program);
     assert.strictEqual(said.problem, null);
     assert.deepStrictEqual(said.targets.map(v => [v.text, v.away]), [
-        ['sockets/llm.sock in serviceman\'s state dir, on this host: a socket file only serviceman\'s user may open.', ''],
-        ['Port 8080 on the loopback of this host, where serviceman runs, 127.0.0.1 and nowhere else.', ''],
+        ['Socket on serviceman host', ''],
+        ['127.0.0.1:8080 on serviceman host', ''],
     ]);
     const written = forwards_from_brought(fresh, program);
     assert.deepStrictEqual(written, [
-        {label: 'llm → this host', service: 'llm', from: {remote: 'server', port: 8080}, to: {here: true, socket: 'sockets/llm.sock'}},
-        {label: 'llm → this host 2', service: 'llm', from: {remote: 'server', port: 8080}, to: {here: true, port: 8080}},
+        {label: 'llm → serviceman host', service: 'llm', from: {remote: 'server', port: 8080}, to: {here: true, socket: 'sockets/llm.sock'}},
+        {label: 'llm → serviceman host 2', service: 'llm', from: {remote: 'server', port: 8080}, to: {here: true, port: 8080}},
     ]);
     // What it writes, the config reads: serviceman listens for it itself
     const config = config_of([LLM], written);
@@ -316,10 +316,10 @@ test('the program\'s card brings its port to this host, where serviceman runs', 
 
     // A path of serviceman's own stays inside its state dir
     const wrong = [
-        ['/run/llm.sock', 'A socket file inside serviceman\'s state dir, written from it: sockets/llm.sock.'],
-        ['~/.sockets/llm.sock', 'A socket file inside serviceman\'s state dir, written from it: sockets/llm.sock.'],
-        ['sockets/../../llm.sock', 'A path that stays inside serviceman\'s state dir, with no .. in it: sockets/llm.sock.'],
-        [`sockets/${'x'.repeat(100)}`, 'A socket file\'s path of at most 100 characters: this one has 108.'],
+        ['/run/llm.sock', 'Relative path, no ..: sockets/llm.sock'],
+        ['~/.sockets/llm.sock', 'Relative path, no ..: sockets/llm.sock'],
+        ['sockets/../../llm.sock', 'Relative path, no ..: sockets/llm.sock'],
+        [`sockets/${'x'.repeat(100)}`, 'Max 100 characters, has 108'],
     ];
     for (const [socket, problem] of wrong) {
         assert.strictEqual(brought_said({port: '8080', targets: [target(null, 'socket', socket, '')], kept: []}, program).problem, problem);

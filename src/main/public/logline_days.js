@@ -4,13 +4,13 @@ import format_bytes from './format_bytes.js';
 // What Logline's lines take, day by day: a bar a day up to today, the days as a table with their
 // sizes, and the days older than a week, two weeks or a month dropped for good. Logline keeps a
 // day as one piece, so a day goes whole and at once. Nothing is picked at first; once a period
-// is, the bars and the rows that would go turn red, and the button says how many days and how
-// much; a click asks once more. serviceman asks Logline with the admin token, so nobody who only
+// is, the bars and the rows that would go turn red, and beside the button stands how many days and
+// how much; a click asks once more. serviceman asks Logline with the admin token, so nobody who only
 // opens the viewer can delete.
 const KEEPS = [
-    {days: 7, label: 'a week'},
-    {days: 14, label: '2 weeks'},
-    {days: 30, label: 'a month'},
+    {days: 7, label: '7 days'},
+    {days: 14, label: '14 days'},
+    {days: 30, label: '30 days'},
 ];
 const DAY_MS = 86400000;
 const ROWS_SHOWN = 14;
@@ -20,20 +20,19 @@ const CHART_DAYS = 30;
 const logline_days = {
     template: `
 <div class="card list-card">
-    <div class="card-head"><h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M20 20H3"/></svg>Space</h2></div>
-    <p v-if="(said === null)" class="card-body muted"><span class="spin"/>Asking Logline what each day of lines takes…</p>
+    <div class="card-head"><h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M20 20H3"/></svg>Disk usage</h2></div>
+    <p v-if="(said === null)" class="card-body muted"><span class="spin"/>Loading…</p>
     <div v-else-if="(said.error !== undefined)" class="card-body">
         <p class="bad">{{ said.error }}</p>
     </div>
     <template v-else>
         <div class="card-body ll-body">
-            <div class="row-of ld-total">
-                <b>{{ format_bytes(total.bytes) }}</b>
-                <span v-if="(said.days.length === 0)" class="muted">no lines kept yet</span>
-                <span v-else class="muted">{{ total.rows.toLocaleString('en-US') }} lines over {{ said.days.length }} {{ (said.days.length === 1) ? 'day' : 'days' }}, since {{ said.days[0].day }} · {{ format_bytes(total.raw) }} before compression</span>
-            </div>
-            <p v-if="(said.ttl !== null)" class="muted">{{ ttl_text }} <code>TTL {{ said.ttl }}</code></p>
-            <p v-if="(said.undated.bytes > 0)" class="muted">{{ format_bytes(said.undated.bytes) }} of the table is kept in no day: it is not counted here, and never deleted from here.</p>
+            <dl class="facts">
+                <div v-for="fact of facts" :key="fact.name">
+                    <dt>{{ fact.name }}</dt>
+                    <dd><code v-if="fact.code">{{ fact.said }}</code><template v-else>{{ fact.said }}</template></dd>
+                </div>
+            </dl>
             <div v-if="(said.days.length > 0)">
                 <div class="ld-chart" role="img" :aria-label="chart_label">
                     <span v-for="day of chart" :key="day.day" class="ld-day" :class="{gone: day.gone, today: (day.day === said.today)}" :title="day.title"><i :style="{height: (day.share*100).toFixed(1) + '%'}"></i></span>
@@ -41,21 +40,21 @@ const logline_days = {
                 <div class="ld-axis muted"><span>{{ chart[0].day }}</span><span>{{ biggest_text }}</span><span>today</span></div>
             </div>
         </div>
-        <data-table v-if="(said.days.length > 0)" class="dt-banded" :columns="columns" :rows="rows" row_key="day" :row_class="v => (v.gone ? 'gone' : '')" :limit="rows_shown" :under="['days']" empty="No day kept.">
+        <data-table v-if="(said.days.length > 0)" class="dt-banded" :columns="columns" :rows="rows" row_key="day" :row_class="v => (v.gone ? 'gone' : '')" :limit="rows_shown" :under="['days']" empty="No days">
             <template v-if="viewer" #page="{row}">
-                <p><a :href="day_link(row.day)" target="_blank" rel="noopener">The lines of {{ row.day }} in Logline ↗</a></p>
+                <p><a :href="day_link(row.day)" target="_blank" rel="noopener">Logline ↗</a></p>
             </template>
         </data-table>
         <div v-if="(said.days.length > 0)" class="dt-foot ld-forget">
             <span>Delete older than</span>
-            <span class="seg" role="group" aria-label="Delete the days older than">
+            <span class="seg" role="group" aria-label="Delete older than">
                 <button v-for="item of keeps" :key="item.days" type="button" :class="{on: (keep === item.days)}" :aria-pressed="(keep === item.days)" :disabled="busy" @click="keep_pick(item.days)">{{ item.label }}</button>
             </span>
             <template v-if="(keep !== null)">
-                <button v-if="(asking === false)" type="button" class="danger" :disabled="(busy || (gone.length === 0))" @click="asking = true">{{ (gone.length === 0) ? 'Nothing that old' : ('Delete ' + gone_text) }}</button>
-                <span v-else class="ld-ask">Delete {{ gone_text }} for good? <button type="button" class="danger" :disabled="busy" @click="forget">Delete</button><button type="button" :disabled="busy" @click="asking = false">Cancel</button></span>
+                <button v-if="(asking === false)" type="button" class="danger" :disabled="(busy || (gone.length === 0))" @click="asking = true">Delete…</button>
+                <span v-else class="ld-ask">Delete {{ gone_text }} permanently? <button type="button" class="danger" :disabled="busy" @click="forget">Delete</button><button type="button" :disabled="busy" @click="asking = false">Cancel</button></span>
             </template>
-            <span class="muted">{{ keep_text }}</span>
+            <span v-if="(keep_text !== '')" class="muted">{{ keep_text }}</span>
         </div>
         <div v-if="(note !== '')" class="card-body">
             <p :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</p>
@@ -79,13 +78,26 @@ const logline_days = {
                 {key: 'day', label: 'Day'},
                 {key: 'size', label: 'Size', align: 'right'},
                 {key: 'lines', label: 'Lines', align: 'right', fold: 2},
-                {key: 'raw', label: 'Before compression', align: 'right', fold: 1},
+                {key: 'raw', label: 'Uncompressed', align: 'right', fold: 1},
             ];
         },
-        // TimestampTime + toIntervalDay(30): thirty days; any other TTL is shown as it is written
-        ttl_text: function () {
-            const days = /toIntervalDay\((\d+)\)/.exec(this.said.ttl);
-            return (days === null) ? 'ClickHouse also deletes lines by itself, as the table says:' : `ClickHouse also deletes lines older than ${days[1]} days by itself, as the table says:`;
+        // What the lines take and how many they are, a name and a value each
+        facts: function () {
+            const {days, ttl, undated} = this.said;
+            const out = [{name: 'Size', said: format_bytes(this.total.bytes)}];
+            if (days.length > 0) {
+                out.push({name: 'Uncompressed', said: format_bytes(this.total.raw)}, {name: 'Lines', said: this.total.rows.toLocaleString('en-US')}, {name: 'Days', said: String(days.length)}, {name: 'First day', said: days[0].day});
+            }
+
+            // TimestampTime + toIntervalDay(30): thirty days; any other TTL is shown as it is written
+            if (ttl !== null) {
+                const kept = /toIntervalDay\((\d+)\)/.exec(ttl);
+                out.push({name: 'TTL', said: (kept === null) ? ttl : `${kept[1]} days`, code: (kept === null)});
+            }
+            if (undated.bytes > 0) {
+                out.push({name: 'No date', said: `${format_bytes(undated.bytes)}, never deleted`});
+            }
+            return out;
         },
         total: function () {
             return this.said.days.reduce((sum, v) => ({rows: sum.rows + v.rows, bytes: sum.bytes + v.bytes, raw: sum.raw + v.raw}), {rows: 0, bytes: 0, raw: 0});
@@ -101,15 +113,16 @@ const logline_days = {
             const bytes = this.gone.reduce((sum, v) => sum + v.bytes, 0);
             return `${this.gone.length} ${(this.gone.length === 1) ? 'day' : 'days'}, ${format_bytes(bytes)}`;
         },
+        // The first and the last day that go, while it is not asked about them yet
         keep_text: function () {
-            if (this.keep === null) {
-                return 'Pick a period: the days it would delete turn red before anything goes.';
+            if ((this.keep === null) || this.asking) {
+                return '';
             }
             if (this.gone.length === 0) {
-                return `Every day kept is from ${this.before} on, the last ${this.keep} days and today.`;
+                return `Nothing older than ${this.before}`;
             }
             const last = this.gone[this.gone.length - 1].day;
-            return `Deletes ${this.gone[0].day} to ${last}; keeps ${this.before} to today.`;
+            return `${this.gone[0].day} to ${last}: ${this.gone_text}`;
         },
         // Every day from the oldest to today, a month of them at least, a day with no lines an
         // empty bar, so the bars stand where the days are
@@ -127,7 +140,7 @@ const logline_days = {
             return out;
         },
         chart_label: function () {
-            return `Size of each day's lines from ${this.chart[0].day} to today; the biggest day ${this.biggest_text}`;
+            return `Size per day from ${this.chart[0].day}, ${this.biggest_text}`;
         },
         biggest_text: function () {
             const biggest = this.said.days.reduce((best, v) => ((v.bytes > best.bytes) ? v : best), this.said.days[0]);
@@ -171,12 +184,12 @@ const logline_days = {
                 this.said = answer.ok ? body : {error: body.error};
             }
             catch {
-                this.said = {error: 'serviceman did not answer'};
+                this.said = {error: 'serviceman: no response'};
             }
         },
         forget: async function () {
             this.busy = true;
-            this.note = 'deleting…';
+            this.note = 'Deleting…';
             this.bad = false;
             try {
                 const answer = await fetch('/api/v1/logline/days/forget', {method: 'POST', body: JSON.stringify({before: this.before})});
@@ -186,10 +199,10 @@ const logline_days = {
                     this.bad = true;
                     return;
                 }
-                this.note = (body.dropped.length === 0) ? 'Nothing was that old any more.' : `Deleted ${body.dropped.length} ${(body.dropped.length === 1) ? 'day' : 'days'}, ${format_bytes(body.bytes)}, ${body.rows.toLocaleString('en-US')} lines.`;
+                this.note = (body.dropped.length === 0) ? 'Nothing to delete' : `Deleted ${body.dropped.length} ${(body.dropped.length === 1) ? 'day' : 'days'}, ${format_bytes(body.bytes)}, ${body.rows.toLocaleString('en-US')} lines`;
             }
             catch {
-                this.note = 'the answer never came back: the days below are as Logline has them now';
+                this.note = 'No response. List refreshed';
                 this.bad = true;
             }
             finally {

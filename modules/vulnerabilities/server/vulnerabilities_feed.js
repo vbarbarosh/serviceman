@@ -36,7 +36,7 @@ async function vulnerabilities_feed(options)
 {
     const codename = options.codename;
     if (/^[a-z]+$/.test(codename || '') === false) {
-        throw new Error(`no such Ubuntu release: ${codename}`);
+        throw new Error(`Unknown Ubuntu release: ${codename}`);
     }
     const file = path.join(options.dir, `${codename}.json`);
     const kept = kept_read(file, codename);
@@ -89,7 +89,7 @@ async function read(options, file, kept, now)
         }
     }
     catch (error) {
-        out.error = `Ubuntu's CVE file of ${kept.codename} could not be read: ${error.message}`;
+        out.error = `Failed to load Ubuntu's CVE file of ${kept.codename}: ${error.message}`;
     }
     finally {
         fs.rmSync(packed, {force: true});
@@ -111,7 +111,7 @@ async function lines_read(stream)
     }
     const out = reader.end();
     if (out.generated === null) {
-        throw new Error('it is not an OVAL file: no timestamp in it');
+        throw new Error('Invalid OVAL file: no timestamp');
     }
     return out;
 }
@@ -125,7 +125,7 @@ function unpack(file)
 
     function try_one(i) {
         if (i >= UNPACKERS.length) {
-            out.destroy(new Error('nothing here unpacks bzip2: bunzip2, bzip2 or busybox'));
+            out.destroy(new Error('bzip2 not installed'));
             return;
         }
         const [command, args] = UNPACKERS[i];

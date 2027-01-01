@@ -20,7 +20,7 @@ function token_use_view(app, use)
 function open_now(app, use)
 {
     const item = Array.from(app.control_token_live).find(v => (v.live.use.id === use.id));
-    return (item === undefined) ? Object.assign({}, use, {open: null, cut: 'serviceman went down before it ended'}) : item.live.now();
+    return (item === undefined) ? Object.assign({}, use, {open: null, cut: 'serviceman stopped'}) : item.live.now();
 }
 
 module.exports = token_use_view;

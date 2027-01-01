@@ -15,7 +15,7 @@ async function service_port_use(service, port)
     const config = JSON.parse((await control_call('/api/v1/config', 'GET')).text);
     const entry = config.services.find(v => v.name === service.name);
     if (entry === undefined) {
-        throw new Error('it is not in the config any more');
+        throw new Error('Not in the config');
     }
     if ((entry.type === 'docker') && (typeof entry.cwd === 'string')) {
         await compose_write(service.instances[0].remote, entry, port);
@@ -32,11 +32,11 @@ async function compose_write(remote, entry, port)
     const folder = await control_call(`${files}?path=${encodeURIComponent(entry.cwd)}`, 'GET');
     const name = COMPOSE_FILES.find(v => folder.items.some(vv => vv.name === v));
     if (name === undefined) {
-        throw new Error(`${folder.path} has no compose file any more`);
+        throw new Error(`No compose file in ${folder.path}`);
     }
     const answer = await fetch(`${files}/file${`${folder.path}/${name}`.split('/').map(encodeURIComponent).join('/')}`, {cache: 'no-store'});
     if (answer.ok === false) {
-        throw new Error(`its ${name} could not be read`);
+        throw new Error(`Failed to read ${name}`);
     }
     const text = await answer.text();
     if (compose_port_said(text) === port) {
@@ -44,7 +44,7 @@ async function compose_write(remote, entry, port)
     }
     const written = compose_port_put(text, entry.publish.port, port);
     if (written === null) {
-        throw new Error(`${entry.publish.port} does not stand in one place of its ${name}: write ${port} there, and in its settings`);
+        throw new Error(`Set port ${port} by hand in ${name} and in Settings`);
     }
     const saved = await fetch(`${files}/upload?dir=${encodeURIComponent(folder.path)}&name=${name}`, {method: 'POST', body: new Blob([written], {type: 'text/plain'})});
     if (saved.ok === false) {

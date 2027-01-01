@@ -65,7 +65,7 @@ test('a link that drops while the test sends its bytes fails the test, and servi
     // Past the idle calls, into the spell that writes toward the machine
     await timers.setTimeout(2500);
     remote.state.socket.destroy();
-    await assert.rejects(result, /the link to remote vps1 dropped/);
+    await assert.rejects(result, /^Error: vps1 disconnected$/);
     await timers.setTimeout(300);
     assert.deepStrictEqual(unheld, []);
     const status = await fetch_host({port: running.control_port, host: 'serviceman.localhost', path: '/api/v1/status'});
@@ -87,5 +87,5 @@ test('the link test door refuses an old agent and a second test at once', async 
     remote.state.resources.can = remote.state.resources.can.filter(v => v !== 'net_test');
     const old = await fetch_host({port: running.control_port, host: 'serviceman.localhost', method: 'POST', path: '/api/v1/remotes/vps1/link-test'});
     assert.strictEqual(old.status, 400);
-    assert.match(JSON.parse(old.body).error, /from before the link test/);
+    assert.match(JSON.parse(old.body).error, /^Agent on vps1 is outdated$/);
 });

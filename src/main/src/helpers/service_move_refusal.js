@@ -16,11 +16,11 @@ function service_move_refusal(app, text, after)
     for (const move of going) {
         const [was, now] = [before, after].map(v => JSON.stringify((v.services || []).find(vv => vv.name === move.service)));
         if (was !== now) {
-            return `${move.service} is on its way to ${move.to}: change it once it is there, or stop the move first`;
+            return `${move.service} is moving to ${move.to}`;
         }
         const gone = [move.from, move.to].find(v => ((after.remotes || []).some(vv => vv.name === v) === false));
         if (gone !== undefined) {
-            return `${move.service} is on its way from ${move.from} to ${move.to}: ${gone} stays until it is there`;
+            return `Move in progress: ${move.service}, ${move.from} → ${move.to}`;
         }
     }
     return null;

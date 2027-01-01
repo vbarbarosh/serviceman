@@ -27,7 +27,7 @@ async function agent_fs_rename(params)
     const there = fs.lstatSync(to, {bigint: true, throwIfNoEntry: false});
     if (there !== undefined) {
         if (same_name(source, there) === false) {
-            throw new Error(`${path.basename(to) || to} is there already`);
+            throw new Error(`${path.basename(to) || to} already exists`);
         }
         await fs.promises.rename(from, to);
         return {};
@@ -65,7 +65,7 @@ async function file_linked(from, to)
     }
     catch (error) {
         if (error.code === 'EEXIST') {
-            throw new Error(`${path.basename(to)} is there already`);
+            throw new Error(`${path.basename(to)} already exists`);
         }
         return false;
     }

@@ -61,11 +61,11 @@ test('a page with nothing to show says so plainly, and in red what went wrong', 
     const page_under = await page_under_of();
     page_under.back_to(['run']);
     await page_live(t, {at: ['run'], name: 'Run', lost: true, trouble: 'Nothing is under way here now.'});
-    assert.match(await room_drawn(page_under), /<p class="">Nothing is under way here now\.<\/p>.*Back to Docker/s);
+    assert.match(await room_drawn(page_under), /<p class="">Nothing is under way here now\.<\/p>.*<button type="button">Back<\/button>/s);
     page_under.back_to([]);
     page_under.back_to(['gone']);
     page_under.lost = true;
-    assert.match(await room_drawn(page_under), /<p>It is not in Docker any more, or never was\.<\/p>/);
+    assert.match(await room_drawn(page_under), /<p>Not found<\/p>/);
     page_under.back_to(['give']);
     await page_live(t, {at: ['give'], name: 'Give it to an app', trouble: 'the databases could not be read: 500'});
     assert.match(await room_drawn(page_under), /<p class="bad">the databases could not be read: 500<\/p>/);
@@ -137,7 +137,7 @@ function app_of(render)
 async function room_drawn(page_under)
 {
     const under_room = (await import(path.join(PUBLIC, 'under_room.js'))).default;
-    return renderToString(createSSRApp(under_room, {shown: true, lost: page_under.lost, trouble: page_under.trouble, list: 'Docker'}));
+    return renderToString(createSSRApp(under_room, {shown: true, lost: page_under.lost, trouble: page_under.trouble}));
 }
 
 async function page_under_of()

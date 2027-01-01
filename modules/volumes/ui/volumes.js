@@ -15,15 +15,18 @@ import volume_form from './volume_form.js';
 // beside it.
 const UNDO_SECONDS = 10;
 // The machine each volume is on, beside the manifest's columns: the list is of several machines
-const MACHINE_COLUMN = [{at: 1, key: 'machine_title', label: 'On', fold: 2}];
+const MACHINE_COLUMN = [{at: 1, key: 'machine_title', label: 'Machine', fold: 2}];
 // A lock, the empty card's picture: the inside of a 24x24 svg
 const LOCK_ICON = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
 const STATES = {
     open: {text: 'Open', note: ''},
-    closed: {text: 'Closed', note: 'waits for its key'},
-    making: {text: 'Making', note: 'formatting it, then opening'},
-    missing: {text: 'Missing', note: 'its file is gone'},
+    closed: {text: 'Closed', note: 'key required'},
+    making: {text: 'Creating', note: 'formatting'},
+    missing: {text: 'Missing', note: 'file not found'},
 };
+
+// How a process holds a volume, where the machine says it in more than a word or two
+const HOW_WORDS = {'a container holds it': 'container'};
 
 const volumes = {
     template: `
@@ -41,7 +44,7 @@ const volumes = {
     </div>
     <!-- The kit's table card: its title and count, Refresh and New volume at its right end; with
          none yet, what one is and how to make the first -->
-    <items-view class="vol-table" title="Encrypted volumes" :items="items" module="volumes" item_key="key" :under="['volumes']" :name_of="(item => item.name)" :step="step_of" :opens="(item => (item.state !== 'making'))" state="state" :columns_added="MACHINE_COLUMN" :empty_busy="reading" :empty_icon="LOCK_ICON" empty_title="No encrypted volumes yet" :empty="(reading ? 'Asking the machines…' : 'LUKS in a file on one machine\\'s disk, opened at a folder of that machine: a stolen disk shows one file of random bytes. Visual Agents makes one on a machine the first time it needs it there; one made here opens with the passphrase you give it.')" actions_label="Change">
+    <items-view class="vol-table" title="Encrypted volumes" :items="items" module="volumes" item_key="key" :under="['volumes']" :name_of="(item => item.name)" :step="step_of" :opens="(item => (item.state !== 'making'))" state="state" :columns_added="MACHINE_COLUMN" :empty_busy="reading" :empty_icon="LOCK_ICON" empty_title="No encrypted volumes" :empty="(reading ? 'Loading…' : '')" actions_label="Change">
         <template #head_acts>
             <span class="vol-acts">
                 <button type="button" class="icon-button" title="Refresh" aria-label="Refresh" :disabled="reading" @click="read"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg></button>
@@ -76,20 +79,20 @@ const volumes = {
         <!-- Under a volume: the form that grows or opens it, and what the machine said -->
         <template #below="{item: row}">
             <form v-if="(grow_key === row.key)" class="vol-ask" @submit.prevent="grow(row)" @keydown.esc="grow_hide">
-                <label for="vol-size">Now {{ bytes_text(row.size) }}. New size</label>
+                <label for="vol-size">New size, now {{ bytes_text(row.size) }}</label>
                 <input id="vol-size" ref="size" v-model.trim="grow_size" class="vol-size" placeholder="40G" autocomplete="off" spellcheck="false" required>
                 <button type="submit" class="primary" :disabled="(grow_size === '')">Grow</button>
                 <button type="button" @click="grow_hide">Cancel</button>
             </form>
             <form v-if="(open_key === row.key)" class="vol-ask" @submit.prevent="open_volume(row)" @keydown.esc="open_hide">
-                <label for="vol-pass">Passphrase of {{ row.name }}</label>
+                <label for="vol-pass">Passphrase</label>
                 <span class="vol-pass">
                     <input id="vol-pass" ref="passphrase" v-model="open_passphrase" :type="(open_shown ? 'text' : 'password')" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
-                    <button type="button" class="link" :aria-pressed="open_shown" aria-label="Show the passphrase" @click="open_shown = (open_shown === false)">{{ open_shown ? 'Hide' : 'Show' }}</button>
+                    <button type="button" class="link" :aria-pressed="open_shown" aria-label="Show the passphrase" data-words="Show Hide" @click="open_shown = (open_shown === false)">{{ open_shown ? 'Hide' : 'Show' }}</button>
                 </span>
                 <button type="submit" class="primary" :disabled="((open_passphrase === '') || (key_safe_here === false))">Open</button>
                 <button type="button" @click="open_hide">Cancel</button>
-                <span v-if="(key_safe_here === false)" class="bad">Only over https or from a page on this machine.</span>
+                <span v-if="(key_safe_here === false)" class="bad">HTTPS or localhost required</span>
             </form>
             <template v-if="(said[row.key] !== undefined)">
                 <div class="vol-said">
@@ -97,12 +100,20 @@ const volumes = {
                     <span v-else class="bad">{{ said[row.key].error }}</span>
                     <button type="button" class="link" aria-label="Close" @click="said_clear(row)">×</button>
                 </div>
-                <ul v-if="(said[row.key].users !== undefined)" class="vol-users">
-                    <li v-for="user of said[row.key].users" :key="user.pid">
-                        <code>{{ user.command }}</code>
-                        <span class="muted">{{ ((user.terminal === null) || (user.terminal === undefined)) ? '' : 'terminal ' + user.terminal + ' · ' }}pid {{ user.pid }} · {{ user.user }} · {{ user.how }}</span>
-                    </li>
-                </ul>
+                <div v-if="(said[row.key].users !== undefined)" class="vol-users">
+                    <table>
+                        <thead><tr><th>Process</th><th>PID</th><th>User</th><th>Terminal</th><th>Uses</th></tr></thead>
+                        <tbody>
+                            <tr v-for="user of said[row.key].users" :key="user.pid">
+                                <td><code>{{ user.command }}</code></td>
+                                <td>{{ user.pid }}</td>
+                                <td>{{ user.user }}</td>
+                                <td>{{ user.terminal || '—' }}</td>
+                                <td>{{ HOW_WORDS[user.how] || user.how }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </template>
         </template>
         <!-- How many there are, and each machine whose volumes are not among them -->
@@ -123,6 +134,7 @@ const volumes = {
     data: function () {
         return {
             MACHINE_COLUMN,
+            HOW_WORDS,
             LOCK_ICON,
             items: [],
             notes: [],
@@ -150,7 +162,7 @@ const volumes = {
         machines_new: function () {
             return this.machines.map(function (machine) {
                 const note = this.notes.find(v => v.machine === machine.name);
-                const why = (note !== undefined) ? note.text : (machine.offline ? 'not connected' : '');
+                const why = (note !== undefined) ? note.text : (machine.offline ? 'offline' : '');
                 const tile = {value: machine.name, title: machine.name, icon: machine_icons.server, dot: '', lines: [], meter: null, away: false};
                 return Object.assign({}, machine, {why, tile: (machine.tile === undefined) ? tile : machine.tile});
             }, this);
@@ -192,7 +204,7 @@ const volumes = {
         machine_read: async function (machine) {
             const title = machine.title || machine.name;
             if (machine.offline) {
-                return {items: [], note: {machine: machine.name, title, text: 'not connected; its volumes show once it is', bad: false}};
+                return {items: [], note: {machine: machine.name, title, text: 'offline', bad: false}};
             }
             try {
                 const answer = await fetch(machine.base, {cache: 'no-store'});
@@ -274,7 +286,7 @@ const volumes = {
             this.refused = null;
             page_under.leave();
             this.items.unshift(item);
-            this.pending[item.key] = 'making…';
+            this.pending[item.key] = 'creating…';
             try {
                 const answer = await fetch(machine.base, {method: 'POST', cache: 'no-store', body: JSON.stringify({name: model.name, owner: machine.user, target: model.target, size: model.size, key: model.passphrase, passphrase: true})});
                 const reply = await answer.json();
@@ -284,7 +296,7 @@ const volumes = {
                 const made = this.item_of(machine, reply);
                 this.items.splice(this.items.findIndex(v => v.key === item.key), 1, made);
                 if ((reply.plain_left !== null) && (reply.plain_left !== undefined)) {
-                    this.said[made.key] = {note: `The plain files are copied in; the plain folder is kept as ${reply.plain_left} for you to delete.`};
+                    this.said[made.key] = {note: `Unencrypted copy kept: ${reply.plain_left}`};
                 }
             }
             catch (error) {
@@ -293,7 +305,7 @@ const volumes = {
                     return;
                 }
                 if (page_under.at.length > 0) {
-                    this.deleting.push({item, above: [], left: 0, phase: 'note', text: `${model.name} was not made on ${item.machine_title}: ${error.message}`});
+                    this.deleting.push({item, above: [], left: 0, phase: 'note', text: `Failed to create ${model.name} on ${item.machine_title}: ${error.message}`});
                     return;
                 }
                 this.refused = {model, said: error.message};
@@ -354,7 +366,7 @@ const volumes = {
                     this.delete_forget(entry);
                     return;
                 }
-                entry.text = `Deleted ${item.name} on ${item.machine_title}. Its folder ${reply.target_left} stays: files were written into it while it was closed.`;
+                entry.text = `${item.name} deleted. Folder not empty, kept: ${reply.target_left}`;
                 entry.phase = 'note';
             }
             catch (error) {
@@ -399,12 +411,12 @@ const volumes = {
         },
         state_of: function (item) {
             if ((item.state === 'closed') && (item.passphrase === true)) {
-                return {text: 'Closed', note: 'waits for its passphrase'};
+                return {text: 'Closed', note: 'passphrase required'};
             }
             return STATES[item.state] || {text: item.state, note: ''};
         },
         volumes_text: function (volumes) {
-            return `${volumes.length} ${(volumes.length === 1) ? 'volume' : 'volumes'} · ${volumes.filter(v => (v.state === 'open')).length} open`;
+            return `${volumes.length} ${(volumes.length === 1) ? 'volume' : 'volumes'}, ${volumes.filter(v => (v.state === 'open')).length} open`;
         },
         used_text: function (item) {
             if (item.size === null) {

@@ -28,14 +28,14 @@ const GB = 1024**3;
 test('two folders asked for one after the other are two rows, each with how it stands', async function () {
     const said = await panel_read([copy_going('photos'), copy_of('recordings')]);
     assert.strictEqual(said.title, '2 copies to Laptop, backups');
-    assert.deepStrictEqual(said.rows, ['photos 65% 31.2GB of 48.0GB', 'recordings waits its turn 32.0GB']);
+    assert.deepStrictEqual(said.rows, ['photos 65% 31.2GB of 48.0GB', 'recordings Queued 32.0GB']);
     assert.deepStrictEqual(said.crosses, ['Cancel photos', 'Cancel recordings']);
     assert.ok(said.acts.includes('Cancel all'), 'its button stops both');
 });
 
 test('a folder still being counted has its row at once', async function () {
     const said = await panel_read([copy_going('photos'), copy_of('recordings', {kind: null, size: null, files: null})]);
-    assert.deepStrictEqual(said.rows, ['photos 65% 31.2GB of 48.0GB', 'recordings being counted…']);
+    assert.deepStrictEqual(said.rows, ['photos 65% 31.2GB of 48.0GB', 'recordings Counting…']);
 });
 
 test('one copy alone is the panel itself, by its name, with no row', async function () {
@@ -47,16 +47,16 @@ test('one copy alone is the panel itself, by its name, with no row', async funct
 test('a row says where its copy goes when they go to several places', async function () {
     const said = await panel_read([copy_going('photos'), copy_of('recordings', {to: {disk: 'desktop', dir: '/srv/media'}})]);
     assert.strictEqual(said.title, '2 copies');
-    assert.deepStrictEqual(said.rows, ['photos to Laptop, backups 65% 31.2GB of 48.0GB', 'recordings to Desktop, media waits its turn 32.0GB']);
+    assert.deepStrictEqual(said.rows, ['photos to Laptop, backups 65% 31.2GB of 48.0GB', 'recordings to Desktop, media Queued 32.0GB']);
 });
 
 test('a copy that failed says why in its row, once, and one that is over says done', async function () {
     const said = await panel_read([
         copy_of('photos', {phase: 'ok', files_done: 410, received: 32*GB, ms: 1000}),
         copy_of('old.iso', {kind: 'file', files: null, size: 4*GB, phase: 'error', said: 'ENOSPC: no space left on device, write', ms: 1000}),
-        copy_going('recordings', {phase: 'retrying', said: 'laptop cannot be reached', wait_s: 12}),
+        copy_going('recordings', {phase: 'retrying', said: 'laptop is offline', wait_s: 12}),
     ]);
-    assert.deepStrictEqual(said.rows, ['photos done 32.0GB', 'old.iso ENOSPC: no space left on device, write 4.0GB', 'recordings trying again in 12s 31.2GB of 48.0GB']);
+    assert.deepStrictEqual(said.rows, ['photos Done 32.0GB', 'old.iso ENOSPC: no space left on device, write 4.0GB', 'recordings Retry in 12s 31.2GB of 48.0GB']);
     assert.deepStrictEqual(said.crosses, ['Cancel recordings'], 'what is over is not given up');
     assert.strictEqual(said.text.split('ENOSPC').length - 1, 2, 'in the row and its title, and nowhere else');
 });
@@ -67,15 +67,15 @@ test('a long line shows what failed, the copy under way and the ones after it, a
     items.push(copy_going('now'), ...Array.from({length: 9}, (_, i) => copy_of(`next-${i}`)));
     const said = await panel_read(items);
     assert.deepStrictEqual(said.rows.map(v => v.split(' ')[0]), ['failed', 'now', 'next-0', 'next-1', 'next-2', 'next-3']);
-    assert.ok(said.acts.includes('Show all 19'));
+    assert.ok(said.acts.includes('Show all'));
     const all = await panel_read(items, {transfers_whole: true});
-    assert.deepStrictEqual([all.rows.length, all.acts.includes('Show fewer')], [19, true]);
+    assert.deepStrictEqual([all.rows.length, all.acts.includes('Show less')], [19, true]);
 });
 
 test('a copy taken off the line before it began leaves nothing behind, the other counted alone', async function () {
     const said = await panel_read([copy_going('photos'), copy_of('recordings', {phase: 'cancelled'})]);
     assert.deepStrictEqual([said.title, said.rows], ['Copy photos to Laptop, backups', []]);
-    assert.ok(said.text.includes('65% · 812 of 1280 files · 31.2GB of 48.0GB'));
+    assert.match(words_of(said.text), / 65% .*Files 812 of 1280 Size 31\.2GB of 48\.0GB/);
 });
 
 // The folder stopped at 31 GB kept its 48 in the count, so the other one, whole, ended at 80%
@@ -83,9 +83,9 @@ test('a copy stopped among others counts for what it carried, and the rest end a
     const stopped = copy_going('photos', {phase: 'cancelled', said: '812 of 1280 files landed'});
     const said = await panel_read([stopped, copy_of('recordings', {phase: 'ok', files_done: 410, received: 32*GB, ms: 1000})]);
     assert.ok(said.text.includes('100% · 1222 of 1222 files · 63.2GB of 63.2GB'));
-    assert.deepStrictEqual(said.rows, ['photos stopped · 812 of 1280 files landed 31.2GB of 48.0GB', 'recordings done 32.0GB']);
+    assert.deepStrictEqual(said.rows, ['photos Stopped, 812 of 1280 files landed 31.2GB of 48.0GB', 'recordings Done 32.0GB']);
     const alone = await panel_read([stopped]);
-    assert.ok(alone.text.includes('65% · 812 of 1280 files · 31.2GB of 48.0GB · stopped'), 'alone it says how far it came of the whole');
+    assert.ok(alone.text.includes('Stopped · 65% · 812 of 1280 files · 31.2GB of 48.0GB'), 'alone it says how far it came of the whole');
 });
 
 test('the × of a row gives up that copy alone, and its row says so at once', async function (t) {
@@ -106,7 +106,7 @@ test('the × of a row gives up that copy alone, and its row says so at once', as
 // Its panel was 6000 px above, and nothing in view said the copy had begun
 test('a copy asked for deep in a long folder is said where the person is, until its panel is seen', async function (t) {
     const said = await panel_read([copy_going('photos'), copy_of('recordings')], {copies_away: true});
-    assert.strictEqual(said.line, '2 copies to Laptop, backups 39% · 812 of 1690 files · 31.2GB of 80.0GB Show them');
+    assert.strictEqual(said.line, '2 copies to Laptop, backups 39% Show');
     assert.strictEqual((await panel_read([], {copies_away: true})).line, null, 'nothing is said of copies taken off the page');
 
     const {copies_look, copies_seen} = (await import('../ui/file_manager.js')).default.methods;

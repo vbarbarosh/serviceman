@@ -30,11 +30,11 @@ async function app_github_put(app, name, address, limit_bytes, signal, typed)
 {
     const given = github_address_parse(address);
     if (given === null) {
-        throw failure(400, 'an app from GitHub starts with the address of its repository: https://github.com/you/games, or of a folder in it');
+        throw failure(400, 'Repository required: https://github.com/you/games');
     }
     const before = app.service_by_name[name];
     if ((before !== undefined) && (before.github !== given.address)) {
-        throw failure(409, `${name} is taken: pick another name for the app`);
+        throw failure(409, `Name ${name} is taken`);
     }
     if ((before !== undefined) && (before.type !== 'files')) {
         const done = await service_github_replace(app, before, limit_bytes);

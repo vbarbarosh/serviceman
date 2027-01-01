@@ -70,30 +70,30 @@ async function wait_answer(app, service, instance, upstream, timeout_ms, doing)
         const reason = (elsewhere === null) ? answer.reason : elsewhere.text;
         const hint = (elsewhere === null) ? port_hint(service) : '';
         if (over) {
-            throw new Error(`nothing answered on ${upstream.host}:${upstream.port} — ${reason}${hint}`);
+            throw new Error(`No response on ${upstream.host}:${upstream.port}: ${reason}${hint}`);
         }
         // Stopped on its way up: nothing is going to answer
         if (instance.asked_to_stop) {
-            throw new Error(`${service.name}: it was stopped before it answered`);
+            throw new Error(`${service.name}: stopped during start`);
         }
         // Its program ended on its way up (program_ended): nothing is going to answer either
         if (instance.ended_starting !== null) {
             instance.listens = null;
-            throw new Error(`${service.name}: its program ended (${instance.ended_starting}) before anything answered on ${upstream.host}:${upstream.port}${end_hint(instance.ended_starting)}`);
+            throw new Error(`${service.name}: exited with ${instance.ended_starting} before a response on ${upstream.host}:${upstream.port}${end_hint(instance.ended_starting)}`);
         }
         // What is being waited for is the step the page shows, beside its own clock — not a
         // line of the story every few seconds, which would bury what the service itself says.
         // It becomes a line once, and again when the reason changes: a reset turning into a
         // refusal is news, the same refusal for a minute is not.
         if ((service.state.doing === null) || (service.state.doing === doing.said)) {
-            doing.said = `waiting for an answer on ${upstream.host}:${upstream.port} — ${reason}`;
+            doing.said = `waiting for ${upstream.host}:${upstream.port}: ${reason}`;
             service.state.doing = doing.said;
         }
         if (Date.now() - said_at > SAY_EVERY_MS) {
             said_at = Date.now();
             if (reason !== reason_said) {
                 reason_said = reason;
-                service_said(app, {service: service.name, text: `waiting for an answer on ${upstream.host}:${upstream.port} — ${reason}`});
+                service_said(app, {service: service.name, text: `waiting for ${upstream.host}:${upstream.port}: ${reason}`});
             }
             await tail_say(app, service, instance);
             await ended_look(app, service, instance);
@@ -109,7 +109,7 @@ async function wait_answer(app, service, instance, upstream, timeout_ms, doing)
                 upstream: `${upstream.host}:${upstream.port}`,
                 waiting: format_seconds(Date.now() - time0),
                 reason,
-                hint: hint.replace(/^ — /, ''),
+                hint: hint.replace(/^, /, ''),
             });
         }
         await timers.setTimeout(INTERVAL_MS);
@@ -203,10 +203,10 @@ function ask(instance, upstream)
 function end_hint(how)
 {
     if (how === 'code 126') {
-        return ' — the command is there but cannot be run: is it executable?';
+        return ', command not executable';
     }
     if (how === 'code 127') {
-        return ' — the command was not found';
+        return ', command not found';
     }
     return '';
 }
@@ -217,7 +217,7 @@ function port_hint(service)
     if ((service.port === undefined) || (service.port === null)) {
         return '';
     }
-    return ` — is publish.port (${service.port}) the port it listens on inside?`;
+    return `, check publish.port (${service.port})`;
 }
 
 wait_http_answer.end_hint = end_hint;

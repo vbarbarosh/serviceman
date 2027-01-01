@@ -73,7 +73,7 @@ function said_checked(said)
 {
     const fine = (said !== null) && (typeof said === 'object') && Array.isArray(said.items) && said.items.every(v => (v !== null) && (typeof v === 'object') && (typeof v.label === 'string'));
     if (fine === false) {
-        throw new Error('the machine answered mounts_set with what is no answer');
+        throw new Error('Invalid response from the machine');
     }
     return {root: said.root === true, items: said.items, leaving: Array.isArray(said.leaving) ? said.leaving : []};
 }

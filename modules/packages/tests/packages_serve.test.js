@@ -58,10 +58,10 @@ test('packages: a read that fails says why, with its status or 502', async funct
         running.close();
     }
     const refused = await serve(function () {
-        throw Object.assign(new Error('vps1 is not connected'), {status: 409});
+        throw Object.assign(new Error('vps1 is offline'), {status: 409});
     });
     try {
-        assert.deepStrictEqual(await fetch_json(refused.base, 'GET'), {status: 409, body: {error: 'vps1 is not connected'}});
+        assert.deepStrictEqual(await fetch_json(refused.base, 'GET'), {status: 409, body: {error: 'vps1 is offline'}});
     }
     finally {
         refused.close();
@@ -71,8 +71,8 @@ test('packages: a read that fails says why, with its status or 502', async funct
 test('packages: any other door or method is a 404, and the machine is not asked', async function () {
     const running = await serve(() => ANSWER);
     try {
-        assert.deepStrictEqual(await fetch_json(`${running.base}/other`, 'GET'), {status: 404, body: {error: 'no such door: /other'}});
-        assert.deepStrictEqual(await fetch_json(running.base, 'POST'), {status: 404, body: {error: 'no such door: '}});
+        assert.deepStrictEqual(await fetch_json(`${running.base}/other`, 'GET'), {status: 404, body: {error: 'Not found: /other'}});
+        assert.deepStrictEqual(await fetch_json(running.base, 'POST'), {status: 404, body: {error: 'Not found: '}});
         assert.strictEqual(running.asked(), 0);
     }
     finally {
@@ -86,7 +86,7 @@ test('packages: the upgrade is started, read back while it goes and stopped, eac
     const running = await serve(() => ANSWER, {
         upgrade: function () {
             if (run.phase === 'running') {
-                throw Object.assign(new Error('an upgrade is already running on vps1'), {status: 409});
+                throw Object.assign(new Error('Upgrade already running on vps1'), {status: 409});
             }
             said.push('upgrade');
             run = {phase: 'running', lines: ['Reading package lists...'], started_at: 1, ended_at: null, error: null};
@@ -101,7 +101,7 @@ test('packages: the upgrade is started, read back while it goes and stopped, eac
     });
     try {
         assert.deepStrictEqual(await fetch_json(`${running.base}/upgrade`, 'POST'), {status: 202, body: {started: true}});
-        assert.deepStrictEqual(await fetch_json(`${running.base}/upgrade`, 'POST'), {status: 409, body: {error: 'an upgrade is already running on vps1'}});
+        assert.deepStrictEqual(await fetch_json(`${running.base}/upgrade`, 'POST'), {status: 409, body: {error: 'Upgrade already running on vps1'}});
         assert.deepStrictEqual((await fetch_json(`${running.base}/upgrade`, 'GET')).body.lines, ['Reading package lists...']);
         assert.deepStrictEqual(await fetch_json(`${running.base}/cancel`, 'POST'), {status: 200, body: {stopped: true}});
         assert.strictEqual((await fetch_json(`${running.base}/upgrade`, 'GET')).body.phase, 'cancelled');
@@ -117,7 +117,7 @@ test('packages: a host that installs nothing says so for the upgrade\'s doors', 
     const running = await serve(() => ANSWER);
     try {
         for (const [method, door] of [['POST', '/upgrade'], ['GET', '/upgrade'], ['POST', '/cancel']]) {
-            assert.deepStrictEqual(await fetch_json(`${running.base}${door}`, method), {status: 501, body: {error: 'updates are not installed from here'}}, `${method} ${door}`);
+            assert.deepStrictEqual(await fetch_json(`${running.base}${door}`, method), {status: 501, body: {error: 'Installing updates not supported'}}, `${method} ${door}`);
         }
     }
     finally {

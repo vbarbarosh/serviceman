@@ -19,7 +19,7 @@ test('a machine\'s hardware is copied as text, every block and every fact of the
 ## Processor
 - Model: Intel(R) Core(TM) i7-14700K
 - Cores: 3 · 4 threads · 1 performance, 2 efficient
-- Speed: 3.4 GHz · at most 5.6 GHz
+- Speed: 3.4 GHz · max 5.6 GHz
 - Cache: L3 33 MB · L2 4 MB · L1 240 KB
 - Instructions: AES, SSE4.2, AVX, AVX2, SHA
 - Virtualization: VT-x
@@ -31,12 +31,12 @@ test('a machine\'s hardware is copied as text, every block and every fact of the
 - Installed: 64 GB · 63 GB usable
 - Module 1: 32 GB · DDR5 · 5600 of 6000 MT/s · Kingston KF560C36-32 · DIMM_A2
 - Module 2: 32 GB · DDR5 · 5600 of 6000 MT/s · Kingston KF560C36-32 · DIMM_B2
-- Slots: 2 of 4 used · at most 192 GB
+- Slots: 2 of 4 used · max 192 GB
 - ECC: no
 - Swap: 8 GB · file
 - Swap: 4 GB · zram
 
-## Video card
+## GPU
 - Name: NVIDIA GeForce RTX 4070
 - Memory: 12 GB
 - Driver: nvidia · 570.86.10
@@ -76,7 +76,7 @@ test('a machine\'s hardware is copied as text, every block and every fact of the
 - USB controller: Intel Raptor Lake USB 3.2 Gen 2x2 (20 Gb/s) XHCI Host Controller · 8086:7a60 · 0000:00:14.0 · xhci_hcd
 - ISA bridge: Intel Z790 Chipset LPC/eSPI Controller · 8086:7a04 · 0000:00:1f.0
 - Audio device: Intel Raptor Lake High Definition Audio Controller · 8086:7a50 · 0000:00:1f.3 · snd_hda_intel
-- Video card: NVIDIA AD104 [GeForce RTX 4070] · 10de:2786 · 0000:01:00.0 · nvidia
+- GPU: NVIDIA AD104 [GeForce RTX 4070] · 10de:2786 · 0000:01:00.0 · nvidia
 - NVMe controller: Samsung Electronics NVMe SSD Controller S4LV008[Pascal] · 144d:a80c · 0000:02:00.0 · nvme
 - Ethernet controller: Realtek Semiconductor RTL8125 2.5GbE Controller · 10ec:8125 · 0000:05:00.0 · r8169
 `);
@@ -84,19 +84,19 @@ test('a machine\'s hardware is copied as text, every block and every fact of the
 
 test('a notebook, a rented machine and a Raspberry Pi have the blocks they have something to say in', async function (t) {
     const notebook = await blocks_of(t, 'notebook');
-    assert.deepStrictEqual(notebook.map(v => v.title), ['Processor', 'Memory', 'Video card 1', 'Video card 2', 'Motherboard', 'Network', 'Battery', 'USB', 'PCI']);
-    assert.deepStrictEqual(lines_of(notebook, 'Video card 1'), ['Name: NVIDIA GA107M [GeForce RTX 3050 Ti Mobile]', 'Power: asleep', 'Driver: nvidia · 570.86.10', 'PCI: 0000:01:00.0 · 10de:25a0']);
-    assert.deepStrictEqual(lines_of(notebook, 'Battery'), ['Model: Celxpert L21C4PC1 · Li-poly', 'Holds: 91% of new · 73 of 80 Wh', 'Cycles: 127']);
+    assert.deepStrictEqual(notebook.map(v => v.title), ['Processor', 'Memory', 'GPU 1', 'GPU 2', 'Motherboard', 'Network', 'Battery', 'USB', 'PCI']);
+    assert.deepStrictEqual(lines_of(notebook, 'GPU 1'), ['Name: NVIDIA GA107M [GeForce RTX 3050 Ti Mobile]', 'Power: asleep', 'Driver: nvidia · 570.86.10', 'PCI: 0000:01:00.0 · 10de:25a0']);
+    assert.deepStrictEqual(lines_of(notebook, 'Battery'), ['Model: Celxpert L21C4PC1 · Li-poly', 'Health: 91% of new · 73 of 80 Wh', 'Cycles: 127']);
     assert.deepStrictEqual(lines_of(notebook, 'Network'), ['enx…: Realtek USB 10/100/1000 LAN · down', 'wlp4s0: Wi-Fi · rtw89_8852ae · up']);
 
     const vps = await blocks_of(t, 'vps');
-    assert.deepStrictEqual(vps.map(v => v.title), ['Processor', 'Memory', 'Video card', 'Motherboard', 'Disks', 'Network', 'PCI']);
+    assert.deepStrictEqual(vps.map(v => v.title), ['Processor', 'Memory', 'GPU', 'Motherboard', 'Disks', 'Network', 'PCI']);
     assert.ok(lines_of(vps, 'Processor').includes('Virtual machine: QEMU Standard PC (Q35 + ICH9, 2009)'));
-    assert.deepStrictEqual(lines_of(vps, 'Video card'), ['Driver: bochs-drm', 'PCI: 0000:00:01.0 · 1234:1111']);
+    assert.deepStrictEqual(lines_of(vps, 'GPU'), ['Driver: bochs-drm', 'PCI: 0000:00:01.0 · 1234:1111']);
     assert.deepStrictEqual(lines_of(vps, 'Disks'), ['vda: 40 GB · virtual · virtio']);
 
     const board = await blocks_of(t, 'board');
-    assert.deepStrictEqual(board.map(v => v.title), ['Processor', 'Memory', 'Video card', 'Motherboard', 'Disks', 'Network']);
+    assert.deepStrictEqual(board.map(v => v.title), ['Processor', 'Memory', 'GPU', 'Motherboard', 'Disks', 'Network']);
     assert.deepStrictEqual(lines_of(board, 'Motherboard'), ['Computer: Raspberry Pi 5 Model B Rev 1.0']);
     assert.deepStrictEqual(lines_of(board, 'Disks'), ['mmcblk0: SD64G · 59 GB · SD card']);
 });
@@ -111,7 +111,7 @@ test('a raid that misses a disk says it first, in red; a part not read makes no 
     });
     assert.deepStrictEqual(lines_of(said, 'Processor'), ['Model: AMD EPYC 9654', 'Sockets: 2', 'NUMA nodes: 8']);
     assert.deepStrictEqual(lines_of(said, 'Memory'), ['Installed: 1 GB · 1000 MB usable', 'Module 1: 1 GB · 3200 MT/s', 'ECC: yes']);
-    assert.deepStrictEqual(lines_of(said, 'Video card'), ['Driver: simpledrm', 'Link: PCIe 4.0 x8']);
+    assert.deepStrictEqual(lines_of(said, 'GPU'), ['Driver: simpledrm', 'Link: PCIe 4.0 x8']);
     assert.deepStrictEqual(said.find(v => (v.title === 'Disks')).facts, [
         {label: 'md0', value: '1 disk missing', more: ['raid1', 'sda1'], is_bad: true},
         {label: 'md1', value: 'raid6', more: ['sdb1, sdc1']},
@@ -124,28 +124,43 @@ test('a raid that misses a disk says it first, in red; a part not read makes no 
 test('System says what every agent says with its beats, and what moves only of a machine that is here', async function () {
     const machine_system_facts_of = await page_file('machine_system_facts_of');
     const now = new Date(2027, 0, 1, 12).getTime();
-    const machine = machine_of({os: 'Ubuntu 24.04.1 LTS', platform: 'Linux 6.8.0', uptime_ms: 50*HOUR_MS, temperature: {c: 48, of: 'CPU'}, battery: {percent: 83, status: 'charging'}, tailnet: {name: 'laptop.tail1234.ts.net', ip: '100.64.0.20'}, addresses: ['192.0.2.7', '192.0.2.8']});
-    const still = ['Tailnet: laptop.tail1234.ts.net · 100.64.0.20', 'Addresses: 192.0.2.7 · 192.0.2.8', 'Docker: docker 28.0.0'];
-    assert.deepStrictEqual(facts_said(machine_system_facts_of({phase: 'online', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0 · x64', 'Up: 2d 2h, since 30 December', 'Temperature: 48°C · CPU', 'Battery: 83% · charging', ...still]);
-    assert.deepStrictEqual(facts_said(machine_system_facts_of({phase: 'offline', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0 · x64', ...still]);
-    const bare = machine_system_facts_of({phase: 'online', machine: machine_of({os: null, docker: null, uptime_ms: null, addresses: null})}, now);
-    assert.deepStrictEqual(facts_said(bare), ['System: linux', 'Arch: x64', 'Docker: none — a service on it cannot start']);
+    const machine = machine_of({os: 'Ubuntu 24.04.1 LTS', platform: 'Linux 6.8.0', uptime_ms: 50*HOUR_MS, temperature: {c: 48, of: 'CPU'}, battery: {percent: 83, status: 'charging'}});
+    const still = ['Docker: docker 28.0.0'];
+    assert.deepStrictEqual(facts_said(machine_system_facts_of({phase: 'online', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0', 'Arch: x64', 'Uptime: 2d 2h · since 30 December', 'Temperature: 48°C · CPU', 'Battery: 83% · charging', ...still]);
+    assert.deepStrictEqual(facts_said(machine_system_facts_of({phase: 'offline', machine}, now)), ['System: Ubuntu 24.04.1 LTS', 'Kernel: Linux 6.8.0', 'Arch: x64', ...still]);
+    const bare = machine_system_facts_of({phase: 'online', machine: machine_of({os: null, docker: null, uptime_ms: null})}, now);
+    assert.deepStrictEqual(facts_said(bare), ['System: linux', 'Arch: x64', 'Docker: none']);
     assert.deepStrictEqual(bare[2].is_bad, true);
+});
+
+test('Addresses has each address on a line of its own, named by the network it is on', async function () {
+    const machine_address_facts_of = await page_file('machine_address_facts_of');
+    const machine = machine_of({tailnet: {name: 'laptop.tail1234.ts.net', ip: '100.64.0.20'}, addresses: ['192.0.2.7', '100.64.0.20', '192.168.1.20', 'fe80::1', 'fd00::20', '2001:db8::7']});
+    assert.deepStrictEqual(facts_said(machine_address_facts_of(machine)), [
+        'Tailnet name: laptop.tail1234.ts.net',
+        'Tailnet: 100.64.0.20',
+        'LAN: 192.168.1.20',
+        'LAN: fd00::20',
+        'Link-local: fe80::1',
+        'Public: 192.0.2.7',
+        'Public: 2001:db8::7',
+    ]);
+    assert.deepStrictEqual(machine_address_facts_of(machine_of({addresses: null})), []);
 });
 
 test('the card shows System at once, its hardware under it when it comes, and the long lists folded', async function (t) {
     const page = await card_open(t);
     assert.deepStrictEqual(titles_of(page), ['System']);
-    assert.match(page.root.text(), /reading…/);
+    assert.match(page.root.text(), /Loading…/);
     assert.deepStrictEqual(page.asked.map(v => v.url), ['/api/v1/remotes/laptop/hardware']);
     await page.answer(200, hardware_small({away: false}));
     assert.deepStrictEqual(titles_of(page), ['System', 'Processor', 'USB1', 'PCI2']);
-    assert.doesNotMatch(page.root.text(), /reading…|Logitech/);
+    assert.doesNotMatch(page.root.text(), /Loading…|Logitech/);
 
     const fold = page.root.find_class('ov-block-fold')[0];
     page.event(fold, 'click');
     await nextTick();
-    assert.match(page.root.text(), /1-7Logitech USB Receiver · 046d:c52b/);
+    assert.match(page.root.text(), /1-7Logitech USB Receiver046d:c52b/);
     assert.strictEqual(fold.props['aria-expanded'], true);
 
     // A beat of the machine asks nothing, and what was opened stays open
@@ -168,20 +183,20 @@ test('the button copies the whole card, its folded lists and its devices as they
         }
         copied.push(text);
     });
-    assert.strictEqual(button.text(), 'Copy to clipboard');
+    assert.strictEqual(button.text(), 'Copy');
     page.event(button, 'click');
     await settled();
     assert.strictEqual(button.text(), 'Copied');
     assert.match(copied[0], /^# My laptop, \d{4}-\d\d-\d\d \d\d:\d\d\n\n## System\n- System: Ubuntu 24\.04\.1 LTS\n/);
-    assert.match(copied[0], /\n- Virtualization: \/dev\/kvm closed to apps\n- Video card: \/dev\/dri\/renderD128 open to apps\n\n## Processor\n- Model: AMD Ryzen 7 7700\n\n## USB\n- 1-7: Logitech USB Receiver · 046d:c52b\n\n## PCI\n- Video card: /);
-    for (const line of copied[0].split('\n').filter(v => /^- (Virtualization|Video card): \/dev/.test(v))) {
+    assert.match(copied[0], /\n- Virtualization: \/dev\/kvm disabled\n- GPU: \/dev\/dri\/renderD128 enabled\n\n## Processor\n- Model: AMD Ryzen 7 7700\n\n## USB\n- 1-7: Logitech USB Receiver · 046d:c52b\n\n## PCI\n- GPU: /);
+    for (const line of copied[0].split('\n').filter(v => /^- (Virtualization|GPU): \/dev/.test(v))) {
         assert.ok(page.root.text().includes(line.slice(line.indexOf('/dev'))), `the card says it too: ${line}`);
     }
 
     is_refused = true;
     page.event(button, 'click');
     await settled();
-    assert.strictEqual(button.text(), 'Not copied');
+    assert.strictEqual(button.text(), 'Failed');
 });
 
 // The words of a device that is not there are in the page with the device in a mono face, and in the
@@ -204,14 +219,14 @@ test('the button copies an NVIDIA card as the card says it, alone and beside ano
     for (const [gpu_nodes, nvidia_lacks, line] of [
         [{'nvidia.com/gpu=all': 'open'}, '', 'nvidia.com/gpu=all Available'],
         [{'nvidia.com/gpu=all': 'closed'}, 'toolkit', 'nvidia.com/gpu=all NVIDIA Container Toolkit missing'],
-        [{'/dev/dri/renderD128': 'open', 'nvidia.com/gpu=all': 'closed'}, 'file', '/dev/dri/renderD128 open to apps · nvidia.com/gpu=all CDI file outdated'],
-        [{'/dev/dri/renderD128': 'closed', '/dev/kfd': 'open', 'nvidia.com/gpu=all': 'open'}, '', '/dev/dri/renderD128 closed to apps · nvidia.com/gpu=all Available'],
+        [{'/dev/dri/renderD128': 'open', 'nvidia.com/gpu=all': 'closed'}, 'file', '/dev/dri/renderD128 enabled · nvidia.com/gpu=all CDI file outdated'],
+        [{'/dev/dri/renderD128': 'closed', '/dev/kfd': 'open', 'nvidia.com/gpu=all': 'open'}, '', '/dev/dri/renderD128 disabled · nvidia.com/gpu=all Available'],
     ]) {
         const gpu = Object.values(gpu_nodes).includes('open') ? 'open' : 'closed';
         const page = await card_open(t, {devices: {gpu}, gpu_nodes, nvidia_lacks});
         page.event(page.root.find_class('ov-card-action')[0].find('button'), 'click');
         await settled();
-        assert.deepStrictEqual(copied.pop().split('\n').filter(v => v.startsWith('- Video card:')), [`- Video card: ${line}`]);
+        assert.deepStrictEqual(copied.pop().split('\n').filter(v => v.startsWith('- GPU:')), [`- GPU: ${line}`]);
         for (const part of line.split(' · ')) {
             assert.ok(page.root.text().includes(part), `the card says it too: ${part}`);
         }
@@ -221,8 +236,8 @@ test('the button copies an NVIDIA card as the card says it, alone and beside ano
 test('an older agent is not asked; its line leads to Configure, and once updated it is asked', async function (t) {
     const page = await card_open(t, {can: ['uptime']});
     assert.strictEqual(page.asked.length, 0);
-    assert.match(page.root.text(), /Its agent is older: update it to see its hardware/);
-    page.event(page.root.find_all('button').find(v => (v.text() === 'update it')), 'click');
+    assert.match(page.root.text(), /Agent too old Update/);
+    page.event(page.root.find_all('button').find(v => (v.text() === 'Update')), 'click');
     assert.deepStrictEqual(page.tabs, ['configure']);
 
     page.props.view = Object.assign({}, page.props.view, {machine: machine_of()});
@@ -236,7 +251,7 @@ test('a machine away keeps its last answer, and is asked again once it is back',
     const page = await card_open(t, {}, 'offline');
     await page.answer(409, {error: 'laptop is not connected, and its hardware is read on it'});
     assert.match(page.root.text(), /laptop is not connected/);
-    assert.doesNotMatch(page.root.text(), /Try again/, 'nothing to try: it is asked when it is back');
+    assert.doesNotMatch(page.root.text(), /Retry/, 'nothing to try: it is asked when it is back');
 
     page.props.view = Object.assign({}, page.props.view, {phase: 'online'});
     await nextTick();
@@ -248,20 +263,20 @@ test('a machine away keeps its last answer, and is asked again once it is back',
 
 test('a failure says its reason and is tried again; what was read before stays', async function (t) {
     const page = await card_open(t);
-    await page.answer(502, {error: 'remote laptop: no answer to hardware within 15000 ms'});
-    assert.match(page.root.text(), /no answer to hardware within 15000 ms · Try again/);
-    page.event(page.root.find_all('button').find(v => (v.text() === 'Try again')), 'click');
+    await page.answer(502, {error: 'laptop: no answer to hardware within 15000 ms'});
+    assert.match(page.root.text(), /no answer to hardware within 15000 ms\s*Retry/);
+    page.event(page.root.find_all('button').find(v => (v.text() === 'Retry')), 'click');
     await nextTick();
-    assert.match(page.root.text(), /reading…/);
+    assert.match(page.root.text(), /Loading…/);
     await page.answer(200, hardware_small({away: false}));
-    assert.doesNotMatch(page.root.text(), /Try again|no answer/);
+    assert.doesNotMatch(page.root.text(), /Retry|no answer/);
 
     for (const phase of ['offline', 'online']) {
         page.props.view = Object.assign({}, page.props.view, {phase});
         await nextTick();
     }
     await page.answer(502, {error: 'out of files'});
-    assert.match(page.root.text(), /out of files · Try again/);
+    assert.match(page.root.text(), /out of files\s*Retry/);
     assert.ok(titles_of(page).includes('Processor'));
 });
 
@@ -270,7 +285,7 @@ test('only the last answer asked for is shown, whichever comes first', async fun
     page.props.view = Object.assign({}, page.props.view, {phase: 'online'});
     await nextTick();
     await page.answer(409, {error: 'laptop is not connected, and its hardware is read on it'});
-    assert.match(page.root.text(), /reading…/);
+    assert.match(page.root.text(), /Loading…/);
     await page.answer(200, hardware_small({away: false}));
     assert.deepStrictEqual(titles_of(page), ['System', 'Processor', 'USB1', 'PCI2']);
 });
@@ -319,7 +334,7 @@ function machine_of(more)
 
 function hardware_small(more)
 {
-    return Object.assign({cpu: {model: 'AMD Ryzen 7 7700'}, usb: [{port: '1-7', id: '046d:c52b', name: 'Logitech USB Receiver'}], pci: [{slot: '0000:01:00.0', id: '10de:2786', kind: 'Video card'}, {slot: '0000:02:00.0', id: '144d:a80c', kind: 'NVMe controller'}]}, more);
+    return Object.assign({cpu: {model: 'AMD Ryzen 7 7700'}, usb: [{port: '1-7', id: '046d:c52b', name: 'Logitech USB Receiver'}], pci: [{slot: '0000:01:00.0', id: '10de:2786', kind: 'GPU'}, {slot: '0000:02:00.0', id: '144d:a80c', kind: 'NVMe controller'}]}, more);
 }
 
 // The Overview of laptop with its card drawn, its charts left out. `asked` has each request for hardware,

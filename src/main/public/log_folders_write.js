@@ -8,10 +8,10 @@ async function log_folders_write(remote, dirs)
             return null;
         }
         const {error} = await answer.json().catch(() => ({}));
-        return error || `serviceman answered ${answer.status}`;
+        return error || `HTTP ${answer.status}`;
     }
     catch {
-        return 'the answer never came back: the page says what landed within a second';
+        return 'No response, checking…';
     }
 }
 

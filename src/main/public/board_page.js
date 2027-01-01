@@ -3,22 +3,22 @@ import board_pick from './board_pick.js';
 
 const RE_NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const WORDS_APPS = {
-    all: 'Every app',
-    here: 'On the board',
-    find: 'Find an app',
-    none: 'No app yet: one dropped on Services shows here.',
-    empty: 'Drag an app here, or press its +',
-    put: 'Put it on the board',
-    off: 'Take it off the board',
+    all: 'All apps',
+    here: 'Board',
+    find: 'Filter',
+    none: 'No apps',
+    empty: 'Drag an app or press +',
+    put: 'Add',
+    off: 'Remove',
 };
 const WORDS_MACHINES = {
-    all: 'Every machine',
+    all: 'All machines',
     here: 'Published on',
-    find: 'Find a machine',
-    none: 'No machine yet: one joins on Remotes.',
-    empty: 'On no machine yet: drag one here, or press its +',
-    put: 'Publish on it',
-    off: 'Take the board off it',
+    find: 'Filter',
+    none: 'No machines',
+    empty: 'Drag a machine or press +',
+    put: 'Publish',
+    off: 'Unpublish',
 };
 
 // The rest of a board's page: its apps beside every app, the machines it is published on beside
@@ -39,7 +39,7 @@ const board_page = {
 <div class="boards-pane board-parts">
     <board-pick :items="apps" :picked="board.apps" :words="WORDS_APPS" :said="said_of('apps')" :inert="is_renaming" typed @change="$emit('change', 'apps', $event)"/>
     <board-pick :items="machines" :picked="board.machines" :words="WORDS_MACHINES" :said="said_of('machines')" :inert="is_renaming" @change="$emit('change', 'machines', $event)">
-        <p v-if="(board.machines.length > 0)" class="muted board-says"><a :href="url" target="_blank" rel="noopener">{{ url }}</a> opens it there, and nowhere else. The microphone, the camera and screen recording work at that address with no certificate.</p>
+        <p v-if="(board.machines.length > 0)" class="muted board-says"><a :href="url" target="_blank" rel="noopener">{{ url }}</a> on these machines only</p>
     </board-pick>
     <form class="card board-rename" @submit.prevent="submit_rename">
         <label for="board-name">Name</label>
@@ -75,9 +75,9 @@ const board_page = {
         // What is wrong with the name as typed, or ''
         name_problem: function () {
             if (RE_NAME.test(this.name) === false) {
-                return 'Lowercase letters, digits and hyphens only';
+                return 'a-z 0-9 -';
             }
-            return this.boards.some(v => (v.name === this.name) && (v.name !== this.board.name)) ? 'Another board has it' : '';
+            return this.boards.some(v => (v.name === this.name) && (v.name !== this.board.name)) ? 'Name is taken' : '';
         },
         name_said: function () {
             if (this.name_problem !== '') {

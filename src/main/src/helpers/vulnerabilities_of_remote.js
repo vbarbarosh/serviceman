@@ -21,19 +21,19 @@ async function vulnerabilities_of_remote(app, remote)
     const now = Date.now();
     const out = {at: now, codename: null, kernel: null, list: null, reason: null, items: null};
     if (remote_can(remote, 'package_versions') === false) {
-        out.reason = 'its agent is from before this check; it updates itself, and is checked again within the hour';
+        out.reason = 'Agent too old';
         return out;
     }
     const facts = await remote_call(app, remote, 'package_versions', {}, READ_TIMEOUT_MS);
     const system = facts.os;
     out.kernel = facts.kernel;
     if ((system === null) || (system.id !== 'ubuntu') || (system.codename === null)) {
-        out.reason = `only Ubuntu is checked, as Ubuntu's own list says it; this is ${(system === null) ? 'a system with no /etc/os-release' : (system.name || system.id)}`;
+        out.reason = `Ubuntu only, not ${(system === null) ? 'a system without /etc/os-release' : (system.name || system.id)}`;
         return out;
     }
     out.codename = system.codename;
     if (facts.packages === null) {
-        out.reason = 'dpkg\'s status file is not there, so what is installed is not known';
+        out.reason = 'dpkg status file not found';
         return out;
     }
     const list = await vulnerabilities_feed({dir: path.join(app.state_dir, 'vulnerabilities'), codename: system.codename, fetch: app.vulnerabilities_fetch, unpack: app.vulnerabilities_unpack});

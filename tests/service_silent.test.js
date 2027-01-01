@@ -40,8 +40,8 @@ test('what the last look heard from a service goes with it, until it is started 
         printer.close(resolve);
     });
     await problems_check(app);
-    assert.deepStrictEqual([answer_now().state, answer_now().text], ['bad', 'no answer']);
-    assert.strictEqual(answer_now().detail, `nothing listens at 127.0.0.1:${port}`);
+    assert.deepStrictEqual([answer_now().state, answer_now().text], ['bad', 'no response']);
+    assert.strictEqual(answer_now().detail, `Nothing listens at 127.0.0.1:${port}`);
 
     const laptop = {state: {phase: 'offline'}};
     app.remote_by_name.laptop = laptop;
@@ -63,10 +63,10 @@ test('a service that does not answer is red on every page, and says so in the sa
     }
     assert.deepStrictEqual(said('ok'), ['running', 'answers', '']);
     assert.deepStrictEqual(said(null), ['running', 'answers', ''], 'nobody has asked it yet');
-    assert.deepStrictEqual(said('bad'), ['failed', 'no answer', 'does not answer on laptop']);
-    assert.deepStrictEqual(said('ok', 'bad', 'ok'), ['failed', '2 of 3 answer', '1 of 3 copies does not answer']);
-    assert.deepStrictEqual(said('bad', 'ok', 'bad'), ['failed', '1 of 3 answers', '2 of 3 copies do not answer']);
-    assert.deepStrictEqual(said('bad', 'bad'), ['failed', 'no answer', '2 of 2 copies do not answer']);
+    assert.deepStrictEqual(said('bad'), ['failed', 'no response', 'no response on laptop']);
+    assert.deepStrictEqual(said('ok', 'bad', 'ok'), ['failed', '2/3 healthy', '1 of 3 instances: no response']);
+    assert.deepStrictEqual(said('bad', 'ok', 'bad'), ['failed', '1/3 healthy', '2 of 3 instances: no response']);
+    assert.deepStrictEqual(said('bad', 'bad'), ['failed', 'no response', '2 of 2 instances: no response']);
 
     const stopped = Object.assign(service('printer', ['bad']), {phase: 'stopped', policy: {start: 'on_demand'}});
     assert.deepStrictEqual([service_dot(stopped, []), service_state_word(stopped)], ['stopped', 'asleep'], 'what it was asked is past');
@@ -84,13 +84,13 @@ test('Home, Services, Addresses, Authwall and Databases draw it as Health does',
     const state = {now: NOW, listen: {port: 3000}, apps: null, services, remotes: [], health: null};
 
     const cell = component_drive(home_pane, {state, tallies: {}}).service_cells[0];
-    assert.deepStrictEqual([cell.dot, cell.tone, cell.line, cell.url], ['failed', 'bad', 'does not answer on laptop', '']);
+    assert.deepStrictEqual([cell.dot, cell.tone, cell.line, cell.url], ['failed', 'bad', 'no response on laptop', '']);
 
     const list = component_drive(services_pane, {state, remote: null, embedded: false});
     const row = list.rows.find(v => v.name === 'printer');
-    assert.deepStrictEqual([row.tone, row.pill, row.state, row.line], ['bad', 'bad', 'no answer', 'does not answer on laptop']);
-    assert.deepStrictEqual(list.chips.map(v => `${v.label} ${v.count}`), ['All 2', 'Running 1', 'Asleep 0', 'Needs you 1'], 'each service is under one chip');
-    assert.deepStrictEqual(list.foot.map(v => v.text), ['2 services', '1 running', '1 needs you']);
+    assert.deepStrictEqual([row.tone, row.pill, row.state, row.line], ['bad', 'bad', 'no response', 'no response on laptop']);
+    assert.deepStrictEqual(list.chips.map(v => `${v.label} ${v.count}`), ['All 2', 'Running 1', 'Asleep 0', 'Issues 1'], 'each service is under one chip');
+    assert.deepStrictEqual(list.foot.map(v => v.text), ['2 services', '1 running', '1 issue']);
     list.show = 'running';
     assert.deepStrictEqual(list.rows.map(v => v.name), ['photos']);
 
@@ -99,28 +99,28 @@ test('Home, Services, Addresses, Authwall and Databases draw it as Health does',
 
     const walls = component_drive(authwall_pane, {state});
     const wall = walls.row_of({name: 'printer', team: '', names: 0, apps: []});
-    assert.deepStrictEqual([wall.pill, wall.pill_tone, wall.edge], ['no answer', 'bad', 'bad']);
+    assert.deepStrictEqual([wall.pill, wall.pill_tone, wall.edge], ['no response', 'bad', 'bad']);
 
     const given = databases_pane.computed.given_rows.call({
         open_database: {envs: {printer: 'DATABASE_URL'}, apps: ['printer']},
         open_server: {engine: 'postgres', online: true, stores: []},
         state,
     });
-    assert.deepStrictEqual(given.map(v => [v.word, v.tone]), [['no answer', 'bad']]);
+    assert.deepStrictEqual(given.map(v => [v.word, v.tone]), [['no response', 'bad']]);
 });
 
-test('the note on its own page says why, and what to do', async function () {
+test('the note on its own page says why, with the way to its logs where serviceman keeps them', async function () {
     const [service_note_said] = await imported('service_note_said');
     const online = {name: 'laptop', phase: 'online', left_at: null};
     function said(view, machine) {
         const note = service_note_said(Object.assign({said: [], copy: null}, view), machine, NOW);
-        return (note === null) ? null : [note.tone, note.title, note.text, note.action];
+        return (note === null) ? null : [note.tone, note.title, note.texts, note.action];
     }
     assert.strictEqual(said(service('printer', ['ok']), online), null);
-    assert.deepStrictEqual(said(service('printer', ['bad']), online), ['bad', 'Does not answer on laptop', 'Nothing listens at 127.0.0.1:9100 on laptop. serviceman does not start it: see that it runs on laptop.', '']);
-    assert.deepStrictEqual(said(Object.assign(service('notes', ['bad', 'ok']), {type: 'docker'}), online), ['bad', '1 of 2 copies does not answer', 'Nothing listens at 127.0.0.1:9100 on laptop. Restart it; its log says why it stopped answering.', 'logs']);
-    assert.strictEqual(said(Object.assign(service('notes', ['bad']), {type: 'docker', doing: 'restarting'}), online)[1], 'Restarting on laptop', 'what is done about it now');
-    assert.deepStrictEqual(said(service('printer', ['bad']), {name: 'laptop', phase: 'offline', left_at: null}), ['busy', 'laptop is offline', 'It answers again once the machine is back. Nothing is lost: its settings wait here.', 'machine']);
+    assert.deepStrictEqual(said(service('printer', ['bad']), online), ['bad', 'No response on laptop', ['Nothing listens at 127.0.0.1:9100 on laptop'], '']);
+    assert.deepStrictEqual(said(Object.assign(service('notes', ['bad', 'ok']), {type: 'docker'}), online), ['bad', '1 of 2 instances: no response', ['Nothing listens at 127.0.0.1:9100 on laptop'], 'logs']);
+    assert.strictEqual(said(Object.assign(service('notes', ['bad']), {type: 'docker', doing: 'restarting'}), online)[1], 'Restarting', 'what is done about it now');
+    assert.deepStrictEqual(said(service('printer', ['bad']), {name: 'laptop', phase: 'offline', left_at: null}), ['busy', 'Machine offline', [], 'machine']);
 });
 
 test('Health says of a service what its own page says', async function () {
@@ -141,8 +141,8 @@ test('Health says of a service what its own page says', async function () {
     const rows = health.areas.find(v => v.key === 'services').rows;
     assert.deepStrictEqual(rows.map(v => [v.service, v.state, v.checks[0].text]), [
         ['router', 'ok', 'answers'],
-        ['printer', 'bad', 'no answer'],
-        ['pool', 'bad', '2 of 3 answer'],
+        ['printer', 'bad', 'no response'],
+        ['pool', 'bad', '2/3 healthy'],
         ['far', 'bad', 'machine offline'],
         ['notes', 'bad', 'machine offline'],
         ['wiki', 'ok', 'served'],
@@ -153,7 +153,7 @@ test('Health says of a service what its own page says', async function () {
         assert.strictEqual(service_state_word(services[index], remotes), row.checks[0].text, row.service);
         assert.strictEqual(service_dot(services[index], remotes) === 'failed', row.state === 'bad', row.service);
     }
-    assert.strictEqual(rows[1].checks[1].text, 'not on laptop', 'where it was asked');
+    assert.strictEqual(rows[1].checks[1].text, 'laptop: no response', 'where it was asked');
     assert.strictEqual(rows[5].checks.length, 1, 'serviceman reads its files itself: nobody asks it');
     assert.strictEqual(rows[7].checks[0].detail, 'no such image');
 });
@@ -170,7 +170,7 @@ async function imported(...names)
 // What a copy answered the last look, as problems_check keeps it
 function answer(state)
 {
-    return {state, text: (state === 'bad') ? 'no answer' : 'in 3 ms', detail: (state === 'bad') ? 'nothing listens at 127.0.0.1:9100 on laptop' : null};
+    return {state, text: (state === 'bad') ? 'no response' : '3 ms', detail: (state === 'bad') ? 'Nothing listens at 127.0.0.1:9100 on laptop' : null};
 }
 
 function machine(name, phase)

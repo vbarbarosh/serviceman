@@ -207,10 +207,10 @@ input.fm-typed {
     outline: 0;
 }
 
-/* A folder's path wants room: its field takes what the bar has left, up to a line's length */
+/* A folder's path wants room: its field takes what the bar has left, so the buttons after it stand at
+   the bar's end however long the machine's name is */
 .fm-bar .folder-field {
     flex: 1 1 18rem;
-    max-width: 36rem;
 }
 
 .fm-bar .folder-field > input:not([type="search"]) {
@@ -240,11 +240,12 @@ p.fm-note {
     overflow-wrap: anywhere;
 }
 
-/* The answers go to the next row together, never one of them alone */
+/* The answers stand at the bar's end, and go to the next row together, never one of them alone */
 .fm-there-acts {
     display: flex;
     flex-wrap: wrap;
     gap: .5rem;
+    margin-left: auto;
 }
 
 /* The files a copy would write over, under the question in the bar: the head they stand in stays
@@ -295,8 +296,8 @@ p.fm-foot {
     font-size: .9rem;
 }
 
-/* A copy, any copy (copy_progress.js): a head of figures, the graph, the time and files left,
-   the file under way, and rows under it: the files that failed, the other copies */
+/* A copy, any copy (copy_progress.js): a head of figures, the graph, the time left, the
+   files and the size, the file under way, and rows under it: the files that failed, the other copies */
 .fm-uploads {
     padding: .7rem .9rem;
     interpolate-size: allow-keywords;
@@ -767,6 +768,12 @@ p.fm-foot {
     min-width: 0;
 }
 
+/* As wide for any machine, so the buttons beside it keep their place */
+.svc-fwd .line > select {
+    width: 16rem;
+    max-width: 100%;
+}
+
 .svc-fwd-kind {
     display: inline-flex;
     flex: none;
@@ -811,10 +818,9 @@ p.fm-foot {
     margin: 0;
 }
 
-.svc-host + .svc-host::before,
-.svc-copy + .svc-copy::before {
-    content: " · ";
-    color: var(--muted);
+.svc-host,
+.svc-copy {
+    display: block;
 }
 
 .svc-copy .dot {
@@ -1103,6 +1109,7 @@ p.fm-foot {
 }
 
 .fm-bar select {
+    max-width: 100%;
     padding: .25rem .4rem;
     border: 1px solid var(--line);
     border-radius: 4px;

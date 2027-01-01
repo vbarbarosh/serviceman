@@ -28,15 +28,18 @@ const tokens_form = {
         </template>
     </page-head>
     <p class="card muted tk-row tk-owner">
-        <span>This page is signed in with the owner's token, which <code>bin/owner-token</code> prints.<template v-if="(owner_token_file !== null)"> Should it leak, delete <code>{{ owner_token_file }}</code> and restart serviceman: a new one is made, and every page signs in again.</template></span>
+        <span>
+            <span class="value-line">Signed in with the owner token: <code>bin/owner-token</code></span>
+            <span v-if="(owner_token_file !== null)" class="value-line">If leaked: delete <code>{{ owner_token_file }}</code>, restart serviceman. Signs everyone out</span>
+        </span>
         <button type="button" @click="sign_out">Sign out</button>
     </p>
 
     <token-made v-if="(made !== null)" v-bind="made" :socket="socket" :port="port"/>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="columns" :rows="tokens_shown" :rows_all="tokens_all" :known="known" :trouble="trouble" row_key="id" :row_class="(v => ((v.revoked_at === null) ? [] : 'dim'))" :under="[]" :page_facts="false" :acts="(v => (v.revoked_at === null))" :note="note" :note_bad="bad" framed :total="tokens.length" :foot="foot" :empty_icon="TOKENS_ICON" empty_title="No tokens yet" empty="A token lets an agent or a program use this serviceman with the rights you give it, on the machines you name." @again="load">
+    <data-table :columns="columns" :rows="tokens_shown" :rows_all="tokens_all" :known="known" :trouble="trouble" row_key="id" :row_class="(v => ((v.revoked_at === null) ? [] : 'dim'))" :under="[]" :page_facts="false" :acts="(v => (v.revoked_at === null))" :note="note" :note_bad="bad" framed :total="tokens.length" :foot="foot" :empty_icon="TOKENS_ICON" empty_title="No tokens" @again="load">
         <template #tools>
-            <input v-model.trim="filter" type="search" placeholder="Find a token" aria-label="Find a token by its label or its machines" spellcheck="false">
+            <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter" spellcheck="false">
             <span class="dt-chips">
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     {{ chip.label }}
@@ -48,12 +51,12 @@ const tokens_form = {
         <template #cell="{row, column, more}">
             <name-cell v-if="(column.key === 'label')" :icon="TOKENS_ICON" :name="row.label" :line="(more ? head_text(row) : used_text(row))"/>
             <state-pill v-else-if="(column.key === 'state')" tone="idle" :text="('revoked ' + ago_said(row.revoked_at))"/>
-            <span v-else-if="(column.key === 'machines')">{{ token_machines_said(row) }}</span>
-            <span v-else-if="(column.key === 'rights')" class="muted"><template v-for="(section, index) of token_sections_said(row)" :key="section.value">{{ (index > 0) ? ' · ' : '' }}<token-words :parts="section.brief"/></template></span>
+            <span v-else-if="(column.key === 'machines')"><span v-for="name of machines_of(row)" :key="name" class="value-line">{{ name }}</span></span>
+            <span v-else-if="(column.key === 'rights')" class="muted"><span v-for="section of token_sections_said(row)" :key="section.value" class="value-line"><token-words :parts="section.brief"/></span></span>
         </template>
         <template #actions="{row, ask}">
-            <button type="button" :disabled="busy" @click="ask('Rotate ' + row.label + '? It gets a new value with the same rights, and the one it has now stops working at once.', 'Rotate', () => rotate(row))">Rotate…</button>
-            <button type="button" class="danger" :disabled="busy" @click="ask('Revoke ' + row.label + '? It stops working at once: whoever uses it is refused, what it holds open is cut, and the forwards it asked for are set aside.', 'Revoke', () => revoke(row))">Revoke…</button>
+            <button type="button" :disabled="busy" @click="ask('Rotate ' + row.label + '? The old value stops working at once', 'Rotate', () => rotate(row))">Rotate…</button>
+            <button type="button" class="danger" :disabled="busy" @click="ask('Revoke ' + row.label + '? Connections are cut, forwards disabled', 'Revoke', () => revoke(row))">Revoke…</button>
         </template>
         <template #page="{row}">
             <token-made v-if="((made !== null) && (made_id === row.id))" v-bind="made" :socket="socket" :port="port"/>
@@ -102,7 +105,7 @@ const tokens_form = {
         columns: function () {
             return [
                 {key: 'label', label: 'Label'},
-                {key: 'state', label: 'State', phone: 'state', hide: v => (v.revoked_at === null)},
+                {key: 'state', label: 'Status', phone: 'state', hide: v => (v.revoked_at === null)},
                 {key: 'machines', label: 'Machines', fold: 3},
                 {key: 'rights', label: 'Rights', fold: 2, wraps: true, phone: 'row'},
             ];
@@ -116,7 +119,7 @@ const tokens_form = {
             return [
                 {value: 'all', label: 'All', count: this.tokens.length},
                 {value: 'used', label: 'Used', count: used},
-                {value: 'unused', label: 'Not used yet', count: this.tokens.length - used},
+                {value: 'unused', label: 'Unused', count: this.tokens.length - used},
             ].concat((this.revoked.length === 0) ? [] : [{value: 'revoked', label: 'Revoked', count: this.revoked.length}]);
         },
         // The tokens the chips and the find box leave
@@ -151,8 +154,11 @@ const tokens_form = {
         },
     },
     methods: {
-        token_machines_said,
         token_sections_said,
+        // Its machines, a line each, or one line for all of them, or none
+        machines_of: function (item) {
+            return (item.remotes.includes('*') || (item.remotes.length === 0)) ? [token_machines_said(item)] : item.remotes;
+        },
         load: async function () {
             this.trouble = '';
             try {
@@ -168,16 +174,16 @@ const tokens_form = {
                 this.known = true;
             }
             catch (error) {
-                this.trouble = `The tokens could not be read: ${error.message}`;
+                this.trouble = `Failed to load tokens: ${error.message}`;
             }
         },
         used_text: function (item) {
-            return (item.used_at === null) ? 'not used yet' : `used ${this.ago_said(item.used_at)}`;
+            return (item.used_at === null) ? 'never used' : `used ${this.ago_said(item.used_at)}`;
         },
-        // ...and in the head of its page since when there is one
+        // ...and in the head of its page since when there is one, a date a line
         head_text: function (item) {
-            const facts = [this.used_text(item), `made ${this.date_said(item.made_at)}`];
-            return facts.concat((item.rotated_at === null) ? [] : [`rotated ${this.date_said(item.rotated_at)}`]).join(' · ');
+            const facts = [this.used_text(item), `created ${this.date_said(item.made_at)}`];
+            return facts.concat((item.rotated_at === null) ? [] : [`rotated ${this.date_said(item.rotated_at)}`]).join('\n');
         },
         ago_said: function (at) {
             return format_ms_ago(Date.now() - Date.parse(at));
@@ -224,7 +230,7 @@ const tokens_form = {
             if (loaded === null) {
                 return;
             }
-            this.note = `${item.label} is revoked${tokens_aside_said(loaded)}`;
+            this.note = `${item.label} revoked${tokens_aside_said(loaded)}`;
             if (this.made_id === item.id) {
                 this.made = null;
             }

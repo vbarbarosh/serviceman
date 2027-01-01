@@ -1,6 +1,6 @@
 const from_this_machine = require('./helpers/from_this_machine');
 
-const SHORT = 'serviceman could not get an answer from it — the log on this host says why';
+const SHORT = 'Details in the log of serviceman';
 
 // A visitor is told that it did not work, and nothing else: no addresses, no ports, no docker
 // words, no remote names. Whoever runs this host is told the real reason, because that is where

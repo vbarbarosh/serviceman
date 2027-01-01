@@ -20,12 +20,13 @@ const [DAYS_MIN, DAYS_MAX] = [30, 90];
 const token_uses_chart = {
     template: `
 <div ref="room" class="tu-chart">
-    <p class="tu-chart-head"><span><b>{{ ((day === null) ? 'Uses a day' : 'Uses an hour') }}</b> <span class="muted">{{ says }}</span></span><button v-if="(day !== null)" type="button" class="link" @click="click_all_days">All days</button><template v-else><button v-if="has_earlier" type="button" class="link" @click="back += 1">Earlier</button><button v-if="(back > 0)" type="button" class="link" @click="back -= 1">Later</button></template></p>
-    <div class="tu-bars" role="group" :aria-label="((day === null) ? 'Uses a day' : ('Uses an hour, ' + format_day(day, now)))" @mouseleave="pointed = null" @keydown="keydown">
+    <p class="tu-chart-head"><span><b>{{ ((day === null) ? 'Uses per day' : 'Uses per hour') }}</b> <span class="muted">{{ says }}</span></span><button v-if="(day !== null)" type="button" class="link" @click="click_all_days">All days</button><template v-else><button v-if="has_earlier" type="button" class="link" @click="back += 1">Earlier</button><button v-if="(back > 0)" type="button" class="link" @click="back -= 1">Later</button></template></p>
+    <div class="tu-bars" role="group" :aria-label="((day === null) ? 'Uses per day' : ('Uses per hour, ' + format_day(day, now)))" @mouseleave="pointed = null" @keydown="keydown">
         <button v-for="(bar, i) of bars" :key="bar.from" type="button" class="tu-bar" :class="{on: (bar.from === hour), none: (bar.uses === 0), dim: ((hour !== null) && (bar.from !== hour))}" :aria-label="bar.label" :aria-pressed="(bar.from === hour)" :aria-disabled="(bar.uses === 0)" :tabindex="((i === stop) ? 0 : -1)" @mouseenter="pointed = i" @focus="focused(i, $event)" @blur="pointed = null" @click="click_bar(bar)"><i :style="{height: (bar.share*100).toFixed(1) + '%'}"/></button>
         <div v-if="(tip !== null)" class="tu-tip" :class="{open: (pointed !== null)}" :style="tip_style" aria-hidden="true">
-            <p><b>{{ uses_said(tip) }}</b> · {{ tip.name }}</p>
-            <p v-if="(tip.uses > 0)" class="muted">{{ tip.more }}</p>
+            <p><b>{{ tip.name }}</b></p>
+            <p>{{ uses_said(tip) }}</p>
+            <p v-for="text of ((tip.uses > 0) ? tip.more : [])" :key="text" class="muted">{{ text }}</p>
         </div>
     </div>
     <p class="tu-axis muted"><span v-for="text of axis" :key="text">{{ text }}</span></p>
@@ -80,7 +81,7 @@ const token_uses_chart = {
             const most = Math.max(1, ...bars.map(v => v.uses));
             return bars.map(function (bar) {
                 const name = this.name_of(bar);
-                const more = `${count_said(bar.changes, 'change')} · ${bar.refused.toLocaleString('en-US')} refused · ${bar.failed.toLocaleString('en-US')} failed · ${format_bytes(bar.in)} sent, ${format_bytes(bar.out)} back`;
+                const more = [count_said(bar.changes, 'change'), `${bar.refused.toLocaleString('en-US')} refused`, `${bar.failed.toLocaleString('en-US')} failed`, `${format_bytes(bar.in)} sent`, `${format_bytes(bar.out)} received`];
                 return Object.assign(bar, {name, more, share: bar.uses/most, label: `${name}: ${this.uses_said(bar)}`});
             }, this);
         },
@@ -89,7 +90,7 @@ const token_uses_chart = {
             const most = this.bars.reduce((best, v) => ((v.uses > best.uses) ? v : best));
             const at = (this.day === null) ? this.date_said(most.from) : hour_said(most.from);
             const text = (most.uses === 0) ? 'none' : `most ${most.uses.toLocaleString('en-US')}, ${at}`;
-            return (this.day === null) ? text : `${this.date_said(this.day)} · ${text}`;
+            return (this.day === null) ? text : `${this.date_said(this.day)}: ${text}`;
         },
         axis: function () {
             if (this.day !== null) {
@@ -121,7 +122,7 @@ const token_uses_chart = {
     methods: {
         format_day,
         uses_said: function (bar) {
-            return (bar.uses === 0) ? 'not used' : count_said(bar.uses, 'use');
+            return (bar.uses === 0) ? '0 uses' : count_said(bar.uses, 'use');
         },
         // A day in a word or two: today, 9 Nov
         date_said: function (ms) {

@@ -10,10 +10,10 @@ const TAKEN = ['adminer', 'files', 'notes'];
 test('a new app has a name serviceman takes, that no service has', async function () {
     const app_name_wrong = await page_import('app_name_wrong.js');
     assert.deepStrictEqual(['agency', 'my_app-2', '7'].map(v => app_name_wrong(v, TAKEN)), ['', '', '']);
-    assert.strictEqual(app_name_wrong('', TAKEN), 'A name first');
-    assert.strictEqual(app_name_wrong('notes', TAKEN), 'notes is taken: pick another name');
+    assert.strictEqual(app_name_wrong('', TAKEN), 'Name required');
+    assert.strictEqual(app_name_wrong('notes', TAKEN), 'notes is taken');
     for (const name of ['My App', 'Agency', '-a', '_a', 'a.b', 'a/b', 'ключ']) {
-        assert.match(app_name_wrong(name, TAKEN), /^A name is small letters, digits, - and _/, name);
+        assert.strictEqual(app_name_wrong(name, TAKEN), 'a-z 0-9 - _, starting with a letter or a digit', name);
     }
 });
 
@@ -33,7 +33,7 @@ test('a name comes from a file\'s, and from the first number free when it is tak
 test('an app on a socket is asked its name and its file, and sent with both', async function (t) {
     const asks = api_mocked(t, () => [201, {name: 'my_agency', made: true, address: 'http://my-agency.localhost/', service: {}}]);
     const form = await form_of('app_socket_add.js', {folder: 'data'});
-    assert.deepStrictEqual([form.step_ok, form.socket_default], [{ok: false, why: 'A name first'}, 'data/sockets/<name>.sock']);
+    assert.deepStrictEqual([form.step_ok, form.socket_default], [{ok: false, why: 'Name required'}, 'data/sockets/<name>.sock']);
     form.name = 'my_agency';
     assert.deepStrictEqual([form.step_ok.ok, form.socket_path], [true, 'data/sockets/my-agency.sock']);
     form.remote = 'laptop';
@@ -43,12 +43,12 @@ test('an app on a socket is asked its name and its file, and sent with both', as
     // one from nowhere is in its folder
     form.step = 1;
     form.socket = 'run/agency.sock';
-    assert.deepStrictEqual(form.step_ok, {ok: false, why: 'Its path on laptop is from / or from ~/'});
+    assert.deepStrictEqual(form.step_ok, {ok: false, why: 'Absolute path or ~/'});
     form.remote = '';
     assert.strictEqual(form.step_ok.ok, true);
     form.remote = 'laptop';
     form.socket = '~/run/agency.sock';
-    assert.deepStrictEqual(form.lines.map(v => `${v.text}, ${v.note}`), ['my_agency, opens at my-agency.localhost', '~/run/agency.sock, on laptop']);
+    assert.deepStrictEqual(form.lines.map(v => `${v.title} ${v.text}`), ['Name my_agency', 'Address my-agency.localhost', 'Machine laptop', 'Socket ~/run/agency.sock']);
 
     await form.add();
     assert.deepStrictEqual(asks, [['PUT', '/api/v1/apps/my_agency/socket', '{"socket":"~/run/agency.sock","remote":"laptop"}']]);
@@ -61,7 +61,7 @@ test('a file browser is asked its machine, its folder and its name, and sent wit
     assert.deepStrictEqual([form.remote, form.name, form.from, form.step_ok.ok], ['laptop', 'files-2', 'kept', true], 'ready as it opens, on the first machine online');
     form.from = 'machine';
     form.step = 1;
-    assert.deepStrictEqual([form.step_ok, form.is_path_wrong], [{ok: false, why: 'A full path, like /srv/photos'}, false], 'not in red until something is typed');
+    assert.deepStrictEqual([form.step_ok, form.is_path_wrong], [{ok: false, why: 'Absolute path: /srv/photos'}, false], 'not in red until something is typed');
     form.path = 'photos';
     assert.deepStrictEqual([form.step_ok.ok, form.is_path_wrong], [false, true]);
     form.path = '/srv/photos';
@@ -77,17 +77,17 @@ test('a file browser is asked its machine, its folder and its name, and sent wit
 
 test('a machine that cannot run it is shown, says why, and is not the one picked', async function () {
     const browser = await form_of('app_file_browser_add.js', {tiles: [tile('laptop', false)]});
-    assert.deepStrictEqual([browser.remote, browser.step_ok.why], ['', 'No machine can run it now: it needs one online']);
+    assert.deepStrictEqual([browser.remote, browser.step_ok.why], ['', 'No machine online']);
     const none = await form_of('app_file_browser_add.js', {tiles: []});
-    assert.strictEqual(none.step_ok.why, 'No machine can run it now: it needs one online');
+    assert.strictEqual(none.step_ok.why, 'No machine online');
 
     // It went while the form was open
     const left = await form_of('app_file_browser_add.js', {});
     left.tiles = [tile('laptop', false), tile('vps1', true)];
-    assert.strictEqual(left.step_ok.why, 'laptop is offline: another machine');
+    assert.strictEqual(left.step_ok.why, 'laptop is offline');
 
     const php = await form_of('app_php_add.js', {given: null, remotes: [remote('server', null), remote('laptop', '/var/run/docker.sock')], tiles: [tile('phone', false), tile('server', true), tile('laptop', true)]});
-    assert.deepStrictEqual(php.machines.map(v => [v.value, v.away, v.why]), [['phone', true, 'offline'], ['server', true, 'with no docker its agent reaches'], ['laptop', false, '']]);
+    assert.deepStrictEqual(php.machines.map(v => [v.value, v.away, v.why]), [['phone', true, 'offline'], ['server', true, 'no Docker'], ['laptop', false, '']]);
     assert.strictEqual(php.remote, 'laptop');
 });
 
@@ -103,7 +103,7 @@ test('a PHP app starts at its machine with a file, and at its file without', asy
     assert.deepStrictEqual(asks, [['PUT', '/api/v1/apps/adminer-2/php?remote=laptop&file=adminer.php', file]]);
 
     const empty = await form_of('app_php_add.js', {given: null});
-    assert.deepStrictEqual([empty.step, empty.name, empty.step_ok.why], [0, '', 'A .php file first']);
+    assert.deepStrictEqual([empty.step, empty.name, empty.step_ok.why], [0, '', 'File required']);
     await empty.file_take(new File(['<?php'], 'status.php'));
     assert.deepStrictEqual([empty.name, empty.is_adminer, empty.step_ok.ok], ['status', false, true]);
 
@@ -114,7 +114,7 @@ test('a PHP app starts at its machine with a file, and at its file without', asy
 
     // serviceman takes no space in it: said at its step, never after the others
     const odd = await form_of('app_php_add.js', {given: new File(['<?php'], 'my page.php')});
-    assert.deepStrictEqual([odd.step, odd.step_ok.why], [0, 'my page.php is not taken: one .php file, its name letters, digits, ., - and _']);
+    assert.deepStrictEqual([odd.step, odd.step_ok.why], [0, 'Bad file name my page.php: letters, digits, . - _']);
 });
 
 // The address is the one thing to paste: the name comes from it until another is typed, and Enter
@@ -124,10 +124,10 @@ test('an app from GitHub is asked its address and its name, and sent with both',
 
     const asks = api_mocked(t, () => answer);
     const form = await form_of('app_github_add.js', {});
-    assert.deepStrictEqual([form.step_ok, form.name, form.is_address_wrong], [{ok: false, why: 'A repository first'}, '', false], 'not in red until something is typed');
+    assert.deepStrictEqual([form.step_ok, form.name, form.is_address_wrong], [{ok: false, why: 'Repository required'}, '', false], 'not in red until something is typed');
     form.address = 'https://gitlab.com/you/games';
     form.go_on();
-    assert.deepStrictEqual([form.step, form.is_address_wrong, form.step_ok.why], [0, true, 'An address on GitHub, like https://github.com/you/games']);
+    assert.deepStrictEqual([form.step, form.is_address_wrong, form.step_ok.why], [0, true, 'Bad GitHub URL']);
     const names = [];
     for (const address of ['https://github.com/you/My.Games', 'you/notes', 'https://github.com/you/games/tree/main', 'https://github.com/you/games/tree/main/arcade/snake', 'https://github.com/you/gamse']) {
         form.address = address;
@@ -141,7 +141,7 @@ test('an app from GitHub is asked its address and its name, and sent with both',
     await form.make();
     assert.deepStrictEqual([form.note, form.busy, form.address, form.emitted], ['GitHub has no public repository you/gamse', false, 'https://github.com/you/gamse', []]);
     form.address = 'github.com/you/games/';
-    assert.deepStrictEqual(form.lines.map(v => [v.text, v.note]), [['you/games', ''], ['games', 'opens at games.localhost']]);
+    assert.deepStrictEqual(form.lines.map(v => `${v.title} ${v.text}`), ['Repository you/games', 'Name games', 'Address games.localhost']);
     answer = [201, {name: 'games', made: true}];
     const making = form.make();
 
@@ -162,7 +162,7 @@ test('an app from GitHub is asked its address and its name, and sent with both',
     typed.name_typed = 'notes';
     typed.mode = 'page';
     typed.go_on();
-    assert.strictEqual(typed.note, 'notes is taken: pick another name');
+    assert.strictEqual(typed.note, 'notes is taken');
     typed.name_typed = 'play';
     typed.address = 'you/other';
     typed.go_on();
@@ -183,7 +183,7 @@ test('a private repository is taken with a token, and the link to make one has i
     assert.strictEqual(address.origin + address.pathname, 'https://github.com/settings/personal-access-tokens/new');
     assert.deepStrictEqual(Object.fromEntries(address.searchParams), {
         name: 'serviceman notes 2030-01-02',
-        description: 'serviceman takes the new versions of you/notes with it',
+        description: 'Updates of you/notes',
         target_name: 'you',
         expires_in: '366',
         contents: 'read',
@@ -217,7 +217,7 @@ test('Enter goes to the next step, stops at one that waits, and makes it where a
     form.mode = 'page';
     form.path = '';
     form.go_on();
-    assert.deepStrictEqual([form.note, asks], ['A full path, like /srv/photos', []]);
+    assert.deepStrictEqual([form.note, asks], ['Absolute path: /srv/photos', []]);
     form.path = '/srv/photos';
     form.go_on();
     assert.strictEqual(asks.length, 1);

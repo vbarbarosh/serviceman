@@ -11,7 +11,7 @@ function restart_why(remote)
     if ((updates === undefined) || (updates === null) || (updates.reboot !== true)) {
         return null;
     }
-    return 'an installed update wants the machine restarted';
+    return 'update installed';
 }
 
 export default restart_why;

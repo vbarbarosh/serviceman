@@ -54,14 +54,14 @@ test('the press opens the video card by a rule for each of its nodes, beside the
 test('a machine without a card for an app is said so, and one whose card stays closed has its rule taken out', async function (t) {
     for (const cards of [{}, {renderD128: {driver: 'nvidia', mode: 0o660}}, {renderD128: {driver: 'virtio_gpu', mode: 0o660}}]) {
         const bare = machine_make(t, {cards, kfd: 0o660});
-        await assert.rejects(agent_device_open(bare.options, USER, {device: 'gpu'}), {message: 'this machine has no video card for an app'});
+        await assert.rejects(agent_device_open(bare.options, USER, {device: 'gpu'}), {message: 'No GPU'});
         assert.deepStrictEqual([fs.existsSync(path.join(bare.base, '/etc')), bare.asked()], [false, []]);
     }
 
     // Every node of it has to be the user's by then. Here each is the user's of the tests, where root was
     // to have it
     const deaf = machine_make(t, {cards: {renderD128: {driver: 'i915', mode: 0o660}}});
-    await assert.rejects(agent_device_open(deaf.options, 'root', {device: 'gpu'}), {message: 'udev read the rule, and /dev/dri/renderD128 is still not root\'s; the rule is taken out again'});
+    await assert.rejects(agent_device_open(deaf.options, 'root', {device: 'gpu'}), {message: 'root still has no access to /dev/dri/renderD128, udev rule removed'});
     assert.deepStrictEqual(fs.readdirSync(path.join(deaf.base, path.dirname(CARD_RULE))), []);
 });
 
@@ -70,7 +70,7 @@ test('a machine without a card for an app is said so, and one whose card stays c
 test('the press opens the card beside an NVIDIA one, and none where that is alone', async function (t) {
     for (const nvidia of [{}, {files: {}}]) {
         const alone = machine_make(t, {nvidia});
-        await assert.rejects(agent_device_open(alone.options, USER, {device: 'gpu'}), {message: 'this machine has no video card for an app'});
+        await assert.rejects(agent_device_open(alone.options, USER, {device: 'gpu'}), {message: 'No GPU'});
         assert.deepStrictEqual([fs.existsSync(path.join(alone.base, '/etc/udev')), alone.asked()], [false, []]);
     }
     const both = machine_make(t, {cards: {renderD128: {driver: 'i915', mode: 0o600}}, nvidia: {files: {}}});
@@ -84,15 +84,15 @@ test('a user whose name could be read as more than a name gets no rule', async f
     const names = ['', 'me"', 'me", RUN+="/bin/sh -c id', 'me"\nKERNEL=="sda", OWNER="me', 'me\n', '$env{ID}', '%k', 'me you', 'me\\', '-u', '1000', '../me', 'me;id', 'me,you', 'домен'];
     for (const name of names) {
         for (const device of ['/dev/kvm', 'gpu']) {
-            assert.throws(() => agent_device_open.rule_text(name, device), /is no name a rule of udev's can hold/, JSON.stringify(name));
-            await assert.rejects(agent_device_open(machine.options, name, {device}), /is no name a rule of udev's can hold/);
+            assert.throws(() => agent_device_open.rule_text(name, device), /^Error: Username not supported by udev: /, JSON.stringify(name));
+            await assert.rejects(agent_device_open(machine.options, name, {device}), /^Error: Username not supported by udev: /);
         }
     }
     for (const name of ['user', '_apt', 'Greta', 'svc-app', 'app.one', 'user_1']) {
         assert.strictEqual(agent_device_open.rule_text(name, '/dev/kvm').split(`OWNER="${name}"`).length, 2);
         assert.strictEqual(agent_device_open.rule_text(name, 'gpu').split(`OWNER="${name}"`).length, 3);
     }
-    await assert.rejects(agent_device_open(machine.options, 'nobody-of-that-name', {device: '/dev/kvm'}), {message: 'no user named nobody-of-that-name is on this machine'});
+    await assert.rejects(agent_device_open(machine.options, 'nobody-of-that-name', {device: '/dev/kvm'}), {message: 'No user nobody-of-that-name'});
     assert.deepStrictEqual([fs.existsSync(path.join(machine.base, '/etc')), machine.asked()], [false, []], 'nothing was written or run');
 });
 
@@ -107,10 +107,10 @@ test('no other device is opened, whatever it is named as', async function (t) {
 test('a machine without the device, or without udev, is said so, and nothing is written', async function (t) {
     const bare = machine_make(t, {});
     fs.rmSync(path.join(bare.base, '/dev/kvm'));
-    await assert.rejects(agent_device_open(bare.options, USER, {device: '/dev/kvm'}), {message: 'this machine has no /dev/kvm'});
+    await assert.rejects(agent_device_open(bare.options, USER, {device: '/dev/kvm'}), {message: 'No /dev/kvm'});
     const no_udev = machine_make(t, {});
     fs.rmSync(path.join(no_udev.base, '/usr/bin/udevadm'));
-    await assert.rejects(agent_device_open(no_udev.options, USER, {device: '/dev/kvm'}), {message: 'no udevadm is on this machine, so no rule of udev\'s opens /dev/kvm here'});
+    await assert.rejects(agent_device_open(no_udev.options, USER, {device: '/dev/kvm'}), {message: 'udevadm not installed'});
     assert.deepStrictEqual([bare, no_udev].map(v => fs.existsSync(path.join(v.base, '/etc'))), [false, false]);
 });
 
@@ -118,14 +118,14 @@ test('a machine without the device, or without udev, is said so, and nothing is 
 // comes back, and udev is told
 test('a rule that changed nothing, or that udev refused, is taken out again', async function (t) {
     const failed = machine_make(t, {trigger: 'echo "Failed to open the device kvm: No such device" >&2; exit 1'});
-    await assert.rejects(agent_device_open(failed.options, USER, {device: '/dev/kvm'}), {message: 'udevadm trigger --name-match=kvm: Failed to open the device kvm: No such device; the rule is taken out again'});
+    await assert.rejects(agent_device_open(failed.options, USER, {device: '/dev/kvm'}), {message: 'udevadm trigger --name-match=kvm: Failed to open the device kvm: No such device, udev rule removed'});
     assert.deepStrictEqual([fs.readdirSync(path.join(failed.base, path.dirname(RULE))), failed.asked()], [[], ['control --reload', 'trigger --name-match=kvm', 'control --reload']]);
 
     // The device stays its owner's: here the user of the tests', where root was to have it
     const deaf = machine_make(t, {});
     fs.mkdirSync(path.join(deaf.base, path.dirname(RULE)), {recursive: true});
     fs.writeFileSync(path.join(deaf.base, RULE), '# by hand\n');
-    await assert.rejects(agent_device_open(deaf.options, 'root', {device: '/dev/kvm'}), {message: 'udev read the rule, and /dev/kvm is still not root\'s; the rule is taken out again'});
+    await assert.rejects(agent_device_open(deaf.options, 'root', {device: '/dev/kvm'}), {message: 'root still has no access to /dev/kvm, udev rule removed'});
     assert.strictEqual(fs.readFileSync(path.join(deaf.base, RULE), 'utf8'), '# by hand\n');
     assert.deepStrictEqual(deaf.asked().slice(-2), ['settle', 'control --reload']);
 });

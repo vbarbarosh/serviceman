@@ -33,7 +33,7 @@ test('an app folder takes the last commit of its private repository when it is a
     const first = github.push('you/notes', {title: 'Notes in two columns', at: '2030-01-02T10:00:00Z', files: version('v2', {'data/notes.txt': 'an example'})});
 
     const refused = await rig.call('GET', '/api/v1/services/notes/github');
-    assert.deepStrictEqual([refused.status, refused.body.error], [404, 'notes has no repository on GitHub']);
+    assert.deepStrictEqual([refused.status, refused.body.error], [404, 'No GitHub repository']);
     const connected = await rig.call('PUT', '/api/v1/services/notes/github', {address: 'you/notes', token: ` ${GITHUB_TOKEN}\n`});
     assert.strictEqual(connected.status, 200, JSON.stringify(connected.body));
     assert.strictEqual(entry_of(world).github, ADDRESS);
@@ -107,7 +107,7 @@ test('two who press at once get one new version, and one who leaves gets it as w
     github.push('you/notes', {title: 'First', files: version('v2', {'bin/build': '#!/bin/sh\nsleep 1\n'})});
     const answers = await Promise.all([update(world), update(world)]);
     assert.deepStrictEqual(answers.map(v => v.status).sort(), [200, 409], JSON.stringify(answers.map(v => v.body)));
-    assert.match(answers.find(v => v.status === 409).body.error, /^notes is busy fetching its new version from GitHub: try again when it is done$/);
+    assert.match(answers.find(v => v.status === 409).body.error, /^Busy: downloading from GitHub$/);
     assert.strictEqual(await visit(world), 'v2 configured, data: hers');
     assert.strictEqual((await news(world)).failed, null, 'the one refused is no failure of the commit');
 
@@ -135,7 +135,7 @@ test('an app changed while its new version is on the way stays as it is', async 
         answer_own();
     };
     const refused = await update(world);
-    assert.deepStrictEqual([refused.status, refused.body.error], [409, 'notes was changed while its new version was fetched: try again']);
+    assert.deepStrictEqual([refused.status, refused.body.error], [409, 'notes changed during the download: retry']);
     assert.strictEqual(await visit(world), 'v1 configured, data: hers');
     github.answer = null;
     assert.strictEqual((await update(world)).status, 200);
@@ -160,7 +160,7 @@ test('a zip that is too big is refused, and none is left behind', async function
     const commit = github.push('you/notes', {title: 'First', files: version('v2')});
     const service = {name: 'notes', github: ADDRESS, state: {work: null, doing: null}};
     const app = {state_dir: path.join(dir, 'state'), service_by_name: {notes: service}};
-    await assert.rejects(service_github_replace(app, service, 10), {status: 413, message: 'the zip of you/notes was not read whole: the body is above 10 bytes'});
+    await assert.rejects(service_github_replace(app, service, 10), {status: 413, message: 'the zip of you/notes was not read whole: Body too large: over 10 bytes'});
     assert.deepStrictEqual([service.state, service_commits.of(app, 'notes').failed.commit], [{work: null, doing: null}, commit]);
     assert.deepStrictEqual(fs.readdirSync(dir), ['state']);
 });
@@ -170,7 +170,7 @@ test('what is no app folder there is refused before the app is touched, and said
     const pid = await visit(world, '/pid');
     world.github.push('you/notes', {title: 'A page', files: {'index.html': 'x'}});
     const refused = await update(world);
-    assert.deepStrictEqual([refused.status, refused.body], [400, {error: 'you/notes has no bin/run, at its top or in its one folder: an app folder starts with it.'}]);
+    assert.deepStrictEqual([refused.status, refused.body], [400, {error: 'you/notes has no bin/run'}]);
     assert.strictEqual(await visit(world, '/pid'), pid);
     assert.strictEqual((await news(world)).failed.error, refused.body.error);
 });
@@ -197,7 +197,7 @@ test('an app folder is taken from one folder of a repository, and a commit besid
     const said = await news(world);
     assert.deepStrictEqual([said.state, said.newer, said.last.title], ['newer', null, 'And the app'], 'how many changed the folder is not known');
     const missing = await rig.call('PUT', '/api/v1/services/notes/github', {address: `${ADDRESS}/tree/main/tools/lab`});
-    assert.deepStrictEqual([missing.status, missing.body.error], [404, 'you/notes has no folder tools/lab']);
+    assert.deepStrictEqual([missing.status, missing.body.error], [404, 'No folder tools/lab in you/notes']);
     assert.strictEqual(entry_of(world).github, address, 'and nothing is saved');
 });
 
@@ -267,8 +267,8 @@ test('an app of files is taken from a private repository with a token, kept once
         const {status, body} = await rig.call('PUT', '/api/v1/apps/games/github', {address: ADDRESS, token});
         return [status, body.made, body.error];
     }
-    assert.deepStrictEqual(await put(), [404, undefined, 'GitHub has no public repository you/notes: a private one needs a token']);
-    assert.deepStrictEqual(await put('github_pat_gone'), [400, undefined, 'GitHub does not take the token for you/notes: it expired, was taken back, or was not copied whole']);
+    assert.deepStrictEqual(await put(), [404, undefined, 'No public repository you/notes: a private one needs a token']);
+    assert.deepStrictEqual(await put('github_pat_gone'), [400, undefined, 'GitHub token invalid or expired']);
     assert.deepStrictEqual((await rig.call('GET', '/api/v1/secrets')).body.global, []);
     assert.deepStrictEqual(await put(GITHUB_TOKEN), [201, true, undefined]);
     assert.strictEqual((await rig.visit('games.localhost', '/')).body, '<title>Games 1</title>');
@@ -315,15 +315,15 @@ test('what GitHub refuses is said in words that help, and nothing is saved', asy
         const answer = await rig.call('PUT', '/api/v1/services/notes/github', {address, token});
         answers.push([address, answer.status, answer.body.error]);
     }
-    const odd = 'the token has a space or a character in it that no token of GitHub\'s has: copy it again, and nothing beside it';
+    const odd = 'Invalid GitHub token';
     assert.deepStrictEqual(answers, [
-        ['you/notes', 404, 'GitHub has no public repository you/notes: a private one needs a token'],
-        ['you/notes', 400, 'GitHub does not take the token for you/notes: it expired, was taken back, or was not copied whole'],
-        ['you/notes', 404, 'GitHub has no repository you/notes that this token may read: check the name, and that the token has this repository, with Contents: Read-only'],
-        ['you/none', 404, 'GitHub has no public repository you/none: a private one needs a token'],
-        ['you/empty', 409, 'you/empty is empty: it has no commit yet'],
-        ['https://github.com/you/site/tree/dev', 404, 'you/site has no branch dev'],
-        ['https://gitlab.com/you/notes', 400, 'the address of a repository on GitHub is required: https://github.com/you/games, or of a folder in it'],
+        ['you/notes', 404, 'No public repository you/notes: a private one needs a token'],
+        ['you/notes', 400, 'GitHub token invalid or expired'],
+        ['you/notes', 404, 'No access to you/notes: token needs Contents: Read-only'],
+        ['you/none', 404, 'No public repository you/none: a private one needs a token'],
+        ['you/empty', 409, 'Repository you/empty is empty'],
+        ['https://github.com/you/site/tree/dev', 404, 'No branch dev in you/site'],
+        ['https://gitlab.com/you/notes', 400, 'Repository required: https://github.com/you/games'],
         ['you/notes', 400, odd],
         ['you/notes', 400, odd],
     ]);
@@ -334,7 +334,7 @@ test('what GitHub refuses is said in words that help, and nothing is saved', asy
     const image = {name: 'blog', type: 'docker', remote: 'laptop', image: 'demo/blog:1', publish: {host: 'blog.localhost', port: 8080}};
     assert.strictEqual((await rig.call('POST', '/api/v1/services', {service: image})).status, 200);
     const refused = await rig.call('PUT', '/api/v1/services/blog/github', {address: 'you/site'});
-    assert.deepStrictEqual([refused.status, refused.body.error], [400, 'blog is taken from no repository: an app folder is, a docker service kept as a folder, or an app of files that serviceman keeps']);
+    assert.deepStrictEqual([refused.status, refused.body.error], [400, 'GitHub not supported for blog']);
     for (const [method, address] of [['GET', '/api/v1/services/notes/github'], ['PUT', '/api/v1/services/notes/github'], ['DELETE', '/api/v1/services/notes/github'], ['PUT', '/api/v1/apps/notes/github']]) {
         assert.strictEqual(control_route_right(method, address), null, `${method} ${address}: the owner's alone, no token's`);
     }
@@ -377,9 +377,9 @@ test('the news of a repository say how the two commits stand, and why GitHub doe
     const table = [
         [{status: 403, headers: {'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset)}}, 'GitHub answers no more questions from here for 24 minutes: without a token it takes 60 an hour', true],
         [{status: 429, headers: {'retry-after': '30'}}, 'GitHub answers no more questions from here for a minute: without a token it takes 60 an hour', true],
-        [{status: 503, body: '<!doctype html><title>Unicorn!</title>'}, 'GitHub answered 503 for you/site: try again in a while', false],
-        [{status: 200, body: '<!doctype html><title>Sign in to the hotel</title>'}, 'GitHub answered 200 for you/site: try again in a while', false],
-        [null, 'GitHub could not be reached: other side closed', false],
+        [{status: 503, body: '<!doctype html><title>Unicorn!</title>'}, 'GitHub: HTTP 503 for you/site', false],
+        [{status: 200, body: '<!doctype html><title>Sign in to the hotel</title>'}, 'GitHub: HTTP 200 for you/site', false],
+        [null, 'GitHub unreachable: other side closed', false],
     ];
     for (const [given, words, token] of table) {
         github.answer = function (req, res) {

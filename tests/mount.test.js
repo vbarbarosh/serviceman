@@ -186,7 +186,7 @@ test('a machine with no root half: its row names it and the command that gives i
     await wait_until(() => online(running) && (running.app.remote_by_name.vps1.state.mounts_said !== null));
     const view = (await state_read(running)).mounts[0];
     assert.strictEqual(view.state, 'cannot');
-    assert.strictEqual(view.problem, `vps1: no root half to mount with: sudo ${path.join(base, 'agent-vps1', 'bin', 'install-root')}`);
+    assert.strictEqual(view.problem, `vps1: No root agent: sudo ${path.join(base, 'agent-vps1', 'bin', 'install-root')}`);
 });
 
 // An update restarts the root half, and for the seconds systemd takes to start the new one its
@@ -416,7 +416,7 @@ test('an agent folder too deep for a socket file puts the sockets in a temp fold
     });
     const answer = await agent_mounts_set({root_socket: path.join(base, 'none.sock')}, [{name: 'deep one', path: '/mnt/deep', mode: 'ro'}], null);
     assert.strictEqual(answer.root, false);
-    assert.match(answer.items[0].error, /^no root half to mount with: sudo .*\/bin\/install-root$/);
+    assert.match(answer.items[0].error, /^No root agent: sudo .*\/bin\/install-root$/);
     const dir = path.join(os.tmpdir(), `serviceman-mounts-${process.getuid()}`);
     const socket = path.join(dir, `${crypto.createHash('sha256').update('deep one').digest('hex').slice(0, 16)}.sock`);
     assert.strictEqual(fs.lstatSync(socket).isSocket(), true);

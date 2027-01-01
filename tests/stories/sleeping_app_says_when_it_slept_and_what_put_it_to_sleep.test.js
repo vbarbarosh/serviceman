@@ -42,10 +42,10 @@ describe('Sleeping app says when it slept and what put it to sleep | stories', f
         await phase_reached(rig, 'stopped');
         const idle = /service_stop_begin\] service=plants instance=1 reason="(idle for [^"]+)"/.exec(rig.lines.join('\n'))[1];
         const morning = [
-            ['asleep', 'slept <took>'],
+            ['asleep', 'asleep <took>'],
             ['starting', 'started in <took>'],
             ['running', `ran <took> · slept: ${idle}`],
-            ['asleep', `asleep for <took> · ${idle}`],
+            ['asleep', `asleep <took> · ${idle}`],
         ];
         assert.deepStrictEqual((await bands_said(card)).slice(-4), morning);
         assert.match(card.summary, /^ran \d[^ ]* · 1 start, \d[^ ]*s$/);
@@ -55,20 +55,20 @@ describe('Sleeping app says when it slept and what put it to sleep | stories', f
         assert.strictEqual((await rig.call('POST', '/api/v1/services/plants/stop')).status, 202);
         await phase_reached(rig, 'stopped');
         const whole = morning.slice(0, 3).concat([
-            ['asleep', `slept <took> · ${idle}`],
+            ['asleep', `asleep <took> · ${idle}`],
             ['starting', 'started in <took>'],
-            ['running', 'ran <took> · stopped by hand'],
+            ['running', 'ran <took> · stopped'],
         ]);
-        assert.deepStrictEqual((await bands_said(card)).slice(-7), whole.concat([['stopped', 'stopped by hand <took>']]));
+        assert.deepStrictEqual((await bands_said(card)).slice(-7), whole.concat([['stopped', 'stopped <took>']]));
 
         await rig.serviceman_stop();
         await rig.serviceman_start();
         await rig.until(() => rig.lines.some(v => /\[serviceman_begin\] /.test(v)), 'serviceman is up again');
         const after = await bands_said(card);
         assert.deepStrictEqual(after.slice(-9), whole.concat([
-            ['stopped', 'stopped by hand <took>'],
-            ['off', 'serviceman was off <took> · it was stopped'],
-            ['stopped', 'stopped by hand <took>'],
+            ['stopped', 'stopped <took>'],
+            ['off', 'serviceman down <took> · stopped'],
+            ['stopped', 'stopped <took>'],
         ]));
 
         // The same by hand

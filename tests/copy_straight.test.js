@@ -113,19 +113,19 @@ test('a copy whose machines do not reach each other goes through serviceman at o
     }
     const nobody = await free_port();
     rig.server.state.doors_peer = {addresses: ['127.0.0.1'], port: nobody};
-    assert.deepStrictEqual(await through('b'), ['ok', 'serviceman', `laptop does not reach server at 127.0.0.1:${nobody}: connect ECONNREFUSED 127.0.0.1:${nobody}`]);
-    assert.deepStrictEqual(await through('c'), ['ok', 'serviceman', `laptop does not reach server at 127.0.0.1:${nobody}: connect ECONNREFUSED 127.0.0.1:${nobody}`], 'the reason of an address not asked again yet is the one it gave');
+    assert.deepStrictEqual(await through('b'), ['ok', 'serviceman', `No route from laptop to server at 127.0.0.1:${nobody}: connect ECONNREFUSED 127.0.0.1:${nobody}`]);
+    assert.deepStrictEqual(await through('c'), ['ok', 'serviceman', `No route from laptop to server at 127.0.0.1:${nobody}: connect ECONNREFUSED 127.0.0.1:${nobody}`], 'the reason of an address not asked again yet is the one it gave');
 
     // An address that takes the connection and never answers is given up on after three seconds
     const deaf = net.createServer(function () {});
     await new Promise(v => deaf.listen(0, '127.0.0.1', v));
     t.after(() => deaf.close());
     rig.server.state.doors_peer = {addresses: ['127.0.0.1'], port: deaf.address().port};
-    assert.deepStrictEqual(await through('d'), ['ok', 'serviceman', `laptop does not reach server at 127.0.0.1:${deaf.address().port}: no answer within 3 s`]);
+    assert.deepStrictEqual(await through('d'), ['ok', 'serviceman', `No route from laptop to server at 127.0.0.1:${deaf.address().port}: timeout after 3s`]);
 
     rig.server.state.doors_peer = null;
     rig.app.door_peers = {};
-    assert.deepStrictEqual(await through('e'), ['ok', 'serviceman', 'server\'s agent listens for no other machine: its peer port is off, or it is not on the tailnet']);
+    assert.deepStrictEqual(await through('e'), ['ok', 'serviceman', 'No peer port on server']);
 
     for (const name of ['laptop', 'server']) {
         const remote = rig.app.remote_by_name[name];
@@ -140,7 +140,7 @@ test('a copy whose machines do not reach each other goes through serviceman at o
             },
             set: function () {},
         });
-        assert.deepStrictEqual(await through(`old-${name}`), ['ok', 'serviceman', `${name}'s agent is older than straight copies: update it`]);
+        assert.deepStrictEqual(await through(`old-${name}`), ['ok', 'serviceman', `Agent on ${name} is outdated`]);
         Object.defineProperty(remote.state.resources, 'can', {configurable: true, enumerable: true, writable: true, value: can});
     }
 });
@@ -214,7 +214,7 @@ test('a copy whose machine loses its link to serviceman goes on straight once it
     await wait_until(() => item.received > 40*MB);
     rig.server.state.socket.destroy();
     await wait_until(() => item.phase === 'retrying');
-    assert.match(item.said, /^(remote server is offline|server cannot be reached)/);
+    assert.match(item.said, /^server is offline$/);
     await wait_until(() => rig.server.state.phase === 'online');
 
     // Its hello said where it listens itself: the way the test slows is put back
@@ -321,7 +321,7 @@ test('a straight copy whose machine took every byte and does not say so is cut o
     await wait_until(() => item.received > MB);
     link.hold();
     await wait_until(() => item.phase === 'retrying');
-    assert.match(item.said, /^nothing moved for /);
+    assert.match(item.said, /^Stalled for /);
     assert.deepStrictEqual(log.filter(v => v.event === 'transfer_stalled').map(v => v.fields.way), ['straight']);
     assert.strictEqual(fs.statSync(path.join(rig.dir, 'b', fs.readdirSync(path.join(rig.dir, 'b'))[0])).size, 32*MB, 'the whole part is there');
     const carried = proxy.carried();
@@ -334,16 +334,16 @@ test('a straight copy whose machine took every byte and does not say so is cut o
 // Whatever the far end did last, the cut of a step (a stall, Pause, Cancel) ends it here at once
 // and says so there; one the far end let go of without a word is over too, and never waited on
 test('a straight step is over at once when it is cut, and when its machine ends it without an answer', async function (t) {
-    const cut = new Error('nothing moved for 30s');
+    const cut = new Error('Stalled for 30s');
     const moved = JSON.stringify({read: 100, taken: 100, now: null});
     const cases = [
-        {name: 'nothing came', far: [], cut, said: /^nothing moved for 30s$/},
-        {name: 'every byte is taken and the answer does not come', far: [['d', `${moved}\n`]], cut, said: /^nothing moved for 30s$/},
-        {name: 'the answer stops in the middle of its line', far: [['d', `${moved}\n{"said":{"rec`]], cut, said: /^nothing moved for 30s$/},
-        {name: 'the far end is done and never answered', far: [['d', `${moved}\n`], ['e', '']], said: /^the machine said nothing about the copy$/},
-        {name: 'the far end is gone without a word', far: [['x', '{}']], said: /^the machine said nothing about the copy$/},
+        {name: 'nothing came', far: [], cut, said: /^Stalled for 30s$/},
+        {name: 'every byte is taken and the answer does not come', far: [['d', `${moved}\n`]], cut, said: /^Stalled for 30s$/},
+        {name: 'the answer stops in the middle of its line', far: [['d', `${moved}\n{"said":{"rec`]], cut, said: /^Stalled for 30s$/},
+        {name: 'the far end is done and never answered', far: [['d', `${moved}\n`], ['e', '']], said: /^No response from the machine$/},
+        {name: 'the far end is gone without a word', far: [['x', '{}']], said: /^No response from the machine$/},
         {name: 'the far end is gone with one', far: [['x', '{"code":"ENOSPC","message":"no space left"}']], said: /^no space left$/},
-        {name: 'the stream is let go of here without a word', far: [], drop: true, said: /^the copy's stream was closed before the machine answered$/},
+        {name: 'the stream is let go of here without a word', far: [], drop: true, said: /^Copy interrupted$/},
     ];
     for (const fetch of ['part_fetch', 'tar_fetch']) {
         for (const item of cases) {
@@ -484,7 +484,7 @@ test('a straight copy is kept within the folder it makes, and a file that cannot
     fs.writeFileSync(path.join(from, 'closed.txt'), 'closed', {mode: 0o000});
     fs.writeFileSync(path.join(from, 'open.txt'), 'open');
     const some = await copied(rig, {disk: 'server', path: from}, {disk: 'laptop', dir: path.join(rig.dir, 'c')});
-    assert.deepStrictEqual([some.phase, some.said, some.way, some.left.names.map(v => v.path)], ['ok', '1 name could not be copied', 'straight', ['closed.txt']]);
+    assert.deepStrictEqual([some.phase, some.said, some.way, some.left.names.map(v => v.path)], ['ok', '1 name not copied', 'straight', ['closed.txt']]);
     assert.strictEqual(fs.readFileSync(path.join(rig.dir, 'c', 'proj', 'open.txt'), 'utf8'), 'open');
     const none = await copied(rig, {disk: 'server', path: path.join(from, 'none.txt')}, {disk: 'laptop', dir: path.join(rig.dir, 'c')});
     assert.deepStrictEqual([none.phase, /ENOENT/.test(none.said)], ['error', true]);

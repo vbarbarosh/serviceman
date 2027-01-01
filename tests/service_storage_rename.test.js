@@ -76,14 +76,14 @@ test('a rename is refused, with nothing changed, when what the app stores cannot
 
     const taken = await save(world, 'shop', 'store', {});
     assert.strictEqual(taken.status, 409, taken.body);
-    assert.strictEqual(JSON.parse(taken.body).error, 'data/store is there already on laptop, left by an app of that name before: take it away there, or pick another name');
+    assert.strictEqual(JSON.parse(taken.body).error, 'Folder in use: data/store on laptop');
     assert.strictEqual(service_phase(world.app.service_by_name.shop), 'running');
 
     world.agent.kill('SIGKILL');
     await wait_until(() => world.app.remote_by_name.laptop.state.phase !== 'online');
     const away = await save(world, 'shop', 'mall', {});
     assert.strictEqual(away.status, 409, away.body);
-    assert.strictEqual(JSON.parse(away.body).error, 'laptop is not connected, and what shop stores is there: rename it once laptop is back');
+    assert.strictEqual(JSON.parse(away.body).error, 'laptop is offline');
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(world.config_path, 'utf8')).services.map(v => v.name), ['shop']);
     assert.strictEqual(fs.readFileSync(path.join(world.agent_dir, 'data', 'shop', 'files', 'orders.txt'), 'utf8'), 'order 1041\n');
 });

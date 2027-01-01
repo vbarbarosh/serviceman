@@ -19,7 +19,7 @@ test('collections and a page of documents are read, the ask going in as data', a
             return answer({ok: [{name: 'items', type: 'collection', count: 2, bytes: 191, storage_bytes: 4096, index_bytes: 4096, indexes: 1}]});
         }
         if (ask.collection === 'gone') {
-            return answer({error: 'no collection called gone in orders', code: null});
+            return answer({error: 'No collection gone in orders', code: null});
         }
         if (ask.collection === 'slow') {
             return answer({error: 'operation exceeded time limit', code: 'MaxTimeMSExpired'});
@@ -50,11 +50,11 @@ test('collections and a page of documents are read, the ask going in as data', a
         ['/browse/documents?collection=items&skip=1.5', 400, /^\?skip is a whole number/],
         ['/browse/documents?collection=items&filter=' + encodeURIComponent('{a: db.x()}'), 400, /^the filter: "db\.x" is not a value/],
         ['/browse/documents?collection=items&sort=' + encodeURIComponent('{a: 1'), 400, /^the sort: a comma or } was expected/],
-        ['/browse/documents?collection=items&fields=' + encodeURIComponent('[1]'), 400, /^the fields is a document in braces/],
-        ['/browse/documents?collection=items&filter=' + encodeURIComponent('"x"'), 400, /^the filter is a document in braces/],
-        ['/browse/documents?collection=gone', 400, /^no collection called gone in orders$/],
-        ['/browse/documents?collection=slow', 400, /^it took longer than 20 s, and MongoDB stopped it: a filter on a field with an index makes it quick$/],
-        ['/browse/nothing', 404, /^no such door: \/nothing$/],
+        ['/browse/documents?collection=items&fields=' + encodeURIComponent('[1]'), 400, /^fields must be an object: /],
+        ['/browse/documents?collection=items&filter=' + encodeURIComponent('"x"'), 400, /^filter must be an object: /],
+        ['/browse/documents?collection=gone', 400, /^No collection gone in orders$/],
+        ['/browse/documents?collection=slow', 400, /^Timeout after 20s: filter by an indexed field$/],
+        ['/browse/nothing', 404, /^Not found: \/nothing$/],
     ];
     for (const [path, status, said] of refusals) {
         const refused = await call(running, path);
@@ -66,11 +66,11 @@ test('collections and a page of documents are read, the ask going in as data', a
     assert.deepStrictEqual([piped.status, JSON.parse(piped.body.ask.pipeline), piped.body.ask.skip, piped.body.ask.limit], [200, [{$match: {n: {$gt: 1}}}, {$group: {_id: '$city', n: {$sum: 1}}}], 0, 10]);
     const pipes = [
         ['', 200, null],
-        ['{$match: {}}', 400, /^the pipeline is a list of stages in brackets/],
-        ['[{$match: {}, $limit: 2}]', 400, /^the pipeline's stage 1 is a document of one stage/],
-        ['[{$match: {}}, 7]', 400, /^the pipeline's stage 2 is a document of one stage/],
-        ['[{$out: \'copy\'}]', 400, /^the pipeline's \$out writes into the database/],
-        ['[{$merge: {into: \'copy\'}}]', 400, /^the pipeline's \$merge writes into the database/],
+        ['{$match: {}}', 400, /^Pipeline must be a list: /],
+        ['[{$match: {}, $limit: 2}]', 400, /^Stage 1 must be like /],
+        ['[{$match: {}}, 7]', 400, /^Stage 2 must be like /],
+        ['[{$out: \'copy\'}]', 400, /^Read-only: \$out writes$/],
+        ['[{$merge: {into: \'copy\'}}]', 400, /^Read-only: \$merge writes$/],
         ['[{$match: {a: db.x()}}]', 400, /^the pipeline: "db\.x" is not a value/],
     ];
     for (const [pipeline, status, said] of pipes) {
@@ -81,7 +81,7 @@ test('collections and a page of documents are read, the ask going in as data', a
         }
     }
     const long = await call(running, '/browse/documents?collection=items&filter=' + 'x'.repeat(9000));
-    assert.match(long.body.error, /^the filter is longer than 8 KB$/);
+    assert.match(long.body.error, /^filter over 8 KB$/);
     const changed = await call(running, '/browse/collections', 'POST');
     assert.strictEqual(changed.status, 404);
     assert.strictEqual(scripts.length, 7, 'a refused ask runs nothing');
@@ -131,12 +131,12 @@ test('a document is added, put in place of another and deleted, the document typ
 
     const refusals = [
         ['/browse/documents', {document: '{}'}, 400, /^collection names the collection asked of$/],
-        ['/browse/documents', {collection: 'items', document: '[1]'}, 400, /^the document is a document in braces/],
+        ['/browse/documents', {collection: 'items', document: '[1]'}, 400, /^document must be an object: /],
         ['/browse/documents', {collection: 'items', document: '{a: db.x()}'}, 400, /^the document: "db\.x" is not a value/],
         ['/browse/documents/replace', {collection: 'items', document: '{}'}, 400, /^id is the _id of the document/],
         ['/browse/documents/delete', {collection: 'items'}, 400, /^id is the _id of the document/],
         ['/browse/documents/delete', {collection: 'gone', id: 1}, 400, /^it is not there any more/],
-        ['/browse/documents/drop', {collection: 'items'}, 404, /^no such door: \/documents\/drop$/],
+        ['/browse/documents/drop', {collection: 'items'}, 404, /^Not found: \/documents\/drop$/],
     ];
     for (const [path, body, status, said] of refusals) {
         const answered = await call(running, path, 'POST', body);
@@ -144,7 +144,7 @@ test('a document is added, put in place of another and deleted, the document typ
         assert.match(answered.body.error, said, path);
     }
     const big = await call(running, '/browse/documents', 'POST', {collection: 'items', document: `{a: '${'x'.repeat(5*1024*1024)}'}`});
-    assert.deepStrictEqual([big.status, big.body.error], [413, 'a document is 4 MB at most here']);
+    assert.deepStrictEqual([big.status, big.body.error], [413, 'Document over 4 MB']);
 });
 
 // A document edited with what it held when read (`was`): the script is given the fields the edit
@@ -174,7 +174,7 @@ test('a document edited is saved by the fields it changes, held to what they hel
     assert.match(scripts[0], /updateOne\(\{_id: id, \$expr: \{\$and: held\}\}, \[\{\$replaceWith: replaced\}\]\)/);
 
     const conflict = await call(running, '/browse/documents/replace', 'POST', {collection: 'conflict', id: 7, document: '{_id: 7, status: \'paid\'}', was});
-    assert.deepStrictEqual([conflict.status, conflict.body], [409, {error: 'it changed since it was read, by another hand: status is "shipped" now', changed: ['status'], item: {_id: 7, status: 'shipped', total: {$numberDecimal: '10.50'}}}]);
+    assert.deepStrictEqual([conflict.status, conflict.body], [409, {error: 'Changed by someone else: status is "shipped" now', changed: ['status'], item: {_id: 7, status: 'shipped', total: {$numberDecimal: '10.50'}}}]);
     const gone = await call(running, '/browse/documents/replace', 'POST', {collection: 'gone', id: 7, document: '{_id: 7}', was});
     assert.deepStrictEqual([gone.status, gone.body.error], [400, 'it is not there any more: deleted since the page was read']);
     const wrong = await call(running, '/browse/documents/replace', 'POST', {collection: 'items', id: 7, document: '{_id: 7}', was: '{a: db.x()}'});
@@ -219,12 +219,12 @@ test('a document is read whole by its _id as the shell writes it, never as a con
 test('a database not reached, or a client that printed no answer, is 502', async function (t) {
     const said = await serve(t, () => 'MongoServerError: Authentication failed.\n');
     const refused = await call(said, '/browse/collections');
-    assert.deepStrictEqual([refused.status, refused.body.error], [502, 'mongosh printed no answer: MongoServerError: Authentication failed.']);
+    assert.deepStrictEqual([refused.status, refused.body.error], [502, 'No output from mongosh: MongoServerError: Authentication failed.']);
     const thrown = await serve(t, function () {
-        throw new Error('vps1 is not connected');
+        throw new Error('vps1 is offline');
     });
     const away = await call(thrown, '/browse/collections');
-    assert.deepStrictEqual([away.status, away.body.error], [502, 'vps1 is not connected']);
+    assert.deepStrictEqual([away.status, away.body.error], [502, 'vps1 is offline']);
 });
 
 // PostgreSQL's page: what is typed reaches the script as the hex of its ask alone, never as
@@ -238,7 +238,7 @@ test('a PostgreSQL\'s page: what is typed goes in as hex, and its rows come back
         const ask = JSON.parse(Buffer.from(/^SET LOCAL serviceman\.ask = '([0-9a-f]+)';$/m.exec(script)[1], 'hex').toString('utf8'));
         asks.push(ask);
         if (ask.collection === 'gone') {
-            return 'serviceman-answer {"error": "no table called gone in shop", "code": "P0001", "hint": ""}\nserviceman-count \n';
+            return 'serviceman-answer {"error": "No table gone in shop", "code": "P0001", "hint": ""}\nserviceman-count \n';
         }
         if (ask.collection === 'wrong') {
             return 'serviceman-answer {"error": "column \\"nam\\" does not exist", "code": "42703", "hint": "Perhaps you meant to reference the column \\"items.name\\"."}\nserviceman-count \n';
@@ -260,9 +260,9 @@ test('a PostgreSQL\'s page: what is typed goes in as hex, and its rows come back
     const query = await call(running, '/browse/aggregate?' + new URLSearchParams({collection: 'items', pipeline: 'SELECT 1;'}));
     assert.deepStrictEqual([query.status, query.body.count, query.body.more, asks[1].query], [200, null, false, 'SELECT 1']);
     const refusals = [
-        ['/browse/documents?collection=gone', 400, 'no table called gone in shop'],
+        ['/browse/documents?collection=gone', 400, 'No table gone in shop'],
         ['/browse/documents?collection=wrong', 400, 'column "nam" does not exist (Perhaps you meant to reference the column "items.name".)'],
-        ['/browse/aggregate?collection=writes', 400, 'it writes, and what is typed here is only read, a row being changed by its own buttons: cannot execute DELETE in a read-only transaction'],
+        ['/browse/aggregate?collection=writes', 400, 'Read-only: cannot execute DELETE in a read-only transaction'],
     ];
     for (const [path, status, said] of refusals) {
         const refused = await call(running, path);
@@ -270,7 +270,7 @@ test('a PostgreSQL\'s page: what is typed goes in as hex, and its rows come back
     }
     const silent = await serve(t, () => 'psql: error: connection to server at "127.0.0.1", port 5432 failed\n', postgresql_adapter);
     const away = await call(silent, '/browse/collections');
-    assert.deepStrictEqual([away.status, away.body.error], [502, 'psql printed no answer: psql: error: connection to server at "127.0.0.1", port 5432 failed']);
+    assert.deepStrictEqual([away.status, away.body.error], [502, 'No output from psql: psql: error: connection to server at "127.0.0.1", port 5432 failed']);
 });
 
 // MySQL's page: what is typed reaches the script as hex alone, prepared as one statement; the
@@ -322,7 +322,7 @@ test('a MySQL\'s page: what is typed goes in as hex, and its values are read by 
     const slow = await call(running, '/browse/documents?collection=slow');
     assert.deepStrictEqual([slow.status, slow.body.count, slow.body.items.length], [200, null, 2]);
     const refusals = [
-        ['/browse/aggregate?collection=items&pipeline=' + encodeURIComponent('DELETE FROM `syntax`'), 400, 'only what one SELECT gives is read here, a row being changed by its own buttons: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near \'x ) LIMIT 0\' at line 2'],
+        ['/browse/aggregate?collection=items&pipeline=' + encodeURIComponent('DELETE FROM `syntax`'), 400, 'SELECT only: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near \'x ) LIMIT 0\' at line 2'],
         ['/browse/documents?collection=away', 502, 'ERROR 2002 (HY000): Can\'t connect to MySQL server on \'127.0.0.1:3306\' (111)'],
     ];
     for (const [path, status, said] of refusals) {
@@ -342,7 +342,7 @@ test('a PostgreSQL\'s row is added, edited and deleted by its key, what is typed
         const ask = JSON.parse(Buffer.from(/^SET LOCAL serviceman\.ask = '([0-9a-f]+)';$/m.exec(script)[1], 'hex').toString('utf8'));
         asks.push(ask);
         if (ask.collection === 'events') {
-            return 'serviceman-answer {"error": "events has no primary key, nor a unique key of NOT NULL columns, to name one row by: its rows are read alone", "code": "SMRO1", "hint": null, "detail": null}\n';
+            return 'serviceman-answer {"error": "Read-only: no primary or unique key in events", "code": "SMRO1", "hint": null, "detail": null}\n';
         }
         if (ask.collection === 'lines') {
             return 'serviceman-answer {"error": "insert or update on table \\"lines\\" violates foreign key constraint \\"lines_order_id_fkey\\"", "code": "23503", "hint": null, "detail": "Key (order_id)=(999) is not present in table \\"orders\\"."}\n';
@@ -366,7 +366,7 @@ test('a PostgreSQL\'s row is added, edited and deleted by its key, what is typed
     const saved = await call(running, '/browse/documents/replace', 'POST', {collection: 'items', id: {id: 7}, document: '{"id": 7, "status": "paid", "big": 9007199254740993}', was});
     assert.deepStrictEqual([saved.status, saved.body.saved, asks[1].id, asks[1].set, asks[1].was], [200, ['status'], {id: 7}, {status: 'paid'}, {status: 'new'}]);
     const conflict = await call(running, '/browse/documents/replace', 'POST', {collection: 'conflict', id: {id: 7}, document: '{"status": "paid"}', was});
-    assert.deepStrictEqual([conflict.status, conflict.body.error, conflict.body.changed, conflict.body.item.status], [409, 'it changed since it was read, by another hand: status is "shipped" now', ['status'], 'shipped']);
+    assert.deepStrictEqual([conflict.status, conflict.body.error, conflict.body.changed, conflict.body.item.status], [409, 'Changed by someone else: status is "shipped" now', ['status'], 'shipped']);
     const removed = await call(running, '/browse/documents/delete', 'POST', {collection: 'items', id: {id: 7}});
     assert.deepStrictEqual([removed.status, asks[3].id, asks[3].set], [200, {id: 7}, null]);
     const read = await call(running, '/browse/document?' + new URLSearchParams({collection: 'items', id: JSON.stringify({id: {$numberLong: '9007199254740993'}})}));
@@ -375,10 +375,10 @@ test('a PostgreSQL\'s row is added, edited and deleted by its key, what is typed
     assert.match(Buffer.from(/^SET LOCAL serviceman\.ask = '([0-9a-f]+)';$/m.exec(scripts[4])[1], 'hex').toString('utf8'), /"id":\{"id":9007199254740993\}/);
 
     const refusals = [
-        ['POST', '/browse/documents', {collection: 'events', document: '{}'}, 405, /^events has no primary key/],
+        ['POST', '/browse/documents', {collection: 'events', document: '{}'}, 405, /^Read-only: no primary or unique key in events$/],
         ['POST', '/browse/documents', {collection: 'lines', document: '{"order_id": 999}'}, 400, 'insert or update on table "lines" violates foreign key constraint "lines_order_id_fkey": Key (order_id)=(999) is not present in table "orders".'],
-        ['POST', '/browse/documents', {collection: 'items', document: '[1]'}, 400, /^the row is a JSON object of its columns/],
-        ['POST', '/browse/documents', {collection: 'items', document: '{"n": 1e999}'}, 400, 'Infinity is no number JSON holds: write it as text, "Infinity"'],
+        ['POST', '/browse/documents', {collection: 'items', document: '[1]'}, 400, /^row must be an object: /],
+        ['POST', '/browse/documents', {collection: 'items', document: '{"n": 1e999}'}, 400, 'Infinity is not a JSON number: use "Infinity"'],
         ['POST', '/browse/documents/replace', {collection: 'items', id: 7, document: '{}'}, 400, /^id names the row by its key/],
         ['POST', '/browse/documents/replace', {collection: 'items', id: {id: 7}, document: '{}', was: '{oops'}, 400, /^the row as it was read is no JSON/],
         ['GET', '/browse/document?collection=items&id=' + encodeURIComponent('{id'), null, 400, /^\?id is the row's key as JSON/],
@@ -443,7 +443,7 @@ test('a SQLite file\'s rows are not changed here, and the answer says why', asyn
     const running = await serve(t, () => assert.fail('nothing is asked of the file'), sqlite_adapter);
     for (const [path, body] of [['/browse/documents', {collection: 'notes', document: '{}'}], ['/browse/documents/replace', {collection: 'notes', id: {id: 1}, document: '{}'}], ['/browse/documents/delete', {collection: 'notes', id: {id: 1}}]]) {
         const refused = await call(running, path, 'POST', body);
-        assert.deepStrictEqual([refused.status, refused.body.error], [405, 'a SQLite file is its app\'s own data: it is read here alone, never written under its app'], path);
+        assert.deepStrictEqual([refused.status, refused.body.error], [405, 'Read-only: SQLite file'], path);
     }
 });
 

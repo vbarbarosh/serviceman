@@ -49,7 +49,7 @@ test('a machine\'s Settings: each card says its change and what Save does, and s
     assert.deepStrictEqual([title.changes, title.save_ok, title.foot.text], [[], false, '']);
     title.model.title = 'Hetzner, Falkenstein, rack 2';
     assert.deepStrictEqual(title.changes, ['Hetzner, Falkenstein → Hetzner, Falkenstein, rack 2']);
-    assert.deepStrictEqual([title.save_ok, title.foot], [true, {text: 'Only how the pages name it: nothing restarts.', bad: false}]);
+    assert.deepStrictEqual([title.save_ok, title.foot], [true, {text: '', bad: false}]);
     const written = await saved(() => title.card_save());
     assert.deepStrictEqual(written, [{url: '/api/v1/remotes/vps1', method: 'PUT', body: {remote: Object.assign({}, VPS1, {title: 'Hetzner, Falkenstein, rack 2'})}}]);
 
@@ -57,30 +57,30 @@ test('a machine\'s Settings: each card says its change and what Save does, and s
     kind.kind = 'server';
     kind.card_open('kind');
     kind.kind_pick = 'laptop';
-    assert.deepStrictEqual([kind.changes, kind.foot.text], [['a server → a laptop'], 'Only how the pages draw it: nothing restarts.']);
+    assert.deepStrictEqual([kind.changes, kind.foot.text], [['Server → Laptop'], '']);
     assert.deepStrictEqual(await saved(() => kind.card_save()), [{url: '/api/v1/remotes/vps1/kind', method: 'PUT', body: {kind: 'laptop'}}]);
     assert.deepStrictEqual([kind.kind, kind.open], ['laptop', '']);
 
     const access = form_self(form, VPS1, []);
     access.access_another();
-    assert.deepStrictEqual([access.open, access.changes, access.save_ok], ['access', ['a new token'], true]);
+    assert.deepStrictEqual([access.open, access.changes, access.save_ok], ['access', ['New token'], true]);
     assert.match(access.model.token, /^[0-9a-f]{64}$/);
-    assert.strictEqual(access.foot.text, 'Its agent keeps the old token: once this is saved, vps1 cannot dial in until it is given the new one, with the line its Install tab has.');
+    assert.strictEqual(access.foot.text, 'Old token stops working: reinstall the agent');
     access.card_cancel();
     assert.deepStrictEqual([access.open, access.model.token], ['', VPS1.token]);
 
     const named = form_self(form, VPS1, [{kind: 'service', name: 'authwall'}, {kind: 'service', name: 'uptime-kuma'}]);
     named.card_open('name');
     named.model.name = 'vps-new';
-    assert.deepStrictEqual([named.changes, named.save_ok, named.foot], [['vps1 → vps-new'], false, {text: 'Not while authwall and uptime-kuma run on it: a new name waits until they move.', bad: true}]);
+    assert.deepStrictEqual([named.changes, named.save_ok, named.foot], [['vps1 → vps-new'], false, {text: 'Used by authwall, uptime-kuma: cannot rename', bad: true}]);
     assert.deepStrictEqual(await saved(() => named.card_save()), []);
     named.model.name = 'Bad Name';
-    assert.deepStrictEqual(named.foot, {text: 'Lowercase letters, digits, - and _ only, starting with a letter or a digit.', bad: true});
+    assert.deepStrictEqual(named.foot, {text: 'a-z 0-9 - _, starting with a letter or a digit', bad: true});
 
     const free = form_self(form, VPS1, []);
     free.card_open('name');
     free.model.name = 'vps-new';
-    assert.deepStrictEqual([free.save_ok, free.foot.text], [true, 'Renames it here; its agent dials in again as vps-new. Nothing restarts.']);
+    assert.deepStrictEqual([free.save_ok, free.foot.text], [true, 'Nothing restarts']);
     assert.deepStrictEqual(await saved(() => free.card_save()), [{url: '/api/v1/remotes/vps1', method: 'PUT', body: {remote: Object.assign({}, VPS1, {name: 'vps-new'})}}]);
 });
 
@@ -94,12 +94,12 @@ test('a machine\'s Settings: Boards ticks the ones it opens, and writes those al
     const made_since = {name: 'games', machines: ['vps1'], apps: []};
 
     const card = form_self(form, VPS1, [], boards);
-    assert.deepStrictEqual(boards_card(card), {value: 'home', says: 'your apps on one page; a browser on vps1 opens home.localhost:4461'});
+    assert.deepStrictEqual(boards_card(card), {value: 'home', hosts: ['home.localhost:4461']});
     card.card_open('boards');
     assert.deepStrictEqual([card.boards_pick, card.changes, card.save_ok], [['home'], [], false]);
     card.boards_pick = ['home', 'apps'];
     assert.deepStrictEqual([card.changes, card.save_ok], [['home → apps, home'], true]);
-    assert.deepStrictEqual(card.foot, {text: 'On vps1 alone: nobody else on its network reaches them. Nothing restarts.', bad: false});
+    assert.deepStrictEqual(card.foot, {text: '', bad: false});
     const apps_on = {name: 'apps', machines: ['laptop', 'vps1'], apps: ['notes']};
     assert.deepStrictEqual(await saved(() => card.card_save(), boards.concat([made_since])), [{url: '/api/v1/boards', method: 'PUT', body: {boards: [apps_on, boards[1], boards[2], made_since]}}]);
 
@@ -112,15 +112,15 @@ test('a machine\'s Settings: Boards ticks the ones it opens, and writes those al
     await refused('boards[2]: work.localhost is a board and an app on vps1', () => card.card_save());
     assert.deepStrictEqual([card.open, card.busy, card.foot], ['boards', false, {text: 'boards[2]: work.localhost is a board and an app on vps1', bad: true}]);
 
-    assert.deepStrictEqual(boards_card(form_self(form, VPS1, [], [boards[0]])), {value: 'none', says: 'your apps on one page; once published here, a browser on vps1 opens apps.localhost:3000'});
-    assert.deepStrictEqual(boards_card(form_self(form, VPS1, [], [])), {value: 'none', says: 'your apps on one page, which a browser on vps1 opens at localhost'});
+    assert.deepStrictEqual(boards_card(form_self(form, VPS1, [], [boards[0]])), {value: 'none', hosts: []});
+    assert.deepStrictEqual(boards_card(form_self(form, VPS1, [], [])), {value: 'none', hosts: []});
 });
 
 // What the Boards card says at rest
 function boards_card(self)
 {
-    const {value, says} = self.cards.find(v => v.id === 'boards');
-    return {value, says};
+    const {value, hosts} = self.cards.find(v => v.id === 'boards');
+    return {value, hosts};
 }
 
 // The form's own code, its imports the ones these cards use

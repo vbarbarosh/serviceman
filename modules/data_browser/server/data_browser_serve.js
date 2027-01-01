@@ -95,7 +95,7 @@ async function data_browser_serve(req, res, options)
             send_json(res, 200, Object.assign({skip: ask.skip, limit: ask.limit}, found));
             return;
         }
-        send_json(res, 404, {error: `no such door: ${tail}`});
+        send_json(res, 404, {error: `Not found: ${tail}`});
     }
     catch (error) {
         // A row another hand changed since it was read: which columns, and the row as it is now
@@ -115,13 +115,13 @@ async function change_serve(req, res, options, log)
     const commands = {'/documents': 'insert', '/documents/replace': 'replace', '/documents/delete': 'remove'};
     const command = commands[options.tail];
     if (command === undefined) {
-        send_json(res, 404, {error: `no such door: ${options.tail}`});
+        send_json(res, 404, {error: `Not found: ${options.tail}`});
         return;
     }
     // Read to its end first, so the refusal reaches the page rather than a connection cut
     const body = await body_json(req);
     if (typeof options.adapter[command] !== 'function') {
-        send_json(res, 405, {error: (typeof options.adapter.read_only === 'string') ? options.adapter.read_only : 'its data is read here alone'});
+        send_json(res, 405, {error: (typeof options.adapter.read_only === 'string') ? options.adapter.read_only : 'Read-only'});
         return;
     }
     const ask = {collection: name_read(body.collection)};
@@ -134,13 +134,13 @@ async function change_serve(req, res, options, log)
     if (command !== 'remove') {
         ask.document = String((body.document === undefined) ? '' : body.document);
         if (ask.document.length > DOCUMENT_MOST) {
-            throw Object.assign(new Error(`a document is ${DOCUMENT_MOST/1024/1024} MB at most here`), {status: 413});
+            throw Object.assign(new Error(`Document over ${DOCUMENT_MOST/1024/1024} MB`), {status: 413});
         }
     }
     if ((command === 'replace') && (body.was !== undefined)) {
         ask.was = String(body.was);
         if (ask.was.length > DOCUMENT_MOST) {
-            throw Object.assign(new Error(`a document is ${DOCUMENT_MOST/1024/1024} MB at most here`), {status: 413});
+            throw Object.assign(new Error(`Document over ${DOCUMENT_MOST/1024/1024} MB`), {status: 413});
         }
     }
     const done = await options.adapter[command](ask);
@@ -173,7 +173,7 @@ function body_json(req)
         });
         req.on('end', function () {
             if (bytes > BODY_MOST) {
-                reject(Object.assign(new Error(`a document is ${DOCUMENT_MOST/1024/1024} MB at most here`), {status: 413}));
+                reject(Object.assign(new Error(`Document over ${DOCUMENT_MOST/1024/1024} MB`), {status: 413}));
                 return;
             }
             try {
@@ -182,7 +182,7 @@ function body_json(req)
                 resolve(((parsed === null) || (typeof parsed !== 'object')) ? {} : parsed);
             }
             catch {
-                reject(Object.assign(new Error('the body is not JSON'), {status: 400}));
+                reject(Object.assign(new Error('Invalid JSON'), {status: 400}));
             }
         });
         req.on('error', reject);
@@ -197,7 +197,7 @@ function id_read(text, adapter)
         return null;
     }
     if (text.length > ID_MOST) {
-        throw Object.assign(new Error(`the id is longer than ${ID_MOST/1024} KB`), {status: 400});
+        throw Object.assign(new Error(`id over ${ID_MOST/1024} KB`), {status: 400});
     }
     if (typeof adapter.id_from_text === 'function') {
         return adapter.id_from_text(text);
@@ -222,7 +222,7 @@ function ask_from_query(query, texts)
     for (const key of texts) {
         out[key] = String(query.get(key) || '');
         if (out[key].length > TEXT_MOST) {
-            throw Object.assign(new Error(`the ${key} is longer than ${TEXT_MOST/1024} KB`), {status: 400});
+            throw Object.assign(new Error(`${key} over ${TEXT_MOST/1024} KB`), {status: 400});
         }
     }
     out.skip = whole_read(query, 'skip', 0, SKIP_MOST, 0);

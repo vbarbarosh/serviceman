@@ -31,9 +31,9 @@ const forwards_section = {
         </template>
     </page-head>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="columns" :rows="forwards_shown" :rows_all="forwards" :total="forwards.length" row_key="label" :under="[]" :note="note" :note_bad="bad" :row_class="row_class" framed :foot="foot" :empty_icon="FORWARDS_ICON" empty_title="No forwards yet" empty="Bring a port or a socket of one machine to another: a database on a server, say, answered on the laptop.">
+    <data-table :columns="columns" :rows="forwards_shown" :rows_all="forwards" :total="forwards.length" row_key="label" :under="[]" :note="note" :note_bad="bad" :row_class="row_class" framed :foot="foot" :empty_icon="FORWARDS_ICON" empty_title="No forwards">
         <template #tools>
-            <input v-model.trim="filter" type="search" placeholder="Find a forward, a machine or a port" aria-label="Find a forward by its name, its machines or its ports" spellcheck="false">
+            <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter forwards" spellcheck="false">
             <span class="dt-chips">
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     <span v-if="(chip.dot !== null)" class="dot" :class="chip.dot"/>
@@ -47,14 +47,14 @@ const forwards_section = {
             <name-cell v-if="(column.key === 'label')" :icon="FORWARDS_ICON" :name="row.label" :line="line_of(row)" :tone="(said_of(row).bad ? 'bad' : '')"/>
             <template v-else-if="(column.key === 'from')"><b>{{ title_of(row.from.remote) }}</b>{{ port_alone(row.from) ? ':' : ' ' }}<code>{{ forward_end_text(row.from) }}</code></template>
             <template v-else-if="(column.key === 'to')"><b>{{ place_of(row.to) }}</b>{{ port_alone(row.to) ? ':' : ' ' }}<code :title="(row.at === null ? '' : row.at)">{{ forward_end_text(row.to, state_folder) }}</code></template>
-            <template v-else-if="(column.key === 'speed')"><span class="fwd-speed" :class="{muted: idle(row)}">{{ speed_text(row) }}</span> <svg v-if="moved(row)" class="fwd-spark" viewBox="0 0 80 18" width="56" height="18" preserveAspectRatio="none" :aria-label="('the last ' + history_minutes(row) + ' minutes')"><polyline class="back" :points="spark(row, row.history_back)"/><polyline class="sent" :points="spark(row, row.history_sent)"/></svg></template>
-            <span v-else-if="(column.key === 'through')" class="muted">{{ through_text(row) }}</span>
+            <template v-else-if="(column.key === 'speed')"><span class="fwd-speed" :class="{muted: idle(row)}">{{ speed_text(row) }}</span> <svg v-if="moved(row)" class="fwd-spark" viewBox="0 0 80 18" width="56" height="18" preserveAspectRatio="none" :aria-label="('Last ' + history_minutes(row) + ' min')"><polyline class="back" :points="spark(row, row.history_back)"/><polyline class="sent" :points="spark(row, row.history_sent)"/></svg></template>
+            <template v-else-if="(column.key === 'through')"><div v-for="line of through_lines(row)" :key="line" class="muted">{{ line }}</div></template>
             <state-pill v-else-if="(column.key === 'now')" :tone="pill_of(row)" :text="said_of(row).word"/>
         </template>
         <template #actions="{row, ask}">
-            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Listen again</button>
-            <button v-else type="button" title="It listens no more, and keeps its two ends for later" :disabled="busy" @click="turn(row, false)">Set aside</button>
-            <button type="button" class="danger" :disabled="busy" @click="ask('Forget ' + row.label + '? It stops listening, and what goes through it now is cut.', 'Forget it', () => drop(row))">Forget it…</button>
+            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Enable</button>
+            <button v-else type="button" :disabled="busy" @click="turn(row, false)">Disable</button>
+            <button type="button" class="danger" :disabled="busy" @click="ask('Remove ' + row.label + '? Open connections are cut', 'Remove', () => drop(row))">Remove…</button>
         </template>
         <template #page="{row}">
             <forward-form :key="row.label" :forward="row" :state="state" @cancel="leave" @saved="saved"/>
@@ -76,13 +76,13 @@ const forwards_section = {
             return this.state.forwards || [];
         },
         // Its name over who asked for it or what is wrong, from, to, how fast, through what, its
-        // state; on a phone from and to share a line
+        // state; on a phone from and to have a line each
         columns: function () {
             return [
                 {key: 'label', label: 'Name'},
-                {key: 'from', label: 'From', fold: 6},
-                {key: 'to', label: 'To', fold: 5},
-                {key: 'through', label: 'Through', fold: 3, phone: 'hide'},
+                {key: 'from', label: 'From', fold: 6, phone: 'row'},
+                {key: 'to', label: 'To', fold: 5, phone: 'row'},
+                {key: 'through', label: 'Traffic', fold: 3, phone: 'hide'},
                 {key: 'speed', label: 'Speed', fold: 4, phone: 'hide'},
                 {key: 'now', label: 'Status', phone: 'state'},
             ];
@@ -91,7 +91,7 @@ const forwards_section = {
             return [
                 {value: 'all', label: 'All', dot: null, count: this.forwards.length},
                 {value: 'on', label: 'Active', dot: 'running', count: this.forwards.filter(v => (this.said_of(v).dot === 'running')).length},
-                {value: 'bad', label: 'Needs you', dot: 'failed', count: this.forwards.filter(v => this.said_of(v).bad).length},
+                {value: 'bad', label: 'Issues', dot: 'failed', count: this.forwards.filter(v => this.said_of(v).bad).length},
             ];
         },
         // The forwards the chips and the find box leave
@@ -108,9 +108,9 @@ const forwards_section = {
         foot: function () {
             const listening = this.forwards.filter(v => (this.said_of(v).dot === 'running')).length;
             const wrong = this.forwards.filter(v => this.said_of(v).bad).length;
-            const out = [{text: `${this.forwards.length} ${(this.forwards.length === 1) ? 'forward' : 'forwards'}`, tone: ''}, {text: `${listening} listening`, tone: ''}];
+            const out = [{text: `${this.forwards.length} ${(this.forwards.length === 1) ? 'forward' : 'forwards'}`, tone: ''}, {text: `${listening} active`, tone: ''}];
             if (wrong > 0) {
-                out.push({text: `${wrong} not listening`, tone: 'bad'});
+                out.push({text: `${wrong} ${(wrong === 1) ? 'issue' : 'issues'}`, tone: 'bad'});
             }
             return out;
         },
@@ -125,18 +125,19 @@ const forwards_section = {
         forward_end_text,
         // Its state as the line says it: {dot, word, bad, problem}
         said_of: function (item) {
-            return forward_now_said(item, this.machines);
+            return forward_now_said(item);
         },
-        // What stands in its way now, in full, where its word on the line does not say it all;
-        // null when nothing does
+        // What stands in its way now, in full: which of its two machines is offline, where its
+        // word says one is; null when nothing does
         problem_of: function (item) {
-            return this.said_of(item).problem;
+            const said = this.said_of(item);
+            return said.bad ? item.problem : said.problem;
         },
         // A forward that does not listen is edged red; one set aside is struck through
         row_class: function (item) {
             return (this.said_of(item).bad ? ['dt-bad'] : []).concat(item.off ? ['off'] : []);
         },
-        // The line under its name: what is wrong, else who asked for it and what it is part of
+        // Under its name: what is wrong, else who asked for it and what it is part of, a fact a line
         line_of: function (item) {
             const wrong = this.wrong_text(item);
             if (wrong !== '') {
@@ -147,13 +148,15 @@ const forwards_section = {
                 parts.push(`by ${item.by.label}${item.by.revoked ? ' (revoked)' : ''}`);
             }
             if (item.service !== null) {
-                parts.push(`part of ${item.service}`);
+                parts.push(`service ${item.service}`);
             }
             if ((item.database !== null) && (item.database !== undefined)) {
-                const opened = ((item.to.host === null) || (item.to.host === undefined)) ? '' : `its public port${item.tls ? ', TLS' : ''}, `;
-                parts.push(`${opened}part of ${item.database}, on Databases`);
+                parts.push(`database ${item.database}`);
+                if ((item.to.host !== null) && (item.to.host !== undefined)) {
+                    parts.push(item.tls ? 'public port, TLS' : 'public port');
+                }
             }
-            return parts.join(' · ');
+            return parts.join('\n');
         },
         pill_of: function (item) {
             return {running: 'run', failed: 'bad', starting: 'busy', stopping: 'busy'}[this.said_of(item).dot] || 'idle';
@@ -164,7 +167,7 @@ const forwards_section = {
             if (problem !== null) {
                 return problem;
             }
-            return (item.error === null) ? '' : `last failure ${format_ms_ago(this.state.now - item.error_at)}: ${item.error}`;
+            return (item.error === null) ? '' : `failed ${format_ms_ago(this.state.now - item.error_at)}: ${item.error}`;
         },
         idle: function (item) {
             return (item.speed_sent === 0) && (item.speed_back === 0);
@@ -187,17 +190,18 @@ const forwards_section = {
             const left = (80 - (values.length - 1)*step);
             return values.map((v, index) => `${(left + index*step).toFixed(1)},${(17 - (v/top)*16).toFixed(1)}`).join(' ');
         },
-        through_text: function (item) {
+        // What went through it: how many connections, then the bytes each way
+        through_lines: function (item) {
             if (item.total === 0) {
-                return 'nothing yet';
+                return ['none'];
             }
-            return `${item.open} open · ${item.total} in all · ↑ ${format_bytes(item.bytes_sent)} ↓ ${format_bytes(item.bytes_back)}`;
+            return [`${item.open} open, ${item.total} total`, `↑ ${format_bytes(item.bytes_sent)} ↓ ${format_bytes(item.bytes_back)}`];
         },
         title_of: function (name) {
             return remote_title_of(this.machines, name);
         },
         place_of: function (forward_end) {
-            return forward_end.here ? 'this host' : this.title_of(forward_end.remote);
+            return forward_end.here ? 'serviceman host' : this.title_of(forward_end.remote);
         },
         // An end that is a port alone on its machine, written vps1:5432, the colon in the
         // page's own font; an address or a socket stands a space apart

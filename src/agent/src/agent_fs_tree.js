@@ -142,7 +142,7 @@ function folder_read(root, rel, skip, modes)
         }
         if (stat === undefined) {
             if (name.includes('\uFFFD')) {
-                out.push({type: 'error', path: item_path, error: 'its name is not UTF-8: rename it'});
+                out.push({type: 'error', path: item_path, error: 'name is not UTF-8'});
             }
             continue;
         }

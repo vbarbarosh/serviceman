@@ -6,11 +6,10 @@ import processes from 'processes/processes.js';
 const remote_processes = {
     template: `
 <article v-if="(view.machine === null)" id="detail" class="procs-pane">
-    <p class="muted">This machine has not connected since serviceman last started, so what its agent can do is not known yet. A running agent dials in by itself; the Install tab has the command for a machine without one.</p>
+    <p class="muted">Not connected</p>
 </article>
 <article v-else-if="(able === false)" id="detail" class="procs-pane">
-    <p class="muted">The agent on this machine is from before the process list, so what it is running cannot be read yet.</p>
-    <p class="muted">It updates itself within a minute or two of being connected; its Configure tab says when it refuses, and why.</p>
+    <p class="muted">Agent too old</p>
 </article>
 <processes v-else id="detail" :base="base" :offline="(view.phase !== 'online')" :connected_at="view.connected_at" :cores="cores"/>
 `,

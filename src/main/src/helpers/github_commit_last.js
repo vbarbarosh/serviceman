@@ -25,14 +25,14 @@ async function github_commit_last(given, token, signal)
             continue;
         }
         if (commits.length === 0) {
-            throw Object.assign(new Error(`${name} has no folder ${folder}`), {status: 404, token: false});
+            throw Object.assign(new Error(`No folder ${folder} in ${name}`), {status: 404, token: false});
         }
         return commit_of(commits, folder);
     }
 
     // No such branch, or no such repository: asked with no branch, GitHub says which
     await github_ask(given, 'commits?per_page=1', token, signal);
-    throw Object.assign(new Error(`${name} has no branch ${given.words[0]}`), {status: 404, token: false});
+    throw Object.assign(new Error(`No branch ${given.words[0]} in ${name}`), {status: 404, token: false});
 }
 
 // null where GitHub has no such branch

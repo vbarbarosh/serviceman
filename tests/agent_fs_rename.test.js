@@ -26,7 +26,7 @@ test('a name carried onto one that is taken is refused in a copy\'s words, whate
     // somewhere or nowhere; a folder onto a file, onto a folder, empty or full, onto a link; a
     // link onto a file
     for (const [from, to] of [['draft.txt', 'report.txt'], ['draft.txt', 'empty'], ['draft.txt', 'full'], ['draft.txt', 'live'], ['draft.txt', 'dangling'], ['folder', 'report.txt'], ['folder', 'empty'], ['folder', 'full'], ['folder', 'dangling'], ['live', 'draft.txt']]) {
-        await assert.rejects(agent_fs_rename({from: path.join(dir, from), to: path.join(dir, to)}), new RegExp(`^Error: ${to.replace('.', '\\.')} is there already$`), `${from} onto ${to}`);
+        await assert.rejects(agent_fs_rename({from: path.join(dir, from), to: path.join(dir, to)}), new RegExp(`^Error: ${to.replace('.', '\\.')} already exists$`), `${from} onto ${to}`);
         assert.deepStrictEqual(tree(dir), before, `${from} onto ${to}`);
     }
     assert.strictEqual(fs.readFileSync(path.join(dir, 'report.txt'), 'utf8'), 'a week of work');
@@ -70,14 +70,14 @@ test('a file made under the name since the look is not written over: the disk it
     fs.writeFileSync(path.join(dir, 'report.txt'), 'made since the look');
     const lstat = fs.lstatSync;
     t.mock.method(fs, 'lstatSync', (asked, options) => (asked === path.join(dir, 'report.txt')) ? undefined : lstat(asked, options));
-    await assert.rejects(agent_fs_rename({from: path.join(dir, 'draft.txt'), to: path.join(dir, 'report.txt')}), /^Error: report\.txt is there already$/);
+    await assert.rejects(agent_fs_rename({from: path.join(dir, 'draft.txt'), to: path.join(dir, 'report.txt')}), /^Error: report\.txt already exists$/);
     t.mock.restoreAll();
     assert.deepStrictEqual(tree(dir), ['draft.txt=the draft', 'report.txt=made since the look']);
 
     // A disk that gives a file no second name (FAT) renames after the look, and a name the
     // look sees is refused there as anywhere
     t.mock.method(fs.promises, 'link', () => Promise.reject(Object.assign(new Error('EPERM: operation not permitted, link'), {code: 'EPERM'})));
-    await assert.rejects(agent_fs_rename({from: path.join(dir, 'draft.txt'), to: path.join(dir, 'report.txt')}), /^Error: report\.txt is there already$/);
+    await assert.rejects(agent_fs_rename({from: path.join(dir, 'draft.txt'), to: path.join(dir, 'report.txt')}), /^Error: report\.txt already exists$/);
     assert.deepStrictEqual(await agent_fs_rename({from: path.join(dir, 'draft.txt'), to: path.join(dir, 'final.txt')}), {});
     t.mock.restoreAll();
     assert.deepStrictEqual(tree(dir), ['final.txt=the draft', 'report.txt=made since the look']);
@@ -107,7 +107,7 @@ test('a name that differs only in how the disk folds its letters is the file its
     // A second name of the same file is a name that is taken: before, the answer was {} and
     // nothing was done
     fs.linkSync(path.join(dir, 'Report.TXT'), path.join(dir, 'same.txt'));
-    await assert.rejects(agent_fs_rename({from: path.join(dir, 'Report.TXT'), to: path.join(dir, 'same.txt')}), /^Error: same\.txt is there already$/);
+    await assert.rejects(agent_fs_rename({from: path.join(dir, 'Report.TXT'), to: path.join(dir, 'same.txt')}), /^Error: same\.txt already exists$/);
     assert.deepStrictEqual(tree(dir), ['Photos/', 'Report.TXT=a week of work', 'same.txt=a week of work']);
 });
 
@@ -118,7 +118,7 @@ test('within a token\'s folders a taken name is refused the same and a free one 
     fs.writeFileSync(path.join(notes, 'a.txt'), 'a');
     fs.writeFileSync(path.join(notes, 'b.txt'), 'b');
     fs.writeFileSync(path.join(home, 'secret.txt'), 'not yours');
-    await assert.rejects(agent_fs_rename({from: 'a.txt', to: 'b.txt', root: [notes]}), /^Error: b\.txt is there already$/);
+    await assert.rejects(agent_fs_rename({from: 'a.txt', to: 'b.txt', root: [notes]}), /^Error: b\.txt already exists$/);
     await assert.rejects(agent_fs_rename({from: 'a.txt', to: path.join(home, 'secret.txt'), root: [notes]}), /EACCES: .* is outside the folders this token may use/);
     await assert.rejects(agent_fs_rename({from: path.join(home, 'secret.txt'), to: 'mine.txt', root: [notes]}), /EACCES: .* is outside the folders this token may use/);
     assert.deepStrictEqual(await agent_fs_rename({from: 'a.txt', to: 'c.txt', root: [notes]}), {});

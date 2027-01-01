@@ -41,7 +41,7 @@ async function docker_folder_pull(app, service)
         }
         const {made, behind} = await containers_behind(app, remote, service);
         if (behind && running) {
-            await service_stop(app, service, 'a newer image came down');
+            await service_stop(app, service, 'new image');
             await service_ensure_running(app, service);
         }
         log_event(app, 'service_pull_end_ok', {service: service.name, cwd: service.cwd, remote: remote.name, made, behind, took: format_seconds(Date.now() - time0)});
@@ -82,15 +82,15 @@ async function containers_behind(app, remote, service)
 function pull_text(made, behind, running)
 {
     if (made === 0) {
-        return 'the images are here: the first docker compose up -d makes it from them';
+        return 'images pulled';
     }
     if (behind && running) {
-        return 'a newer image came down: docker compose up -d made it again, and it is running';
+        return 'newer image pulled, restarted';
     }
     if (behind) {
-        return 'a newer image came down: the next docker compose up -d makes it from it';
+        return 'newer image pulled, used on the next start';
     }
-    return 'every container there is made from the newest image';
+    return 'images up to date';
 }
 
 module.exports = docker_folder_pull;

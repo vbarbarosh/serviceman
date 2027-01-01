@@ -22,10 +22,10 @@ function health_from_views(views, seen)
 {
     const problems = new Map(views.problems.map(v => [v.key, v]));
     const areas = [
-        {key: 'machines', title: 'Remotes', rows: views.remotes.map(v => machine_row(v, views, seen, problems))},
+        {key: 'machines', title: 'Machines', rows: views.remotes.map(v => machine_row(v, views, seen, problems))},
         {key: 'services', title: 'Services', rows: views.services.map(v => service_row(v, views.remotes, seen, problems))},
         {key: 'logline', title: 'Logline', rows: [logline_row(views, seen)]},
-        {key: 'lines', title: 'Lines per machine', rows: lines_rows(views, problems)},
+        {key: 'lines', title: 'Logs per machine', rows: lines_rows(views, problems)},
         {key: 'forwards', title: 'Forwards', rows: views.forwards.map(v => forward_row(v, views.remotes))},
     ];
     const counts = {bad: 0, warn: 0, none: 0, ok: 0};
@@ -72,27 +72,27 @@ function link_check(remote, now, problems)
         return check('link', 'Link', 'ok', `online${latency}`, (remote.uptime_ms === null) ? null : `connected for ${format_duration_ms(remote.uptime_ms)}`);
     }
     if (remote.phase === 'greeting') {
-        return check('link', 'Link', 'none', 'saying hello', null);
+        return check('link', 'Link', 'none', 'connecting', null);
     }
     if (remote.linked_once === false) {
-        return check('link', 'Link', 'none', 'not connected yet', 'Its agent has not dialled in yet: its Install tab has the line to run there.');
+        return check('link', 'Link', 'none', 'not connected', 'Install command: Install tab');
     }
     if (remote.left_at === null) {
-        return check('link', 'Link', 'none', 'not since serviceman started', 'Its agent has not connected since serviceman started.');
+        return check('link', 'Link', 'none', 'not connected', 'Not since serviceman started');
     }
     return check('link', 'Link', 'bad', `offline for ${format_duration_ms(now - remote.left_at)}`, remote.error);
 }
 
 function agent_check(remote, served)
 {
-    const version = (remote.agent_version === null) ? 'older' : remote.agent_version;
+    const version = (remote.agent_version === null) ? 'unknown' : remote.agent_version;
     if (remote.update_refused !== null) {
-        return check('agent', 'Agent', 'warn', `${version}, will not update`, remote.update_refused);
+        return check('agent', 'Agent', 'warn', `${version}, update failed`, remote.update_refused);
     }
     if ((served === null) || (remote.agent_built === served)) {
-        return check('agent', 'Agent', 'ok', version, 'The agent this serviceman serves.');
+        return check('agent', 'Agent', 'ok', version, null);
     }
-    return check('agent', 'Agent', 'warn', `${version}, updating`, 'Older than the agent this serviceman serves; it is asked to update.');
+    return check('agent', 'Agent', 'warn', `${version}, updating`, null);
 }
 
 function disk_check(machine)
@@ -133,13 +133,13 @@ function servermon_check(machine)
         return null;
     }
     if (servermon.state === 'running') {
-        return check('servermon', 'servermon', 'ok', 'a line a second', null);
+        return check('servermon', 'servermon', 'ok', 'running', null);
     }
     if (servermon.state === 'off') {
-        return check('servermon', 'servermon', 'warn', 'off', 'The agent keeps no log folder (SERVICEMAN_LOG_DIR), so servermon does not run and the machine\'s numbers are not known.');
+        return check('servermon', 'servermon', 'warn', 'off', 'No log folder: SERVICEMAN_LOG_DIR');
     }
-    const since = (servermon.last_at === null) ? 'has written nothing yet' : `silent since ${servermon.last_at.replace('T', ' ').slice(0, 19)}`;
-    return check('servermon', 'servermon', 'warn', since, `servermon ${since}: the machine's numbers are not known. The agent starts it again within a minute.`);
+    const since = (servermon.last_at === null) ? 'no data' : `no data since ${servermon.last_at.replace('T', ' ').slice(0, 19)}`;
+    return check('servermon', 'servermon', 'warn', since, null);
 }
 
 // What Docker on the machine holds, as the last look found it; what is wrong with a container
@@ -148,8 +148,8 @@ function docker_check(name, machine, seen, problems)
 {
     const wrong = Array.from(problems.values()).filter(v => (v.kind === 'container') && (v.remote === name));
     if (wrong.length > 0) {
-        const text = (wrong.length === 1) ? wrong[0].subject.replace(` on ${name}`, '') : `${wrong.length} containers in trouble`;
-        return check('docker', 'Docker', 'bad', text, wrong.map(v => `${v.subject}: ${v.cause}. ${v.fix}`).join('\n'));
+        const text = (wrong.length === 1) ? wrong[0].subject.replace(` on ${name}`, '') : `${wrong.length} containers failed`;
+        return check('docker', 'Docker', 'bad', text, wrong.map(problem_lines).join('\n'));
     }
 
     // Without a socket its containers are not looked at
@@ -165,35 +165,35 @@ function security_check_of(name, security)
 {
     const row = security.rows.find(v => v.remote === name);
     if (row === undefined) {
-        return check('security', 'Security', 'none', 'not looked at yet', null);
+        return check('security', 'Security', 'none', 'pending', null);
     }
     if (row.at === null) {
-        return check('security', 'Security', 'none', row.checking ? 'looking now' : 'not looked at yet', null);
+        return check('security', 'Security', 'none', row.checking ? 'checking…' : 'pending', null);
     }
     if (row.error !== null) {
-        return check('security', 'Security', 'none', 'not looked at', row.error);
+        return check('security', 'Security', 'none', 'check failed', row.error);
     }
     const bad = row.checks.filter(v => v.state === 'bad');
     const warn = row.checks.filter(v => v.state === 'warn');
     const said = bad.concat(warn).map(v => `${v.label}: ${v.text}`).join('\n');
     if (bad.length > 0) {
-        return check('security', 'Security', 'warn', `${bad.length} to mend`, said);
+        return check('security', 'Security', 'warn', `${bad.length} critical`, said);
     }
     if (warn.length > 0) {
-        return check('security', 'Security', 'warn', `${warn.length} to look at`, said);
+        return check('security', 'Security', 'warn', `${warn.length} ${plural(warn.length, 'warning', 'warnings')}`, said);
     }
-    return check('security', 'Security', 'ok', 'nothing found', null);
+    return check('security', 'Security', 'ok', 'OK', null);
 }
 
 function doors_check(doors)
 {
     if (doors.error !== null) {
-        return check('doors', 'Doors', 'bad', 'not taken', doors.error);
+        return check('doors', 'Domains', 'bad', 'failed', doors.error);
     }
     if ((doors.wanted !== null) && (doors.told !== doors.wanted)) {
-        return check('doors', 'Doors', 'none', 'being told', 'Its door table is on its way to it.');
+        return check('doors', 'Domains', 'none', 'updating', null);
     }
-    return check('doors', 'Doors', 'ok', 'up to date', null);
+    return check('doors', 'Domains', 'ok', 'up to date', null);
 }
 
 function service_row(service, remotes, seen, problems)
@@ -206,16 +206,15 @@ function service_row(service, remotes, seen, problems)
         if ((away !== null) || (instance.phase !== 'running') || (instance.upstream === null)) {
             continue;
         }
-        const where = (instance.remote === null) ? '' : ` on ${instance.remote}`;
+        const where = (instance.remote === null) ? '' : `${instance.remote}: `;
         const key = `answers:${instance.slot}`;
-        const silence = (instance.remote === null) ? 'no' : `not${where}`;
         const problem = problems.get(`service_silent:${service.name}:${instance.slot}`);
         if (problem !== undefined) {
-            answers.push(from_problem(key, 'Answers', problem, silence));
+            answers.push(from_problem(key, 'Response', problem, `${where}no response`));
             continue;
         }
-        const answer = seen_check(key, 'Answers', `service:${service.name}:${instance.slot}`, seen);
-        answers.push(Object.assign(answer, {text: {none: answer.text, bad: silence}[answer.state] || `${answer.text}${where}`}));
+        const answer = seen_check(key, 'Response', `service:${service.name}:${instance.slot}`, seen);
+        answers.push(Object.assign(answer, {text: (answer.state === 'none') ? answer.text : `${where}${answer.text}`}));
     }
     return row(`service:${service.name}`, service.title || service.name, {service: service.name}, [phase_check(service, away, answers)].concat(answers));
 }
@@ -227,18 +226,18 @@ function phase_check(service, away, answers)
 {
     const phase = service.phase;
     if (away !== null) {
-        return check('phase', 'State', 'bad', 'machine offline', `The way to it is through ${away.title || away.name}, which is not linked.`);
+        return check('phase', 'State', 'bad', 'machine offline', away.title || away.name);
     }
     if (service.gave_up) {
-        return check('phase', 'State', 'bad', 'gave up starting', service.error);
+        return check('phase', 'State', 'bad', 'start failed', service.error);
     }
     if ((phase === 'failed') || (phase === 'lost')) {
-        return check('phase', 'State', 'bad', (phase === 'lost') ? 'its machine went' : 'failed', service.error);
+        return check('phase', 'State', 'bad', (phase === 'lost') ? 'machine lost' : 'failed', service.error);
     }
     const silent = answers.filter(v => v.state === 'bad').length;
     if (silent > 0) {
         const well = answers.length - silent;
-        return check('phase', 'State', 'bad', (well === 0) ? 'no answer' : `${well} of ${answers.length} ${(well === 1) ? 'answers' : 'answer'}`, null);
+        return check('phase', 'State', 'bad', (well === 0) ? 'no response' : `${well}/${answers.length} healthy`, null);
     }
     if (phase === 'running') {
         const up = (service.uptime_ms === null) ? '' : ` for ${format_duration_ms(service.uptime_ms)}`;
@@ -251,7 +250,7 @@ function phase_check(service, away, answers)
         if (service.error !== null) {
             return check('phase', 'State', 'bad', sleeps ? 'asleep' : 'stopped', service.error);
         }
-        return check('phase', 'State', 'none', sleeps ? 'asleep' : 'stopped', sleeps ? 'Starts on the next visit.' : null);
+        return check('phase', 'State', 'none', sleeps ? 'asleep' : 'stopped', sleeps ? 'Starts on the next visit' : null);
     }
     return check('phase', 'State', 'none', phase, null);
 }
@@ -272,13 +271,13 @@ function machine_away_of(service, remotes)
 function logline_row(views, seen)
 {
     if (views.logline === null) {
-        return row('logline', 'Logline', {}, [check('store', 'Store', 'none', 'not set up', 'serviceman sends nobody\'s lines anywhere: the config has no logline.')]);
+        return row('logline', 'Logline', {}, [check('store', 'Store', 'none', 'not set up', null)]);
     }
     const checks = [store_check(views)];
     if (views.logline.ui !== null) {
         checks.push(seen_check('viewer', 'Viewer', 'logline:ui', seen));
     }
-    checks.push(views.logline.admin_kept ? check('admin', 'Admin token', 'ok', 'kept', null) : check('admin', 'Admin token', 'warn', 'not kept', 'Machines get no Logline token without it: Logline\'s page, Admin token.'));
+    checks.push(views.logline.admin_kept ? check('admin', 'Admin token', 'ok', 'set', null) : check('admin', 'Admin token', 'warn', 'not set', 'No Logline tokens for new machines'));
     return row('logline', 'Logline', {}, checks);
 }
 
@@ -290,13 +289,13 @@ function store_check(views)
     const taken = sending.filter(v => (v.logline.status.last_answer === 'ok') && (v.logline.status.last_sent_at !== null) && (views.now - Date.parse(v.logline.status.last_sent_at) < STORE_QUIET_MS));
     if (taken.length > 0) {
         const last = Math.min(...taken.map(v => views.now - Date.parse(v.logline.status.last_sent_at)));
-        return check('store', 'Store', 'ok', `takes lines, last ${format_duration_ms(last)} ago`, `${taken.length} of ${sending.length} ${plural(sending.length, 'machine', 'machines')} had their lines taken in the last ${STORE_QUIET_MS/60000} minutes`);
+        return check('store', 'Store', 'ok', `last ${format_duration_ms(last)} ago`, `${taken.length} of ${sending.length} ${plural(sending.length, 'machine', 'machines')} in the last ${STORE_QUIET_MS/60000} min`);
     }
     const refused = sending.filter(v => (v.logline.status.last_answer !== null) && (v.logline.status.last_answer !== 'ok'));
     if ((refused.length > 0) && (refused.length === sending.length)) {
-        return check('store', 'Store', 'bad', 'refuses every machine', refused.map(v => `${v.name}: ${v.logline.status.last_answer}`).join('\n'));
+        return check('store', 'Store', 'bad', 'refused', refused.map(v => `${v.name}: ${v.logline.status.last_answer}`).join('\n'));
     }
-    return check('store', 'Store', 'none', 'nothing sent lately', 'No machine had lines taken in the last 10 minutes.');
+    return check('store', 'Store', 'none', 'no data', `None in the last ${STORE_QUIET_MS/60000} min`);
 }
 
 // Each machine's lines on their way to Logline
@@ -317,10 +316,10 @@ function lines_checks(remote, now, problems)
     const name = remote.name;
     const status = remote.logline.status;
     if (remote.phase !== 'online') {
-        return [check('sending', 'Sending', 'none', 'machine offline', 'Its lines wait on the machine until it is back.')];
+        return [check('sending', 'Sending', 'none', 'machine offline', 'Kept on the machine')];
     }
     if ((status === null) || (status.collecting !== true)) {
-        const why = (remote.logline.error !== null) ? remote.logline.error : 'Its agent does not collect: too old, or not told yet.';
+        const why = (remote.logline.error !== null) ? remote.logline.error : 'Agent too old or not configured';
         return [check('sending', 'Sending', (remote.logline.error !== null) ? 'bad' : 'none', 'not collecting', why)];
     }
     const out = [];
@@ -329,24 +328,24 @@ function lines_checks(remote, now, problems)
         out.push(from_problem('sending', 'Sending', refused, refused.key.startsWith('logline_refused:') ? 'refused' : 'stuck'));
     }
     else if ((status.last_answer !== null) && (status.last_answer !== 'ok')) {
-        out.push(check('sending', 'Sending', 'bad', 'refused', `Logline answers "${status.last_answer}"`));
+        out.push(check('sending', 'Sending', 'bad', 'refused', `Logline: ${status.last_answer}`));
     }
     else {
-        const last = (status.last_sent_at === null) ? 'nothing sent yet' : `last ${format_duration_ms(now - Date.parse(status.last_sent_at))} ago`;
-        out.push(check('sending', 'Sending', 'ok', last, `${status.sent.lines.toLocaleString('en-US')} lines sent since the agent started`));
+        const last = (status.last_sent_at === null) ? 'nothing sent' : `last ${format_duration_ms(now - Date.parse(status.last_sent_at))} ago`;
+        out.push(check('sending', 'Sending', 'ok', last, `${status.sent.lines.toLocaleString('en-US')} ${plural(status.sent.lines, 'line', 'lines')} since agent start`));
     }
     const full = problems.get(`logline_full:${name}`);
     if (full !== undefined) {
         const lines = status.waiting.lines;
-        out.push(Object.assign(from_problem('waiting', 'Waiting', full, `${lines.toLocaleString('en-US')} ${plural(lines, 'line', 'lines')}, near the limit`), {state: 'warn'}));
+        out.push(Object.assign(from_problem('waiting', 'Waiting', full, `${lines.toLocaleString('en-US')} ${plural(lines, 'line', 'lines')}, almost full`), {state: 'warn'}));
     }
     else {
         const lines = status.waiting.lines;
-        out.push(check('waiting', 'Waiting', 'ok', (lines === 0) ? 'nothing' : `${lines.toLocaleString('en-US')} ${plural(lines, 'line', 'lines')}`, Number.isFinite(status.cap_bytes) ? `${mb(status.waiting.bytes)} of ${mb(status.cap_bytes)} kept on the machine` : null));
+        out.push(check('waiting', 'Waiting', 'ok', (lines === 0) ? 'none' : `${lines.toLocaleString('en-US')} ${plural(lines, 'line', 'lines')}`, Number.isFinite(status.cap_bytes) ? `${mb(status.waiting.bytes)} of ${mb(status.cap_bytes)}` : null));
     }
     const dirs = Object.keys(status.dir_errors || {});
     if (dirs.length > 0) {
-        out.push(check('folders', 'Folders', 'warn', `${dirs.length} not read`, dirs.map(v => `${v}: ${status.dir_errors[v]}`).join('\n')));
+        out.push(check('folders', 'Folders', 'warn', `${dirs.length} unreadable`, dirs.map(v => `${v}: ${status.dir_errors[v]}`).join('\n')));
     }
     return out;
 }
@@ -355,7 +354,7 @@ function forward_row(forward, remotes)
 {
     const state = (forward.state === 'ready') ? 'ok' : (['aside', 'telling'].includes(forward.state) ? 'none' : 'bad');
     const text = (forward.state === 'ready') ? 'active' : forward.state.replace(/_/g, ' ');
-    const where = `${machine_title(remotes, forward.from.remote)} ${end_text(forward.from)} → ${forward.to.here ? 'this host' : machine_title(remotes, forward.to.remote)} ${end_text(forward.to)}`;
+    const where = `${machine_title(remotes, forward.from.remote)} ${end_text(forward.from)} → ${forward.to.here ? 'serviceman host' : machine_title(remotes, forward.to.remote)} ${end_text(forward.to)}`;
     return row(`forward:${forward.label}`, forward.label, {}, [check('where', 'From → to', 'none', where, null), check('state', 'Status', state, text, forward.problem)]);
 }
 
@@ -381,7 +380,7 @@ function seen_check(key, label, seen_key, seen)
 {
     const item = seen.items.get(seen_key);
     if (item === undefined) {
-        return check(key, label, 'none', 'not asked yet', null);
+        return check(key, label, 'none', 'pending', null);
     }
     return check(key, label, item.state, item.text, item.detail);
 }
@@ -389,7 +388,13 @@ function seen_check(key, label, seen_key, seen)
 // A check in the words of what is wrong there: its own short text, the problem's whole say
 function from_problem(key, label, problem, text)
 {
-    return check(key, label, 'bad', (text === undefined) ? problem.subject : text, `${problem.subject}: ${problem.cause}. ${problem.fix}`);
+    return check(key, label, 'bad', (text === undefined) ? problem.subject : text, problem_lines(problem));
+}
+
+// What a problem's card says, a line each
+function problem_lines(problem)
+{
+    return [problem.subject, problem.cause, problem.fix].filter(v => v !== '').join('\n');
 }
 
 function check(key, label, state, text, detail)

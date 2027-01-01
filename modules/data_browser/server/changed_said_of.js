@@ -7,11 +7,11 @@ const VALUE_MOST = 60;
 // was read, each said with what it holds now, so nothing is saved over unseen.
 //
 //     changed_said_of(['status'], {id: 7, status: 'shipped'})
-//     // 'it changed since it was read, by another hand: status is "shipped" now'
+//     // 'Changed by someone else: status is "shipped" now'
 function changed_said_of(names, item)
 {
     const nows = names.map(v => `${v} is ${value_text(item[v])} now`);
-    return `it changed since it was read, by another hand: ${nows.join(', ')}`;
+    return `Changed by someone else: ${nows.join(', ')}`;
 }
 
 function value_text(value)

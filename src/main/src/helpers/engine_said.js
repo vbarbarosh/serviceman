@@ -8,7 +8,7 @@ function engine_said(answer)
     catch {
         // Not JSON: the text as it came
     }
-    return `docker answered ${answer.status}: ${message}`;
+    return `Docker: HTTP ${answer.status}, ${message}`;
 }
 
 module.exports = engine_said;

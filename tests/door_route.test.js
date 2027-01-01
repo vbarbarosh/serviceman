@@ -536,7 +536,7 @@ test('a door does not start what is always up and was stopped by hand, until its
         await pressed('stop', 'stopped');
         const visit = await fetch_socket(door, 'kept.example.com', '/');
         assert.strictEqual(visit.status, 503);
-        assert.match(visit.body, /kept is stopped.*Start/s);
+        assert.match(visit.body, /<h1>kept is stopped<\/h1>\s*<p class="error">Stopped by the owner<\/p>/);
         assert.strictEqual(service_phase(service), 'stopped');
 
         await pressed('start', 'running');

@@ -17,7 +17,7 @@ const RETRY_MAX_S = 30;
 // got shorter than it was weighed, a name or a size the disk does not take, a walk that names a
 // path outside its folder. An error that says so itself, error.lasting, is one too: a host that
 // cannot keep a disk within a folder, a path that leads out of the folder.
-const RE_LASTING = /ENOENT|EACCES|EPERM|EROFS|EISDIR|ENOTDIR|ENOSPC|ENAMETOOLONG|EINVAL|EILSEQ|EFBIG|a name of its own|not copied yet|into itself|cannot list a whole tree|is there already|no path under it|got shorter while it was copied/;
+const RE_LASTING = /ENOENT|EACCES|EPERM|EROFS|EISDIR|ENOTDIR|ENOSPC|ENAMETOOLONG|EINVAL|EILSEQ|EFBIG|a name of its own|not copied yet|[Ss]ource and target are the same|[Rr]ecursive list not supported|already exists|is there already|Invalid path from|truncated during the copy/;
 
 // What a disk says of a path nothing stands at
 const RE_NOT_THERE = /ENOENT|ENOTDIR/;
@@ -853,7 +853,7 @@ async function batch_look(item, ctx)
     }
     const short = Object.assign({}, found, room, {left: undefined, copies: weighed.length, fits: (found.left.size === 0), looked_ms: Date.now()});
     for (const one of weighed) {
-        Object.assign(one, {phase: 'asks', short, said: `not room enough on ${item.to.disk}`});
+        Object.assign(one, {phase: 'asks', short, said: `Not enough space on ${item.to.disk}`});
         item_keep(one, ctx);
     }
     if (before === undefined) {
@@ -909,11 +909,11 @@ async function sizes_there(items, to, ctx)
 function folder_check(item)
 {
     if (item.name === '/') {
-        throw new Error('a whole disk is not copied into itself');
+        throw new Error('Source and target are the same');
     }
     const dir = path.posix.normalize(item.to.dir);
     if ((item.from.disk === item.to.disk) && ((dir === item.from.path) || dir.startsWith(`${item.from.path}/`))) {
-        throw new Error('a folder is not copied into itself');
+        throw new Error('Source and target are the same');
     }
 }
 
@@ -950,7 +950,7 @@ async function piece_copy(item, piece, from, to, ctx, moved)
 
         // Cancel and Pause end the part on its way at once, rather than when its link gives up
         item.abort = function () {
-            counted.destroy(new Error('the copy was stopped'));
+            counted.destroy(new Error('Cancelled'));
         };
         let carried = 0;
         try {
@@ -1438,7 +1438,7 @@ async function box_copy(item, from, to, ctx, progressed)
         following = following && tar_now(item, parser, chunk);
     });
     item.abort = function () {
-        counted.destroy(new Error('the copy was stopped'));
+        counted.destroy(new Error('Cancelled'));
     };
     try {
         box_landed(item, await to.box_write(target, counted, watch.taken));
@@ -1491,7 +1491,7 @@ async function tar_copy(item, step, from, kept, ctx, progressed)
     // Cancel and Pause end the tar at once: the files that were whole stay, the one on its
     // way goes
     item.abort = function () {
-        counted.destroy(new Error('the copy was stopped'));
+        counted.destroy(new Error('Cancelled'));
     };
     try {
         tar_landed(step, await kept.write_tar(kept_path(''), counted, watch.taken));
@@ -1601,7 +1601,7 @@ function tar_now(item, parser, chunk)
 
 function shorter_error(piece, ended_at)
 {
-    return new Error(`the file got shorter while it was copied: it had ${piece.size} bytes when the copy began, and ended at ${ended_at}`);
+    return new Error(`File truncated during the copy: ${piece.size} bytes, then ${ended_at}`);
 }
 
 // One part of a file, up to its byte `last`, fetched straight from the disk it is on. True when
@@ -1648,7 +1648,7 @@ async function straight_step(item, from, words, ctx, fetch, moved)
     }
     paused_throw(ctx.queue);
     if (item.cancelled) {
-        throw new Error('the copy was stopped');
+        throw new Error('Cancelled');
     }
     let going = null;
     let is_over = false;
@@ -1659,7 +1659,7 @@ async function straight_step(item, from, words, ctx, fetch, moved)
         going.destroy(error);
     });
     item.abort = function () {
-        going.destroy(new Error('the copy was stopped'));
+        going.destroy(new Error('Cancelled'));
     };
     try {
         going = fetch(source, function (line) {
@@ -1694,7 +1694,7 @@ async function straight_step(item, from, words, ctx, fetch, moved)
             // then after three, seven…
             held.away++;
             held.skip = Math.min(AWAY_STEPS_MAX, 2**held.away - 1);
-            way_say(item, ctx, 'serviceman', `${item.to.disk} does not reach ${item.from.disk} at ${error.message}`);
+            way_say(item, ctx, 'serviceman', `No route from ${item.to.disk} to ${item.from.disk} at ${error.message}`);
             return null;
         }
         if (error.code === 'EPEERLOST') {
@@ -1806,7 +1806,7 @@ function path_asked(item, source, full)
 function walk_read(item, disk, dir, ctx)
 {
     if (disk.tree === undefined) {
-        return Promise.reject(new Error('this disk cannot list a whole tree'));
+        return Promise.reject(new Error('Recursive list not supported'));
     }
     return new Promise(function (resolve, reject) {
         const walk = {files: [], dirs: [], links: [], others: [], unread: [], modes: []};
@@ -1865,7 +1865,7 @@ function walk_read(item, disk, dir, ctx)
         stream.on('end', function () {
             watch.stop();
             if (ended === false) {
-                reject(new Error('the walk of the folder stopped short'));
+                reject(new Error('List interrupted'));
                 return;
             }
             resolve(walk);
@@ -1921,7 +1921,7 @@ function line_refusal(item, line)
     catch {
         // The rule's own refusal, an absolute path or one with `..`: said below, as a walk's
     }
-    return `${item.from.disk} walked the folder and named ${path_said(line.path)}, which is no path under it: nothing was copied`;
+    return `Invalid path from ${item.from.disk}: ${path_said(line.path)}, nothing copied`;
 }
 
 // A path as a refusal says it: as JSON, so one with a line break stays one line, and cut when
@@ -2029,16 +2029,16 @@ function left_said(item)
     }
     const said = [];
     if (item.left.unread > 0) {
-        said.push(`${item.left.unread} ${plural(item.left.unread, 'name', 'names')} could not be copied`);
+        said.push(`${item.left.unread} ${plural(item.left.unread, 'name', 'names')} not copied`);
     }
     if (item.left.links > 0) {
-        said.push(`${item.left.links} ${plural(item.left.links, 'link', 'links')} left out: ${item.to.disk}'s agent makes no links yet`);
+        said.push(`${item.left.links} ${plural(item.left.links, 'symlink', 'symlinks')} skipped: agent on ${item.to.disk} is outdated`);
     }
     if ((item.left.room || 0) > 0) {
-        said.push(`${item.left.room} ${plural(item.left.room, 'file', 'files')} did not fit`);
+        said.push(`${item.left.room} ${plural(item.left.room, 'file', 'files')} skipped: no space`);
     }
     if (item.left.others > 0) {
-        said.push(`${item.left.others} ${plural(item.left.others, 'socket or device', 'sockets or devices')} left out`);
+        said.push(`${item.left.others} ${plural(item.left.others, 'socket or device', 'sockets or devices')} skipped`);
     }
     return said.join(' · ');
 }
@@ -2052,7 +2052,7 @@ function disk_or_throw(disk_of, name)
 {
     const out = disk_of(name);
     if (out === null) {
-        throw new Error(`${name} cannot be reached`);
+        throw new Error(`${name} is offline`);
     }
     return out;
 }
@@ -2084,7 +2084,7 @@ function disk_kept(disk_of, item, within)
         throw error;
     }
     if (out === null) {
-        throw new Error(`${item.to.disk} cannot be reached`);
+        throw new Error(`${item.to.disk} is offline`);
     }
     return out;
 }
@@ -2190,7 +2190,7 @@ async function pause_wait(item, ctx)
 function paused_throw(queue)
 {
     if (queue.paused) {
-        throw new Error('the copy was paused');
+        throw new Error('Paused');
     }
 }
 
@@ -2244,7 +2244,7 @@ function stall_watch(item, ctx, words, cut)
             return;
         }
         clearInterval(timer);
-        const error = new Error(`nothing moved for ${Math.round(still_ms/1000)}s`);
+        const error = new Error(`Stalled for ${Math.round(still_ms/1000)}s`);
         error.stalled = true;
         ctx.log('transfer_stalled', Object.assign({id: item.id, from: item.from.disk, to: item.to.disk}, words, {read: seen.read, taken: seen.taken, still: `${Math.round(still_ms/1000)}s`}));
         cut(error);

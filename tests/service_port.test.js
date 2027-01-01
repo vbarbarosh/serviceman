@@ -79,30 +79,29 @@ test('a docker service kept as a folder takes it in its compose file first, whic
     // Written in a way of the person's own: nothing is changed anywhere
     answers['GET /api/v1/remotes/server/fs/file/home/user/apps/notes/compose.yaml'] = COMPOSE.replace(':8082', ':${INSIDE}');
     asked.length = 0;
-    await assert.rejects(use(service_of(NOTES), 3001), {message: '8082 does not stand in one place of its compose.yaml: write 3001 there, and in its settings'});
+    await assert.rejects(use(service_of(NOTES), 3001), {message: 'Set port 3001 by hand in compose.yaml and in Settings'});
     assert.strictEqual(asked.length, 3);
 });
 
-test('the note says where it listens, with a button for each port that would answer', async function (t) {
+test('the note has a button for each port that would answer', async function (t) {
     const service_note = await imported('service_note');
-    const view = Object.assign(service_of(TASKS), {phase: 'starting', doing: 'waiting for an answer on 127.0.0.1:8082 — it listens on 8099, not on 8082'});
-    view.instances[0].listens = {text: 'it listens on 8099, not on 8082', ports: [8099]};
+    const view = Object.assign(service_of(TASKS), {phase: 'starting', doing: 'waiting for 127.0.0.1:8082: listening on 8099, not on 8082'});
+    view.instances[0].listens = {text: 'listening on 8099, not on 8082', ports: [8099]};
     const note = component_drive(service_note, {view, machine: {name: 'laptop', phase: 'online'}});
-    assert.strictEqual(note.note.text, 'It is up once it answers on port 8082. It listens on 8099, not on 8082.');
+    assert.deepStrictEqual(note.note.texts, ['Waiting for port 8082']);
     assert.deepStrictEqual(note.note.ports, [8099]);
-    assert.strictEqual(note.port_title(8099), 'Puts 8099 in place of 8082 in its settings, and starts it again');
 
     const asked = asked_of(t, {[`GET ${CONFIG}`]: {text: JSON.stringify({services: []})}});
     await note.port_use(8099);
-    assert.strictEqual(note.port_error, 'Port 8099 was not taken: it is not in the config any more');
+    assert.strictEqual(note.port_error, 'Failed: Not in the config');
     assert.strictEqual(note.port_busy, false, 'it can be pressed again');
     assert.strictEqual(asked.length, 1);
 
     Object.assign(view, {phase: 'failed', doing: null, said: ['Serving HTTP on 0.0.0.0 port 8099'], failures: 1});
-    assert.strictEqual(note.note.text, 'Nothing answered on port 8082. It listens on 8099, not on 8082. Its last lines:');
+    assert.deepStrictEqual([note.note.title, note.note.texts], ['Failed: no response on port 8082', []]);
     assert.deepStrictEqual(note.note.ports, [8099]);
     note.machine.phase = 'offline';
-    assert.strictEqual(note.note.ports, undefined, 'nothing can be started there');
+    assert.deepStrictEqual(note.note.ports, [], 'nothing can be started there');
 });
 
 async function imported(name)

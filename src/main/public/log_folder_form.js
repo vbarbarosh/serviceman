@@ -20,29 +20,28 @@ const RE_SERVICE = /^[a-z0-9][a-z0-9_.-]*$/i;
 // Emits: saved(path), once it is written; cancel
 const log_folder_form = {
     template: `
-<step-frame :title="((folder === null) ? 'Add a folder' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(folder === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Saving…" :create_label="((folder === null) ? 'Add the folder' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="save">
+<step-frame :title="((folder === null) ? 'Add folder' : '')" :steps="steps" :step="step" :mode="mode_now" :switchable="(folder === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Saving…" :create_label="((folder === null) ? 'Add' : 'Save')" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('cancel')" @create="save">
     <template #folder>
         <div class="sf-field">
             <label for="log-folder-path">Folder</label>
-            <folder-field id="log-folder-path" ref="path" v-model="path" :base="files_base" :files_say="log_files_said" none_says="it is read once it is there" use_row class="sf-mono" :class="{wrong: (path_said !== '')}" placeholder="/var/log/nginx" autocorrect="off" aria-describedby="log-folder-path-says" @found="found = $event" @enter="keydown_enter"/>
+            <folder-field id="log-folder-path" ref="path" v-model="path" :base="files_base" :files_say="log_files_said" none_says="read once created" use_row class="sf-mono" :class="{wrong: (path_said !== '')}" placeholder="/var/log/nginx" autocorrect="off" aria-describedby="log-folder-path-says" @found="found = $event" @enter="keydown_enter"/>
             <p v-if="(path_said !== '')" id="log-folder-path-says" class="sf-hint bad">{{ path_said }}</p>
             <p v-else-if="(path_found !== null)" id="log-folder-path-says" class="sf-hint" :class="path_found.tone">{{ path_found.text }}</p>
-            <p v-else id="log-folder-path-says" class="sf-hint">From <code>/</code> or <code>~/</code> on this machine; for some of its files alone, with a pattern: <code>~/app/logs/*.log</code></p>
+            <p v-else id="log-folder-path-says" class="sf-hint">Pattern: <code>~/app/logs/*.log</code></p>
         </div>
-        <p class="sf-info">A file there already is read from where it ends now, and one that appears later from its start. Compressed and hidden files are left alone, and so are the folders in it.</p>
     </template>
     <template #service>
         <div class="sf-field">
             <label for="log-folder-service">Service</label>
             <input id="log-folder-service" v-model.trim="service" class="sf-mono" :class="{wrong: (service_said !== '')}" :placeholder="(service_auto || 'nginx')" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="log-folder-service-says" @keydown.enter.prevent="keydown_enter">
             <p v-if="(service_said !== '')" id="log-folder-service-says" class="sf-hint bad">{{ service_said }}</p>
-            <p v-else-if="(service_auto === '')" id="log-folder-service-says" class="sf-hint">Letters, digits, - . and _</p>
-            <p v-else id="log-folder-service-says" class="sf-hint">Empty: <code>{{ service_auto }}</code>, the folder's own name</p>
+            <p v-else-if="(service_auto === '')" id="log-folder-service-says" class="sf-hint">Letters, digits, - . _</p>
+            <p v-else id="log-folder-service-says" class="sf-hint">Empty: <code>{{ service_auto }}</code></p>
         </div>
     </template>
     <template #summary>
         <p class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span>{{ files_line }}</span></p>
-        <p v-if="(service_now !== '')" class="sum-line"><span>as the service <code>{{ service_now }}</code></span></p>
+        <p v-if="(service_now !== '')" class="sum-line"><span>service <code>{{ service_now }}</code></span></p>
     </template>
     <template #note>
         <span :class="(bad ? 'bad' : 'muted')" role="status">{{ note }}</span>
@@ -75,24 +74,24 @@ const log_folder_form = {
                 return '';
             }
             if (/^~?\//.test(path) === false) {
-                return 'A path from / or ~/ on this machine';
+                return 'Must start with / or ~/';
             }
             if (path.slice(0, path.lastIndexOf('/')).includes('*')) {
-                return 'A * goes in the last part alone, like /var/log/nginx/*.log';
+                return '* only in the file name: /var/log/nginx/*.log';
             }
             if (this.dirs.some(v => (v.path === path) && ((this.folder === null) || (v.path !== this.folder.path)))) {
-                return 'It is read already';
+                return 'Already added';
             }
             if ((this.found !== null) && (this.found.is === 'file') && (this.found.path === path)) {
-                return `A file, not a folder: to read it alone, write ${path}*`;
+                return `A file: use ${path}*`;
             }
             return '';
         },
         path_found: function () {
-            return folder_found_said(this.found, this.path, 'it is read once it is there');
+            return folder_found_said(this.found, this.path, 'read once created');
         },
         service_said: function () {
-            return ((this.service === '') || RE_SERVICE.test(this.service)) ? '' : 'Letters, digits, - . and _, a letter or a digit first';
+            return ((this.service === '') || RE_SERVICE.test(this.service)) ? '' : 'Letters, digits, - . _; starts with a letter or digit';
         },
         service_auto: function () {
             return log_folder_service_of(this.path);
@@ -100,26 +99,26 @@ const log_folder_form = {
         service_now: function () {
             return this.service || this.service_auto;
         },
-        // Which files are read, in words
+        // Which files are read
         files_line: function () {
             if ((this.path === '') || (this.path_said !== '')) {
-                return 'no folder yet';
+                return 'no folder';
             }
             const at = this.path.lastIndexOf('/');
             const last = this.path.slice(at + 1);
-            return last.includes('*') ? `every ${last} in ${this.path.slice(0, at) || '/'}` : `every file in ${this.path}`;
+            return last.includes('*') ? `${last} in ${this.path.slice(0, at) || '/'}` : `all files in ${this.path}`;
         },
         steps: function () {
             return [
-                {key: 'folder', name: 'Folder', says: 'Every file in it, a line at a time, from the moment it is added.', answer: (this.path_said === '') ? this.path : ''},
-                {key: 'service', name: 'Service', says: 'The name they are found by in Logline, beside this machine\'s.', answer: (this.service_said === '') ? this.service_now : ''},
+                {key: 'folder', name: 'Folder', says: '', answer: (this.path_said === '') ? this.path : ''},
+                {key: 'service', name: 'Service', says: 'Name in Logline', answer: (this.service_said === '') ? this.service_now : ''},
             ];
         },
         // What is still missing or wrong, by its step, in their order
         waits: function () {
             const found = [
-                {key: 'folder', text: (this.path === '') ? 'A folder first' : this.path_said},
-                {key: 'service', text: (this.service_now === '') ? 'A service first: this folder has no name of its own' : this.service_said},
+                {key: 'folder', text: (this.path === '') ? 'Folder required' : this.path_said},
+                {key: 'service', text: (this.service_now === '') ? 'Service required' : this.service_said},
             ];
             return found.filter(v => (v.text !== ''));
         },
@@ -168,7 +167,7 @@ const log_folder_form = {
                 this.report(problem, true);
                 return;
             }
-            this.report('saved', false);
+            this.report('Saved', false);
             this.$emit('saved', mine.path);
         },
     },

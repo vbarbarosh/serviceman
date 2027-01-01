@@ -34,30 +34,30 @@ const PLUGIN = path.join(__dirname, '..', '..', 'adminer', 'serviceman_database.
 async function app_php_put(app, name, file, bytes, remote_name)
 {
     if (RE_NAME.test(name) === false) {
-        throw failure(400, `${name}: an app's name is lowercase letters, digits, - and _`);
+        throw failure(400, `Invalid name ${name}: only a-z, 0-9, - and _`);
     }
     if (RE_FILE.test(file) === false) {
-        throw failure(400, `${JSON.stringify(file)}: a PHP app is one .php file, its name letters, digits, ., - and _`);
+        throw failure(400, `Invalid file name ${JSON.stringify(file)}: one .php file`);
     }
     if (app.service_by_name[name] !== undefined) {
-        throw failure(409, `${name} is taken: pick another name for the app`);
+        throw failure(409, `Name ${name} is taken`);
     }
     const remote = app.remote_by_name[remote_name];
     if (remote === undefined) {
-        throw failure(400, `no machine named ${JSON.stringify(remote_name)} is in the config`);
+        throw failure(400, `No machine named ${JSON.stringify(remote_name)}`);
     }
     const why = machine_refusal(remote);
     if (why !== null) {
-        throw failure(409, `${remote.name} ${why}`);
+        throw failure(409, `${remote.name}: ${why}`);
     }
     if (app.config.path === undefined) {
-        throw failure(409, 'serviceman runs without a config file, so a new app cannot be written into it');
+        throw failure(409, 'No config file');
     }
     const folder = path.posix.join(remote.state.resources.services, name);
     const disk = remote_disk(app, remote);
     const there = await disk.list(folder).catch(() => null);
     if ((there !== null) && (there.items.length > 0)) {
-        throw failure(409, `${folder} on ${remote.name} holds files already, left by another app: give this one another name`);
+        throw failure(409, `Folder in use: ${folder} on ${remote.name}`);
     }
     const items = items_of(file, bytes);
     await disk.write_tar(folder, tar_stream(items));
@@ -92,7 +92,7 @@ async function config_put(app, name, folder, remote)
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
     json.services = json.services || [];
     if (json.services.some(v => v.name === name)) {
-        throw failure(409, `${name} is taken: pick another name for the app`);
+        throw failure(409, `Name ${name} is taken`);
     }
     const hosts = app_files_put.hosts(app, name);
     json.services.push({name, type: 'shell', remote, image: php_image_make.IMAGE, command: 'bin/run', cwd: folder, publish: Object.assign((hosts.length === 1) ? {host: hosts[0]} : {hosts}, {port: PORT})});
@@ -111,13 +111,13 @@ async function config_put(app, name, folder, remote)
 function machine_refusal(remote)
 {
     if (remote.state.phase !== 'online') {
-        return 'is offline';
+        return 'offline';
     }
     if ((remote.state.resources === null) || (remote.state.resources.docker === null) || (remote.state.resources.docker_socket === null) || (remote.state.resources.docker_socket === undefined)) {
-        return 'has no docker its agent can reach: a PHP app runs in a container';
+        return 'no Docker';
     }
     if ((remote_can(remote, 'tar_put') === false) || (typeof remote.state.resources.services !== 'string')) {
-        return 'has an agent from before files come in one tar: its page says how it updates';
+        return 'outdated agent';
     }
     return null;
 }

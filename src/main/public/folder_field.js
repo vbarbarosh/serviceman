@@ -6,10 +6,10 @@ const SHOWN = 100;
 // How a machine's disk refuses a folder, and how a container's find does
 const RE_NOT_THERE = /\bENOENT\b|^find: .*: No such file or directory/;
 const RE_IS_FILE = /\bENOTDIR\b|^find: .*: Not a directory/;
-// "remote laptop: EACCES: permission denied, scandir '/root'": what the disk said, by itself
-const RE_DISK_SAID = /^(?:remote \S+: )?(?:E[A-Z]+|find: .*): ([^,]+)/;
-// "vps2 is not connected": the machine by the name the config has, not the one it is shown by
-const RE_AWAY = /^\S+ is not connected$/;
+// "laptop: EACCES: permission denied, scandir '/root'": what the disk said, by itself
+const RE_DISK_SAID = /^(?:\S+: )?(?:E[A-Z]+|find: .*): ([^,]+)/;
+// "vps2 is offline": the machine by the name the config has, not the one it is shown by
+const RE_AWAY = /^\S+ is offline$/;
 
 const ICONS = {
     dir: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.500A1.500 1.500 0 0 1 21 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500z"/>',
@@ -30,8 +30,8 @@ let made = 0;
 //     v-model      the folder's path, with no / at its end
 //     base         where that machine's folders are read, as its Files reads them; '' while no
 //                  machine is picked, and the field is an input alone
-//     where        the machine's name, said over its folders
-//     none_says    what comes of a folder that is not there: 'the copy makes it'
+//     where        the machine's name, in the title over its folders
+//     none_says    what a folder that is not there is to the form: 'new folder'; '' for not found
 //     use_row      a row takes the folder as it is written so far and closes the list: for a form
 //                  whose button is not beside the field, but where the list lies
 //     empty        the form is after a folder with nothing in it, or one to be made
@@ -58,14 +58,14 @@ const folder_field = {
     <!-- A press in the list leaves the keys in the field -->
     <span v-if="open" :id="list_id" ref="list" popover="manual" class="item-menu menu-pop-list folder-list" role="listbox" :aria-label="title" @mousedown.prevent>
         <template v-if="(rows_lately.length > 0)">
-            <span class="folder-list-head">Lately</span>
+            <span class="folder-list-head">Recent</span>
             <button v-for="row of rows_lately" :id="row_id(row)" :key="row.key" type="button" role="option" tabindex="-1" :class="{marked: (row.key === mark)}" :aria-selected="String(row.key === mark)" :title="row.name" @click="take(row)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" v-html="ICONS.lately"/><span class="folder-list-place"><span>{{ row.name }}</span><span class="muted">{{ row.label }}</span></span></button>
         </template>
-        <span class="folder-list-head">{{ title }}</span>
+        <span class="folder-list-head" :title="(where || null)">{{ title }}</span>
         <button v-for="row of rows_folders" :id="row_id(row)" :key="row.key" type="button" role="option" tabindex="-1" :class="{marked: (row.key === mark)}" :aria-selected="String(row.key === mark)" :title="row.name" @click="take(row)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS[row.kind]"/><span class="folder-list-name" :class="{whole: (row.kind !== 'dir')}">{{ row.name }}</span></button>
         <span v-if="(says !== '')" class="folder-list-says"><span v-if="reading" class="spin"/>{{ says }}</span>
         <template v-if="(rows_beside.length > 0)">
-            <span class="folder-list-head">Beside it, in {{ up }}</span>
+            <span class="folder-list-head">In {{ up }}</span>
             <button v-for="row of rows_beside" :id="row_id(row)" :key="row.key" type="button" role="option" tabindex="-1" :class="{marked: (row.key === mark)}" :aria-selected="String(row.key === mark)" :title="row.name" @click="take(row)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS.dir"/><span class="folder-list-name">{{ row.name }}</span></button>
         </template>
     </span>
@@ -126,7 +126,7 @@ const folder_field = {
             return (this.reading || (this.listing.is !== 'dir')) ? folder_path(this.dir || '~') : this.listing.path;
         },
         title: function () {
-            return `Folders in ${this.dir_path}${(this.where === '') ? '' : ` on ${this.where}`}`;
+            return `Folders in ${this.dir_path}`;
         },
         // Those whose name begins as written, then those that hold it further on. One with a dot
         // before its name shows once a dot is written, or where Files shows them.
@@ -160,7 +160,7 @@ const folder_field = {
                     out.unshift({key: 'home', kind: 'home', name: 'Home folder', path: this.home});
                 }
                 if (this.up !== '') {
-                    out.unshift({key: 'up', kind: 'up', name: `Up to ${this.up}`, path: this.up});
+                    out.unshift({key: 'up', kind: 'up', name: '..', path: this.up});
                 }
                 if (this.use_path !== '') {
                     out.unshift(use);
@@ -230,30 +230,30 @@ const folder_field = {
         },
         // What the list says where it has no folder to show, or not all of them
         says: function () {
-            const none = (this.none_says === '') ? '' : `: ${this.none_says}`;
+            const none = (this.none_says === '') ? 'Not found' : `${this.none_says[0].toUpperCase()}${this.none_says.slice(1)}`;
             if (this.reading) {
-                return 'reading…';
+                return 'Loading…';
             }
             if (this.listing.is === 'none') {
-                return `It is not there${none || ' yet'}.`;
+                return none;
             }
             if (this.listing.is === 'file') {
-                return 'That is a file, not a folder.';
+                return 'Not a folder';
             }
             if (this.listing.is !== 'dir') {
-                return `It cannot be read: ${this.listing.why}.`;
+                return `Failed to read: ${this.listing.why}`;
             }
             if (this.folders.length > SHOWN) {
-                return `the first ${SHOWN} of ${this.folders.length.toLocaleString('en-US')}: type on to narrow them`;
+                return `first ${SHOWN} of ${this.folders.length.toLocaleString('en-US')}`;
             }
             if ((this.files_say !== null) && ((this.part === '') || this.is_pattern)) {
                 return this.files_say(this.listing.files, this.part);
             }
             if ((this.text !== '') && (this.part === '') && this.is_taken(this.listing)) {
-                return 'It is not empty: write the name of a new folder after it.';
+                return 'Not empty: add a new folder name';
             }
             if (this.folders.length === 0) {
-                return (this.part === '') ? 'No folder in it.' : (this.listing.files.includes(this.part) ? `${this.part} is a file, not a folder.` : `No folder in it is called ${this.part}${none}.`);
+                return (this.part === '') ? 'No folders' : (this.listing.files.includes(this.part) ? 'Not a folder' : none);
             }
             return '';
         },
@@ -555,7 +555,7 @@ function folder_over(path)
 async function folder_listed(base, dir)
 {
     const path = folder_path(dir);
-    const refused = {path, is: '', why: 'serviceman is not answering', dirs: [], files: []};
+    const refused = {path, is: '', why: 'serviceman: no response', dirs: [], files: []};
     try {
         const answer = await fetch(`${base}?path=${encodeURIComponent(path)}`, {cache: 'no-store'});
         const loaded = await answer.json();
@@ -565,7 +565,7 @@ async function folder_listed(base, dir)
             return Object.freeze({path: folder_path(loaded.path), is: 'dir', why: '', dirs, files});
         }
         if (RE_AWAY.test(loaded.error)) {
-            return Object.freeze(Object.assign(refused, {why: 'the machine is not connected'}));
+            return Object.freeze(Object.assign(refused, {why: 'machine offline'}));
         }
         if (RE_NOT_THERE.test(loaded.error)) {
             return Object.freeze(Object.assign(refused, {is: 'none', why: ''}));

@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Remotes</a></li>
+<li><a href="remotes.html">Machines</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -827,7 +827,7 @@ until the joiner sends a resize, so a short join (a read, a line typed) does not
 80×24 and back; a new one starts at 80×24.</p>
 <ul>
 <li>A name that is not running is made. Names are letters, digits, <code>-</code> and <code>_</code>.</li>
-<li>The first message is text, json: <code>{&quot;type&quot;: &quot;note&quot;, &quot;text&quot;: &quot;the terminal work on laptop: …&quot;, &quot;ok&quot;: true}</code>.</li>
+<li>The first message is text, json: <code>{&quot;type&quot;: &quot;note&quot;, &quot;text&quot;: &quot;Terminal work on laptop&quot;, &quot;ok&quot;: true}</code>.</li>
 <li>Every message after it is binary: the terminal&#39;s bytes, escapes and all, for xterm.js or a
 real tty to draw. The first of them is the screen as it stands with the lines above it, so a
 terminal joined again shows what it printed before, and scrolls back through it.</li>
@@ -855,7 +855,7 @@ on, and then the socket closes from the far end.</li>
 machine is refused (<code>control.exposed</code> opens it, behind a wall of your own). It wants the
 owner&#39;s token, as <code>Authorization: Bearer &lt;token&gt;</code> (<code>bin/owner-token</code> prints it), or an agent&#39;s
 token with the <code>terminals</code> right on that machine, made on the <strong>Tokens</strong> tab with <strong>Terminals</strong> set to write: such a token joins
-and makes kept terminals of its machines and opens no other shell. One set to <strong>Fenced</strong>, the right
+and makes kept terminals of its machines and opens no other shell. One set to <strong>Sandboxed</strong>, the right
 <code>terminals_fenced</code>, does so with terminals that see its folders alone, and with no other
 (<a href="deploy.html#a-fenced-terminal">A fenced terminal</a>). What it is shown and every line
 it enters is recorded, in serviceman&#39;s <code>data/</code>, out of its reach on every machine but serviceman&#39;s

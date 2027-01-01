@@ -2,7 +2,7 @@
 
 Lena has one MySQL on her VPS, `vps1`, brought up from **Databases**: `shop` in it is her shop's,
 and `trial` she made beside it to try something, and gave to a small app, `demo`. The trial is
-over. She opens `trial`, presses **Remove…** at the foot of its page and types its name.
+over. She opens `trial`, presses **Delete…** at the foot of its page and types its name.
 
 ## Expected
 

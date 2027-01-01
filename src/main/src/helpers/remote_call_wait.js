@@ -11,7 +11,7 @@ function remote_call_wait(remote, id, timeout_ms, method, timed_out, service)
     return new Promise(function (resolve, reject) {
         function give_up() {
             delete remote.state.calls[id];
-            reject(new Error(`remote ${remote.name} did not answer within ${format_duration_ms(timeout_ms)}`));
+            reject(new Error(`No response from ${remote.name} in ${format_duration_ms(timeout_ms)}`));
             if (timed_out !== undefined) {
                 timed_out();
             }

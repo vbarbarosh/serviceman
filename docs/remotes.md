@@ -1,7 +1,7 @@
-# Remotes
+# Machines
 
-A remote is a machine that carries services for this host — a VPS, or the very machine
-serviceman runs on. It runs `serviceman-agent`, which dials this host and waits for orders.
+A machine that carries services for this host, a VPS or the very machine serviceman runs on, is a
+remote in the config. It runs `serviceman-agent`, which dials this host and waits for orders.
 serviceman never dials out, so the machine needs no open port, no public address and no key of
 yours — a box behind NAT works.
 
@@ -15,15 +15,15 @@ dialled. The visitor sees no difference.
 
 ## Add a remote
 
-**New remote** on the control page asks in three steps, step by step or on one page. **Name**:
+**New machine** on the control page asks in three steps, step by step or on one page. **Name**:
 its name and a title for the page (its tags, which a service can ask for as `#eu` instead of a
 name, are written in the config, for now); **Next** makes the token for you and writes it to the config. **Connect**: the one command to
 run on that machine, as the user that will run its services, its token as dots and a **Copy**
 beside it. It is the command of the machine's **Install** tab: the agent goes into a folder of its
 own, `~/serviceman-agent`, and is kept up by systemd, where there is one. The page waits, live,
 until that agent dials in, and moves on by itself to **Connected**: the machine online, and what it
-said of itself (system, cores, memory, agent), with **Put a service on it**, New service with that
-machine picked. The remote is under **Remotes** from **Next** on, `not connected yet` until then,
+said of itself (system, cores, memory, agent), with **Add service**, New service with that
+machine picked. It is under **Machines** from **Next** on, `Not connected` until then,
 its page open on **Install**, which holds every other way to put the agent there. The address is
 serviceman's own name on the tailnet, as tailscale in its image says (`serviceman.tail1234.ts.net`,
 at the control port), which every machine on the tailnet reaches; off a tailnet it is the address
@@ -50,16 +50,15 @@ same install line run again finds it there. Any node runs it; reading a SQLite f
 whole, and an older one says so on Browse.
 
 A machine's page has them all on its **Install** tab (the first until its agent has dialled in;
-later, while it is away, under **More ▾** and **Install the agent** in its head), in two cards.
-**Install the agent on vps1** is the one command, to
-run there as yourself: where it dials (`It dials`, this serviceman as that machine reaches it,
-with `address | socket file` beside the field where the config gives both ways in), **Root half
-too** (for mounts, the firewall and updates; it asks your password once), the command with its
-token as dots and **Copy**, and under it what it does: it needs node, keeps its token beside it,
+later, while it is away, under **More ▾** and **Install agent** in its head), in two cards.
+**Install command** is the one command, to
+run there as yourself: where it dials (**URL**, this serviceman as that machine reaches it,
+with `URL | Socket` beside the field where the config gives both ways in), **Root agent** (for mounts, the firewall and updates; it asks your password once), the command with its
+token as dots and **Copy**. It needs node, keeps its token beside it,
 and comes up again after a reboot where there is systemd. **Other ways**, for a machine where the
 command cannot run, is a tab each, its steps numbered, each with its command and **Copy**:
-**No node** (node in `~/bin`, then the one command), **By hand** (the agent fetched, then run),
-**Docker** (the image made from the repository, then the container) and **The file** (the agent
+**Without Node** (node in `~/bin`, then the one command), **Manual** (the agent fetched, then run),
+**Docker** (the image made from the repository, then the container) and **Download** (the agent
 downloaded, taken there, then run). Every field and command is as
 wide as its card, a long one wrapping inside its block; on a phone the field's label is over it,
 and each **Copy** under its command.
@@ -223,7 +222,7 @@ serviceman-agent 1.0.0 built 2026-08-23T11:32:17.607Z
 pid 203911, up 4h 12m
 machine laptop
 host http://serviceman:3001
-link online as remote laptop, for 4h 11m
+link online as laptop, for 4h 11m
 programs
   writer#1 pid 204338 /opt/serviceman-agent/services/apps/writer
 refreshed 2026-08-23T15:46:03.118Z
@@ -404,9 +403,9 @@ Nothing is placed for you, and nothing moves on its own: a service runs where yo
 
 ## What the host knows about a remote
 
-**Its page** opens from its row under **Remotes**, with its head in a card: its icon, its name
-and how it stands (`online`), a line of what it is (its title, its system, its cores, its agent
-or when it was last seen), **Shell** and **+ Service here**, or **Install the agent**
+**Its page** opens from its row under **Machines**, with its head in a card: its icon, its name
+and how it stands (`online`), what it is (its title, its system with its cores, its agent
+or when it was last seen, a line each), **Shell** and **+ Service**, or **Install agent**
 while it is away, and **⋯** for its Settings. Its tabs are in the card's
 foot, six of them: **Overview**, **Services** (what it carries, the table of the Services page,
 a row each that opens the service), **Databases** (the databases on it, a row each that opens its
@@ -414,33 +413,33 @@ page, and **+ New database here**), **Files**, **Logs**, **Settings**; the rest 
 done on it is under **More ▾**: **Configure**, **Docker**, **Firewall**, **Processes**, **Disks**,
 **Packages**, **Vulnerabilities**, and **Install** while it is away. On a phone all of them stand
 in one row that a finger moves, with no **More ▾**. While it is away, a red note
-under the head says since when, which services wait for it, and the line to run there to see
-why: `systemctl --user status serviceman-agent`, without `--user` where root runs the agent, and
+under the head says since when, the services it stops (**Affected**), and the line to run there
+to see why (**Check**): `systemctl --user status serviceman-agent`, without `--user` where root runs the agent, and
 both while serviceman has not heard from the machine since it started.
 
 A machine only named so far, whose agent has not dialled in yet, is not one that went: its page
-and every list say `not connected yet`, in grey, and it is in no count of what is offline. Its
+and every list say `Not connected`, in grey, and it is in no count of what is offline. Its
 page has **Install** in the place of its **Overview** and opens on it, on the line to run there;
 once the agent dials in, the page turns to its Overview by itself. How each machine's link stood
 last is in `remotes_linked.json`, in the state folder, so a serviceman that starts again knows
 the one from the other, and since when a machine is away.
 
 **Settings** is a card a setting, two a row, each read until its **Edit**: **Name** (how the
-services name it; its agent dials in under it), **Title** (how the pages name it), **Drawn as**
-(how the pages draw it: a server, a laptop or a home computer), **Access**, its token
-as dots with **Copy** and **Another one**, and **Boards**, a tick for each
+services name it; its agent dials in under it), **Title** (how the pages name it), **Icon**
+(how the pages draw it: a server, a laptop or a home computer), **Token**, as dots
+with **Copy** and **Regenerate**, and **Boards**, a tick for each
 [app board](config.md#app-boards) a browser on it opens, at an address like
 `apps.localhost:3000`. **Edit** opens the card across its row, where it
-stands, the others' Edit greyed; its foot says the change (`a server → a laptop`) and what Save
-does, with a **Cancel** and a **Save** of its own, which save that setting alone: the rest of the
+stands, the others' Edit greyed; its foot says the change (`Server → Laptop`) and what Save
+stops, with a **Cancel** and a **Save** of its own, which save that setting alone: the rest of the
 machine's entry, its logs and its door among them, stays as it is. A new name is not saved while
 a service, a forward, a mount, a board or a load test names the machine, and the foot says which;
 saved, it takes along what the state folder keeps under the old one: what the machine is drawn as,
 how its link stood last, its CVEs already seen, the tokens that see it, the databases and the
 shared folders on it.
-**Another one** opens Access with a new token and says that its agent keeps the old one until it
-is given the new one. **Remove**, apart at the end, forgets the machine; what still names it is
-said there, and keeps it until it moves. It leaves the tokens that name it as well: a new machine
+**Regenerate** opens Token with a new one. Its agent keeps the old one, and cannot dial in once the
+new one is saved, until it is given it: with the line of its Install tab. **Remove**, apart at the
+end, forgets the machine; what still names it is said there, and keeps it until it moves. It leaves the tokens that name it as well: a new machine
 under its name is on none of them until you tick it there. What a machine is drawn as, a server
 until set, is not in the config but in `remote_kinds.json`, in the state folder.
 
@@ -465,7 +464,7 @@ under the slim row, with the note under it.
 A phone, and a window under 500 px tall, has no room for the whole head over every tab: a
 machine's stands on its Overview, a service's on the first of its tabs. Over the others the head
 is one row: the name, the state in its word, the buttons, each its icon alone, and **⋯**, where a
-machine then has **Service here**. A tab picked there opens at the top of the page.
+machine then has **Service**. A tab picked there opens at the top of the page.
 
 The agent says what the machine is when the link opens — hostname, cpu, memory, free disk,
 docker's or podman's version, node version — and repeats the numbers that move every 5 seconds: among them
@@ -478,8 +477,9 @@ pings the agent every 30 seconds for the delay, and sends a megabyte there and b
 minutes for the speed. All of it is on the control page, and in `/api/v1/status`.
 
 **Its name on the tailnet** stands beside the one serviceman gives it: in its row under
-**Remotes**, and on its page, under the name and in the **Machine** card with its tailnet
-address. The agent asks the machine's own tailscale (`tailscale status`) at every hello; an agent
+**Machines**, and on its page, under the name and in the **Machine** card, under **Addresses**. There
+each address of the machine has a line of its own, named by the network it is on: `Tailnet`, `LAN`
+(a private range), `Link-local` or `Public`. The agent asks the machine's own tailscale (`tailscale status`) at every hello; an agent
 before 1.37 does not, and a machine on no tailnet shows none. The filter and the search in the
 header find a machine by it as by its name.
 
@@ -516,7 +516,7 @@ at the end; a
 machine away since before serviceman started has a line saying so there, and its raw state. What
 has a tab
 of its own is not said there again: the services on it are its **Services** tab, its agent (its
-version, its link and **Test the link**, its node, the user it runs as, its root half) and its
+version, its link's latency and speed with **Test**, its node, the user it runs as, its root agent) and its
 updates are its **Configure** tab, its logs its **Logs** tab.
 It is `src/main/public/remote_overview.js`.
 
@@ -541,7 +541,7 @@ marked with the time it was read. A refresh does not dim the charts; another spa
 History's, until it comes; the head's stay as they are. A machine slow to answer keeps the charts shown, with why
 beside History. The minutes a machine was off
 are a gap in its lines. The cursor runs through every chart at once, so a spike in one is read
-against the others. An agent before 1.9 has no charts, and the pane says how to update it; one
+against the others. An agent before 1.9 has no charts, and the pane leads to its update; one
 before 1.32 has no 10m, and History's span says so.
 
 **GPU** is charted beside CPU on a machine whose video card says how busy it is; of several cards it
@@ -584,18 +584,18 @@ two lines is a stretch the machine was down; a dot pointed at, focused or tapped
 under it, its day, its share and its longest stretches, in the machine's own time zone, each with why,
 told from the lines on both sides of it:
 
-| Why                               | What the lines say                                                     |
-|-----------------------------------|------------------------------------------------------------------------|
-| `rebooted`                        | The one after it has another boot time.                                |
-| `the machine slept`               | The time slept since the boot grew by more than half of it.            |
-| `overloaded: out of memory`       | Tasks waited for memory more than half of the 10 seconds up to a line. |
-| `overloaded: waited for the disk` | They waited so for the disk, and more than for the CPU.                |
-| `overloaded: waited for the CPU`  | They waited so for the CPU.                                            |
-| `only servermon stopped`          | The one after it is a new servermon's: the one before had ended.       |
-| `reason not known`                | None of these.                                                         |
-| `no line since`                   | There is none after it yet.                                            |
+| Why              | What the lines say                                                     |
+|------------------|------------------------------------------------------------------------|
+| `Reboot`         | The one after it has another boot time.                                |
+| `Sleep`          | The time slept since the boot grew by more than half of it.            |
+| `Out of memory`  | Tasks waited for memory more than half of the 10 seconds up to a line. |
+| `Disk overload`  | They waited so for the disk, and more than for the CPU.                |
+| `CPU overload`   | They waited so for the CPU.                                            |
+| `servermon down` | The one after it is a new servermon's: the one before had ended.       |
+| `Unknown`        | None of these.                                                         |
+| `No data`        | There is none after it yet.                                            |
 
-An older agent says `servermon stopped, or the machine slept` of every stretch on one boot. Once
+An older agent says `Down or asleep` of every stretch on one boot. Once
 updated, it counts the days servermon still keeps again and gives those stretches their reasons;
 on a machine that has slept since, they keep the old words, for their lines do not say when it slept.
 
@@ -606,8 +606,8 @@ in `metrics/uptime.json`, 90 days, longer than servermon keeps its files. The pa
 `GET /api/v1/remotes/<name>/uptime?days=30` when it opens and every minute after, serviceman every
 half minute itself, with the charts, and shows the last answer while the machine is offline, the
 day it went red, its box saying since when
-nothing was heard from its agent. An agent before 1.22 has none: the head says `agent too old`,
-and its title that Configure updates it.
+nothing was heard from its agent. An agent before 1.22 has none: the head says `Agent too old`,
+and Configure updates it.
 
 **servermon** is the one thing that reads the machine, second by second, and the night it
 stopped answering is in it too: CPU and steal, load, memory and swap, how long tasks waited for
@@ -623,7 +623,7 @@ so a restart or an update of the agent leaves it running, and finds it again by 
 line. The agent looks every minute: one that is gone, an older text, or one silent for half a
 minute is started again
 (`servermon_begin`). `bin/uninstall` stops it. It runs wherever the agent keeps a log folder:
-the install line, the lines of **By hand**, `bin/serviceman-agent` and the
+the install line, the lines of **Manual**, `bin/serviceman-agent` and the
 agent's docker image all give it one. An agent
 with `SERVICEMAN_LOG_DIR` unset or `none` has no servermon and so no numbers; `bin/status`, the
 Overview and Health say so.
@@ -639,7 +639,7 @@ when the pane opens, when **Refresh** is pressed, and every five seconds while t
 the rows under the pointer stay where they are, and the numbers in them go on. The ports it listens
 on are in the **Firewall** tab, below.
 
-**Disks** is every filesystem mounted there, from `df`, and **What takes the space** counts
+**Disks** is every filesystem mounted there, from `df`, and **Disk usage** counts
 where a disk's space went: its folders, biggest first, each with its share of what the disk
 uses, and a click on one opens the folders inside it. It is `du -x` run over there, on that disk
 alone, when asked: a minute on a big disk. That one walk reads every folder, and the machine keeps
@@ -654,18 +654,17 @@ to come. It is counted as root where the machine has the agent's root half, and 
 seen; without one it runs as the agent's user, and the tree still adds up to what the disk
 uses: a folder it could not read says so, docker's folder and the journal's take the size
 docker and journald say they keep, and on btrfs, docker's layers (subvolumes `du -x` does not go
-into) take the size docker says. **Deleted files, still open** is what files deleted while a
+into) take the size docker says. **Deleted, still open** is what files deleted while a
 program still holds them open take on that disk, found through the programs' open files and
-named by program: every program as root, only the agent's user's own without. **In no folder
-counted** is the rest, and says only what is known of it: the folders that could not be read,
+named by program: every program as root, only the agent's user's own without. **Other** is the rest, and says only what is known of it: the folders that could not be read,
 and on btrfs that subvolumes mounted nowhere (snapshots) are not gone into. Above the tree, for
 `/`, what docker and the system journal say they keep.
 
 What fills a disk is often one file, so the biggest files of a folder stand in the tree by name,
 among its folders, the smaller ones as one row. A click on a file opens it in **Files**, ticked in
 its folder, to be looked at, moved or deleted; the mark at the end of a folder's row opens the
-folder there. Back comes to the tree as it was left, and what was deleted meanwhile is said to
-be gone since the count.
+folder there. Back comes to the tree as it was left, and what was removed meanwhile is marked
+`deleted`.
 
 **Packages** is every package dpkg has installed there, read the same way: its version, its
 size, whether it was installed by hand or came along as another package's need, and — from
@@ -681,7 +680,7 @@ the end of the upgrade's lines, with Docker's reason, and on the Health page.
 
 ## Its updates
 
-A machine's **Configure** tab says what apt has waiting, and **Install them** runs what a person
+A machine's **Configure** tab says what apt has waiting, and **Install** runs what a person
 types to bring a machine up to date:
 
     apt-get update && apt-get -y full-upgrade && snap refresh
@@ -700,7 +699,7 @@ What is waiting is counted by apt, with the same full upgrade as a dry run, so a
 upgraded says nothing waits; it is counted again whenever what is installed, or what apt
 knows of, changes. Ubuntu's own count, on its login banner, is larger: it counts what apt keeps
 back too. What apt keeps back, mostly phased updates Ubuntu hands out to a few machines at a
-time, is shown apart as **held back**: it is not waiting on you, and Install does not count it.
+time, is shown apart as **Held**: it is not waiting on you, and Install does not count it.
 Snaps are in no count: snapd refreshes them by itself a few times a day, and Install's
 `snap refresh` catches up the rest.
 
@@ -711,26 +710,26 @@ an hour later), and marks a fetch that went well as apt marks its daily one, in
 `/var/lib/apt/periodic/update-success-stamp`. A machine with no root half, or whose fetch
 fails, keeps lists as old as the last fetch: once they are older than 2 days, Health, the
 Security page, its Configure tab and the rows of **Updates** no
-longer say **up to date** there but **lists 9 days old**, and why. Its Configure tab says when
-the lists were fetched, and offers **Fetch the lists and install**:
-Install fetches them first in any case.
+longer say **up to date** there but **stale lists**. Its Configure tab says when
+the lists were fetched, and **Install** there fetches them first in any case, also where nothing is
+counted.
 
-**Updates**, at the top of **Remotes**, opens a page of its own, `/remotes/updates`: a row per
-machine with what apt has waiting there (`12 to install · 3 security`, `up to date`, `wants a
-restart`, `lists 9 days old`, `offline`), its system, how many packages are held back and how
-long ago its lists were fetched, with its own **Find a machine** and chips (To install, Up to
-date, Needs you, Offline). Every machine with something to install is ticked at first, and each
+**Updates**, at the top of **Machines**, opens a page of its own, `/remotes/updates`: a row per
+machine with what apt has waiting there (`12 to install, 3 security`, `up to date`, `Restart
+required`, `stale lists`, `offline`), its system, how many packages are held back and how
+long ago its lists were fetched, with a filter of its own and chips (To install, Up to
+date, Issues, Offline). Every machine with something to install is ticked at first, and each
 can be unticked, or several at once by a rectangle dragged over their rows, as in Files; one that
 Install cannot take has a dashed box, and what helps there instead
-stands at the end of its row: **Restart vps1…**, or **Fetch and install** on its Configure
-tab. **Install on N** does on every machine ticked what Install them does on one. They all
+stands at the end of its row: **Restart…**, or **Configure**, whose Install
+fetches the lists first. **Install** does on every machine ticked what it does on one. They all
 start at once, each its own apt, and the page shows a row each for how it goes and what apt said
 last; a row opens the machine's Configure tab with every line. The machine serviceman itself
 runs on waits until the others end, then runs alone: an upgrade of Docker there restarts
 serviceman in the middle of it. serviceman finds that machine by its own container in the
 machine's `docker ps`, as its last Security look found it before Install, so its row says
-**goes last, alone**, and again when Install is pressed. **Cancel all** stops what runs and what
-waits; once every row has ended, **Back to the list** shows the page as it opens. The runs are
+**last**, and again when Install is pressed. **Cancel** stops what runs and what
+waits; once every row has ended, **Back** shows the page as it opens. The runs are
 serviceman's, not the page's: a page left stops nothing, and Updates shows them again when
 opened.
 
@@ -738,12 +737,12 @@ While serviceman is not answering, a restart most often, **Install** waits for i
 says so. A press it never answered is looked into once it is back: the install is shown if it
 began, and **Not started** is said, with **Install** to press again, if it did not. serviceman
 keeps no install over a restart of its own, as the upgrade of Docker on its machine makes: the
-rows it was following stay as last seen, **not followed**, and each machine's Configure tab says
-what it has now. A machine's own **Install them**, on its Configure tab, waits and looks the same
+rows it was following stay as last seen, **unknown**, and each machine's Configure tab says
+what it has now. A machine's own **Install**, on its Configure tab, waits and looks the same
 way.
 
 After an upgrade, every container that ran before it runs again: the ones Docker does not bring
-back, serviceman starts. A machine that wants a restart says so, with **Restart vps1…** beside
+back, serviceman starts. A machine that wants a restart says so, with **Restart…** beside
 it ([A restart from the page](#a-restart-from-the-page)); nothing restarts it by itself.
 
 The calls, for a script: `POST /api/v1/apt-upgrade` with `{"remotes": ["vps1", "vps2"]}`
@@ -755,7 +754,7 @@ same address is where it stands, and `POST …/packages/cancel` stops it.
 
 ## A restart from the page
 
-Every machine with a root half has **Restart vps1…** on its **Configure** tab, whether anything
+Every machine with a root half has **Restart…** on its **Configure** tab, whether anything
 there waits for a restart or not. A machine whose fixed kernel waits for one is a red card on
 Health too, and one whose installed update wants one says so on Updates: each has the same
 button. It asks first, on a page under the one it was pressed on
@@ -765,7 +764,7 @@ opens: why, how long its last restart kept it away (its uptime), what comes back
 agent, the containers whose restart policy is `always` or `unless-stopped`, the ones of
 serviceman's services), what ends (containers with no policy, `on-failure` ones unless they
 ended with an error, kept terminals, whatever nothing starts at boot), and whether serviceman
-itself runs there, which then goes away with it. **Restart now** asks the machine's root half,
+itself runs there, which then goes away with it. **Restart** asks the machine's root half,
 which answers, then runs `systemctl reboot` (or `shutdown -r now`) a second later; a machine with
 no root half has the line that gives it one in the button's place, and how to do it by hand.
 
@@ -791,13 +790,13 @@ is holding each socket, one row per port and holder, read with `ss` when the tab
 **Refresh** is pressed. Each says who its address lets reach it: the internet (a public
 address, or every address of a machine that has a public one), a network (a private range,
 link-local, or the tailnet's `100.64.0.0/10`), or this machine only (loopback). Beside it, what
-the firewall does to it: let in by a rule, kept out by a rule or by the default, or, while the
-firewall is off, what it will do once on. ufw goes by the first rule that matches, so that is
-the rule named; a rule for one source only is said beside it ("kept out by the default, but
-from 10.0.0.0/8"). **Allow** on a row adds a rule for that port; **Close** takes away the rule
+the firewall does to it: `allowed` or `blocked`, by a rule or by default; while the firewall is off,
+what it will do `once on`. ufw goes by the first rule that matches, so that is
+the rule named; a rule for one source only is said beside it (`blocked by default,
+except 10.0.0.0/8`). **Allow** on a row adds a rule for that port; **Close** takes away the rule
 that let it in, with Undo. The tiles count what actually gets through: a port the firewall
 keeps out is counted as kept out, however open its address. A port Docker publishes is let in by
-Docker's own rules, which come before ufw's, so it is said open whatever ufw says, on or off,
+Docker's own rules, which come before ufw's, so it is `open, bypasses ufw` whatever ufw says, on or off,
 with no Allow or Close beside it: publishing it on `127.0.0.1` or the tailnet address, in its
 `docker run` or compose file, is what closes it. A firewall in front of the machine (a cloud's
 security group) is not seen from here; the Security page knocks from outside and sees it.
@@ -806,9 +805,9 @@ security group) is not seen from here; the Security page knocks from outside and
 person's session may read its own and no others — so the port list is asked of the machine's
 root half where it has one, and every daemon on it is named. A machine with no root half, or
 one whose root half is older than this, answers as the session agent: the same ports, with the
-**Held by** column filled in for its own and empty for the rest.
+**Process** column filled in for its own and empty for the rest.
 
-**The rules** are ufw's own, on or off: its defaults, **New rule** to add one, and **Delete** to
+**The rules** are ufw's own, on or off: its defaults while it is on, **New rule** to add one, and **Delete** to
 take one out, with Undo that puts it back at its old place. A new rule is asked on a page of its
 own, `/remotes/<name>/firewall/rules/new`: what it does, which port, from where, with the ufw
 command it comes to under it, and a word in red when that shuts ssh. A rule that lets ssh in is
@@ -823,22 +822,22 @@ firewall says it is updating. The module is `modules/firewall`, and its README h
 The **Security** page, on Home beside Health, says what each machine leaves open to harm.
 It opens with its table card: a row per machine, a column per check, each cell a pill, red
 where something is to be mended, orange where it wants a look, grey where there is nothing to
-say; a find box and the chips All, To mend and To look at narrow it. A click on a row
+say; a find box and the chips **All**, **Critical** and **Warnings** narrow it. A click on a row
 opens a page of what was found on that machine, `/security/<name>`: what stands behind each
 check, and a button that mends it where the machine's root half can (below), else one that opens
 the tab of the machine's page that does.
-Each machine is looked over once an hour, as soon as it connects, and on **Check now**, which
+Each machine is looked over once an hour, as soon as it connects, and on **Check**, which
 looks at every connected machine at once. A machine that is away keeps its last look, faded.
 Health has a Security column that leads there; nothing here counts as a problem.
 
 | Check                | Red or orange when                                                                                          |
 |----------------------|-------------------------------------------------------------------------------------------------------------|
-| Open to the internet | Red: a database, cache or queue port the internet gets to (5432, 3306, 6379, 27017, 9200, Docker's API…); orange: any other, but ssh, 80 and 443, and tailscale's and WireGuard's own. |
+| Open ports           | Red: a database, cache or queue port the internet gets to (5432, 3306, 6379, 27017, 9200, Docker's API…); orange: any other, but ssh, 80 and 443, and tailscale's and WireGuard's own. |
 | Firewall             | ufw is installed and off.                                                                                   |
 | SSH                  | Red: sshd takes passwords (`PasswordAuthentication`, or keyboard-interactive with PAM).                     |
 | Updates              | Security updates wait, or the machine wants a restart after an upgrade.                                     |
 | Auto updates         | unattended-upgrades is not installed, or apt is not told to run it.                                         |
-| System               | Red: the release's standard support has ended; orange: it ends within half a year.                          |
+| Release              | Red: the release's standard support has ended; orange: it ends within half a year.                          |
 | Vulnerabilities      | Red: a critical CVE hits it and its fix is out (install the updates, or restart into the fixed kernel); orange: one hits it with no fix out yet. [Below](#its-vulnerabilities). |
 
 **What the internet gets to** is knocked, not guessed: serviceman connects to every tcp port the
@@ -861,29 +860,29 @@ support, from `/etc/os-release` and the machine's own `distro-info` list; whethe
 unattended-upgrades is installed and `APT::Periodic::Unattended-Upgrade` set; the containers
 Docker runs and the ports they publish. An agent from before 1.29.0 says none of it, and its
 row says so until it updates. A part an agent's answer lacks, or holds as something else than
-the check reads, is grey, **not read**, and says so; nothing is guessed from it.
+the check reads, is grey, **unknown**, and says why; nothing is guessed from it.
 
 **What a click mends,** through the machine's root half, the button saying what it does while
 it does it, the check as the look after it finds it:
 
 | Button                 | What it does                                                                                       |
 |------------------------|----------------------------------------------------------------------------------------------------|
-| Turn passwords off     | Writes `PasswordAuthentication no` and `KbdInteractiveAuthentication no` to `/etc/ssh/sshd_config.d/00-no-passwords.conf`, the first file sshd reads there, so it holds over a cloud image's `yes` without editing it; checks it with `sshd -t`, reloads ssh (`systemctl try-reload-or-restart`, ssh or sshd), and asks `sshd -T` whether passwords are off now. A file sshd refuses, or one that changes nothing (a `yes` above sshd_config's Include), is taken out again, and ssh goes on as it was. Sessions open stay open. Where someone signed in by password in the last 30 days and never by key, it asks first: ssh shuts them out, and the machine's Shell, over the agent's link, does not. |
-| Allow passwords again  | Shown where that file is what turned passwords off: takes it away and reloads ssh.                 |
-| Turn on (Auto updates) | Installs unattended-upgrades where it is missing (apt's lists fetched first), and sets `APT::Periodic::Update-Package-Lists` and `APT::Periodic::Unattended-Upgrade` to `"1"` in `/etc/apt/apt.conf.d/20auto-upgrades`, the rest of that file kept; apt-config says whether it holds. |
+| Disable passwords      | Writes `PasswordAuthentication no` and `KbdInteractiveAuthentication no` to `/etc/ssh/sshd_config.d/00-no-passwords.conf`, the first file sshd reads there, so it holds over a cloud image's `yes` without editing it; checks it with `sshd -t`, reloads ssh (`systemctl try-reload-or-restart`, ssh or sshd), and asks `sshd -T` whether passwords are off now. A file sshd refuses, or one that changes nothing (a `yes` above sshd_config's Include), is taken out again, and ssh goes on as it was. Sessions open stay open. Where someone signed in by password in the last 30 days and never by key, it asks first: ssh shuts them out, and the machine's Shell, over the agent's link, does not. |
+| Allow passwords        | Shown where that file is what turned passwords off: takes it away and reloads ssh.                 |
+| Enable (Auto updates)  | Installs unattended-upgrades where it is missing (apt's lists fetched first), and sets `APT::Periodic::Update-Package-Lists` and `APT::Periodic::Unattended-Upgrade` to `"1"` in `/etc/apt/apt.conf.d/20auto-upgrades`, the rest of that file kept; apt-config says whether it holds. |
 
 A machine with no root half, or an agent from before 1.30.0, has no button: its check says how
 to do it by hand and opens the tab that does.
 
-`GET /api/v1/security` is the page as JSON; `POST /api/v1/security/check` is Check now, and
+`GET /api/v1/security` is the page as JSON; `POST /api/v1/security/check` is **Check**, and
 answers the machines being looked at; `POST /api/v1/security/mend` `{"remote", "mend"}`
 (`ssh_passwords_off`, `ssh_passwords_on`, `auto_updates_on`) is a click, one at a time a
 machine, and answers once the machine has been looked at again.
 
 ## Its hardware
 
-Under its first block, **System**, the **Machine** card of a machine's **Overview** tells all of its
-hardware, a block for each part. **Copy to clipboard** in the card's head takes all of it as text, System
+Under its first blocks, **System** and **Addresses**, the **Machine** card of a machine's **Overview** tells all of its
+hardware, a block for each part. **Copy** in the card's head takes all of it as text, those two
 and the folded lists too, to paste into a question or a bug report. A block with nothing to say is not
 there: a rented machine has no battery, a Raspberry Pi no PCI.
 
@@ -891,12 +890,12 @@ there: a rented machine has no battery, a Raspberry Pi no PCI.
 |-----------------|-------------------------------------------------------------------------------|--------------------------|
 | **Processor**   | Model, cores and threads, speed, cache, instruction sets, virtualization, governor, microcode; that the machine is a virtual one. | `/proc/cpuinfo`, `/sys/devices/system/cpu` |
 | **Memory**      | How much; each module's size, kind, speed, maker, part number and slot; slots used, ECC, swap. | `/proc/meminfo`, `/proc/swaps`, the table of the BIOS as udev keeps it (`/run/udev/data/+dmi:id`, systemd 246 or newer) |
-| **Video card**  | Name, memory, driver, link, VBIOS, the screens on it; that it is asleep.      | `/sys/bus/pci/devices`, `/sys/class/drm`; NVIDIA's memory from `nvidia-smi` |
+| **GPU**         | Name, memory, driver, link, VBIOS, the screens on it; that it is asleep.      | `/sys/bus/pci/devices`, `/sys/class/drm`; NVIDIA's memory from `nvidia-smi` |
 | **Motherboard** | Computer, board, chassis, chipset, BIOS, UEFI and Secure Boot, TPM.           | `/sys/class/dmi/id`, `/sys/firmware`, `/proc/device-tree/model` |
 | **Disks**       | Each disk's model, size, kind, how it is attached, firmware; each raid and how many disks it misses. | `/sys/block` |
 | **Network**     | Each card, its driver, whether it is up and how fast.                         | `/sys/class/net` |
 | **Sound**       | Each card and its chip.                                                       | `/proc/asound/cards`, `/sys/class/sound` |
-| **Battery**     | Model, what it holds of what it held new, cycles.                             | `/sys/class/power_supply` |
+| **Battery**     | Model, its health (what it holds of what it held new), cycles.                | `/sys/class/power_supply` |
 | **USB**, **PCI** | Everything on them, folded: a row with their count, which a press opens.     | `/sys/bus/usb/devices`, `/sys/bus/pci/devices` |
 
 Names of what is on PCI come from the machine's `pci.ids`, or from udev where it has none; with neither
@@ -909,7 +908,7 @@ what sleeps is not woken: of a video card at rest its link is not asked, nor `nv
 It is read when the Overview opens and when the machine comes back, by
 `GET /api/v1/remotes/<name>/hardware`, the owner's alone, and is in no beat and not in the status.
 serviceman keeps the last answer in memory, and the card shows it while the machine is away. An older agent
-has none, and the card says to update it.
+has none, and the card leads to its update.
 
 ## /dev/kvm for its apps
 
@@ -919,12 +918,12 @@ an app run in an image is given it where its settings ask
 stands, under **Virtualization** in the card **Machine**, and `GET /api/v1/status` the same in
 `remotes[].machine.devices`:
 
-| The page                          | The status               | What it means |
-|-----------------------------------|--------------------------|--------------------------------------------------|
-| `/dev/kvm` open to apps           | `{"/dev/kvm": "open"}`   | A program in a container here can use it. |
-| `/dev/kvm` closed to apps         | `{"/dev/kvm": "closed"}` | It is there, and a program could not open it. |
-| no `/dev/kvm` here to give an app | `{}`                     | The machine has none: a VPS whose host keeps it to itself, or a computer with virtualization switched off in its BIOS. |
-| nothing                           | `null`                   | Its agent is from before this, and updates itself. |
+| The page            | The status               | What it means                                                                                                          |
+|---------------------|--------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `/dev/kvm` enabled  | `{"/dev/kvm": "open"}`   | A program in a container here can use it.                                                                              |
+| `/dev/kvm` disabled | `{"/dev/kvm": "closed"}` | It is there, and a program could not open it.                                                                          |
+| none                | `{}`                     | The machine has none: a VPS whose host keeps it to itself, or a computer with virtualization switched off in its BIOS. |
+| nothing             | `null`                   | Its agent is from before this, and updates itself.                                                                     |
 
 The agent tries it, with every beat: it opens the device to read and write, as the user it runs as,
 which is who an app runs as. Under docker it is open too where the device's group may read and write
@@ -932,7 +931,7 @@ it, since docker gives the app that group. So what is opened or closed on the ma
 by hand, is on the page and in the status with the next beat, and nothing is restarted for it. A
 machine with neither docker nor podman runs no container, and its page says nothing of it.
 
-**Open it** opens a closed one, where the machine has its agent's root half (`sudo bin/install-root`):
+**Enable** opens a closed one, where the machine has its agent's root half (`sudo bin/install-root`):
 the root half writes a rule for udev, the part of linux that makes the files in `/dev`, to
 `/etc/udev/rules.d/90-serviceman-kvm.rules`,
 
@@ -946,7 +945,7 @@ with the name of the user the agent runs as, and has udev read it and look at th
 The device is that user's from then on, at once and after every restart of the machine. It is not
 done by putting the user into the group `kvm`: what runs already, the agent first, would not know of
 its new group until it is started again. A rule that changes nothing is taken out again, and the page
-says what udev said. **By hand**, beside it, has the same as three lines for the machine's Shell, and
+says what udev said. **Manual**, beside it, has the same as three lines for the machine's Shell, and
 is all there is where the machine has no root half. To close it again, on the machine:
 
     sudo rm /etc/udev/rules.d/90-serviceman-kvm.rules
@@ -960,16 +959,16 @@ and answers `{"remote", "devices"}` once the agent could open it.
 
 An app that computes may be given the machine's video card ([The video card](config.md#the-video-card)),
 and starts without it where there is none. The machine's **Overview** says how it stands by its nodes,
-under **Video card** in the card **Machine**, and `GET /api/v1/status` in `remotes[].machine.devices`:
+under **GPU** in the card **Machine**, and `GET /api/v1/status` in `remotes[].machine.devices`:
 
 | The page                                                                                | The status          | What it means |
 |-----------------------------------------------------------------------------------------|---------------------|---------------|
-| `/dev/dri/renderD128`, `/dev/kfd` open to apps                                          | `{"gpu": "open"}`   | An app here can compute on it, by AMD's ROCm too. |
-| `/dev/dri/renderD128` open to apps · `/dev/kfd` for ROCm, closed to apps                | `{"gpu": "open"}`   | It can, but not by ROCm. |
-| `/dev/dri/renderD128` closed to apps                                                    | `{"gpu": "closed"}` | It is there, and an app could not open it. |
+| `/dev/dri/renderD128` enabled, `/dev/kfd` enabled                                       | `{"gpu": "open"}`   | An app here can compute on it, by AMD's ROCm too. |
+| `/dev/dri/renderD128` enabled, `/dev/kfd` ROCm, disabled                                | `{"gpu": "open"}`   | It can, but not by ROCm. |
+| `/dev/dri/renderD128` disabled                                                          | `{"gpu": "closed"}` | It is there, and an app could not open it. |
 | `nvidia.com/gpu=all` Available                                                          | `{"gpu": "open"}`   | An app here can compute on its NVIDIA card. |
 | `nvidia.com/gpu=all` NVIDIA Container Toolkit missing, or another state                 | `{"gpu": "closed"}` | It has an NVIDIA card, and something keeps it from an app ([An NVIDIA card](#an-nvidia-card)). |
-| none here to give an app                                                                | `{"gpu": "none"}`   | The machine has none, or a virtual machine's, which draws on the processor. |
+| none                                                                                    | `{"gpu": "none"}`   | The machine has none, or a virtual machine's, which draws on the processor. |
 | nothing                                                                                 | no `gpu`            | Its agent is from before this, and updates itself. |
 
 Beside it `remotes[].machine.gpu_nodes` has each node and how it stands, `{"/dev/dri/renderD128":
@@ -979,7 +978,7 @@ The agent looks with every beat, as at `/dev/kvm`, but it reads who may open a n
 opening a card wakes it when it sleeps, and asked every few seconds the second card of a laptop would
 never sleep again. Under docker a node is open too where its group may read and write it.
 
-**Open it** writes one file for the cards and for ROCm's node, `/etc/udev/rules.d/90-serviceman-card.rules`,
+**Enable** writes one file for the cards and for ROCm's node, `/etc/udev/rules.d/90-serviceman-card.rules`,
 
     KERNEL=="renderD*", SUBSYSTEM=="drm", OWNER="user"
     KERNEL=="kfd", SUBSYSTEM=="kfd", OWNER="user"
@@ -989,7 +988,7 @@ and has udev read it and look at them again:
     udevadm control --reload
     udevadm trigger --subsystem-match=drm --subsystem-match=kfd --sysname-match='renderD*' --sysname-match=kfd
 
-The rest is as with `/dev/kvm`: it needs the root half, **By hand** has the same lines, and it stays open
+The rest is as with `/dev/kvm`: it needs the root half, **Manual** has the same lines, and it stays open
 after a restart. An app that runs has the card from its next start on. To close it again, on the machine,
 the last line without `/dev/kfd` where there is none:
 
@@ -1003,8 +1002,8 @@ The press is `POST /api/v1/remotes/<name>/devices/open` `{"device": "gpu"}`.
 
 A container computes on a card with NVIDIA's own driver by the driver's nodes and its libraries, of the
 same version. A file on the machine lists them, in a form docker and podman read (CDI), and NVIDIA's
-Container Toolkit writes it. The page says how the card stands, with the lines that mend it under **By
-hand**, and `remotes[].machine.nvidia_lacks` in the status what it lacks, `null` for no such card.
+Container Toolkit writes it. The page says how the card stands, with the lines that mend it under
+**Manual**, and `remotes[].machine.nvidia_lacks` in the status what it lacks, `null` for no such card.
 
 | The page                                  | The status  | What it means |
 |-------------------------------------------|-------------|---------------|
@@ -1063,12 +1062,11 @@ For a CVE with no fix that hits a machine, serviceman reads Ubuntu's page of it
 shows the stopgap Ubuntu gives until the fix, where it gives one, and its name opens the page.
 
 **You are told twice.** A critical CVE found on a machine that was not there before is a problem
-on Health, the red bar on every page with it: **New critical vulnerability on vps1:
-CVE-2026-98432 in kernel**. Closing the bar marks the new ones of each machine in it seen, for
+on Health, the red bar on every page with it: **vps1: new critical CVE**, and
+under it `CVE-2026-98432 in kernel`. Closing the bar marks the new ones of each machine in it seen, for
 every page, and that problem goes; a CVE found later brings it back. A CVE whose fix is out is a
-problem of its own until a look finds it mended: **A fix is out for … on vps1**, or, for a kernel
-installed and not running yet, **vps1 runs a kernel with a critical vulnerability: the fixed one
-waits for a restart**; a new one whose fix is out already is said once, as the fix. A CVE with no fix, once seen, is no problem: the Security page keeps it,
+problem of its own until a look finds it mended: **vps1: critical CVE, fix available**, or, for a
+kernel installed and not running yet, **vps1: restart for a kernel fix**; a new one whose fix is out already is said once, as the fix. A CVE with no fix, once seen, is no problem: the Security page keeps it,
 orange. The first look at a machine finds every CVE that hits it new, and says them as one
 problem. When each CVE was first found, and since when its fix is out, are kept in the state
 folder's `vulnerabilities.json`, so a restart of serviceman calls nothing new.
@@ -1094,7 +1092,8 @@ the file takes on the disk. **Close** and **Grow** are in a volume's row and on 
 close that something still holds says what holds it, a process or a container, and closes
 nothing; a systemd service's sandbox, which only sees the mount, holds nothing. **New volume**
 makes one step by step: **Machine**, the one that keeps it; **Name**, and the folder it opens at;
-**Size and passphrase**, one you type, kept nowhere; **Review**. **Open…** in its row opens it
+**Size and passphrase**, one you type, kept nowhere; **Review**. Existing files of the folder are copied
+in, and the unencrypted copy stays beside it for you to delete. **Open…** in its row opens it
 again: you type it after
 every reboot, and a lost one opens it never. A typed passphrase is hashed with argon2id at the
 cost cryptsetup measures on the machine. Visual Agents makes and opens its own through the API,
@@ -1128,10 +1127,27 @@ own once it is mended. Each is written to the log too, `problem_begin` and `prob
 | A critical CVE, new or with a fix out              | The machine's last Security look against Ubuntu's list: a new one until the bar is closed on it, a fix out until it is in use. [Its vulnerabilities](#its-vulnerabilities). |
 | The apps' own ports without https                  | tailscale's answer to serviceman's last ask for the tailnet's certificate: its reason, what mends it, and a link to Tailscale's DNS page when HTTPS is off for the tailnet ([An app's own port](config.md#an-app-sent-to-serviceman)). Not shown while the Tailscale page has it said there alone. |
 
+What a card says, and what to do about it:
+
+| A card                                        | What it means, and what mends it                                                                          |
+|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| **laptop offline**                            | Its agent is not connected. See that the machine is up and its agent runs, with the command the card has. |
+| **shop: start failed**                        | It stays off until **Start** is pressed on its page, its settings change or its machine comes back.        |
+| **shop: no response**                         | It runs and does not answer. Its log says why; a restart from its page often helps. One serviceman did not start is not restarted from here. |
+| **web down on vps1**                          | `docker logs web` says why. Where a file it mounts is gone, put it back first: Docker leaves an empty folder in its place. Then `docker start web`. |
+| **web: mounted files missing**                | It runs on what it holds open. Put the files back before Docker or the machine restarts: after that it cannot start. |
+| **vps1: no logs sent**                        | Logline or the way to it is down. Lines wait on the machine and go once it answers.                        |
+| **vps1: logs refused**                        | Logline takes no line of the machine. With a `401` its token is wrong: give it a new one on its **Logs** tab. Where Logline says it sees another address, most often after Tailscale was updated on Logline's machine, restart Docker there. |
+| **vps1: log queue almost full**, **vps1: log collection stopped** | New lines stay with Docker until there is room, and what Docker rotates away meanwhile is lost. Let Logline take what waits. |
+| **vps1: some logs refused**                   | The lines in `logline/spool/refused/`, in the agent's folder: Logline will never take them as they are. Nothing sends them again: [send them by hand](config.md#logline), or delete them. When the folder is full, the next line refused holds up every line behind it. |
+| **Apps: no HTTPS**                            | In Tailscale's admin, on its DNS page, turn on MagicDNS, then HTTPS Certificates. serviceman looks again every 10 minutes, with no restart. |
+| **vps1: new critical CVE**                    | No fix is out yet. The machine's **Vulnerabilities** tab has Ubuntu's stopgap, where there is one.         |
+| **vps1: critical CVE, fix available**         | Install its updates. A fixed kernel then needs a restart.                                                  |
+
 The word beside its name is the one Home and the bar say: how many problems, one a card. Four tiles
-follow: the machines linked, the services that answer, the machines whose lines reach Logline and
-the forwards that listen, each of how many, with a link to those that are not.
-**Check now** beside its header looks at once, without waiting for the minute
+follow, **Machines**, **Services**, **Logs** and **Forwards**: the machines linked, the services that
+answer, the machines whose lines reach Logline and the forwards that listen, each of how many, with
+a link to those that are not. **Check** beside its header looks at once, without waiting for the minute
 (`POST /api/v1/health/check`, the owner's alone). Health shows the rest beside the problems,
 said but not counted as problems: a table card per part, Machines and Services side by side,
 what is wrong first. Machines show their link, agent and room; Services their state and
@@ -1148,7 +1164,7 @@ not be able to look it up.
 | Updates          | Security updates wait, or the machine wants a restart after an upgrade.                                |
 | Firewall         | ufw is installed and off. Asked every five minutes, one `ufw status`; grey where ufw is not there.     |
 | Security         | The Security page's last look found something to mend or to look at; orange either way.                |
-| Doors            | The machine did not take its door table.                                                               |
+| Domains          | The machine did not take its door table.                                                               |
 | Forwards         | A forward cannot listen, or one of its two machines is away.                                           |
 
 ## When the machine is away
@@ -1157,11 +1173,11 @@ not be able to look it up.
 |------------------------------------------------------------|-------------------------------------------------|
 | `remote vps1: offline, the link held 4h 2m`                | The link dropped. The agent dials in again.     |
 | `[remote_service_lost] service=kept remote=vps1`           | Its containers keep running over there.         |
-| `502 remote vps1 is offline — its agent is not dialled in` | A visitor asked for a service on a dead remote. |
+| `502 shop: vps1 is offline`                                | A visitor asked for a service on a dead remote. |
 | `remote vps1: an agent dialled in with the wrong token`    | Someone knocked with the wrong secret.          |
-| `not answering · 1m 12s`                                   | The link is up, and what it was asked waits.    |
+| `No response, 1m 12s`                                      | The link is up, and what it was asked waits.    |
 
-A machine **not answering** is one whose calls wait while its link stays up. Every call, every
+**No response** is said of a machine whose calls wait while its link stays up. Every call, every
 file and every keystroke rides that one link in turn, so a big file on its way waits ahead of
 whatever is asked after it: its page names the file, how much of it was sent and written there,
 and when its bytes last moved. A file keeps about a second of the pace the machine takes it at
@@ -1189,7 +1205,7 @@ that has gone becomes stopped, and a service with `"start": "always"` is started
 
 ## Testing its link
 
-**Test the link**, on the Agent card of a machine's Configure tab, measures the link the way a file
+**Test**, on the Agent card of a machine's Configure tab, measures the link the way a file
 uses it, in about twenty seconds: zeros sent to the machine as fast as it takes them for eight
 seconds, then from it for eight, a quick call asked every quarter second all the while, and the
 counters of both ends' networks read before and after.
@@ -1285,9 +1301,9 @@ back: the door never wakes the one from before.
 peers on its tailnet addresses, port `7303` (`--peer-port`, `SERVICEMAN_PEER_PORT`; `0` turns it
 off), and answers only a caller holding the token serviceman gave it, and only for the services
 that run on it. What it cannot wake by itself it hands to serviceman over its own link, and
-serviceman answers by the rule of the door the visitor asked, its wall asked again. The **Doors**
-page says, for each machine, whether it routes by itself and holds the latest table, under **Each
-machine's door** at its foot.
+serviceman answers by the rule of the door the visitor asked, its wall asked again. The **Domains**
+page says, for each machine, whether it routes by itself and holds the latest table, under
+**Machines** at its foot.
 
 **A board's port is a door of its own,** on `127.0.0.1` alone, at each board published on the
 machine ([App boards](config.md#app-boards)): it routes by the same table, the board's names in
@@ -1330,12 +1346,12 @@ server {
 
 **A door answers the names it was given, and none at all by default.** A rule is a name and
 the service that takes it, written on the machine's own entry. A service's **Settings** list its
-**Public addresses**: **New address** asks for one, a page of its own, and a row's ⋯ sets one
-aside, puts it back or forgets it. The **Doors** page has every machine's, a table card of names
-with the machine, the service, the wall in front and how each stands (it answers, its machine is
-offline, the machine has no door yet or one its web server cannot reach, or it is set aside),
-what needs you first; **New door name** asks for one there, and a name's row opens its own page,
-where it is changed:
+**Public addresses**: **New address** asks for one, a page of its own, and a row's ⋯ disables one,
+enables it again or removes it. The **Domains** page has every machine's, a table card of names
+with the machine, the service, the wall in front and how each stands (**active**, **machine
+offline**, **not set up** where the machine has no door yet, **no access** where its web server
+cannot reach the door, or **disabled**), what needs you first; **New domain** asks for one there, and
+a name's row opens its own page, where it is changed. The name's DNS has to lead to that machine:
 
 ```json
 {"name": "laptop", "token": "0c0f…a91b", "inbound": {"echo.example.com": "echo", "*.example.com": "site"}}
@@ -1357,7 +1373,7 @@ is reached from outside the moment it is made, with no rule of its own:
 A name no service has is a 404, and the wall is not asked for it. serviceman answers such a name
 itself, over the machine's link, and asks the wall once: the door hands it over as it is.
 
-A rule can be set aside without being taken away — the name keeps its place and stops
+A rule can be disabled without being taken away — the name keeps its place and stops
 answering, which is what an afternoon of quiet wants rather than retyping it later:
 
 ```json
@@ -1447,8 +1463,8 @@ A forward makes a port of one machine show up on another, the way `ssh -L` does,
 the machines' agents carry it. `from` is where the service is, `to` where it shows up. The
 **Forwards** page's **New forward** asks for them step by step, or on one page: **From**, the
 machine and its port, address or socket; **To**, where it comes out, the two drawn as cards
-joined by an arrow; **Review**, with a label. A
-Loki on vps1's loopback, as a socket file on the laptop:
+joined by an arrow; **Review**, with a label, unique among the forwards and made of the service's end
+when it is left empty. A Loki on vps1's loopback, as a socket file on the laptop:
 
 ```json
 "forwards": [
@@ -1479,9 +1495,8 @@ brought to a server is the same thing written the other way round.
 - **A socket someone else answers on is theirs.** An `ssh -L` already on that path keeps it; the
   page says the forward cannot listen, and it is tried again every minute. A file left by a
   process that is gone is taken over.
-- **What it says.** The Doors page lists every forward: where it listens, whether a connection
-  would go through now and if not why (`vps2 is offline`, `the agent on laptop is older than
-  forwards — update it`), whether it goes straight or through serviceman and why, the
+- **What it says.** The **Forwards** page lists every forward: where it listens, whether a connection
+  would go through now and if not why (`vps2 is offline`, `Agent on laptop is outdated`), whether it goes straight or through serviceman and why, the
   connections open and in all, the bytes each way, and the last failure. What goes straight is
   counted from what the laptop's agent tells, every second.
 
@@ -1494,7 +1509,7 @@ removed with it ([Its port on another machine](config.md#its-port-on-another-mac
 
 ### Copies between machines
 
-**Copy to…** in Files copies a file or a folder from one machine to another. serviceman runs the
+**Copy…** in Files copies a file or a folder from one machine to another. serviceman runs the
 copy, and the bytes go straight between the two agents, as a forward's do: serviceman has the
 agent of the machine copied from open that file or folder, under a secret made for this copy,
 and asks the agent of the other to fetch it there, part by part, over the tailnet on port
@@ -1523,7 +1538,7 @@ How a copy goes on after a drop, and what is left out of a folder:
 ### A folder of a machine, picked from a list
 
 Wherever the page asks for a folder of one machine, the folders there stand under the field: in
-**Copy to…** and **Move to…** of Files, at both ends of a mount, for a shared folder, a folder of
+**Copy…** and **Move…** of Files, at both ends of a mount, for a shared folder, a folder of
 logs, a file browser's folder, a folder in an app's **Data** tab, and a program's **Working
 directory**.
 
@@ -1545,7 +1560,7 @@ directory**.
 `from` and `to` may be the same machine: an address it reaches, brought to its own loopback.
 Its agent then joins the two itself, and each connection goes straight to the address, over the
 network the machine is on, the tailnet; serviceman tells the agent where and carries none of it,
-and the forward goes on while serviceman is away. The Doors page counts it from what the agent
+and the forward goes on while serviceman is away. The **Forwards** page counts it from what the agent
 tells it, once a second.
 
 It is made for an app of serviceman's opened on the laptop by `localhost`. A browser lets a page
@@ -1598,7 +1613,7 @@ that needs one. vps1's Loki, as a socket file beside serviceman:
 - **The rest is a forward like any other.** A connection while vps1 is away is closed at once
   and the reason is kept; a file left by a serviceman that crashed is taken over, a file that is
   not a socket is never deleted, and a socket that cannot listen is tried again every minute and
-  shown on the page. A forward set aside or taken out of the config closes, and its file goes.
+  shown on the page. A forward disabled or taken out of the config closes, and its file goes.
 
 ## Through a reverse proxy
 

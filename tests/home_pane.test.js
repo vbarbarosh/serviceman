@@ -23,9 +23,9 @@ test('Home lists every page once, in the order of its groups, and says nothing w
 });
 
 // The machines first, and right under them what runs on them
-test('the list of pages begins with Remotes, and Services is under it', async function () {
+test('the list of pages begins with Machines, and Services is under it', async function () {
     const {groups} = await home_of(state_of({}), {});
-    assert.deepStrictEqual(groups[0].items.map(v => v.name), ['Remotes', 'Services', 'Databases', 'Boards']);
+    assert.deepStrictEqual(groups[0].items.map(v => v.name), ['Machines', 'Services', 'Databases', 'Boards']);
 });
 
 // A name opens the service's page, an address opens the app
@@ -33,7 +33,7 @@ test('a service on Home: its name to its page, its address to the app', async fu
     const {cards} = await home_of(state_of({services: [service('git', {title: 'Gitea', hosts: ['git.localhost']}), service('job', {phase: 'stopped'})]}));
     const [git, job] = cards[0].cells;
     assert.deepStrictEqual([git.text, git.path, git.line, git.url, git.letter, git.dot, git.tone], ['Gitea', '/services/git', 'git.localhost', 'http://git.localhost:3000/', 'G', 'running', '']);
-    assert.strictEqual(git.title, 'Gitea\nrunning · Docker image on vps1');
+    assert.strictEqual(git.title, 'Gitea\nrunning · Image on vps1');
     assert.deepStrictEqual([job.text, job.line, job.url, job.dot, job.tone], ['job', 'no address', '', 'stopped', '']);
 });
 
@@ -55,7 +55,7 @@ test('trouble comes first as Home opens, with its reason in place of the address
         ['speech', 'warn', 'starting', 'loading the model, 62%', ''],
     ]);
     assert.deepStrictEqual(cards[1].cells.map(v => [v.name, v.tone, v.light, v.line]), [
-        ['server', 'bad', 'dark', 'offline since 10:20'],
+        ['server', 'bad', 'dark', 'Offline since 10:20'],
         ['laptop', '', 'green', 'Title of laptop'],
         ['vps1', '', 'green', 'Title of vps1'],
     ]);
@@ -65,7 +65,7 @@ test('trouble comes first as Home opens, with its reason in place of the address
 test('a machine gone before today says the day too, and so does a service on it', async function () {
     const state = state_of({services: [service('photos', {remotes: ['server']})], remotes: [remote('server', {phase: 'offline', left_at: AT_10_20})]});
     const {cards} = await home_of(Object.assign(state, {now: NOON_NEXT_DAY}));
-    assert.deepStrictEqual(cards.map(v => v.cells[0].line), ['machine offline since 20 Nov 10:20', 'offline since 20 Nov 10:20']);
+    assert.deepStrictEqual(cards.map(v => v.cells[0].line), ['machine offline since 20 Nov 10:20', 'Offline since 20 Nov 10:20']);
 });
 
 // A machine is often away for a few seconds: a cell that went first with it, and came back after,
@@ -89,7 +89,7 @@ test('a machine on Home is red for its own checks, orange while it does not answ
     const cells = Object.fromEntries(cards[1].cells.map(v => [v.name, v]));
     assert.deepStrictEqual([cells.desktop.tone, cells.desktop.light, cells.desktop.line], ['bad', 'red', 'Disk: 1.2 GB free']);
     assert.deepStrictEqual([cells.laptop.tone, cells.laptop.light], ['warn', 'amber']);
-    assert.match(cells.laptop.line, /^Not answering for 12s/);
+    assert.match(cells.laptop.line, /^No response for 12s/);
     assert.deepStrictEqual([cells.vps1.tone, cells.vps1.light, cells.vps1.line], ['', 'green', 'Debian 12'], 'a warning is Health\'s, and a machine with no title says its system');
 });
 
@@ -105,7 +105,7 @@ test('a machine on Home shows how much of its CPU, memory and disk is taken, and
     assert.deepStrictEqual(cells.server.levels.map(v => [v.label, v.percent, v.level]), [['CPU', 97, 'full'], ['Memory', 85, 'filling'], ['Disk', 40, '']]);
     assert.strictEqual(cells.server.levels_said, 'CPU: 97% busy of 4 cores · load 0.90\nMemory: 85%, 6.8GB of 8.0GB used\nDisk: 40%, 40.0GB of 100GB used · 2 disks', 'every number, for who points at them');
     assert.deepStrictEqual(cells.laptop.levels.map(v => v.percent), [null, null, 50], 'a number it does not say keeps its place');
-    assert.match(cells.laptop.levels_said, /^CPU: the machine says no number\nMemory: the machine says no number\nDisk: 50%/);
+    assert.match(cells.laptop.levels_said, /^CPU: unknown\nMemory: unknown\nDisk: 50%/);
     assert.deepStrictEqual(cells.new.levels.map(v => v.percent), [null, null, null], 'one that has only just come');
     assert.deepStrictEqual(cells.vps1.levels, [], 'one that is away says since when instead');
     assert.deepStrictEqual(cards[0].cells[0].levels, [], 'a service has none');
@@ -125,7 +125,7 @@ test('a high level is said beside the title, two in its place, and trouble is sa
     assert.deepStrictEqual(said.full, ['', 'Memory 95%', 'CPU 85%'], 'the two highest, for a third has no room');
     assert.deepStrictEqual(said.ill, ['Disk: 1.2 GB free']);
     assert.strictEqual(said.mute.length, 1);
-    assert.match(said.mute[0], /^Not answering for 12s/);
+    assert.match(said.mute[0], /^No response for 12s/);
 });
 
 test('a large fleet: a card holds its first cells, by name as a person counts, and knows them all', async function () {
@@ -136,7 +136,7 @@ test('a large fleet: a card holds its first cells, by name as a person counts, a
     assert.strictEqual(cards[0].cells[9].name, 'app-10');
 });
 
-// Red in a cell and "all well" beside Health would be two answers on one page
+// Red in a cell and "OK" beside Health would be two answers on one page
 test('Health on Home says the problems of the bar, else what is red there, else what to look at', async function () {
     const health_tally_of = (await import(path.join(PUBLIC, 'health_tally_of.js'))).default;
     function said(problems, counts) {
@@ -144,16 +144,16 @@ test('Health on Home says the problems of the bar, else what is red there, else 
         return [state, text];
     }
     assert.deepStrictEqual(said([{subject: 'server is offline'}], {bad: 2, warn: 1}), ['bad', '1 problem']);
-    assert.deepStrictEqual(said([], {bad: 1, warn: 3}), ['bad', '1 not working']);
-    assert.deepStrictEqual(said([], {warn: 3}), ['warn', '3 to look at']);
-    assert.deepStrictEqual(said([], {}), ['muted', 'all well']);
+    assert.deepStrictEqual(said([], {bad: 1, warn: 3}), ['bad', '1 failed']);
+    assert.deepStrictEqual(said([], {warn: 3}), ['warn', '3 warnings']);
+    assert.deepStrictEqual(said([], {}), ['muted', 'OK']);
     assert.deepStrictEqual(said([], {ok: 0}), ['muted', '']);
     assert.strictEqual(health_tally_of([], undefined).text, '', 'a serviceman that keeps no Health');
 });
 
-test('nothing yet: each card says what one is and makes the first', async function () {
+test('nothing yet: each card says so and makes the first', async function () {
     const {cards} = await home_of(state_of({}));
-    assert.deepStrictEqual(cards.map(v => [v.total, v.none, v.make, v.make_text]), [[0, 'No services yet', 'create', 'New service'], [0, 'No machines yet', 'remote_new', 'New remote']]);
+    assert.deepStrictEqual(cards.map(v => [v.total, v.none, v.make, v.make_text]), [[0, 'No services', 'create', 'New service'], [0, 'No machines', 'remote_new', 'New machine']]);
 });
 
 // Its name under the apps' domain opens on every device of the tailnet; .localhost only here

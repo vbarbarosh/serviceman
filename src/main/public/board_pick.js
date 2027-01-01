@@ -44,7 +44,7 @@ const board_pick = {
                 </button>
             </li>
         </ul>
-        <p v-else class="muted board-none">{{ ((items.length === 0) ? words.none : 'None has that in its name.') }}</p>
+        <p v-else class="muted board-none">{{ ((items.length === 0) ? words.none : 'No matches') }}</p>
     </section>
     <section ref="here" class="card board-here" :class="{over: ((place !== null) && (place !== OFF))}" :aria-label="words.here">
         <div class="card-head">
@@ -53,12 +53,12 @@ const board_pick = {
         </div>
         <transition-group ref="list" tag="ul" name="board-slide" class="board-cells" :class="{empty: (names_shown.length === 0)}" @before-leave="cell_pin">
             <li v-for="(name, i) of names_shown" :key="name" class="board-cell" :class="{lifted: is_lifted(name)}" :title="item_of(name).hint" :data-name="name" @pointerdown="press($event, name)">
-                <button type="button" class="board-grip" :aria-label="('Move ' + item_of(name).title + ', ' + (i + 1) + ' of ' + names_shown.length + ': an arrow key')" title="Drag it to its place, or press an arrow key" @keydown="key_move($event, name, i)"><board-sign of="grip"/></button>
+                <button type="button" class="board-grip" :aria-label="('Move ' + item_of(name).title + ', ' + (i + 1) + ' of ' + names_shown.length + ': an arrow key')" title="Drag or arrow keys" @keydown="key_move($event, name, i)"><board-sign of="grip"/></button>
                 <board-cell :item="item_of(name)"/>
                 <button type="button" class="board-off" :aria-label="(words.off + ': ' + item_of(name).title)" :title="words.off" @click="click_off(name, i)"><board-sign of="off"/></button>
             </li>
         </transition-group>
-        <p v-if="(names_shown.length === 0)" class="muted board-empty">{{ ((items.length === 0) ? 'Nothing to put here yet' : words.empty) }}</p>
+        <p v-if="(names_shown.length === 0)" class="muted board-empty">{{ ((items.length === 0) ? 'Empty' : words.empty) }}</p>
         <p v-if="((said !== null) && (said.why !== ''))" class="bad board-says">{{ said.why }}</p>
         <slot/>
     </section>
@@ -106,7 +106,7 @@ const board_pick = {
             if (this.said !== null) {
                 return this.said.text;
             }
-            return (this.picked.length > 1) ? 'Drag to change the order' : '';
+            return (this.picked.length > 1) ? 'Drag to reorder' : '';
         },
     },
     created: function () {

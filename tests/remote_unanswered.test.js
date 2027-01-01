@@ -55,17 +55,17 @@ test('a machine not answering names the files its link carries, how far they got
         {way: 'from', name: 'claude.json', bytes: 65536, taken: null, still_ms: 2000},
     ]}, 'a shell is no file; a file whose bytes never moved has stood since it opened');
     const view = Object.assign({phase: 'online'}, {unanswered});
-    assert.strictEqual(remote_unanswered_said(view), 'Not answering for 1m 12s: serviceman asked it term_list and waits for the answer; its link is up and its beats still come; the link carries 2 files, the furthest along .move-4242-1793270000000.tar to it meanwhile, 13.0MB sent and 9.0MB written there, nothing more for 1m 3s');
+    assert.strictEqual(remote_unanswered_said(view), 'No response for 1m 12s: term_list; link up; uploading 2 files, now .move-4242-1793270000000.tar: 13.0MB sent, 9.0MB written, stalled for 1m 3s');
     // One file, still moving: its bytes were written a moment ago
     delete remote.state.streams[6];
     remote.state.streams[2].taken_at = now - 400;
-    assert.strictEqual(remote_unanswered_said(Object.assign({phase: 'online'}, {unanswered: view_from_remote(remote, now).unanswered})), 'Not answering for 1m 12s: serviceman asked it term_list and waits for the answer; its link is up and its beats still come; the link carries .move-4242-1793270000000.tar to it meanwhile, 13.0MB sent and 9.0MB written there, and growing');
+    assert.strictEqual(remote_unanswered_said(Object.assign({phase: 'online'}, {unanswered: view_from_remote(remote, now).unanswered})), 'No response for 1m 12s: term_list; link up; uploading .move-4242-1793270000000.tar: 13.0MB sent, 9.0MB written, in progress');
     // One coming from it, that stands
     remote.state.streams = {6: {carries: {way: 'from', name: 'claude.json'}, opened_at: now - 30000, sent: 0, taken: 0, taken_at: null, got: 65536, got_at: now - 20000}};
-    assert.strictEqual(remote_unanswered_said(Object.assign({phase: 'online'}, {unanswered: view_from_remote(remote, now).unanswered})), 'Not answering for 1m 12s: serviceman asked it term_list and waits for the answer; its link is up and its beats still come; the link carries claude.json from it meanwhile, 64.0KB come, nothing more for 20s');
+    assert.strictEqual(remote_unanswered_said(Object.assign({phase: 'online'}, {unanswered: view_from_remote(remote, now).unanswered})), 'No response for 1m 12s: term_list; link up; downloading claude.json: 64.0KB, stalled for 20s');
     // Nothing on the link: the words end where they did
     remote.state.streams = {};
-    assert.strictEqual(remote_unanswered_said(Object.assign({phase: 'online'}, {unanswered: view_from_remote(remote, now).unanswered})), 'Not answering for 1m 12s: serviceman asked it term_list and waits for the answer; its link is up and its beats still come');
+    assert.strictEqual(remote_unanswered_said(Object.assign({phase: 'online'}, {unanswered: view_from_remote(remote, now).unanswered})), 'No response for 1m 12s: term_list; link up');
 });
 
 // The stream a file rides counts its bytes both ways as they move: what it sent, what the far end
@@ -130,8 +130,8 @@ test('a machine that stops answering is said once, and once when it answers agai
         tunnel_open(remote, {file: {dir: '/home/user', name: 'big.tar'}}).write(Buffer.alloc(5000, 7));
         const first = remote_call(app, remote, 'fs_stat', {path: '/'}, 50);
         const second = remote_call(app, remote, 'fs_stat', {path: '/etc'}, 80);
-        await assert.rejects(first, /did not answer within/);
-        await assert.rejects(second, /did not answer within/);
+        await assert.rejects(first, /^Error: No response from vps1 in /);
+        await assert.rejects(second, /^Error: No response from vps1 in /);
         assert.deepStrictEqual(said(app), ['remote_unanswered remote=vps1 method=fs_stat']);
         assert.match(app.log_lines.find(v => v.includes('[remote_unanswered]')), / carrying=1 file=big\.tar way=to sent=5000 taken=0 still=0s$/, 'the file on its link, how far it got, and how long its bytes stood');
         // The machine's answer to the first, late

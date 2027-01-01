@@ -8,7 +8,7 @@ const agent_pill = {
     props: ['current'],
     computed: {
         title: function () {
-            return this.current ? 'It runs the agent this host serves' : 'It runs an older agent than this host serves; Configure updates it';
+            return this.current ? '' : 'Update in Configure';
         },
     },
 };

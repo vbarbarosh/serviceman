@@ -46,12 +46,12 @@ function service_uptime_spans(events, {name, since, until, known_since, rest, co
         }
         if (event.sender === 'serviceman_begin') {
             if (event.before_ms !== null) {
-                covers.push({since: event.before_ms, until: event.at, state: 'off', why: is_ended ? 'it was stopped' : 'no line from it: it was killed, or its computer went down'});
+                covers.push({since: event.before_ms, until: event.at, state: 'off', why: is_ended ? 'stopped' : 'killed, or machine down'});
             }
             is_ended = false;
         }
         else if (event.sender === 'serviceman_slept') {
-            covers.push({since: Date.parse(event.since), until: event.at, state: 'off', why: 'its computer slept'});
+            covers.push({since: Date.parse(event.since), until: event.at, state: 'off', why: 'machine asleep'});
         }
         event_take(slots, event, rest);
     }
@@ -103,7 +103,7 @@ function event_take(slots, event, rest)
         return;
     }
     if (event.change === 'changed') {
-        copies_forget(slots, event.at, 'its definition changed');
+        copies_forget(slots, event.at, 'definition changed');
         return;
     }
     if (event.sender === 'remote_service_lost') {
@@ -183,7 +183,7 @@ function program_end_take(copy, event)
         return;
     }
     const is_well = (event.how === 'code 0') || /^SIG[A-Z0-9]+$/.test(event.how);
-    const ended = {state: is_well ? 'stopped' : 'failed', why: `it ended by itself: ${event.how}`};
+    const ended = {state: is_well ? 'stopped' : 'failed', why: `exited: ${event.how}`};
     if (copy_state(copy) === 'starting') {
         // One that ends at once: its start, over a moment later, says it came up
         copy.ended = ended;
@@ -408,7 +408,7 @@ function tries_from(spans, first)
 
 function is_failure(span)
 {
-    return (span.state === 'failed') || span.why.startsWith('it ended by itself');
+    return (span.state === 'failed') || span.why.startsWith('exited');
 }
 
 module.exports = service_uptime_spans;

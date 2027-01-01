@@ -21,7 +21,7 @@ const fs = require('fs');
 function database_forwards_put(app, server, ends)
 {
     if (app.config.path === undefined) {
-        throw new Error('serviceman runs without a config file');
+        throw new Error('No config file');
     }
     return config_locked(app, () => forwards_write(app, server, ends));
 }

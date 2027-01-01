@@ -27,14 +27,14 @@ function body_file_write(req, file, limit_bytes)
         req.on('data', function (chunk) {
             size += chunk.length;
             if (size > limit_bytes) {
-                const error = new Error(`the body is above ${limit_bytes} bytes`);
+                const error = new Error(`Body too large: over ${limit_bytes} bytes`);
                 error.status = 413;
                 fail(error);
             }
         });
         req.on('close', function () {
             if (req.complete === false) {
-                fail(new Error('the sender gave up before the body was in'));
+                fail(new Error('Upload interrupted'));
             }
         });
         req.on('error', fail);

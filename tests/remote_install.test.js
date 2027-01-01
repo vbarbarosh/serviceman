@@ -15,7 +15,7 @@ test('a machine\'s Install writes the one command and each other way with its ad
     const remote_install = (await import(path.join(PUBLIC, 'remote_install.js'))).default;
 
     const http = self_of(remote_install, {port: 8081, socket: null});
-    assert.deepStrictEqual(http.doors.map(v => [v.label, v.mark, v.hint]), [['address', 'http://tail1234.ts.net:8081', 'this serviceman, as gpu-box reaches it']]);
+    assert.deepStrictEqual(http.doors.map(v => [v.label, v.mark, v.hint]), [['URL', 'http://tail1234.ts.net:8081', '']]);
     http.typed = 'https://serviceman.example.com';
     assert.strictEqual(http.install_text, `curl -fsSL https://serviceman.example.com/api/v1/install.sh | sh -s -- --token ${TOKEN}`);
     http.root_half = true;
@@ -24,10 +24,10 @@ test('a machine\'s Install writes the one command and each other way with its ad
     assert.strictEqual(http.run_text, `SERVICEMAN_LOG_DIR=~/serviceman-agent/logs node ~/serviceman-agent/agent.js --url https://serviceman.example.com --token ${TOKEN}`);
     assert.strictEqual(http.take_text, 'ssh gpu-box mkdir -p serviceman-agent && scp ~/Downloads/serviceman-agent.js gpu-box:serviceman-agent/agent.js');
     assert.strictEqual(http.docker_text, `docker run -d --name serviceman-agent --restart always --network host -v /var/run/docker.sock:/var/run/docker.sock -v /:/host:ro -e SERVICEMAN_DIR=/host -e SERVICEMAN_URL=https://serviceman.example.com -e SERVICEMAN_TOKEN=${TOKEN} serviceman-agent`);
-    assert.deepStrictEqual([http.WAYS.map(v => v.label), http.FACTS.length], [['No node', 'By hand', 'Docker', 'The file'], 3]);
+    assert.deepStrictEqual([http.WAYS.map(v => v.label), http.FACTS.length], [['Without Node', 'Manual', 'Docker', 'Download'], 2]);
 
     const both = self_of(remote_install, {port: 8081, socket: '/run/serviceman/control.sock'});
-    assert.deepStrictEqual(both.doors.map(v => v.label), ['address', 'socket file']);
+    assert.deepStrictEqual(both.doors.map(v => v.label), ['URL', 'Socket']);
     both.door_pick(both.doors[1]);
     assert.strictEqual(both.typed, '/run/serviceman/control.sock');
     assert.strictEqual(both.install_text, `curl -fsSL --unix-socket /run/serviceman/control.sock http://localhost/api/v1/install.sh | sh -s -- --token ${TOKEN} --url unix:///run/serviceman/control.sock`);

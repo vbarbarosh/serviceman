@@ -35,7 +35,7 @@ test('the folder is asked for on the machine picked, and one that is not there i
     page.copy_dir = '/srv/new';
     assert.strictEqual(page.note_shown, '', 'nothing before the field has found what is there');
     page.ask_found = {path: '/srv/new', is: 'none', why: ''};
-    assert.deepStrictEqual([page.note_shown, page.note_bad, page.ask_refusal], ['There is no /srv/new on Home server: the copy makes it.', false, '']);
+    assert.deepStrictEqual([page.note_shown, page.note_bad, page.ask_refusal], ['New folder', false, '']);
     await page.copy_start();
     assert.deepStrictEqual(asked.map(v => v.to), [{disk: 'server', dir: '/srv/new'}, {disk: 'server', dir: '/srv/new'}], 'what is there, then the copy');
 });
@@ -44,12 +44,12 @@ test('nothing goes to a file, nor a move to a folder that is not there', async f
     const {page, asked} = await page_open(t);
     page.mode_open('copy');
     Object.assign(page, {copy_disk: 'server', copy_dir: '/srv/notes.txt', ask_found: {path: '/srv/notes.txt', is: 'file', why: ''}});
-    assert.strictEqual(page.ask_refusal, '/srv/notes.txt on Home server is a file: pick a folder.');
+    assert.strictEqual(page.ask_refusal, 'Not a folder');
     await page.copy_start();
     page.mode_open('move');
     assert.strictEqual(page.ask_refusal, '', 'another question, nothing found yet');
     Object.assign(page, {move_to: '/home/user/new', ask_found: {path: '/home/user/new', is: 'none', why: ''}});
-    assert.strictEqual(page.ask_refusal, 'There is no /home/user/new: make it first, with New folder.');
+    assert.strictEqual(page.ask_refusal, 'Not found: /home/user/new');
     await page.move();
     assert.deepStrictEqual(asked, []);
 });
@@ -86,13 +86,13 @@ test('with no room to keep them, or with something else kept there, there are no
 test('a machine that is away is said, and the copy to it goes all the same', async function (t) {
     const {page} = await page_open(t);
     page.mode_open('copy');
-    Object.assign(page, {copy_disk: 'vps1', ask_found: {path: '/home/user', is: '', why: 'the machine is not connected'}});
-    assert.deepStrictEqual([page.note_shown, page.ask_refusal], ['VPS is not connected now: the copy begins once it is back.', '']);
+    Object.assign(page, {copy_disk: 'vps1', ask_found: {path: '/home/user', is: '', why: 'the machine is offline'}});
+    assert.deepStrictEqual([page.note_shown, page.ask_refusal], ['Queued until VPS is online', '']);
 });
 
-test('Copy to and Move to have the field in their bar', async function () {
+test('Copy and Move have the field in their bar', async function () {
     const file_manager = (await import('../ui/file_manager.js')).default;
-    for (const [mode, label] of [['copy', 'The folder there'], ['move', 'The folder to move to']]) {
+    for (const mode of ['copy', 'move']) {
         const page = Object.assign({}, file_manager, {
             data: function () {
                 return Object.assign(file_manager.data.call(this), {path: '/home/user', mode, chosen: {'notes.txt': true}, items: [{name: 'notes.txt', kind: 'file'}], copy_disk: 'server', copy_dir: '/srv', move_to: '/srv'});
@@ -100,7 +100,7 @@ test('Copy to and Move to have the field in their bar', async function () {
         });
         const html = await renderToString(createSSRApp(page, {base: '/laptop/fs', start: '', offline: false, transfers: '/api/v1/transfers', disk: 'laptop', targets: [LAPTOP, SERVER]}));
         const [input] = /<input[^>]*role="combobox"[^>]*>/.exec(html);
-        assert.ok(input.includes(`aria-label="${label}"`) && input.includes('value="/srv/"'), input);
+        assert.ok(input.includes('aria-label="Folder"') && input.includes('value="/srv/"'), input);
     }
 });
 

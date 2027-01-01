@@ -190,9 +190,9 @@ test('an app on a socket file is reached in that file, here and on a machine', a
     assert.strictEqual((await fetch_host({port, host: 'whole.localhost', path: '/z'})).body, 'notes saw /z');
 
     const refused = [
-        [await put('agency', {socket: 'agency.sock', remote: 'vps1'}), 400, 'the socket is the path of the file the app listens on there, from / or from ~/ (got "agency.sock")'],
-        [await put('agency', {socket: '~/a.sock', remote: 'vps9'}), 400, 'no machine named vps9 is in the config'],
-        [await put('Bad.Name', {socket: '~/a.sock'}), 400, 'Bad.Name: an app\'s name is lowercase letters, digits, - and _'],
+        [await put('agency', {socket: 'agency.sock', remote: 'vps1'}), 400, 'socket: a path from / or ~/ (got "agency.sock")'],
+        [await put('agency', {socket: '~/a.sock', remote: 'vps9'}), 400, 'No machine named vps9'],
+        [await put('Bad.Name', {socket: '~/a.sock'}), 400, 'Invalid name Bad.Name: only a-z, 0-9, - and _'],
     ];
     for (const [answer, status, said] of refused) {
         assert.strictEqual(answer.status, status, answer.body);

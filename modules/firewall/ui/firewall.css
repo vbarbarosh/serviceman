@@ -161,9 +161,9 @@
     color: var(--busy-text, var(--busy));
 }
 
-/* The addresses a port listens on, clear of the pill before them */
-.fw-ports .pill + code {
-    margin-left: .35rem;
+/* The firewall's defaults, one under the other */
+.fw-defaults > span {
+    display: block;
 }
 
 /* A port others can reach stands out: its number is bold, its pill says how far it reaches;
@@ -185,6 +185,10 @@
     color: var(--muted);
 }
 
+.fw-at {
+    align-items: flex-start;
+}
+
 .fw-at code {
-    margin-right: .5rem;
+    display: block;
 }

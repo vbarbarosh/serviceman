@@ -27,7 +27,7 @@ const shell_progress_docker_pull = require('./shell_progress_docker_pull');
 async function service_image_pull(app, service)
 {
     if (service.type !== 'docker') {
-        throw new Error(`${service.name} is not made from an image — there is nothing to pull`);
+        throw new Error('No image to pull');
     }
     if (service.cwd !== null) {
         // Its compose file names its images, and docker compose pulls them there
@@ -40,7 +40,7 @@ async function service_image_pull(app, service)
     const running = (service_phase(service) === 'running');
     log_event(app, 'service_pull_begin', {service: service.name, image: service.image, remote: remote.name, was});
     // A pull is minutes, and the page says so for every one of them
-    service.state.doing = `fetching ${service.image}`;
+    service.state.doing = `pulling ${service.image}`;
     service.state.said = [];
     try {
         const pulled = await shell_progress_docker_pull(app, remote, service);
@@ -87,12 +87,12 @@ async function containers_behind(app, remote, service, now)
 function pull_text(service, fresh, behind, running)
 {
     if (fresh) {
-        return `a newer ${service.image} is here${running ? ', and it is running it' : ''}`;
+        return `newer ${service.image} pulled${running ? ', restarted' : ''}`;
     }
     if (behind) {
-        return `${service.image} was already the newest one, but the container was made from an older one — it is made again${running ? ' and running' : ''}`;
+        return `${service.image} up to date, container recreated${running ? ', restarted' : ''}`;
     }
-    return `${service.image} was already the newest one, and the container is made from it`;
+    return `${service.image} up to date`;
 }
 
 // What is running is stopped, its containers are taken away so the next start makes them from
@@ -102,7 +102,7 @@ function pull_text(service, fresh, behind, running)
 async function containers_forget(app, remote, service, running)
 {
     if (running) {
-        await service_stop(app, service, 'a newer image came down');
+        await service_stop(app, service, 'new image');
     }
     for (const instance of service.state.instances) {
         const name = docker_container_name(service, instance.slot);

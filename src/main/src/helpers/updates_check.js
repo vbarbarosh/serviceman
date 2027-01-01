@@ -17,11 +17,10 @@ function updates_check(updates, now)
     }
     const old = lists_old_line(updates.lists_at, now);
     if (updates.reboot) {
-        return check('warn', 'restart wanted', ['An upgrade is in place and waits for the machine to restart.', old]);
+        return check('warn', 'restart required', [old]);
     }
     if (updates.security > 0) {
-        const many = (updates.security === 1) ? 'update' : 'updates';
-        return check('warn', `${updates.security} security`, [`${updates.security} security ${many} of ${updates.pending} pending: Configure, Upgrade.`, old]);
+        return check('warn', `${updates.security} security`, [`${updates.pending} pending`, old]);
     }
     if (updates.pending > 0) {
         return check('ok', `${updates.pending} pending`, [old]);
@@ -32,13 +31,13 @@ function updates_check(updates, now)
     return check('ok', 'up to date', []);
 }
 
-// Said where apt's lists are old: what the count misses, and what fetches them
+// Said where apt's lists are old: an update published since is not counted
 function lists_old_line(lists_at, now)
 {
     if ((typeof lists_at !== 'number') || (now - lists_at < LISTS_OLD_MS)) {
         return null;
     }
-    return `apt last fetched its package lists ${days_of(now - lists_at)} ago, so an update published since is not counted. The root half fetches them every 6 hours where the machine has one (its log says why a fetch failed); Install fetches them first.`;
+    return `Package lists: ${days_of(now - lists_at)} old`;
 }
 
 function days_of(ms)

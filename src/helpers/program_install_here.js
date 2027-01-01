@@ -35,7 +35,7 @@ async function program_install_here(dir, install, update, mark, env, look, made,
             fs.rmSync(dir, {recursive: true, force: true});
         }
         catch (error) {
-            return {step, ok: false, stdout: '', stderr: `${dir} cannot be emptied: ${error.message}. Something in it belongs to another user — a container that ran as root, most likely.`};
+            return {step, ok: false, stdout: '', stderr: `Failed to empty ${dir}: ${error.message}`};
         }
         fs.mkdirSync(dir, {recursive: true});
     }

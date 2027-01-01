@@ -25,14 +25,14 @@ test('how far podman is with an image is told by its bytes', function () {
     // By its layers it would be 88%, with four tenths of it still to come
     const half = pull.status();
     assert.deepStrictEqual([half.layers, half.pulled, half.bytes, half.bytes_done], [4, 3, 100*MIB, Math.round(61.2*MIB)]);
-    assert.deepStrictEqual([half.text, half.ratio.toFixed(3)], ['Downloading docker.io/library/php:8.4-cli — 61%', '0.612']);
+    assert.deepStrictEqual([half.text, half.ratio.toFixed(3)], ['Pulling docker.io/library/php:8.4-cli: 61%', '0.612']);
 
     // All of it is in: podman unpacks it then, its config is no layer, and its other lines are for a person
     assert.strictEqual(pull.read('Copying blob 2c8c5e5bbc4e done   |'), true);
     assert.strictEqual(pull.read('Copying config 0b68d5fc1c done   |'), true);
     assert.strictEqual(pull.read('Writing manifest to image destination'), false);
     const last = pull.status();
-    assert.deepStrictEqual([last.text, last.ratio, last.layers, last.pulled, last.bytes_done], ['Unpacking docker.io/library/php:8.4-cli', 1, 4, 4, 100*MIB]);
+    assert.deepStrictEqual([last.text, last.ratio, last.layers, last.pulled, last.bytes_done], ['Extracting docker.io/library/php:8.4-cli', 1, 4, 4, 100*MIB]);
 });
 
 // docker names a layer's size only once that layer begins: of the bytes in all it says nothing
@@ -42,6 +42,6 @@ test('how far docker is with an image is told by its layers', function () {
         assert.strictEqual(pull.read(line), true, line);
     }
     const now = pull.status();
-    assert.deepStrictEqual([now.text, now.ratio, now.layers, now.pulled, now.bytes, now.bytes_done], ['Downloading demo/shop — 63%', 0.625, 2, 1, null, 57500000]);
+    assert.deepStrictEqual([now.text, now.ratio, now.layers, now.pulled, now.bytes, now.bytes_done], ['Pulling demo/shop: 63%', 0.625, 2, 1, null, 57500000]);
     assert.strictEqual(pull.read('a1b2c3d4e5f6: error pulling image configuration: no space left on device'), false, 'an error is for a person to read');
 });

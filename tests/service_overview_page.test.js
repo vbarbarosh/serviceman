@@ -19,23 +19,23 @@ registerHooks({
 
 test('the Overview of a running service has when it ran and no line it printed: its Logs has them', async function () {
     const overview = await drawn('overview', {phase: 'running'}, {phase: 'running'});
-    assert.match(overview, / When it ran .* What runs and its addresses: on Settings \. $/);
+    assert.match(overview, / Uptime .* 0 6 12 18 24 $/);
     assert.deepStrictEqual(PRINTED.filter(v => overview.includes(v)), []);
-    assert.doesNotMatch(overview, /newest lines|All logs/);
+    assert.doesNotMatch(overview, /Latest lines/);
 
     const logs = await drawn('logs', {phase: 'running'}, {phase: 'running'});
-    assert.ok(logs.includes(` Its newest lines ${PRINTED.join(' ')} `), logs);
+    assert.ok(logs.includes(` Latest lines ${PRINTED.join(' ')} `), logs);
 });
 
 test('over the Overview of a failed one the note has its last lines and the way to its Logs', async function () {
     const failed = [{phase: 'failed', failures: 3, gave_up: true}, {phase: 'failed', exit: 'code 1'}];
     const overview = await drawn('overview', ...failed);
-    assert.ok(overview.includes(` It ended with code 1, 3 starts in a row; serviceman stopped trying Its last lines: ${PRINTED.slice(-3).join(' ')} All logs When it ran `), overview);
+    assert.ok(overview.includes(` Failed: exit code 1 3 failed starts, no more retries ${PRINTED.slice(-3).join(' ')} Logs Uptime `), overview);
 
     // On its Logs they stand under the note, every one of them, and are not said twice
     const logs = await drawn('logs', ...failed);
-    assert.ok(logs.includes(` Its newest lines ${PRINTED.join(' ')} `), logs);
-    assert.doesNotMatch(logs, /Its last lines|All logs/);
+    assert.ok(logs.includes(` Latest lines ${PRINTED.join(' ')} `), logs);
+    assert.strictEqual(logs.split(PRINTED.at(-1)).length, 2, logs);
 });
 
 // The words of the page of a program on that tab, as the status has it with `about`, its one copy

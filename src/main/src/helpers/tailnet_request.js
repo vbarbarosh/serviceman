@@ -24,20 +24,20 @@ function tunnel_open(proxy, host, port, deadline, timeout_ms)
     return new Promise(function (resolve, reject) {
         const request = http.request({host: proxy.hostname, port: Number(proxy.port || 80), method: 'CONNECT', path: `${host}:${port}`, headers: {host: `${host}:${port}`}, agent: false});
         const timer = setTimeout(function () {
-            request.destroy(new Error(`tailscale's proxy at ${proxy.host} did not reach ${host}:${port} within ${timeout_ms/1000}s`));
+            request.destroy(new Error(`No response from ${host}:${port} through tailscale in ${timeout_ms/1000}s`));
         }, ms_left(deadline));
         request.once('connect', function (answer, socket) {
             clearTimeout(timer);
             if (answer.statusCode !== 200) {
                 socket.destroy();
-                reject(new Error(`tailscale's proxy at ${proxy.host} could not reach ${host}:${port} (${answer.statusCode} ${answer.statusMessage})`));
+                reject(new Error(`No route to ${host}:${port} through tailscale (${answer.statusCode} ${answer.statusMessage})`));
                 return;
             }
             resolve(socket);
         });
         request.once('error', function (error) {
             clearTimeout(timer);
-            reject(error.message.startsWith('tailscale') ? error : new Error(`tailscale's proxy at ${proxy.host}: ${error.message}`));
+            reject(error.message.startsWith('No response from ') ? error : new Error(`tailscale's proxy at ${proxy.host}: ${error.message}`));
         });
         request.end();
     });
@@ -77,7 +77,7 @@ function request_send(url, port, options, tunnel, deadline)
             answer.on('error', reject);
         });
         const timer = setTimeout(function () {
-            request.destroy(new Error(`no answer within ${options.timeout_ms/1000}s`));
+            request.destroy(new Error(`timeout after ${options.timeout_ms/1000}s`));
         }, ms_left(deadline));
         request.once('error', function (error) {
             clearTimeout(timer);

@@ -25,7 +25,7 @@ async function service_move_route(app, req, res, url, name, tail)
 {
     const service = app.service_by_name[name];
     if (service === undefined) {
-        send_json(res, 404, {error: `no service named ${name}`});
+        send_json(res, 404, {error: `No service named ${name}`});
         return;
     }
     try {

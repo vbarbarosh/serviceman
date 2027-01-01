@@ -7,12 +7,12 @@ app. She wants to push, and to say herself when the club gets it.
 
 ## Expected
 
-Under **⋯** on the app's page she picks **New version, from GitHub…**. The card **GitHub** opens in its
+Under **⋯** on the app's page she picks **Connect GitHub…**. The card **GitHub** opens in its
 **Settings**: she pastes the address the browser shows and a token made for that one repository, and
 presses **Save**. The app goes on as it runs, and the card says that its last commit runs there
 already.
 
-She pushes two commits. The page says **2 newer commits on GitHub** and names the last one, and the
+She pushes two commits. The page says **2 commits behind** and names the last one, and the
 club still sees the version before. She presses **Update**: `bin/build` runs, the new version
 answers, and every score is there.
 

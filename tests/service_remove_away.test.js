@@ -20,7 +20,7 @@ test('an app that runs on a machine that is away is removed, and the saves after
 
     const removed = await rig.call('DELETE', '/api/v1/services/tasks');
     assert.strictEqual(removed.status, 200, JSON.stringify(removed.body).slice(0, 400));
-    assert.deepStrictEqual(removed.body.notes, ['tasks: removed from the config — left on its machine as it is: remote laptop is offline — its agent is not dialled in']);
+    assert.deepStrictEqual(removed.body.notes, ['tasks: removed, still running: laptop is offline']);
     assert.deepStrictEqual(await names(rig), ['whoami']);
 
     const added = await rig.call('POST', '/api/v1/services', {service: {name: 'router', type: 'external', publish: {host: 'router.localhost'}, upstream: 'http://127.0.0.1:9'}});
@@ -38,7 +38,7 @@ test('an app that runs on a machine that is away keeps its name until the machin
 
     const renamed = await rig.call('PUT', '/api/v1/services/tasks', {service: Object.assign({}, tasks, {name: 'todo'})});
     assert.strictEqual(renamed.status, 409, JSON.stringify(renamed.body).slice(0, 400));
-    assert.strictEqual(renamed.body.error, 'laptop is not connected, and tasks runs there: rename it once laptop is back');
+    assert.strictEqual(renamed.body.error, 'laptop is offline');
     assert.deepStrictEqual(await names(rig), ['whoami', 'tasks']);
     assert.strictEqual((await rig.call('GET', '/api/v1/status')).body.services.find(v => v.name === 'tasks').phase, 'lost');
 });
@@ -52,11 +52,11 @@ test('an app whose docker does not answer is removed or renamed, and what it lef
 
     const renamed = await rig.call('PUT', '/api/v1/services/whoami', {service: Object.assign({}, whoami(), {name: 'who'})});
     assert.strictEqual(renamed.status, 200, JSON.stringify(renamed.body).slice(0, 400));
-    assert.ok(renamed.body.notes.includes(`whoami: renamed to who — left on its machine as it is: docker stop failed: ${NO_DOCKER}`), renamed.body.notes.join('\n'));
+    assert.ok(renamed.body.notes.includes(`whoami: renamed to who, still running: docker stop failed: ${NO_DOCKER}`), renamed.body.notes.join('\n'));
 
     const removed = await rig.call('DELETE', '/api/v1/services/tasks');
     assert.strictEqual(removed.status, 200, JSON.stringify(removed.body).slice(0, 400));
-    assert.deepStrictEqual(removed.body.notes, [`tasks: removed from the config — left on its machine as it is: docker stop failed: ${NO_DOCKER}`]);
+    assert.deepStrictEqual(removed.body.notes, [`tasks: removed, still running: docker stop failed: ${NO_DOCKER}`]);
     assert.deepStrictEqual(await names(rig), ['who']);
 });
 

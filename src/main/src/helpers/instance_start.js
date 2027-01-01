@@ -115,7 +115,7 @@ async function start_after_stop(app, service, instance)
             log_event(app, 'service_start_end_error', `${format_seconds(Date.now() - time0)} ${log_words({service: service.name, instance: instance.slot, failures: service.state.failures, reason: error.message})}`);
             if (service.state.failures >= service.policy.start_tries) {
                 service.state.gave_up_at = Date.now();
-                service.state.last_error = `${error.message} — serviceman stopped trying after ${service.state.failures} starts in a row that failed`;
+                service.state.last_error = `${error.message}; gave up after ${service.state.failures} failed starts`;
                 log_event(app, 'service_gave_up', {service: service.name, tries: service.state.failures, reason: error.message});
             }
             throw error;
@@ -130,7 +130,7 @@ async function start_on(app, service, instance, remote, time0)
         // The stop came while the driver was at work, maybe before there was a program to
         // stop: whatever the driver started after it is stopped now
         await stop_again(app, service, instance);
-        throw new Error(`${service.name}: it was stopped while it was starting`);
+        throw new Error(`${service.name}: stopped during start`);
     }
     // The pool is made before the probe, because the probe asks through it
     agent_reset(app, service, instance);
@@ -152,7 +152,7 @@ async function stop_again(app, service, instance)
     if (instance.stop_promise !== null) {
         await instance.stop_promise.catch(function () {});
     }
-    await instance_stop(app, service, instance, 'it was asked to stop while it was starting');
+    await instance_stop(app, service, instance, 'stopped during start');
 }
 
 // Another machine is only worth trying while one is left that has not said no
@@ -169,7 +169,7 @@ function driver_start(app, remote, service, instance)
     if (service.type === 'shell') {
         return shell_start_on(app, remote, service, instance);
     }
-    throw new Error(`${service.name}: a ${service.type} service is not started by serviceman`);
+    throw new Error(`${service.name}: not started by serviceman`);
 }
 
 // Where the instance ended up, for the line that says it is ready. A program that serves no

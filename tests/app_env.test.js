@@ -119,7 +119,7 @@ test('an app that does not start with its new variables runs with the ones befor
     const bad = {APP_URL: 'https://bad.example.com'};
     const failed = await rig.call('PUT', '/api/v1/apps/notes/env', bad);
     const {error, ...rest} = failed.body;
-    assert.match(error, /^notes did not start with its new variables, and runs with the ones before again: its program ended \(code 3\) before anything answered/);
+    assert.match(error, /^Start failed with the new env, old env restored: exited with code 3 before a response/);
     assert.deepStrictEqual([failed.status, rest], [502, {step: 'start', said: ['no way to *** as ***'], kept: 'old'}]);
     assert.deepStrictEqual(await rig.page_of('notes'), [200, URL_1]);
     assert.deepStrictEqual(secrets_kept(rig).env, {notes: before});

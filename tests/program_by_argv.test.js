@@ -33,7 +33,7 @@ test('a Save goes to what is to be put right first, says it there, and sends not
     form.cmd_text('');
     form.draft.title = 'Shop';
     await form.save(false);
-    assert.strictEqual(form.problems.command, 'A program needs the line that runs it.');
+    assert.strictEqual(form.problems.command, 'Command required');
     assert.deepStrictEqual([form.shown, form.note], [['.svc-set .wrong'], ''], 'the bar does not say it a second time');
     assert.deepStrictEqual(sent, []);
 });

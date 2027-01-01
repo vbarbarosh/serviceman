@@ -4,19 +4,19 @@ function door_routes_said(remote)
 {
     const doors = (remote.doors === undefined) ? null : remote.doors;
     if (doors === null) {
-        return {text: 'through serviceman', tone: 'muted', hint: 'An agent from before doors routed by themselves: every request goes through serviceman, and stops when it does'};
+        return {text: 'via serviceman', tone: 'muted', hint: 'Old agent: requests fail while serviceman is down'};
     }
     if (doors.error !== null) {
-        return {text: 'its table could not be sent', tone: 'bad', hint: doors.error};
+        return {text: 'update failed', tone: 'bad', hint: doors.error};
     }
     if ((doors.wanted !== null) && (doors.told === doors.wanted)) {
-        const peer = (doors.peer === null) ? 'no peer port' : `peers reach it at ${doors.peer.addresses.join(', ')}:${doors.peer.port}`;
-        return {text: 'by itself · latest table', tone: '', hint: `table ${doors.told} · ${peer}`};
+        const peers = (doors.peer === null) ? ['No peer port'] : doors.peer.addresses.map(v => `Peer ${v.includes(':') ? `[${v}]` : v}:${doors.peer.port}`);
+        return {text: 'up to date', tone: '', hint: [`Table ${doors.told}`].concat(peers).join('\n')};
     }
     if (remote.phase !== 'online') {
-        return {text: `by itself · ${(doors.told === null) ? 'no table yet' : 'last table it had'}`, tone: 'muted', hint: 'Not connected: it goes on routing by the table it holds, and is sent the latest when it dials in'};
+        return {text: (doors.told === null) ? 'no routes' : 'last known routes', tone: 'muted', hint: 'Offline'};
     }
-    return {text: 'by itself · waiting for its table', tone: 'muted', hint: 'The latest table is on its way'};
+    return {text: 'updating…', tone: 'muted', hint: ''};
 }
 
 export default door_routes_said;

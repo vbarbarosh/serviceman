@@ -63,11 +63,11 @@ async function service_replace(app, service, env, commit, wants_gpu)
 {
     const folder = service_version_folder(service);
     if (folder === null) {
-        throw status_error(400, `${service.name} is not an app folder: only a program run as bin/run in a folder of its own, or a docker service kept as a folder, takes a new version`);
+        throw status_error(400, `Not an app folder: ${service.name}`);
     }
     // A start on the way is no reason to wait: it is stopped like the rest
     if (service.state.work !== null) {
-        throw status_error(409, `${service.name} is busy ${service.state.work}: try again when it is done`);
+        throw status_error(409, `Busy: ${service.state.work}`);
     }
     const instance = service.state.instances[0];
 
@@ -75,7 +75,7 @@ async function service_replace(app, service, env, commit, wants_gpu)
     // variables kept before the new version's, and gpu_given, whether it was given the video card
     const swap = {remote: null, folder, fresh: `${folder}.new`, old: `${folder}.old`, renames: [], env_before: undefined, gpu_given: false, data_dropped: false};
     log_event(app, 'service_replace_begin', {service: service.name, folder, was: service_phase(service)});
-    service.state.work = 'taking its new version';
+    service.state.work = 'installing the new version';
     service.state.doing = service.state.work;
     service.state.said = [];
     try {
@@ -110,19 +110,19 @@ async function folder_check(app, {remote, folder, fresh, old})
 {
     const disk = remote_disk(app, remote);
     if (await exists(disk, fresh) === false) {
-        throw status_error(409, `no new version waits at ${fresh}: its files go there first`);
+        throw status_error(409, `No new version at ${fresh}`);
     }
     if (await exists(disk, old) === false) {
         return;
     }
     if (await data_exists(disk, old) || (await exists(disk, folder) === false)) {
-        throw status_error(409, `${old} is left from a replacement that did not finish: look in it, and remove it once nothing in it is needed`);
+        throw status_error(409, `${old} left by an unfinished update: check it, then delete it`);
     }
     try {
         await disk.remove(old);
     }
     catch (error) {
-        throw status_error(409, `${old}, the version kept before, cannot be removed: ${error.message}. Remove it on ${remote.name}, then send the new version again`);
+        throw status_error(409, `Failed to delete the old version ${old}: ${error.message}`);
     }
 }
 
@@ -159,7 +159,7 @@ async function new_version_start(app, service, swap, env, wants_gpu)
     if (failed !== null) {
         return failed;
     }
-    service.state.doing = 'starting its new version';
+    service.state.doing = 'starting the new version';
     try {
         await service_ensure_running(app, service);
         return null;
@@ -184,7 +184,7 @@ async function new_version_start(app, service, swap, env, wants_gpu)
 async function old_version_back(app, service, swap, failed)
 {
     log_event(app, 'service_replace_back', {service: service.name, step: failed.step, reason: last_line(failed.message)});
-    service.state.doing = 'going back to the version before';
+    service.state.doing = 'rolling back';
     try {
         await folder_swap_undo(app, swap);
         if (swap.env_before !== undefined) {
@@ -223,10 +223,10 @@ async function old_version_start(app, service, swap, failed)
     let start_error = null;
 
     if (failed.back_error === null) {
-        service.state.doing = 'starting the version before';
+        service.state.doing = 'starting the previous version';
         try {
             if (app.service_by_name[service.name] === undefined) {
-                throw new Error('it is not in the config any more');
+                throw new Error('removed from the config');
             }
             await service_ensure_running(app, service);
         }
@@ -242,15 +242,14 @@ async function old_version_start(app, service, swap, failed)
 // that its bin/configure printed
 function failure_said(service, swap, failed, start_error)
 {
-    const what = `the new version of ${service.name} ${(failed.step === 'send') ? 'could not be put in its place' : 'failed'}`;
     const why = reason_said(service, failed.message);
     if (failed.back_error !== null) {
-        return `${what}, and the version before could not be put back from ${swap.old} (${reason_said(service, failed.back_error)}): ${why}`;
+        return `Update failed, rollback from ${swap.old} failed (${reason_said(service, failed.back_error)}): ${why}`;
     }
     if (start_error !== null) {
-        return `${what}, and the version before is back in its folder but did not start (${reason_said(service, start_error)}): ${why}`;
+        return `Update failed, old version restored, not started (${reason_said(service, start_error)}): ${why}`;
     }
-    return `${what}, and the version before is back and runs: ${why}`;
+    return `Update failed, old version restored: ${why}`;
 }
 
 // A reason without the service's name before it, which the line has already

@@ -1,5 +1,6 @@
 import control_call from './control_call.js';
 import device_fact_of from './device_fact_of.js';
+import machine_address_facts_of from './machine_address_facts_of.js';
 import machine_block from './machine_block.js';
 import machine_facts_of from './machine_facts_of.js';
 import machine_system_facts_of from './machine_system_facts_of.js';
@@ -21,16 +22,17 @@ const remote_machine = {
 <overview-card icon="monitor" title="Machine">
     <template #aside>{{ view.machine.hostname }}</template>
     <template #action>
-        <button type="button" @click="click_copy"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg>{{ ((said === '') ? 'Copy to clipboard' : said) }}</button>
+        <button type="button" @click="click_copy"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg><span data-words="Copy Copied Failed">{{ ((said === '') ? 'Copy' : said) }}</span></button>
     </template>
     <machine-block :block="system">
         <remote-device :view="view" device="/dev/kvm"/>
         <remote-device :view="view" device="gpu"/>
     </machine-block>
+    <machine-block v-if="(addresses.facts.length > 0)" :block="addresses"/>
     <machine-block v-for="block in blocks" :key="block.title" :block="block"/>
-    <p v-if="is_old" class="ov-block muted" :title="old_title">Its agent is older: <button type="button" class="link" @click="$emit('tab', 'configure')">update it</button> to see its hardware</p>
-    <p v-else-if="loading && (hardware === null)" class="ov-block muted">reading…</p>
-    <p v-else-if="(reason !== '') && is_online" class="ov-block"><span class="bad">{{ reason }}</span><span class="muted"> · </span><button type="button" class="link" @click="click_again">Try again</button></p>
+    <p v-if="is_old" class="ov-block muted" :title="old_title">Agent too old <button type="button" class="link" @click="$emit('tab', 'configure')">Update</button></p>
+    <p v-else-if="loading && (hardware === null)" class="ov-block muted">Loading…</p>
+    <p v-else-if="(reason !== '') && is_online" class="ov-block"><span class="bad value-line">{{ reason }}</span><button type="button" class="link" @click="click_again">Retry</button></p>
     <p v-else-if="(reason !== '') && (hardware === null)" class="ov-block muted">{{ reason }}</p>
 </overview-card>
 `,
@@ -44,6 +46,9 @@ const remote_machine = {
         system: function () {
             return {title: 'System', facts: machine_system_facts_of(this.view, Date.now())};
         },
+        addresses: function () {
+            return {title: 'Addresses', facts: machine_address_facts_of(this.view.machine), is_lines: true};
+        },
         blocks: function () {
             return (this.hardware === null) ? [] : machine_facts_of(this.hardware);
         },
@@ -54,7 +59,7 @@ const remote_machine = {
             return (Array.isArray(this.view.machine.can) === false) || (this.view.machine.can.includes('hardware') === false);
         },
         old_title: function () {
-            return `This machine runs agent ${this.view.agent_version || 'of an older version'}: Configure updates it`;
+            return `Agent ${this.view.agent_version || 'outdated'}`;
         },
         // Its hardware can be read: false turning true is a machine back, or its agent updated
         is_able: function () {
@@ -89,8 +94,8 @@ const remote_machine = {
         click_copy: async function () {
             const devices = ['/dev/kvm', 'gpu'].map(v => device_fact_of(this.view.machine, v)).filter(v => (v !== null));
             const system = {title: this.system.title, facts: this.system.facts.concat(devices)};
-            const text = machine_text_of(this.view.title || this.view.name, new Date(), [system].concat(this.blocks));
-            this.said = (await to_clipboard(text)) ? 'Copied' : 'Not copied';
+            const text = machine_text_of(this.view.title || this.view.name, new Date(), [system, this.addresses].filter(v => (v.facts.length > 0)).concat(this.blocks));
+            this.said = (await to_clipboard(text)) ? 'Copied' : 'Failed';
             clearTimeout(this.timer);
             this.timer = setTimeout(this.said_forget, SAID_MS);
         },

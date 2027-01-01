@@ -13,7 +13,7 @@ async function docker_folder_shell(app, remote, service, argv, said)
     const answer = await docker_shell(app, remote, docker_folder_argv(service, argv), said);
     if ((answer.ok === false) && answer.stderr.includes(NO_COMPOSE)) {
         service.state.said = [];
-        throw new Error(`Docker on ${remote.name} has no Compose, which ${service.name} is run with. On Ubuntu: apt-get install docker-compose-v2; where its Docker is from docker.com: docker-compose-plugin`);
+        throw new Error(`No Docker Compose on ${remote.name}: apt-get install docker-compose-v2 (Ubuntu) or docker-compose-plugin (docker.com)`);
     }
     return answer;
 }

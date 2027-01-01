@@ -65,7 +65,7 @@ function name_split(path)
             return {prefix, name};
         }
     }
-    throw new Error(`${path} is too long a name to send`);
+    throw new Error(`Path too long: ${path}`);
 }
 
 function octal(value, digits)

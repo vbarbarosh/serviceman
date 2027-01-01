@@ -91,7 +91,7 @@ function shrink(app, service, busy, running, now)
     });
     service.state.scaled_at = now;
     service.state.busy_down_since = null;
-    const promise = instance_stop(app, service, idle, 'the pool is bigger than the work');
+    const promise = instance_stop(app, service, idle, 'scaled down');
     promise.catch(function (error) {
         // instance_stop wrote why it failed; this catch only keeps the rejection quiet
     });

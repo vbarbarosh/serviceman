@@ -94,7 +94,7 @@ function path_not_root(root, asked, done)
 {
     const full = path_on_disk(root, asked);
     if (full === root) {
-        throw new Error(`the root folder itself is not ${done}: what is in it is`);
+        throw new Error(`The root folder cannot be ${done}`);
     }
     return full;
 }

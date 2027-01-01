@@ -8,7 +8,6 @@ const docker_folder_argv = require('./docker_folder_argv');
 const docker_read = require('./docker_read');
 const fs = require('fs');
 const path = require('path');
-const program_devices = require('../../../helpers/program_devices');
 const remote_call = require('./remote_call');
 const remote_can = require('./remote_can');
 const remote_devices_refusal = require('./remote_devices_refusal');
@@ -66,13 +65,13 @@ async function service_move_plan(app, service, asked)
     }
     const no_devices = await remote_devices_refusal(app, to, service.devices);
     if (no_devices !== '') {
-        out.stops.push(`${out.service} is given ${program_devices.needs_of(service.devices).join(', ')}, and ${no_devices}`);
+        out.stops.push(no_devices);
         return out;
     }
     Object.assign(out, await service_move_things(app, service, from));
     const homes = await homes_of(app, from, to);
     if (is_shared_folder(service, homes)) {
-        out.stops.push(`its compose file is in ${service.cwd}, which holds more than ${service.name}: put it into a folder of its own first`);
+        out.stops.push(`Compose file in a shared folder: ${service.cwd}`);
         return out;
     }
     folder_put(out, service, asked, homes);
@@ -93,20 +92,20 @@ async function service_move_plan(app, service, asked)
 function machines_refuse(from, to, out)
 {
     if (to === undefined) {
-        return `no remote named ${out.to} is in the config`;
+        return `No machine named ${out.to}`;
     }
     if (from === to) {
-        return `${out.service} runs on ${out.to} already`;
+        return `Already on ${out.to}`;
     }
     if (from.state.phase !== 'online') {
-        return `${out.from} is not connected, and its files are there: move it once ${out.from} is back`;
+        return `${out.from} is offline`;
     }
     if (to.state.phase !== 'online') {
-        return `${out.to} is not connected`;
+        return `${out.to} is offline`;
     }
     for (const remote of [from, to]) {
         if ((remote_can(remote, 'copy_exact') === false) || (remote_can(remote, 'box') === false)) {
-            return `the agent on ${remote.name} is from before moves; it updates itself within a minute, and its page says how it stands`;
+            return `Agent on ${remote.name} is outdated`;
         }
     }
     return '';
@@ -123,7 +122,7 @@ async function docker_refuse(app, to, service, out)
     }
     catch (error) {
         const compose = /compose/.test(error.message) || /unknown (flag|command)|is not a docker command/.test(error.message);
-        out.stops.push(compose ? `Docker on ${out.to} has no Compose, which ${out.service} is run with: apt-get install docker-compose-v2` : `${out.service} runs in Docker, and ${out.to} has none that answers: ${error.message}`);
+        out.stops.push(compose ? `No Docker Compose on ${out.to}: apt-get install docker-compose-v2` : `No Docker on ${out.to}: ${error.message}`);
         return true;
     }
     return false;
@@ -169,11 +168,11 @@ function folder_put(out, service, asked, homes)
     const wanted = (named && (typeof asked.folder === 'string') && (asked.folder.trim() !== '')) ? asked.folder.trim().replace(/(.)\/+$/, '$1') : own;
     out.folder = {from: before, to: wanted, own, named, use: (named && is_used(asked, wanted)), there: null};
     if (path.posix.isAbsolute(wanted) === false) {
-        out.stops.push('its folder there is a path from /');
+        out.stops.push(`Not an absolute path: ${wanted}`);
         return;
     }
     if ((service.type === 'docker') && (path.posix.basename(wanted) !== path.posix.basename(before))) {
-        out.stops.push(`compose names its containers and its volumes after the folder: keep the name ${path.posix.basename(before)} for it`);
+        out.stops.push(`Compose folder must be named ${path.posix.basename(before)}`);
     }
     if (named && (before !== wanted)) {
         out.paths.push([before, wanted]);
@@ -195,7 +194,7 @@ async function thing_put(app, from, to, out, thing, asked, homes)
         thing.bring = true;
         thing.bytes = await remote_disk(app, from).box_size(thing.volume);
         if (thing.there === 'other') {
-            out.stops.push(`a docker volume named ${thing.volume} is on ${out.to} already, and nothing says that it is ${out.service}'s: take it away there, or rename it`);
+            out.stops.push(`Volume ${thing.volume} already exists on ${out.to}`);
         }
         return;
     }
@@ -211,13 +210,13 @@ async function thing_put(app, from, to, out, thing, asked, homes)
         out.paths.push([thing.path, thing.to]);
     }
     if ((thing.kind === 'folder') && (thing.there === 'other') && (out.folder.use === false)) {
-        out.stops.push(`${thing.to} is on ${out.to} already, and is not empty: pick another folder for it, or run it in the one there`);
+        out.stops.push(`${thing.to} already exists on ${out.to}`);
     }
     if ((thing.kind === 'outside') && (thing.there === 'other') && (is_used(asked, thing.to) === false)) {
-        out.stops.push(`${thing.to} is on ${out.to} already: say that ${out.service} is to use the one there, or take it away there first`);
+        out.stops.push(`${thing.to} already exists on ${out.to}`);
     }
     if ((thing.kind === 'kept') && (thing.there === 'other')) {
-        out.stops.push(`${thing.to} is there already on ${out.to}, left by an app of that name before: take it away there`);
+        out.stops.push(`${thing.to} already exists on ${out.to}`);
     }
 }
 
@@ -231,13 +230,12 @@ async function mounts_check(app, from, out, thing)
     for (const mount of await remote_disk(app, from).mounts(thing.path)) {
         if (RE_AWAY_TYPE.test(mount.type) === false) {
             if (mount.path !== thing.path) {
-                out.warns.push(`${mount.path} is a disk of its own on ${out.from}: what is on it goes into the folder there`);
+                out.warns.push(`Separate disk at ${mount.path}: copied as files`);
             }
             continue;
         }
         const itself = (thing.kind === 'outside') && (mount.path === thing.path);
-        const then = itself ? `mount it on ${out.to} at ${thing.to} too, and use the one there` : `take it off first, and mount it on ${out.to} after the move`;
-        out.stops.push(`${mount.path} on ${out.from} is a folder of another machine, mounted there: ${then}`);
+        out.stops.push(`Network mount at ${mount.path}: ${itself ? `mount it on ${out.to} too` : 'unmount it first'}`);
     }
 }
 
@@ -248,7 +246,7 @@ async function project_check(app, to, out)
     }
     const other = await compose_project_elsewhere(app, to, out.project, out.folder.to);
     if (other !== '') {
-        out.stops.push(`a compose project named ${out.project} is on ${out.to} already, in ${other}, and compose would take its containers for ${out.service}'s: take it down there, or give this one a name of its own in its compose file`);
+        out.stops.push(`Compose project ${out.project} already exists on ${out.to}: ${other}`);
     }
 }
 
@@ -281,8 +279,8 @@ async function ports_taken(app, from, to, plan)
     }
     if (from.state.resources.hostname !== to.state.resources.hostname) {
         for (const port of plan.ports.filter(v => out.has(v))) {
-            const who = (out.get(port) === '') ? 'something' : out.get(port);
-            plan.stops.push(`port ${port} is taken on ${plan.to}, by ${who}: give ${plan.service} another port first, or stop that one`);
+            const who = (out.get(port) === '') ? '' : `: ${out.get(port)}`;
+            plan.stops.push(`Port ${port} in use on ${plan.to}${who}`);
         }
     }
     return out;
@@ -301,11 +299,11 @@ function databases_put(app, service, out, inside, taken)
             continue;
         }
         if (inside) {
-            out.stops.push(`it reads the database ${databases} of ${name}, which stays on ${server.remote}, and a container on ${out.to} cannot reach it there: make the database on ${out.to}, and pick that one in its Data tab first`);
+            out.stops.push(`Database ${databases} on ${server.remote}: unreachable from a container on ${out.to}`);
             continue;
         }
         const brought = app.config.forwards.some(v => (v.database === name) && (v.to.here === false) && (v.to.remote === out.to) && (v.to.port !== null) && (v.off === false));
-        out.stays.push(`its database ${databases} stays in ${name} on ${server.remote}, and ${out.to} reaches it through ${brought ? 'the forward that is there' : 'a forward made with the move'}`);
+        out.stays.push(`Database ${databases} stays on ${server.remote}: ${brought ? 'existing forward' : 'new forward'}`);
         if (brought) {
             continue;
         }
@@ -334,7 +332,7 @@ async function room_check(app, to, out)
         const room = await remote_disk(app, to).room(place.where);
         place.free = room.bytes_free;
         if (room.bytes_free < place.bytes) {
-            out.stops.push(`${out.to} has no room for it: its files take ${size_text(place.bytes)}, and ${size_text(room.bytes_free)} is free there`);
+            out.stops.push(`Not enough space on ${out.to}: ${size_text(place.bytes)} needed, ${size_text(room.bytes_free)} free`);
         }
     }
 }
@@ -349,25 +347,25 @@ function warns_put(app, service, from, to, out)
 
     const volumes = out.things.filter(v => v.bring && (v.volume !== undefined)).map(v => v.volume);
     for (const other of services_using(app, service, from, {paths: going, volumes})) {
-        out.warns.push(`${other.name} uses ${other.at} too, and stays on ${out.from}: each has a copy of its own from then on`);
+        out.warns.push(`${other.at} also used by ${other.name}: separate copies after the move`);
     }
     for (const mount of app.config.mounts.filter(v => (v.from.remote === out.from) && holds(v.from.path))) {
-        out.warns.push(`the mount ${mount.label} shows a folder that goes, and goes on showing the one on ${out.from}`);
+        out.warns.push(`Mount ${mount.label} keeps showing the old folder on ${out.from}`);
     }
     for (const dir of (from.log_dirs || []).filter(v => holds(v.path))) {
-        out.warns.push(`its logs in ${dir.path} are read on ${out.from}: tell ${out.to} to read them there, on its Logs tab`);
+        out.warns.push(`Log folder not set up on ${out.to}: ${dir.path}`);
     }
     for (const token of control_tokens_read(app).filter(v => (v.revoked_at === undefined) && (v.services || []).includes(service.name) && (v.remotes.includes('*') === false) && (v.remotes.includes(out.to) === false))) {
-        out.warns.push(`the token ${token.label}, which sends its new versions, does not see ${out.to}: give it that machine, or it is refused`);
+        out.warns.push(`Token ${token.label} has no access to ${out.to}`);
     }
     if (from.state.resources.arch !== to.state.resources.arch) {
-        out.warns.push(`${out.from} is ${from.state.resources.arch} and ${out.to} ${to.state.resources.arch}: what it built for the one does not run on the other`);
+        out.warns.push(`Different architecture: ${from.state.resources.arch} → ${to.state.resources.arch}, rebuild needed`);
     }
 
     // No reason to stop: it runs there all the same, and may be many times slower
     const [card, card_there] = [from, to].map(v => (v.state.resources.devices || {}).gpu);
     if ((service.devices || []).includes('gpu') && (card === 'open') && ['closed', 'none'].includes(card_there)) {
-        out.warns.push(`${(card_there === 'closed') ? 'Video card closed' : 'No video card'} on ${out.to}: runs on the processor`);
+        out.warns.push(`${(card_there === 'closed') ? `GPU disabled on ${out.to}` : `No GPU on ${out.to}`}: runs on the CPU`);
     }
 }
 
@@ -384,7 +382,7 @@ async function words_check(app, service, from, to, out)
     for (const word of words.slice(0, WORDS_LOOKED)) {
         const [here, there] = await Promise.all([from, to].map(v => disk_look(remote_disk(app, v), word).catch(() => null)));
         if ((here !== null) && (there === null)) {
-            out.warns.push(`it names ${word}, which is on ${out.from} and not on ${out.to}`);
+            out.warns.push(`Missing on ${out.to}: ${word}`);
         }
     }
 }
@@ -393,7 +391,7 @@ async function words_check(app, service, from, to, out)
 function config_check(app, service, out)
 {
     if (app.config.path === undefined) {
-        out.stops.push('serviceman runs without a config file');
+        out.stops.push('No config file');
         return;
     }
     const json = JSON.parse(fs.readFileSync(app.config.path, 'utf8'));
@@ -401,7 +399,7 @@ function config_check(app, service, out)
         const changed = service_move_entry(json, service.name, out);
         config_from_file(app, json);
         for (const label of changed.dropped) {
-            out.stays.push(`the forward ${label} is let go: its port is on ${out.to} by itself then`);
+            out.stays.push(`Forward ${label} removed: local port on ${out.to}`);
         }
     }
     catch (error) {

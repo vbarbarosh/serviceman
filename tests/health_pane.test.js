@@ -24,12 +24,13 @@ test('how many are wrong has one answer: Health says what Home and the bar say',
     }
     const four = ['a', 'b', 'c', 'd'].map(v => problem(v));
     assert.strictEqual(said(four, {bad: 3, warn: 4}), '4 problems');
-    assert.strictEqual(said([], {bad: 1, warn: 4}), '1 not working', 'found by one look, a problem after two');
-    assert.strictEqual(said([], {warn: 4}), '4 to look at');
-    assert.strictEqual(said([], {}), 'all well');
+    assert.strictEqual(said([], {bad: 1, warn: 4}), '1 failed', 'found by one look, a problem after two');
+    assert.strictEqual(said([], {warn: 4}), '4 warnings');
+    assert.strictEqual(said([], {warn: 1}), '1 warning');
+    assert.strictEqual(said([], {}), 'OK');
     assert.strictEqual(summary_of(health_state([], {})).state, 'run');
     const nothing = {problems: [], health: {checked_at: NOW, counts: {bad: 0, warn: 0, none: 1, ok: 0}, areas: [{key: 'logline', rows: [row('logline', 'none')]}]}};
-    assert.deepStrictEqual(summary_of(nothing), {state: 'muted', text: 'Nothing set up yet'});
+    assert.deepStrictEqual(summary_of(nothing), {state: 'muted', text: 'Nothing to check'});
 });
 
 test('a tile says what is wrong in its table\'s words, and leads to it', async function () {
@@ -40,37 +41,38 @@ test('a tile says what is wrong in its table\'s words, and leads to it', async f
         return pane.tiles.filter(v => (v.label !== 'Logs')).map(v => [v.label, v.note, v.wrong, v.leads]);
     }
     assert.deepStrictEqual(tiles([row('vps1', 'ok')], [row('git', 'ok')], []), [
-        ['Remotes', 'all linked', '', null],
-        ['Services', 'all answer', '', null],
-        ['Forwards', 'none set up', '', null],
+        ['Machines', 'all connected', '', null],
+        ['Services', 'all respond', '', null],
+        ['Forwards', 'none', '', null],
     ]);
-    assert.deepStrictEqual(tiles([], [], []).map(v => v[1]), ['none yet', 'none yet', 'none set up'], 'not "0/0 all linked"');
+    assert.deepStrictEqual(tiles([], [], []).map(v => v[1]), ['none', 'none', 'none'], 'not "0/0 all connected"');
     assert.deepStrictEqual(tiles([row('vps1', 'ok'), row('vps2', 'none')], [row('git', 'bad'), row('wiki', 'ok')], [row('5432', 'bad'), row('8123', 'bad')]), [
-        ['Remotes', '', 'vps2 offline', {remote: 'vps2'}],
-        ['Services', '', '1 not working', {table: 'services'}],
-        ['Forwards', '', '2 not working', {table: 'forwards'}],
+        ['Machines', '', 'vps2 offline', {remote: 'vps2'}],
+        ['Services', '', '1 failed', {table: 'services'}],
+        ['Forwards', '', '2 failed', {table: 'forwards'}],
     ]);
-    assert.deepStrictEqual(tiles([row('vps1', 'bad'), row('vps2', 'none')], [], [])[0], ['Remotes', '', '2 offline', {table: 'machines'}], 'as many as Home says');
+    assert.deepStrictEqual(tiles([row('vps1', 'bad'), row('vps2', 'none')], [], [])[0], ['Machines', '', '2 offline', {table: 'machines'}], 'as many as Home says');
 });
 
 // A fix that is out sent the reader to its machine's Overview, where nothing says a word of updates
-test('a card\'s link opens the page that mends the problem, and is called by it', async function () {
+test('a card\'s link opens the page that mends the problem, and one that a click mends has its button', async function () {
     const [health_pane] = await imported('health_pane');
     const cards = [
-        [{key: 'a', remote: 'vps1', tab: 'configure'}, 'Open Configure', ['tab', {remote: 'vps1', tab: 'configure', container: null}]],
-        [{key: 'b', remote: 'vps1', tab: 'vulnerabilities'}, 'Open Vulnerabilities', ['tab', {remote: 'vps1', tab: 'vulnerabilities', container: null}]],
-        [{key: 'c', remote: 'vps1', tab: 'logs'}, 'Open Logs', ['tab', {remote: 'vps1', tab: 'logs', container: null}]],
-        [{key: 'd', remote: 'vps1', tab: 'docker'}, 'Open Docker', ['tab', {remote: 'vps1', tab: 'docker', container: null}]],
-        [{key: 'e', remote: 'vps1', tab: 'docker', container: 'web'}, 'Open web', ['tab', {remote: 'vps1', tab: 'docker', container: 'web'}]],
-        [{key: 'f', remote: 'vps1', service: 'git'}, 'Open git', ['select', 'git']],
-        [{key: 'g', remote: 'vps1'}, 'Open vps1', ['remote', 'vps1']],
-        [{key: 'h'}, null, null],
+        [{key: 'a', remote: 'vps1', tab: 'configure'}, 'Open →', ['tab', {remote: 'vps1', tab: 'configure', container: null}]],
+        [{key: 'b', remote: 'vps1', tab: 'vulnerabilities'}, 'Open →', ['tab', {remote: 'vps1', tab: 'vulnerabilities', container: null}]],
+        [{key: 'c', remote: 'vps1', tab: 'logs'}, 'Open →', ['tab', {remote: 'vps1', tab: 'logs', container: null}]],
+        [{key: 'd', remote: 'vps1', tab: 'docker'}, 'Open →', ['tab', {remote: 'vps1', tab: 'docker', container: null}]],
+        [{key: 'e', remote: 'vps1', tab: 'docker', container: 'web'}, 'Open →', ['tab', {remote: 'vps1', tab: 'docker', container: 'web'}]],
+        [{key: 'f', remote: 'vps1', service: 'git'}, 'Open →', ['select', 'git']],
+        [{key: 'g', remote: 'vps1'}, 'Open →', ['remote', 'vps1']],
+        [{key: 'h', remote: 'vps1', tab: 'configure', mend: 'upgrade'}, 'Upgrade…', ['tab', {remote: 'vps1', tab: 'configure', container: null}]],
+        [{key: 'i'}, null, null],
     ];
     for (const [said, text, emitted] of cards) {
         const item = Object.assign(problem(said.key), said);
         const state = health_state([item], {bad: 1});
         const html = await renderToString(createSSRApp(health_pane, {state, tally: {state: 'bad', text: '1 problem'}}));
-        const links = Array.from(html.matchAll(/<button type="button" class="link">(Open [^<]*) →<\/button>/g)).map(v => v[1]);
+        const links = Array.from(html.matchAll(/<button type="button" class="(?:link|primary problem-act)">(Open →|Upgrade…)<\/button>/g)).map(v => v[1]);
         assert.deepStrictEqual(links, (text === null) ? [] : [text], said.key);
         if (emitted !== null) {
             const pane = component_drive(health_pane, {state});

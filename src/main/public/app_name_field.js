@@ -15,10 +15,7 @@ const app_name_field = {
 <div class="sf-field">
     <label for="app-new-name">Name</label>
     <input id="app-new-name" ref="name" :value="modelValue" class="sf-mono" :class="{wrong: is_wrong}" :placeholder="placeholder" maxlength="63" spellcheck="false" autocomplete="off" autocapitalize="none" aria-describedby="app-new-name-hint" :aria-invalid="is_wrong" @input="$emit('update:modelValue', $event.target.value.trim())" @keydown.enter="$emit('enter')">
-    <p id="app-new-name-hint" class="sf-hint" :class="{bad: is_wrong}">
-        <template v-if="is_wrong">{{ wrong }}</template>
-        <template v-else>small letters, digits, <code>-</code> and <code>_</code><template v-if="(modelValue !== '')">; it opens at <code>{{ app_host_of(modelValue, suffix) }}</code></template></template>
-    </p>
+    <p v-show="(modelValue !== '')" id="app-new-name-hint" class="sf-hint" :class="{bad: is_wrong}">{{ is_wrong ? wrong : app_host_of(modelValue, suffix) }}</p>
 </div>
 `,
     props: {

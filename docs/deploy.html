@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Remotes</a></li>
+<li><a href="remotes.html">Machines</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -1019,10 +1019,10 @@ service, and marked <code>Secure</code> when the page came over https; <strong>S
 <li><strong>An agent&#39;s token</strong> is made on the page&#39;s <strong>Tokens</strong> tab, for an agent or a program: a
 label, the machines it sees, and its rights on them, given by section (the table below). A
 section stands at one of its levels, and the line beside it says what whoever holds the token
-may then do, the same words as on the token&#39;s own page; <strong>All: read only</strong> puts every section
-at Read and Terminals at None. <strong>The rights one by one</strong>, closed at the end of the form, are for a
-script, which goes by their names, and for less than a level gives: a section given a part of
-a level has none pressed, and its line says what that part is. A token keeps the rights it has
+may then do, the same words as on the token&#39;s own page; <strong>Read-only</strong> puts every section
+at Read and Terminals at None. <strong>Custom rights</strong>, closed at the end of the form, has them one by
+one, for a script, which goes by their names, and for less than a level gives: a section given a
+part of a level has none pressed, and its line says what that part is. A token keeps the rights it has
 until a level is pressed. The reads of its machines are <code>status</code>, <code>metrics</code>, <code>processes</code>, <code>ports</code>,
 <code>disks</code>, <code>packages</code>, <code>containers</code> and <code>vulnerabilities</code>. <code>files_read</code> lists, reads, downloads
 and watches the files of its machines within <strong>its folders</strong> (<code>~/projects</code>, <code>~/notes</code>,
@@ -1039,7 +1039,7 @@ token&#39;s folders and the machine&#39;s programs, and nothing else of it
 <a href="config.html#a-new-version-of-an-app-folder">A new version of an app folder</a>): what it sends
 runs there as the app, so it is a key to those apps, and the answer to one that failed holds the
 last lines it printed. Ticked by itself it asks which app folders it
-is for, <strong>every app folder</strong> a tick of its own (in the API, <code>services</code> left empty), and a
+is for, <strong>all app folders</strong> a tick of its own (in the API, <code>services</code> left empty), and a
 service&#39;s page makes one for that service alone, <strong>Make a token for …</strong>, with the curl line
 beside it. <code>apps</code> sends an app of files, a new one or a new version
 (<code>PUT /api/v1/apps/&lt;name&gt;</code>, <a href="config.html#an-app-sent-to-serviceman">An app sent to serviceman</a>):
@@ -1072,16 +1072,16 @@ copied once, drawn as dots even then, and only its hash is kept, in
 <code>data/control_tokens.json</code>. It never touches a secret, another machine, the config but the
 forwards between its machines and the apps it makes, or a service but those it may send to, and
 opens no other shell. A click on its row opens its page, with <a href="#what-each-token-did">what it did</a>.
-Its label, machines (<strong>every machine</strong>, those added later too, is one tick), rights, folders
+Its label, machines (<strong>All machines</strong>, those added later too, is one tick), rights, folders
 and apps are changed there in place, one <strong>Save</strong> for all of them, the token staying the same;
 <strong>Rotate…</strong> gives it a new value, copied once, the old one refused at once; <strong>Revoke…</strong> ends
 it. What a revoked or rotated token holds open is cut at once (an open shell, a folder watch,
 an upload half sent), and so is what an edit takes from it, an upload when <code>files</code> becomes
-<code>files_read</code> among them; the forwards it asked for are set aside when it is revoked or may no
+<code>files_read</code> among them; the forwards it asked for are disabled when it is revoked or may no
 longer hold them, <code>forwards</code> made <code>forwards_read</code> among them, saying whose they were. Its
 kept terminals go on running on their machines, out of its reach.</li>
 </ul>
-<p>The sections of the <strong>Tokens</strong> tab and the rights each level gives, as <code>POST /api/v1/tokens</code> and
+<p>The sections of <strong>Rights</strong> and the rights each level gives, as <code>POST /api/v1/tokens</code> and
 <code>PUT /api/v1/tokens/&lt;id&gt;</code> take them in <code>rights</code>; a script names the rights it wants, any of
 them:</p>
 <div class="table-wrap"><table>
@@ -1108,7 +1108,7 @@ them:</p>
 <tr>
 <td>Terminals</td>
 <td>none: a shell writes</td>
-<td><strong>Fenced:</strong> <code>terminals_fenced</code>, in its folders; <code>fence_with</code>: <code>internet</code>, <code>ai-box</code></td>
+<td><strong>Sandboxed:</strong> <code>terminals_fenced</code>, in its folders; <code>fence_with</code>: <code>internet</code>, <code>ai-box</code></td>
 <td><code>terminals</code></td>
 </tr>
 <tr>
@@ -1233,7 +1233,7 @@ as it opens too, <code>&quot;open&quot;: true</code>, with the same <code>id</co
 <p>A history is the owner&#39;s to read: no token reads one, its own among them.</p>
 <h3 id="a-fenced-terminal"><a class="anchor" href="#a-fenced-terminal" aria-hidden="true" tabindex="-1">#</a>A fenced terminal</h3>
 <p>A token with <code>terminals</code> has a whole shell: whatever the machine&#39;s user can read and do, it can. One
-with <code>terminals_fenced</code>, <strong>Fenced</strong> in the section Terminals, has a shell in a world of its own:</p>
+with <code>terminals_fenced</code>, <strong>Sandboxed</strong> in the section Terminals, has a shell in a world of its own:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1258,7 +1258,7 @@ with <code>terminals_fenced</code>, <strong>Fenced</strong> in the section Termi
 <td>Your keys and your ssh agent, <code>sudo</code>, docker, systemd</td>
 </tr>
 <tr>
-<td>The internet, when <strong>the internet</strong> is ticked, <code>&quot;fence_with&quot;: [&quot;internet&quot;]</code></td>
+<td>The internet, when <strong>internet</strong> is ticked, <code>&quot;fence_with&quot;: [&quot;internet&quot;]</code></td>
 <td>This machine&#39;s ports, those of the machines near it and of the tailnet</td>
 </tr>
 <tr>
@@ -1273,7 +1273,7 @@ hook in <code>.git</code>, a <code>package.json</code>. Look at what it changed 
 <p>Its folders are there already: one that is not is refused, with the <code>mkdir</code> that makes it. So is a
 whole home, since a fence around it would keep nothing apart. The token lists, joins, signals and ends
 the terminals of its own fence and no others, and what it does in them is recorded as below. On the
-machine&#39;s page they are among the rest, marked <strong>fenced</strong>, and say whose they are. Once the token&#39;s
+machine&#39;s page they are among the rest, marked <strong>sandboxed</strong>, and say whose they are. Once the token&#39;s
 folders or what is with them are changed, what it holds open is cut, and a terminal opened before that is
 refused to it until it is ended and opened again.</p>
 <p><strong>The machine makes the fence itself,</strong> with bubblewrap, and pasta brings the internet into it. The
@@ -1464,7 +1464,7 @@ the control hostname over the service port.</p>
 </tr>
 <tr>
 <td><code>GET /api/v1/services/&lt;name&gt;/uptime?since=</code></td>
-<td><a href="config.html#when-a-service-ran">When it ran</a>, slept or failed since a time in ms, and why.</td>
+<td><a href="config.html#when-a-service-ran">Uptime</a>: when it ran, slept or failed since a time in ms, and why.</td>
 </tr>
 <tr>
 <td><code>GET /api/v1/apps</code></td>

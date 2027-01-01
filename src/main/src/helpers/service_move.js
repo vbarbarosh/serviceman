@@ -60,10 +60,10 @@ async function service_move(app, service, asked)
 {
     const moves = service_moves(app);
     if (moves.going[service.name] !== undefined) {
-        throw failure(409, `${service.name} is on its way to ${moves.going[service.name].to} already`);
+        throw failure(409, `Already moving to ${moves.going[service.name].to}`);
     }
     if (service.state.work !== null) {
-        throw failure(409, `${service.name} is busy ${service.state.work}: move it when that is done`);
+        throw failure(409, `Busy: ${service.state.work}`);
     }
 
     // Taken before a machine is asked anything: two asks at once are one move
@@ -91,10 +91,10 @@ async function service_move(app, service, asked)
 service_move.stop = function (app, name) {
     const move = service_moves(app).going[name];
     if (move === undefined) {
-        throw failure(404, `${name} is not on its way anywhere`);
+        throw failure(404, 'No move in progress');
     }
     if (move.step === 'back') {
-        throw failure(409, `${name} is on its way back to ${move.from} already`);
+        throw failure(409, `Already moving back to ${move.from}`);
     }
     move.stopped = true;
     service_move_copy.stop(app, name);
@@ -138,7 +138,7 @@ async function run(app, move)
         }
         else if (move.step === 'setting') {
             // Its setup there was cut by the restart, and half of it done is not done
-            await service_hold(app, app.service_by_name[move.service], `it moves to ${move.to}`, function () {
+            await service_hold(app, app.service_by_name[move.service], `moving to ${move.to}`, function () {
                 return setup_there(app, move);
             });
         }
@@ -167,7 +167,7 @@ async function carry(app, move)
         stopped_check(move);
         step_put(app, move, 'stopping');
     }
-    await service_hold(app, service, `it moves to ${move.to}`, async function () {
+    await service_hold(app, service, `moving to ${move.to}`, async function () {
         await stopped_for_sure(app, move, service);
         await service_move_left.aside(app, move);
         step_put(app, move, 'copying');
@@ -203,7 +203,7 @@ async function images_fetch(app, move, service)
         const found = await docker_shell(app, remote, ['image', 'inspect', image]);
         if (found.ok === false) {
             const pulled = await docker_shell(app, remote, ['pull', image]);
-            throw new Error(`${move.to} cannot fetch the image ${image}: ${reason_from_answer(pulled)}`);
+            throw new Error(`Failed to pull ${image}: ${reason_from_answer(pulled)}`);
         }
         stopped_check(move);
     }
@@ -230,7 +230,7 @@ async function stopped_for_sure(app, move, service)
     await machine_wait(app, move, move.from);
     await service_probe(app, service);
     if (service_phase(service) !== 'stopped') {
-        await service_stop(app, service, `it moves to ${move.to}`);
+        await service_stop(app, service, `moving to ${move.to}`);
     }
 }
 
@@ -239,14 +239,14 @@ async function machine_wait(app, move, name)
     for (;;) {
         const remote = app.remote_by_name[name];
         if (remote === undefined) {
-            throw new Error(`${name} is not in the config any more`);
+            throw new Error(`${name} removed from the config`);
         }
         if (remote.state.phase === 'online') {
             move.said = '';
             return;
         }
         stopped_check(move);
-        move.said = `waiting for ${name}, which is not connected`;
+        move.said = `${name} is offline`;
         await timers.setTimeout(WAIT_MS);
     }
 }
@@ -335,7 +335,7 @@ async function back(app, move, reason)
     }
     catch (error) {
         log_event(app, 'service_move_back_error', {service: move.service, reason: error.message});
-        move.reason = `${reason}; and on the way back: ${error.message}`;
+        move.reason = `${reason}; rollback failed: ${error.message}`;
     }
     end(app, move, false, move.reason);
     const service = app.service_by_name[move.service];
@@ -367,7 +367,7 @@ function step_put(app, move, step)
     service_moves.write(app);
 
     // For whoever waits for it on its address, and for its page
-    app.service_by_name[move.service].state.doing = (step === 'back') ? `going back to ${move.from}` : `moving to ${move.to}`;
+    app.service_by_name[move.service].state.doing = (step === 'back') ? `moving back to ${move.from}` : `moving to ${move.to}`;
 }
 
 function stopped_check(move)

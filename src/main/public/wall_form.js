@@ -1,3 +1,4 @@
+import form_icons from './form_icons.js';
 import step_frame from './step_frame.js';
 
 // The first word of the name of every wall made for a team: a service called so is listed on
@@ -18,7 +19,7 @@ const NAME_MAX = 63;
 // Emits: made(name), once it is there; cancel
 const wall_form = {
     template: `
-<step-frame title="New wall" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Making…" create_label="Create wall" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
+<step-frame title="New authwall" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" busy_label="Creating…" create_label="Create" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
     <template #team>
         <div class="sf-fields">
             <div class="sf-field">
@@ -29,7 +30,7 @@ const wall_form = {
                 <label for="wall-name">Name</label>
                 <input id="wall-name" v-model.trim="name" class="sf-mono" :class="{wrong: (name_said !== '')}" :placeholder="(PREFIX + 'team-a')" :maxlength="NAME_MAX" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="wall-name-says" @input="named = true" @keydown.enter.prevent="keydown_enter">
                 <p v-if="(name_said !== '')" id="wall-name-says" class="sf-hint bad">{{ name_said }}</p>
-                <p v-else id="wall-name-says" class="sf-hint">The service it is; one that starts with <code>{{ PREFIX }}</code> is listed on Authwall from the start.</p>
+                <p v-else id="wall-name-says" class="sf-hint">Starts with <code>{{ PREFIX }}</code></p>
             </div>
         </div>
     </template>
@@ -42,21 +43,19 @@ const wall_form = {
             <div class="sf-field">
                 <label for="wall-email">Email</label>
                 <input id="wall-email" v-model.trim="email" type="email" placeholder="ann@example.com" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="wall-email-says" @keydown.enter.prevent="keydown_enter">
-                <p id="wall-email-says" class="sf-hint">A name, an email or both.</p>
+                <p id="wall-email-says" class="sf-hint">Name or email. Without a user nobody can sign in until one signs up</p>
             </div>
             <div class="sf-field">
                 <span class="sf-label-row">
                     <label for="wall-password">Password</label>
-                    <button type="button" class="link" :aria-pressed="shown" aria-label="Show the password" @click="click_show">{{ shown ? 'Hide' : 'Show' }}</button>
+                    <button type="button" class="link" :aria-pressed="shown" aria-label="Show the password" data-words="Show Hide" @click="click_show">{{ shown ? 'Hide' : 'Show' }}</button>
                 </span>
                 <input id="wall-password" v-model="password" :type="(shown ? 'text' : 'password')" autocomplete="new-password" spellcheck="false" @keydown.enter.prevent="keydown_enter">
             </div>
         </div>
     </template>
     <template #summary>
-        <p class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="mono">{{ is_named ? name : 'no name yet' }}</span></p>
-        <p class="sum-line"><span>a copy of {{ base }}: the same image, machines and settings</span></p>
-        <p class="sum-line"><span>{{ (who === '') ? 'no user yet' : ('its first user is ' + who) }}</span></p>
+        <p v-for="row of sum_rows" :key="row.name" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span class="sum-name">{{ row.name }}</span><span :class="{mono: row.mono}">{{ row.value }}</span></p>
     </template>
     <template #note>
         <span class="bad" role="status">{{ note }}</span>
@@ -85,9 +84,9 @@ const wall_form = {
                 return '';
             }
             if ((RE_NAME.test(this.name) === false) || this.name.endsWith('-')) {
-                return 'Small letters, digits, - and _, ending in a letter or a digit';
+                return 'a-z 0-9 - _, no - at the end';
             }
-            return this.names.includes(this.name) ? `A service is called ${this.name} already` : '';
+            return this.names.includes(this.name) ? `${this.name} is taken` : '';
         },
         // The first user, as the summary and the step say who it is
         who: function () {
@@ -95,27 +94,35 @@ const wall_form = {
         },
         steps: function () {
             return [
-                {key: 'team', name: 'Team', says: `A copy of ${this.base}: the same image, machines and settings, with an address, a secret and users of its own.`, answer: (this.is_named && (this.name_said === '')) ? this.name : ''},
-                {key: 'user', name: 'First user', says: 'Optional: a wall with no user lets nobody in until one signs up, if its settings let them.', answer: this.waits.some(v => (v.key === 'user')) ? '' : this.who},
+                {key: 'team', name: 'Team', answer: (this.is_named && (this.name_said === '')) ? this.name : ''},
+                {key: 'user', name: 'First user', answer: this.waits.some(v => (v.key === 'user')) ? '' : this.who},
+            ];
+        },
+        // What one page comes to, a value a line: [{name, icon, value, mono}]
+        sum_rows: function () {
+            return [
+                {name: 'Name', icon: form_icons.lock, value: this.is_named ? this.name : 'no name', mono: this.is_named},
+                {name: 'Clone of', icon: form_icons.service, value: this.base, mono: true},
+                {name: 'First user', icon: form_icons.user, value: this.who || 'none', mono: false},
             ];
         },
         // What is still missing or wrong, by its step, in their order
         waits: function () {
             const out = [];
             if (this.is_named === false) {
-                out.push({key: 'team', text: 'A team or a name first'});
+                out.push({key: 'team', text: 'Name required'});
             }
             else if (this.name_said !== '') {
                 out.push({key: 'team', text: this.name_said});
             }
             if ((this.email !== '') && (RE_EMAIL.test(this.email) === false)) {
-                out.push({key: 'user', text: 'An email as ann@example.com'});
+                out.push({key: 'user', text: 'Invalid email'});
             }
             else if ((this.who !== '') && (this.password === '')) {
-                out.push({key: 'user', text: `A password for ${this.who} first`});
+                out.push({key: 'user', text: 'Password required'});
             }
             else if ((this.who === '') && (this.password !== '')) {
-                out.push({key: 'user', text: 'A name or an email for that password first'});
+                out.push({key: 'user', text: 'Name or email required'});
             }
             return out;
         },
@@ -167,7 +174,7 @@ const wall_form = {
             try {
                 const answer = await fetch('/api/v1/walls', {method: 'POST', body: JSON.stringify({from: this.base, name: this.name, title: this.team, user})});
                 if (answer.ok === false) {
-                    throw new Error((await answer.json().catch(() => ({}))).error || `serviceman answered ${answer.status}`);
+                    throw new Error((await answer.json().catch(() => ({}))).error || `HTTP ${answer.status}`);
                 }
                 this.$emit('made', this.name);
             }

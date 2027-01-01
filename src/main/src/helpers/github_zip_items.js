@@ -24,7 +24,7 @@ async function github_zip_items(source, github)
     const top = (github.folder === '') ? root : `${root}${github.folder}/`;
     const kept = entries.filter(v => v.name.startsWith(top));
     if (kept.length === 0) {
-        throw new Error(`${github.name} has no folder ${github.folder}`);
+        throw new Error(`No folder ${github.folder} in ${github.name}`);
     }
     const pages = pages_of(kept.filter(v => v.dir === false).map(v => v.name.slice(top.length)));
     if (pages.length === 0) {

@@ -53,7 +53,7 @@ async function program_docker_start(app, remote, given, instance, secrets)
         await volume_paths_create(app, remote, service);
         await image_pull(app, remote, service, true);
         log_event(app, 'docker_run', {service: service.name, image: service.image, remote: remote.name, devices: (service.devices.length === 0) ? undefined : service.devices});
-        service_said(app, {service: service.name, text: `making the container from ${service.image}`});
+        service_said(app, {service: service.name, text: `creating container from ${service.image}`});
         const made = await create(app, remote, service, instance, container, spec, secrets);
         if (made.ok === false) {
             throw new Error(`docker run failed: ${made.stderr}`);
@@ -61,7 +61,7 @@ async function program_docker_start(app, remote, given, instance, secrets)
     }
     else if (found.running === false) {
         log_event(app, 'docker_start', {service: service.name, container, remote: remote.name});
-        service_said(app, {service: service.name, text: 'starting the container that is already here'});
+        service_said(app, {service: service.name, text: 'starting container'});
         const started = await docker_shell(app, remote, ['start', container], service.name);
         if (started.ok === false) {
             throw new Error(`docker start failed: ${started.stderr}`);
@@ -75,7 +75,7 @@ async function program_docker_start(app, remote, given, instance, secrets)
         // One whose program ended at once publishes nothing any more
         await program_container_look(app, service, instance);
         if (instance.ended_starting !== null) {
-            throw new Error(`${service.name}: its program ended (${instance.ended_starting}) before anything answered${wait_http_answer.end_hint(instance.ended_starting)}`);
+            throw new Error(`${service.name}: exited with ${instance.ended_starting} before a response${wait_http_answer.end_hint(instance.ended_starting)}`);
         }
         throw new Error(`container ${container} publishes no port ${service.port}`);
     }

@@ -57,30 +57,30 @@ exec node modules/file_manager/app/index.js
 async function app_file_browser_put(app, name, given)
 {
     if (RE_NAME.test(name) === false) {
-        throw failure(400, `${name}: an app's name is lowercase letters, digits, - and _`);
+        throw failure(400, `Invalid name ${name}: only a-z, 0-9, - and _`);
     }
     if (app.service_by_name[name] !== undefined) {
-        throw failure(409, `${name} is taken: pick another name for the app`);
+        throw failure(409, `Name ${name} is taken`);
     }
     const remote = app.remote_by_name[String(given.remote)];
     if (remote === undefined) {
-        throw failure(400, `no machine named ${JSON.stringify(String(given.remote))} is in the config`);
+        throw failure(400, `No machine named ${JSON.stringify(String(given.remote))}`);
     }
     if (remote.state.phase !== 'online') {
         throw failure(409, `${remote.name} is offline`);
     }
     if ((remote_can(remote, 'tar_put') === false) || (remote.state.resources === null) || (typeof remote.state.resources.services !== 'string')) {
-        throw failure(409, `${remote.name} has an agent from before files come in one tar: its page says how it updates`);
+        throw failure(409, `Agent on ${remote.name} is outdated`);
     }
     if (app.config.path === undefined) {
-        throw failure(409, 'serviceman runs without a config file, so a new app cannot be written into it');
+        throw failure(409, 'No config file');
     }
     const where = ((given.path === undefined) || (given.path === null) || (given.path === '')) ? null : String(given.path);
     const folder = path.posix.join(remote.state.resources.services, name);
     const disk = remote_disk(app, remote);
     const there = await disk.list(folder).catch(() => null);
     if ((there !== null) && (there.items.length > 0)) {
-        throw failure(409, `${folder} on ${remote.name} holds files already, left by another app: give this one another name`);
+        throw failure(409, `Folder in use: ${folder} on ${remote.name}`);
     }
     // The entry is checked before anything is sent: a folder the config refuses sends nothing
     const port = await port_free(app, remote);
@@ -156,7 +156,7 @@ async function config_put(app, entry)
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
     json.services = json.services || [];
     if (json.services.some(v => v.name === entry.name)) {
-        throw failure(409, `${entry.name} is taken: pick another name for the app`);
+        throw failure(409, `Name ${entry.name} is taken`);
     }
     json.services.push(entry);
     const config = config_from_file(app, json);

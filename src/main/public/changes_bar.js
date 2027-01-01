@@ -17,7 +17,7 @@ const changes_bar = {
 <transition name="svc-bar">
 <div v-if="((changes.length > 0) || saving || (note !== '') || (saved !== ''))" class="svc-set-bar">
     <div class="svc-foot-says" role="status">
-        <p v-if="(changes.length > 0)" class="svc-foot-change"><b>{{ plural(changes.length, '# change', '# changes') }}:</b> <code v-for="item of changes.slice(0, 3)" :key="item">{{ item }}</code><span v-if="(changes.length > 3)">and {{ changes.length - 3 }} more</span></p>
+        <p v-if="(changes.length > 0)" class="svc-foot-change"><b>{{ plural(changes.length, '# change', '# changes') }}:</b> <code v-for="item of changes.slice(0, 3)" :key="item">{{ item }}</code><span v-if="(changes.length > 3)">+{{ changes.length - 3 }}</span></p>
         <p v-if="(saved !== '')" class="svc-set-saved"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{ saved }}</p>
         <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
         <p v-if="((changes.length > 0) && (warns !== ''))" class="svc-foot-warn">{{ warns }}</p>

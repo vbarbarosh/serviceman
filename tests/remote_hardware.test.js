@@ -17,8 +17,8 @@ const HARDWARE = {cpu: {model: 'AMD Ryzen 7 7700', cores: 8}, memory: {total: 10
 
 test('a machine\'s hardware is read when it is asked, and its last answer is given while it is away', async function (t) {
     const running = await serviceman_start(t);
-    assert.deepStrictEqual(await hardware_ask(running, 'ghost'), {status: 404, body: {error: 'no remote named "ghost"'}});
-    assert.deepStrictEqual(await hardware_ask(running, 'vps1'), {status: 409, body: {error: 'vps1 is not connected, and its hardware is read on it'}});
+    assert.deepStrictEqual(await hardware_ask(running, 'ghost'), {status: 404, body: {error: 'No machine named "ghost"'}});
+    assert.deepStrictEqual(await hardware_ask(running, 'vps1'), {status: 409, body: {error: 'vps1 is offline'}});
 
     const machine = await machine_dial(t, running, ['hardware'], () => ({ok: true, value: HARDWARE}));
     assert.deepStrictEqual(machine.asked.filter(v => (v === 'hardware')), [], 'nothing asks it by itself');
@@ -36,13 +36,13 @@ test('a machine\'s hardware is read when it is asked, and its last answer is giv
 test('an agent from before it is told so and not asked, and one that fails says why', async function (t) {
     const running = await serviceman_start(t);
     const old = await machine_dial(t, running, ['uptime'], () => ({ok: true, value: HARDWARE}));
-    assert.deepStrictEqual(await hardware_ask(running, 'vps1'), {status: 400, body: {error: 'the agent on vps1 is from before reading the hardware: an update brings it', old_agent: true}});
+    assert.deepStrictEqual(await hardware_ask(running, 'vps1'), {status: 400, body: {error: 'Agent on vps1 is outdated', old_agent: true}});
     assert.strictEqual(old.asked.includes('hardware'), false);
     old.socket.destroy();
     await wait_until(() => (running.app.remote_by_name.vps1.state.phase !== 'online'));
 
     await machine_dial(t, running, ['hardware'], () => ({ok: false, error: 'out of files'}));
-    assert.deepStrictEqual(await hardware_ask(running, 'vps1'), {status: 502, body: {error: 'remote vps1: out of files'}});
+    assert.deepStrictEqual(await hardware_ask(running, 'vps1'), {status: 502, body: {error: 'vps1: out of files'}});
 });
 
 // The charts go to a token that may read them; what a machine is made of does not

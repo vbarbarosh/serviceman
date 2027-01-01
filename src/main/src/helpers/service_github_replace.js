@@ -26,14 +26,14 @@ async function service_github_replace(app, service, limit_bytes)
     let last = null;
 
     if (service.state.work !== null) {
-        throw failure(409, `${service.name} is busy ${service.state.work}: try again when it is done`);
+        throw failure(409, `Busy: ${service.state.work}`);
     }
     const given = github_address_parse(service.github);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-zip-'));
     const zip = path.join(dir, 'app.zip');
     const {signal} = new AbortController();
     try {
-        service.state.work = 'fetching its new version from GitHub';
+        service.state.work = 'downloading from GitHub';
         service.state.doing = service.state.work;
         try {
             const token = github_token_read(app, given);
@@ -50,7 +50,7 @@ async function service_github_replace(app, service, limit_bytes)
 
         // Saved, renamed or removed while it was fetched: what was asked for was of the one before
         if (app.service_by_name[service.name] !== service) {
-            throw failure(409, `${service.name} was changed while its new version was fetched: try again`);
+            throw failure(409, `${service.name} changed during the download: retry`);
         }
         const done = await service_zip_replace(app, service, zip, undefined, signal, undefined, {name: `${given.owner}/${given.repo}`, folder: last.folder});
         log_event(app, 'service_github_replace', {service: service.name, address: given.address, commit: last.commit});

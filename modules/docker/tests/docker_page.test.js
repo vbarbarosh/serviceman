@@ -72,7 +72,7 @@ test('the page of a run by its address has the one under way, or the last one ov
 
     const none = await docker_live(t, {at: ['run'], streams: []});
     await settled();
-    assert.deepStrictEqual([none.page.vm.run, none.page.vm.run_looked, none.page.vm.run_none_said], [null, true, 'Nothing is under way here now.']);
+    assert.deepStrictEqual([none.page.vm.run, none.page.vm.run_looked, none.page.vm.run_none_said], [null, true, 'Nothing running']);
     none.close();
 });
 
@@ -100,7 +100,7 @@ test('Free space asks on a page of its own, and its run takes the page\'s place'
     await settled();
     assert.deepStrictEqual([page_under.at, page.vm.free_title, page.vm.tab], [['free', 'notes'], 'Free space: notes', 'containers']);
     assert.deepStrictEqual(['containers', 'old', 'all'].map(page.vm.freeing_size), ['48B', '700B', '748B']);
-    assert.strictEqual(page.vm.free_old_said, '1 version of its images no container runs');
+    assert.strictEqual(page.vm.free_old_said, '1 unused version');
 
     page.vm.click_free_space_no();
     assert.deepStrictEqual(page_under.at, []);
@@ -115,12 +115,12 @@ test('Free space asks on a page of its own, and its run takes the page\'s place'
 test('Free space says why it cannot be asked, or what is not known yet', async function (t) {
     const {page, page_under} = await docker_live(t, {at: ['free', 'notes'], streams: [{id: 'b', url: '/s/b', title: 'other · update', started_at: 1000, ended_at: null}]});
     await settled();
-    assert.strictEqual(page.vm.free_waits, 'other · update is running: this can once it is over.');
-    assert.deepStrictEqual([page.vm.freeing_size('all'), page.vm.free_old_said], ['counting…', 'the versions of its images no container runs']);
+    assert.strictEqual(page.vm.free_waits, 'Waiting for other · update');
+    assert.deepStrictEqual([page.vm.freeing_size('all'), page.vm.free_old_said], ['Calculating…', 'Unused versions']);
     page.vm.run = null;
     page.props.offline = true;
     await settled();
-    assert.strictEqual(page.vm.free_waits, 'The machine is offline: this can once it is back.');
+    assert.strictEqual(page.vm.free_waits, 'Offline');
 
     // A project that is not here, and one that is run from no folder known, have nothing to free
     for (const step of ['gone', 'folderless']) {

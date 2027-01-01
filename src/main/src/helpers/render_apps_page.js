@@ -216,7 +216,7 @@ document.addEventListener('keydown', function (event) {
 const RE_HOST_PORT = /^(.*?)(:[0-9]+)?$/;
 
 // What a cell says of its app's state, in a visitor's words
-const STATE_WORDS = {running: 'running', starting: 'starting', stopping: 'stopping', failed: 'failed', lost: 'its machine went', stopped: 'asleep'};
+const STATE_WORDS = {running: 'running', starting: 'starting', stopping: 'stopping', failed: 'failed', lost: 'machine offline', stopped: 'asleep'};
 
 // A page of apps (apps_page_of): a cell for each, by name, with its state, opening it the way the
 // browser that asked reaches it.
@@ -251,23 +251,20 @@ function render_apps_page(app, page, asked)
         }
         return `<li ${found_by}><a class="cell" href="${html_escape(cell.href)}" title="${html_escape(cell.title)} · ${html_escape(cell.href.slice(2))}">${tile}<span class="host">${html_escape(cell.address)}</span><span class="state"><i class="dot ${html_escape(phase)}"></i>${html_escape(STATE_WORDS[phase] || phase)}</span></a></li>`;
     });
-    const none = (page.way === 'domain') ? `No app here yet: one sent to serviceman under ${html_escape(page.domain)} lands here.`
-        : (page.way === 'board') ? 'No app on this board yet: one dragged onto it on serviceman\'s Boards page lands here.'
-            : 'No app here yet: one dropped on serviceman\'s Services page lands here.';
-    const list = (items.length === 0) ? `<p class="none">${none}</p>` : `<input class="search" type="search" placeholder="find an app by its name, kind or address; Enter opens it" spellcheck="false" aria-label="Find an app; Enter opens the first" autofocus>
-<p class="none" hidden>No app has that in its name, kind or address.</p>
+    const list = (items.length === 0) ? '<p class="none">No apps</p>' : `<input class="search" type="search" placeholder="Search" spellcheck="false" aria-label="Find an app; Enter opens the first" autofocus>
+<p class="none" hidden>No matches</p>
 <ul class="cells">${items.join('')}</ul>
 <script type="module">${APPS_SEARCH}
 ${SEARCH_JS}</script>`;
     const apps = `${cells.length} ${(cells.length === 1) ? 'app' : 'apps'}`;
-    const where = {domain: `under ${html_escape(page.domain)}`, here: 'on this computer', tailnet: 'on every device of your tailnet', board: 'on this computer'}[page.way];
+    const where = {domain: `under ${html_escape(page.domain)}`, here: 'on this computer', tailnet: 'on the tailnet', board: 'on this computer'}[page.way];
     const heading = (page.way === 'board') ? page.board : 'Apps';
     const theme = theme_switch();
     // On the tailnet the apps open at their own ports: over http while it gives no certificate,
     // and the page says why, as Health does; nothing while the owner has that said on the
     // Tailscale page alone ("apps": {"http_said": false})
     const [https_off = null] = ((page.way === 'tailnet') && (app.config.apps.http_said !== false)) ? problems_of_tailnet_cert(app) : [];
-    const http_why = (https_off === null) ? '' : `<p class="http-why">They open over http: ${html_escape(https_off.why)}.${(https_off.link === null) ? '' : ` <a href="${html_escape(https_off.link.href)}" target="_blank" rel="noopener">${html_escape(https_off.link.text)} ↗</a>`}</p>`;
+    const http_why = (https_off === null) ? '' : `<p class="http-why">HTTP only: ${html_escape(https_off.why)}${(https_off.link === null) ? '' : ` <a href="${html_escape(https_off.link.href)}" target="_blank" rel="noopener">${html_escape(https_off.link.text)} ↗</a>`}</p>`;
     return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -302,7 +299,7 @@ function words_of(service)
     const kind = (service.type === 'files') ? 'page'
         : (service_app_folder(service) !== null) ? 'app folder'
             : ((service.upstream !== undefined) && (service.upstream !== null) && (service.upstream.socket !== undefined)) ? 'socket'
-                : (service.type === 'docker') ? 'docker image' : (service.type === 'shell') ? 'program' : 'already running';
+                : (service.type === 'docker') ? 'docker image' : (service.type === 'shell') ? 'program' : 'external';
     return [kind, service.name, ...(service.remotes || [])];
 }
 
@@ -336,7 +333,7 @@ function cells_of(app, page, name_asked, port)
         const own = app.app_ports_here[service.name];
         if ((own === undefined) || (own.error !== null)) {
             // As its card on Services says it: another program holds it, or it closed
-            const why = (own === undefined) ? 'no port of its own' : (/EADDRINUSE/.test(own.error) ? 'its port is taken' : 'its port is closed');
+            const why = (own === undefined) ? 'no port' : (/EADDRINUSE/.test(own.error) ? 'port in use' : 'port closed');
             out.push({service, title, address: (own === undefined) ? 'no port' : `port ${own.port}`, href: null, why});
             continue;
         }

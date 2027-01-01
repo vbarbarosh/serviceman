@@ -17,39 +17,36 @@ import step_frame from './step_frame.js';
 // Emits: made(said), what was answered, with the socket and the machine it was given; cancel
 const app_socket_add = {
     template: `
-<step-frame title="An app on a socket" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Add the app" busy_label="Adding…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="add">
+<step-frame title="Socket app" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create" busy_label="Creating…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="add">
     <template #name>
         <app-name-field ref="name" v-model="name" :wrong="name_wrong" :suffix="suffix" placeholder="agency" @enter="go_on"/>
     </template>
     <template #where>
-        <div class="machine-cards" role="radiogroup" aria-label="Where its socket is">
+        <div class="machine-cards" role="radiogroup" aria-label="Machine">
             <button type="button" role="radio" class="machine-card" :class="{on: (remote === '')}" :aria-checked="(remote === '')" @click="remote = ''">
                 <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="FOLDER_ICON"/></span>
-                <b>serviceman</b>
-                <span class="muted">its own <code>{{ folder }}/</code>, which <code>bin/run</code> gives its container</span>
+                <b>serviceman host</b>
+                <span class="muted"><code>{{ folder }}/</code></span>
             </button>
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === remote)" @click="remote = item.value"/>
         </div>
         <div class="sf-field">
-            <label for="app-new-socket">Its socket{{ (remote === '') ? '' : (' on ' + remote) }}</label>
+            <label for="app-new-socket">Socket</label>
             <input id="app-new-socket" v-model.trim="socket" class="sf-mono" :class="{wrong: (socket_wrong !== '')}" :placeholder="socket_default" spellcheck="false" autocomplete="off" autocapitalize="none" aria-describedby="app-new-socket-hint" :aria-invalid="(socket_wrong !== '')" @keydown.enter="go_on">
-            <p id="app-new-socket-hint" class="sf-hint" :class="{bad: (socket_wrong !== '')}">
-                <template v-if="(socket_wrong !== '')">{{ socket_wrong }}</template>
-                <template v-else>Left empty, it is <code>{{ socket_default }}</code><template v-if="(remote !== '')">; <code>~</code> is the home of the user its agent runs as</template>.</template>
-            </p>
+            <p v-show="(socket_wrong !== '')" id="app-new-socket-hint" class="sf-hint bad">{{ socket_wrong }}</p>
         </div>
     </template>
     <template #check>
         <div class="check-rows">
             <div v-for="line of lines" :key="line.key" class="check-row">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/>
-                <span class="cr-text"><span class="mono">{{ line.text }}</span><span class="muted">{{ line.note }}</span></span>
-                <button type="button" class="link" @click="step = steps.findIndex(v => (v.key === line.key))">Change</button>
+                <span class="cr-text"><span>{{ line.title }}</span><span class="muted">{{ line.text }}</span></span>
+                <button type="button" class="link" @click="step = steps.findIndex(v => (v.key === line.step))">Change</button>
             </div>
         </div>
     </template>
     <template #summary>
-        <p v-for="line of lines" :key="line.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/><span>{{ line.text }}<template v-if="(line.note !== '')">, {{ line.note }}</template></span></p>
+        <p v-for="line of lines" :key="line.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/><span class="sum-name">{{ line.title }}</span><span>{{ line.text }}</span></p>
     </template>
     <template #note>
         <span class="bad">{{ note }}</span>
@@ -73,11 +70,11 @@ const app_socket_add = {
         // Its name, where it listens, then Review, which on one page is the summary beside it
         steps: function () {
             const out = [
-                {key: 'name', name: 'Name', says: 'Its address is named after it, and its socket until another is typed.', answer: this.name},
-                {key: 'where', name: 'Socket', says: 'Your app makes it when it starts listening; serviceman passes every request into it.', answer: this.socket_path},
+                {key: 'name', name: 'Name', answer: this.name},
+                {key: 'where', name: 'Socket', answer: this.socket_path},
             ];
             if (this.mode === 'steps') {
-                out.push({key: 'check', name: 'Review', says: 'Nothing is started: the app is yours to run.', answer: ''});
+                out.push({key: 'check', name: 'Review', answer: ''});
             }
             return out;
         },
@@ -87,7 +84,7 @@ const app_socket_add = {
         },
         // On serviceman's own side a path is in its folder unless it says another
         socket_wrong: function () {
-            return ((this.remote === '') || (this.socket === '') || /^~?\//.test(this.socket)) ? '' : `Its path on ${this.remote} is from / or from ~/`;
+            return ((this.remote === '') || (this.socket === '') || /^~?\//.test(this.socket)) ? '' : 'Absolute path or ~/';
         },
         // In serviceman's own folder on its side, in the agent's home on a machine
         socket_default: function () {
@@ -107,11 +104,13 @@ const app_socket_add = {
             const wait = this.waits.find(v => ((this.mode === 'page') || (key === 'check') || (v.key === key)));
             return (wait === undefined) ? {ok: true, why: ''} : {ok: false, why: wait.text};
         },
-        // What it comes to, a line a step
+        // What it comes to, a name and its value a line, each with the step that changes it
         lines: function () {
             return [
-                {key: 'name', icon: ICONS.name, text: this.name || 'No name yet', note: (this.name === '') ? '' : `opens at ${app_host_of(this.name, this.suffix)}`},
-                {key: 'where', icon: ICONS.where, text: this.socket_path, note: (this.remote === '') ? 'on serviceman\'s own side' : `on ${this.remote}`},
+                {key: 'name', step: 'name', icon: ICONS.name, title: 'Name', text: this.name || 'None'},
+                {key: 'address', step: 'name', icon: ICONS.address, title: 'Address', text: (this.name === '') ? 'None' : app_host_of(this.name, this.suffix)},
+                {key: 'machine', step: 'where', icon: ICONS.machine, title: 'Machine', text: this.remote || 'serviceman host'},
+                {key: 'socket', step: 'where', icon: ICONS.where, title: 'Socket', text: this.socket_path},
             ];
         },
     },
@@ -159,6 +158,8 @@ const app_socket_add = {
 // The insides of 24x24 stroked svgs
 const ICONS = {
     name: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+    address: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+    machine: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
     where: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
 };
 

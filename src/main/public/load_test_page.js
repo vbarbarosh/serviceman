@@ -30,6 +30,11 @@ const load_test_page = {
         <span class="muted">{{ load_run_live_said(going, state.now) }}</span>
     </div>
     <div class="meter"><i :style="{width: (Math.round(live_ratio*100) + '%')}"/></div>
+    <dl v-if="(going.live !== null)" class="facts lt-live">
+        <div><dt>Users</dt><dd>{{ going.live.vus.toLocaleString() }}</dd></div>
+        <div><dt>Requests</dt><dd>{{ going.live.done.toLocaleString() }}</dd></div>
+        <div><dt>Req/s</dt><dd>{{ live_rps.toLocaleString() }}</dd></div>
+    </dl>
     <pre v-if="(going.lines.length > 0)" class="lt-lines">{{ going.lines.slice(-12).join('\\n') }}</pre>
 </div>
 <data-table title="Runs" :columns="run_columns" :rows="runs" row_key="id" :name_of="(v => clock_of(v.started_at, state.now))" :row_class="(v => ((load_run_said(v).tone === 'bad') ? 'dt-bad' : []))" :under="[step]" framed :empty_icon="CLOCK_ICON" empty_title="No runs">
@@ -73,6 +78,11 @@ const load_test_page = {
         },
         going: function () {
             return (this.state.load_test_runs || []).find(v => (v.test === this.test.name) && (v.ended_at === null)) || null;
+        },
+        // Requests a second so far, of the run going now
+        live_rps: function () {
+            const {live} = this.going;
+            return (live.ms === 0) ? 0 : Math.round(live.done/(live.ms/1000));
         },
         live_ratio: function () {
             return (this.going.live === null) ? 0 : Math.min(1, this.going.live.ms/this.going.duration_ms);

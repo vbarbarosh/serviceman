@@ -46,27 +46,27 @@ function said_of(mount, to)
 function now_of(mount, from, to, said)
 {
     if (mount.off) {
-        return {state: 'aside', problem: 'set aside: not mounted'};
+        return {state: 'aside', problem: 'Disabled'};
     }
     if ((to === undefined) || (to.state.phase !== 'online')) {
-        return {state: 'away', problem: `${mount.to.remote} is offline; it is mounted once its agent dials in`};
+        return {state: 'away', problem: `${mount.to.remote} is offline`};
     }
     if (remote_can(to, 'mounts') === false) {
-        return {state: 'old', problem: `the agent on ${mount.to.remote} is older than mounts — update it`};
+        return {state: 'old', problem: `Agent on ${mount.to.remote} is outdated`};
     }
     // A machine away has not said what it can: it is not called old for that
     if ((from !== null) && (from.state.resources !== null) && (remote_can(from, 'mounts') === false)) {
-        return {state: 'old', problem: `the agent on ${mount.from.remote} is older than mounts — update it`};
+        return {state: 'old', problem: `Agent on ${mount.from.remote} is outdated`};
     }
     if (said === undefined) {
-        return {state: 'waiting', problem: (to.state.mounts_error === null) ? `told to ${mount.to.remote}, no answer yet` : `${mount.to.remote}: ${to.state.mounts_error}`};
+        return {state: 'waiting', problem: (to.state.mounts_error === null) ? `Waiting for ${mount.to.remote}` : `${mount.to.remote}: ${to.state.mounts_error}`};
     }
     // In the machine's own words, which are about itself: the page names it
     if (said.state !== 'mounted') {
         return {state: said.state, problem: (said.error === undefined) ? null : `${mount.to.remote}: ${said.error}`};
     }
     if ((from !== null) && (from.state.phase !== 'online')) {
-        return {state: 'mounted', problem: `${mount.from.remote} is offline: the folder answers nothing until it is back`};
+        return {state: 'mounted', problem: `${mount.from.remote} is offline, folder unavailable`};
     }
     return {state: 'mounted', problem: null};
 }

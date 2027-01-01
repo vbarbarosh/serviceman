@@ -29,7 +29,7 @@ const recording_lines = {
     emits: ['pick'],
     computed: {
         title: function () {
-            return (this.lines.length === 1) ? 'One line entered' : `${this.lines.length.toLocaleString('en-US')} lines entered`;
+            return (this.lines.length === 1) ? '1 line' : `${this.lines.length.toLocaleString('en-US')} lines`;
         },
     },
     watch: {
@@ -40,7 +40,7 @@ const recording_lines = {
     methods: {
         format_playtime,
         title_of: function (line) {
-            return (line.moment === null) ? 'That part of the recording is gone' : `Play from here, ${new Date(line.at).toLocaleString('en-GB')}`;
+            return (line.moment === null) ? 'Deleted' : `Play from ${new Date(line.at).toLocaleString('en-GB')}`;
         },
         // The line of now stays in sight in the list, and the page stays where it is
         now_show: async function () {

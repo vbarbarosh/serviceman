@@ -35,7 +35,7 @@ async function firewall_serve(req, res, options)
         // GET <base>/ports
         if ((tail === '/ports') && (req.method === 'GET')) {
             if (ctx.ports === undefined) {
-                send_json(res, 501, {error: 'the ports of this machine cannot be read here'});
+                send_json(res, 501, {error: 'Ports not supported'});
                 return;
             }
             send_json(res, 200, await ctx.ports());
@@ -62,7 +62,7 @@ async function firewall_serve(req, res, options)
             await switch_serve(ctx, res, tail.slice(1));
             return;
         }
-        send_json(res, 404, {error: `no such door: ${tail}`});
+        send_json(res, 404, {error: `Not found: ${tail}`});
     }
     catch (error) {
         send_json(res, (error.status === undefined) ? 502 : error.status, {error: error.message});
@@ -127,7 +127,7 @@ async function rule_delete_serve(ctx, req, res)
     const before = await state_read(ctx);
     const at = before.rules.findIndex(v => v.command === command) + 1;
     if (at === 0) {
-        throw status_error(409, `there is no rule "${command}" any more; the list has changed`);
+        throw status_error(409, `Rule no longer exists: ${command}`);
     }
     const argv = command_argv_checked(command);
     const answer = await ctx.run(['delete'].concat(argv));
@@ -161,22 +161,22 @@ function argv_from_form(body)
         throw status_error(400, `an action is one of ${ACTIONS.join(', ')}`);
     }
     if (DIRECTIONS.includes(direction) === false) {
-        throw status_error(400, 'a direction is in or out');
+        throw status_error(400, 'Direction: in or out');
     }
     if (PROTOS.includes(proto) === false) {
         throw status_error(400, `a protocol is one of ${PROTOS.join(', ')}`);
     }
     if ((RE_PORTS.test(port) === false) || port.split(/[:,]/).some(v => (Number(v) < 1) || (Number(v) > 65535))) {
-        throw status_error(400, 'a port is a number from 1 to 65535, a range like 8000:8100, or a list like 80,443');
+        throw status_error(400, 'Invalid port: 80, 8000:8100 or 80,443');
     }
     if (/[:,]/.test(port) && (proto === 'any')) {
-        throw status_error(400, 'a range or a list of ports needs tcp or udp; ufw takes no both for them');
+        throw status_error(400, 'Port ranges need tcp or udp');
     }
     if ((from !== '') && (from !== 'any') && (RE_ADDRESS.test(from) === false)) {
-        throw status_error(400, 'from is an address or a network, like 10.0.0.0/8; empty is anywhere');
+        throw status_error(400, 'Invalid address: like 10.0.0.0/8, or empty');
     }
     if (comment.includes('\'') || comment.includes('\n') || (comment.length > COMMENT_MAX)) {
-        throw status_error(400, `a comment is one line of up to ${COMMENT_MAX} characters, with no '`);
+        throw status_error(400, `Invalid comment: one line, up to ${COMMENT_MAX} characters, no '`);
     }
     const out = [action];
     if (direction === 'out') {
@@ -320,7 +320,7 @@ function refused_throw(answer)
     }
     const text = `${answer.stderr}\n${answer.stdout}`.trim();
     if (/sudo:.*(password|no tty|askpass)/.test(text)) {
-        throw status_error(502, 'ufw needs root, and sudo on that machine asked for a password: give it a root agent');
+        throw status_error(502, 'ufw needs root: install the root agent');
     }
     throw status_error(502, reason_of(answer) || `ufw ended with ${answer.code}`);
 }
@@ -352,10 +352,10 @@ function said_throw(answer)
         throw status_error(400, said[1]);
     }
     if (/Could not delete non-existent rule/.test(text)) {
-        throw status_error(409, 'ufw has no such rule any more');
+        throw status_error(409, 'Rule no longer exists');
     }
     if (/^Skipping adding existing rule/m.test(text) && (/Rule(s)? (added|updated)/.test(text) === false)) {
-        throw status_error(409, 'ufw has this rule already');
+        throw status_error(409, 'Rule already exists');
     }
 }
 
@@ -374,7 +374,7 @@ function body_json(req)
         req.on('data', function (chunk) {
             bytes += chunk.length;
             if (bytes > BODY_LIMIT_BYTES) {
-                reject(status_error(413, 'the body is too big'));
+                reject(status_error(413, 'Body too large'));
                 req.destroy();
                 return;
             }
@@ -387,7 +387,7 @@ function body_json(req)
                 resolve(((parsed === null) || (typeof parsed !== 'object')) ? {} : parsed);
             }
             catch {
-                reject(status_error(400, 'the body is not JSON'));
+                reject(status_error(400, 'Invalid JSON'));
             }
         });
         req.on('error', reject);

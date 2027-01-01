@@ -88,7 +88,7 @@ test('a real PostgreSQL: its tables, a page of rows, a condition, an order, the 
 
     // What is wrong is PostgreSQL's words, and the page's
     await assert.rejects(adapter.documents({collection: 'items', filter: 'nam = 1', sort: '', fields: '', skip: 0, limit: 50}), {status: 400, message: /^column "nam" does not exist/});
-    await assert.rejects(adapter.documents({collection: 'nothing', filter: '', sort: '', fields: '', skip: 0, limit: 50}), {status: 400, message: `no table called nothing in ${DATABASE}`});
+    await assert.rejects(adapter.documents({collection: 'nothing', filter: '', sort: '', fields: '', skip: 0, limit: 50}), {status: 400, message: `No table nothing in ${DATABASE}`});
     await assert.rejects(adapter.documents({collection: 'locked.secrets', filter: '', sort: '', fields: '', skip: 0, limit: 50}), {status: 400, message: 'permission denied for schema locked'});
     await assert.rejects(adapter.aggregate({collection: 'items', pipeline: 'SELEC 1', skip: 0, limit: 50}), {status: 400, message: /^syntax error at or near "SELEC"/});
 
@@ -128,7 +128,7 @@ test('a real PostgreSQL: its tables, a page of rows, a condition, an order, the 
         const ask = (door === 'documents') ? {collection: 'items', filter: text, sort: '', fields: '', skip: 0, limit: 50} : {collection: 'items', pipeline: text, skip: 0, limit: 50};
         await assert.rejects(adapter[door](ask), {status: 400, message: said}, text);
     }
-    await assert.rejects(adapter.aggregate({collection: 'items', pipeline: 'SELECT nextval(\'items_seq\')', skip: 0, limit: 50}), {status: 400, message: 'it writes, and what is typed here is only read, a row being changed by its own buttons: cannot execute nextval() in a read-only transaction'});
+    await assert.rejects(adapter.aggregate({collection: 'items', pipeline: 'SELECT nextval(\'items_seq\')', skip: 0, limit: 50}), {status: 400, message: 'Read-only: cannot execute nextval() in a read-only transaction'});
     assert.strictEqual((await adapter.collections()).find(v => v.name === 'items').count, 121, 'as many as before');
 });
 
@@ -197,7 +197,7 @@ test('a real PostgreSQL: a row added, edited by its key, deleted, and each refus
     // nothing saved; to another column, kept, and this edit's saved beside it
     const order = await row_text_read('orders', {id: 1});
     psql(CHANGED, CHANGED, 'pw', 'UPDATE orders SET status = \'shipped\', note = \'by an app\' WHERE id = 1;');
-    await assert.rejects(adapter.replace({collection: 'orders', id: {id: 1}, document: order.replace('"status": "new"', '"status": "paid"'), was: order}), {status: 409, message: 'it changed since it was read, by another hand: status is "shipped" now', changed: ['status']});
+    await assert.rejects(adapter.replace({collection: 'orders', id: {id: 1}, document: order.replace('"status": "new"', '"status": "paid"'), was: order}), {status: 409, message: 'Changed by someone else: status is "shipped" now', changed: ['status']});
     const merged = await adapter.replace({collection: 'orders', id: {id: 1}, document: order.replace('"total": 10.00', '"total": 11.50'), was: order});
     assert.deepStrictEqual([merged.saved, merged.item.status, merged.item.note, merged.item.total], [['total'], 'shipped', 'by an app', {$numberDecimal: '11.50'}]);
 
@@ -218,10 +218,10 @@ test('a real PostgreSQL: a row added, edited by its key, deleted, and each refus
         ['insert', {collection: 'lines', document: '{"order_id": 999, "line_no": 1, "qty": 1}'}, 400, /^insert or update on table "lines" violates foreign key constraint "lines_order_id_fkey"/],
         ['insert', {collection: 'customers', document: '[1]'}, 400, /^the row is a JSON object of its columns/],
         ['insert', {collection: 'customers', document: '{name: 1}'}, 400, /^the row is no JSON/],
-        ['insert', {collection: 'events', document: '{"kind": "x"}'}, 405, 'events has no primary key, nor a unique key of NOT NULL columns, to name one row by: its rows are read alone'],
+        ['insert', {collection: 'events', document: '{"kind": "x"}'}, 405, 'Read-only: no primary or unique key in events'],
         ['insert', {collection: 'visits', document: '{"n": 1}'}, 405, /^visits has no primary key/],
-        ['insert', {collection: 'paid', document: '{}'}, 405, 'paid is a view: its rows are changed in the tables it reads'],
-        ['insert', {collection: 'nothing', document: '{}'}, 400, `no table called nothing in ${CHANGED}`],
+        ['insert', {collection: 'paid', document: '{}'}, 405, 'Read-only: paid is a view'],
+        ['insert', {collection: 'nothing', document: '{}'}, 400, `No table nothing in ${CHANGED}`],
         ['remove', {collection: 'orders', id: {id: 1}}, 400, /^update or delete on table "orders" violates foreign key constraint "lines_order_id_fkey" on table "lines": Key \(id\)=\(1\) is still referenced from table "lines"\.$/],
         ['remove', {collection: 'lines', id: {order_id: 1}}, 400, 'a row of lines is named by its key: order_id, line_no'],
         ['remove', {collection: 'lines', id: 7}, 400, /^id names the row by its key/],

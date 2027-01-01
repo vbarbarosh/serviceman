@@ -48,13 +48,13 @@ async function service_zip_replace(app, service, zip, token, signal, env, github
 {
     const folder = service_version_folder(service);
     if (folder === null) {
-        throw status_error(400, `${service.name} is not an app folder: only a program run as bin/run in a folder of its own, or a docker service kept as a folder, takes a new version`);
+        throw status_error(400, `Not an app folder: ${service.name}`);
     }
     if (service.state.work !== null) {
-        throw status_error(409, `${service.name} is busy ${service.state.work}: try again when it is done`);
+        throw status_error(409, `Busy: ${service.state.work}`);
     }
     log_event(app, 'service_zip_begin', {service: service.name, bytes: fs.statSync(zip).size});
-    service.state.work = 'checking its new version';
+    service.state.work = 'checking the new version';
     service.state.doing = service.state.work;
 
     // Where it is, for whoever asks where it failed: null once service_replace has it
@@ -72,9 +72,9 @@ async function service_zip_replace(app, service, zip, token, signal, env, github
                 throw status_error(403, `the token ${JSON.stringify(token.label)} may not send a new version of ${service.name}: it is for ${token.services.join(', ')}`);
             }
             if (remote_can(remote, 'tar_put') === false) {
-                throw status_error(501, `the agent on ${remote.name} is from before files come in one tar — its page says how it updates`);
+                throw status_error(501, `Agent on ${remote.name} is outdated`);
             }
-            service.state.work = `sending its new version to ${remote.name}`;
+            service.state.work = `uploading the new version to ${remote.name}`;
             service.state.doing = service.state.work;
             step = 'send';
             const disk = remote_disk(app, remote);
@@ -130,7 +130,7 @@ function tar_stream_stopped(tar, signal)
 
 function hung_up_error()
 {
-    return status_error(499, 'the sender hung up before the new version was sent: the app is as it was');
+    return status_error(499, 'Upload interrupted, app unchanged');
 }
 
 // The zip as its files, or the refusal: a zip that is no app is the sender's to fix

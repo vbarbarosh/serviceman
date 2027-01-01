@@ -31,13 +31,13 @@ async function packages_serve(req, res, options)
         const run = RUN_DOORS[`${req.method} ${tail}`];
         if (run !== undefined) {
             if (options[run.option] === undefined) {
-                send_json(res, 501, {error: 'updates are not installed from here'});
+                send_json(res, 501, {error: 'Installing updates not supported'});
                 return;
             }
             send_json(res, run.status, await options[run.option]());
             return;
         }
-        send_json(res, 404, {error: `no such door: ${tail}`});
+        send_json(res, 404, {error: `Not found: ${tail}`});
     }
     catch (error) {
         send_json(res, (error.status === undefined) ? 502 : error.status, {error: error.message});

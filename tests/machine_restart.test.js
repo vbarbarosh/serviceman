@@ -50,25 +50,25 @@ test('a link back on the same boot is not the restart, which is still to come', 
 test('a restart is refused where it cannot be done, and one machine at a time', async function (t) {
     const running = await serviceman_start(t);
     const nobody = await control(running, 'POST', '/api/v1/remotes/ghost/restart');
-    assert.deepStrictEqual([nobody.status, nobody.body.error], [404, 'no remote named "ghost"']);
+    assert.deepStrictEqual([nobody.status, nobody.body.error], [404, 'No machine named "ghost"']);
     const away = await control(running, 'POST', '/api/v1/remotes/vps1/restart');
-    assert.deepStrictEqual([away.status, away.body.error], [409, 'vps1 is not connected']);
+    assert.deepStrictEqual([away.status, away.body.error], [409, 'vps1 is offline']);
     const old = await agent_fake(t, running, TOKEN, {can: ['root'], uptime_ms: DAY_MS});
     const too_old = await control(running, 'POST', '/api/v1/remotes/vps1/restart');
-    assert.deepStrictEqual([too_old.status, too_old.body.error], [400, 'the agent on vps1 is from before restarting machines; it is asked to update, and can once it has']);
+    assert.deepStrictEqual([too_old.status, too_old.body.error], [400, 'Agent on vps1 is outdated']);
     old.socket.destroy();
     await wait_until(() => running.app.remote_by_name.vps1.state.phase !== 'online');
     await agent_fake(t, running, TOKEN, {can: ['machine_restart'], uptime_ms: DAY_MS});
     const rootless = await control(running, 'POST', '/api/v1/remotes/vps1/restart');
     assert.strictEqual(rootless.status, 400);
-    assert.match(rootless.body.error, /^vps1 has no root agent/);
+    assert.match(rootless.body.error, /^No root agent on vps1: sudo reboot$/);
     await agent_fake(t, running, TOKEN2, {can: ['machine_restart', 'root'], uptime_ms: DAY_MS});
     const first = await control(running, 'POST', '/api/v1/remotes/vps2/restart');
     assert.strictEqual(first.status, 200);
     const again = await control(running, 'POST', '/api/v1/remotes/vps2/restart');
-    assert.deepStrictEqual([again.status, again.body.error], [409, 'vps2 is restarting already']);
+    assert.deepStrictEqual([again.status, again.body.error], [409, 'vps2 is already restarting']);
     const facts = await control(running, 'GET', '/api/v1/remotes/vps1/restart');
-    assert.deepStrictEqual([facts.status, facts.body.refused], [200, 'vps1 has no root agent, and only it restarts a machine: its page says how to install it, or its Shell restarts it by hand, sudo reboot']);
+    assert.deepStrictEqual([facts.status, facts.body.refused], [200, 'No root agent on vps1: sudo reboot']);
 });
 
 // The agent's refusal is the answer, and the restart ends there; a machine that does not go
@@ -81,18 +81,18 @@ test('a refusal, a machine that stays up and one that does not come back each en
     machine_restart.go_down_ms = 200;
     machine_restart.come_back_ms = 200;
     const running = await serviceman_start(t);
-    await agent_fake(t, running, TOKEN, {can: ['machine_restart', 'root'], uptime_ms: DAY_MS, refuse: 'this machine has neither systemctl nor shutdown to restart it with'});
+    await agent_fake(t, running, TOKEN, {can: ['machine_restart', 'root'], uptime_ms: DAY_MS, refuse: 'No systemctl or shutdown'});
     const refused = await control(running, 'POST', '/api/v1/remotes/vps1/restart');
-    assert.deepStrictEqual([refused.status, refused.body.error], [502, 'remote vps1: this machine has neither systemctl nor shutdown to restart it with']);
+    assert.deepStrictEqual([refused.status, refused.body.error], [502, 'vps1: No systemctl or shutdown']);
     assert.strictEqual(restart_of(running, 'vps1').phase, 'error');
     const vps2 = await agent_fake(t, running, TOKEN2, {can: ['machine_restart', 'root'], uptime_ms: DAY_MS});
     await control(running, 'POST', '/api/v1/remotes/vps2/restart');
     await wait_until(() => restart_of(running, 'vps2').phase === 'error');
-    assert.match(restart_of(running, 'vps2').error, /^vps2 is still up on the same boot/);
+    assert.match(restart_of(running, 'vps2').error, /^Restart failed: still up after /);
     await control(running, 'POST', '/api/v1/remotes/vps2/restart');
     vps2.socket.destroy();
     await wait_until(() => restart_of(running, 'vps2').phase === 'error');
-    assert.match(restart_of(running, 'vps2').error, /^vps2 went down to restart and has not dialled in/);
+    assert.match(restart_of(running, 'vps2').error, /^Restart failed: offline for /);
 });
 
 // The window's facts: its last restart put together across midnight, its kept terminals, and a

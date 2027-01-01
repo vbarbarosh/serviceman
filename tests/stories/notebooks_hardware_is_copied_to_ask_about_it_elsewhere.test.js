@@ -26,8 +26,8 @@ describe('Notebook\'s hardware is copied to ask about it elsewhere | stories', f
 
         const text = await card_copied(t, rig);
         assert.match(text, /^# laptop, \d{4}-\d\d-\d\d \d\d:\d\d\n\n## System\n/);
-        assert.deepStrictEqual(Array.from(text.matchAll(/^## (.*)$/gm), v => v[1]), ['System', 'Processor', 'Memory', 'Video card 1', 'Video card 2', 'Motherboard', 'Network', 'Battery', 'USB', 'PCI']);
-        assert.match(text, /\n## Video card 1\n- Name: NVIDIA GA107M \[GeForce RTX 3050 Ti Mobile\]\n- Power: asleep\n- Driver: nvidia · 570\.86\.10\n/);
+        assert.deepStrictEqual(Array.from(text.matchAll(/^## (.*)$/gm), v => v[1]), ['System', 'Addresses', 'Processor', 'Memory', 'GPU 1', 'GPU 2', 'Motherboard', 'Network', 'Battery', 'USB', 'PCI']);
+        assert.match(text, /\n## GPU 1\n- Name: NVIDIA GA107M \[GeForce RTX 3050 Ti Mobile\]\n- Power: asleep\n- Driver: nvidia · 570\.86\.10\n/);
         assert.match(text, /\n- BIOS: K9CN42WW · LENOVO · 03\/20\/2026\n/);
         assert.match(text, /\n## USB\n- 3-3: Realtek Semiconductor Corp\. Bluetooth Radio · 0bda:4852 · 12 Mbit\/s\n/);
         for (const secret of [hardware_make.SECRET, '0200c0a80001', token, String(rig.control_port)]) {

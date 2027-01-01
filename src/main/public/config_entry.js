@@ -9,7 +9,7 @@ async function config_entry(list, name)
     const config = JSON.parse((await config_read()).text);
     const entry = (config[list] || []).find(v => v.name === name);
     if (entry === undefined) {
-        throw new Error(`${name} is not in the config any more`);
+        throw new Error(`${name} is gone`);
     }
     return {entry, config};
 }

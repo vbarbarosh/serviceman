@@ -85,7 +85,7 @@ test('a token with a read alone reads the forwards of its machines and writes no
     // Given the read alone instead, it reads them still, and the forward it asked for is set aside
     const narrowed = await call(running, 'PUT', `/api/v1/tokens/${writer.item.id}`, {label: 'a writer', remotes: ['laptop', 'vps1'], rights: ['forwards_read']}, running.owner);
     assert.deepStrictEqual(JSON.parse(narrowed.body).forwards_set_aside, ['grafana']);
-    assert.ok(running.app.log_lines.some(v => /\[forward_set_aside\] forward=grafana token="a writer" reason="its token may no longer write the forwards"/.test(v)));
+    assert.ok(running.app.log_lines.some(v => /\[forward_set_aside\] forward=grafana token="a writer" reason="token has no right to forwards"/.test(v)));
     assert.strictEqual((await call(running, 'GET', '/api/v1/forwards', null, writer.token)).status, 200);
     assert.strictEqual((await call(running, 'PUT', '/api/v1/forwards', {forwards: []}, writer.token)).status, 403);
 });
@@ -122,7 +122,7 @@ test('a token with a read alone is let in to read the files, refused every write
 
     for (const [method, tail] of [['GET', '?path=~/notes'], ['GET', '/file/home/user/notes/a.txt'], ['GET', '/tar?dir=~/notes&names=a.txt'], ['GET', '/room']]) {
         const answer = await call(running, method, `/api/v1/remotes/vps1/fs${tail}`, null, looker.token);
-        assert.deepStrictEqual([answer.status, JSON.parse(answer.body).error], [409, 'vps1 is not connected'], `${method} fs${tail}`);
+        assert.deepStrictEqual([answer.status, JSON.parse(answer.body).error], [409, 'vps1 is offline'], `${method} fs${tail}`);
     }
     for (const [method, tail] of [['POST', '/upload?dir=~/notes&name=a.txt'], ['POST', '/mkdir'], ['POST', '/rename'], ['POST', '/delete'], ['GET', '/upload/part']]) {
         const answer = await call(running, method, `/api/v1/remotes/vps1/fs${tail}`, null, looker.token);
@@ -140,7 +140,7 @@ test('the page\'s sections hold every right once, each read opens reads alone, a
     const named = token_sections.flatMap(v => v.rights);
     assert.deepStrictEqual(named.slice().sort(), control_route_right.RIGHTS.slice().sort(), 'every right serviceman has, each in one section');
     assert.strictEqual(new Set(named).size, named.length);
-    assert.deepStrictEqual(token_sections.map(v => [v.label, v.levels.map(vv => vv.label).join(' ')]), [['Machines', 'None Read'], ['Files', 'None Read Write'], ['Terminals', 'None Fenced Write'], ['Apps', 'None Read Create Write'], ['Forwards', 'None Read Write']]);
+    assert.deepStrictEqual(token_sections.map(v => [v.label, v.levels.map(vv => vv.label).join(' ')]), [['Machines', 'None Read'], ['Files', 'None Read Write'], ['Terminals', 'None Sandboxed Write'], ['Apps', 'None Read Create Write'], ['Forwards', 'None Read Write']]);
     for (const section of token_sections) {
         assert.deepStrictEqual(section.levels.flatMap(v => v.rights).filter(v => (section.rights.includes(v) === false)), [], section.label);
         for (const right of section.levels.filter(v => (v.value === 'read')).flatMap(v => v.rights)) {
@@ -184,46 +184,46 @@ test('the page\'s sections hold every right once, each read opens reads alone, a
 });
 
 // "Apps", "Apps on its machines" and "New versions" could not be told apart, nor what "fine" was
-test('each level says in a sentence what whoever holds the token may then do, and a part of one says it in words of its own', async function () {
+test('each level says in a few words what whoever holds the token may then do, and a part of one says it in words of its own', async function () {
     const {token_sections, token_section_said} = await page_modules();
     function said(value, more) {
         return text_of(token_section_said(token_sections.find(v => (v.value === value)), token_kept(Object.assign({apps: null}, more))));
     }
     const levels = [
-        ['machines', 'It sees nothing of what runs on them.', 'It sees what runs on them.'],
-        ['files', 'It sees no files.', 'It reads files in ~/notes and /srv/data.', 'It reads and changes files in ~/notes and /srv/data.'],
-        ['terminals', 'It opens no terminal.', 'It opens a terminal that sees ~/notes, /srv/data and the machine\'s programs, nothing else, and has no network.', 'It opens a terminal there, and can do anything in it.'],
-        ['apps', 'It sees no apps. With Create it puts up its own, with Write it changes yours too.', 'It sees the apps and their addresses.', 'It puts up its own apps, updates and removes them. Yours it cannot touch.', 'It puts apps up, and updates and removes any app, yours too.'],
-        ['forwards', 'It opens no way from one machine to another.', 'It sees the ways from one machine to a program on another.', 'It opens a way from one machine to a program on another.'],
+        ['machines', 'No access', 'Read-only'],
+        ['files', 'No access', 'Read-only: ~/notes, /srv/data', 'Read-write: ~/notes, /srv/data'],
+        ['terminals', 'No access', 'Sandboxed: ~/notes, /srv/data, programs, no network', 'Full shell: full control of the machine'],
+        ['apps', 'No access', 'Read-only: names, addresses', 'Read-write: own apps', 'Read-write: all pages, sockets, app folders'],
+        ['forwards', 'No access', 'Read-only', 'Read-write: between its machines'],
     ];
-    for (const [value, ...sentences] of levels) {
+    for (const [value, ...words] of levels) {
         const {levels: given} = token_sections.find(v => (v.value === value));
-        assert.deepStrictEqual(given.map(v => said(value, {rights: v.rights, apps_own: (v.apps_own === true), folders: ['~/notes', '/srv/data']})), sentences);
+        assert.deepStrictEqual(given.map(v => said(value, {rights: v.rights, apps_own: (v.apps_own === true), folders: ['~/notes', '/srv/data']})), words);
     }
-    assert.strictEqual(said('files', {rights: ['files'], folders: []}), 'It reads and changes files in the folders you name.');
-    assert.strictEqual(said('terminals', {rights: ['terminals_fenced'], folders: [], fence_with: ['internet']}), 'It opens a terminal that sees the folders you name, the machine\'s programs and the internet, nothing else.');
-    assert.strictEqual(said('terminals', {rights: ['terminals_fenced'], folders: ['~/notes'], fence_with: ['ai-box']}), 'It opens a terminal that sees ~/notes and the machine\'s programs, nothing else, and has no network. ai-box opens boxes from there on those folders alone, with the internet.');
-    assert.strictEqual(said('machines', {rights: ['status', 'metrics', 'processes']}), 'It sees only their status, charts and processes.');
+    assert.strictEqual(said('files', {rights: ['files'], folders: []}), 'Read-write: its folders');
+    assert.strictEqual(said('terminals', {rights: ['terminals_fenced'], folders: [], fence_with: ['internet']}), 'Sandboxed: its folders, programs, internet, no LAN');
+    assert.strictEqual(said('terminals', {rights: ['terminals_fenced'], folders: ['~/notes'], fence_with: ['ai-box']}), 'Sandboxed: ~/notes, programs, no network, ai-box with internet');
+    assert.strictEqual(said('machines', {rights: ['status', 'metrics', 'processes']}), 'Read-only: status, charts, processes');
 
     // A part of a level of the apps: a token made before has one, or one made with the rights one by one
     const parts = [
-        ['It puts up its own pages and updates them. It runs nothing on a machine.', {rights: ['apps'], apps_own: true}],
-        ['It puts up pages and updates any of them, yours too. It runs nothing on a machine.', {rights: ['apps']}],
-        ['It puts up its own apps on a machine, updates and removes them. Yours it cannot touch.', {rights: ['app_folders'], apps_own: true}],
-        ['It puts up apps on a machine, and updates and removes any that run in a container there, yours too.', {rights: ['app_folders']}],
-        ['It puts apps up, and updates and removes any, yours too, but those that run outside a container.', {rights: ['apps', 'app_folders']}],
-        ['New versions of shop and wiki.', {rights: ['versions'], services: ['shop', 'wiki']}],
-        ['New versions of every app that runs on a machine.', {rights: ['versions']}],
-        ['It sees the apps and their addresses. New versions of shop.', {rights: ['apps_read', 'versions'], services: ['shop']}],
-        ['It puts up its own apps, updates and removes them. Yours it cannot touch. It has made none yet. New versions of shop.', {rights: ['apps', 'app_folders', 'versions'], apps_own: true, apps: [], services: ['shop']}],
+        ['Read-write: own pages, sockets', {rights: ['apps'], apps_own: true}],
+        ['Read-write: all pages, sockets', {rights: ['apps']}],
+        ['Read-write: own app folders', {rights: ['app_folders'], apps_own: true}],
+        ['Read-write: all app folders in containers', {rights: ['app_folders']}],
+        ['Read-write: all pages, sockets, app folders in containers', {rights: ['apps', 'app_folders']}],
+        ['Deploy: shop, wiki', {rights: ['versions'], services: ['shop', 'wiki']}],
+        ['Deploy: all app folders', {rights: ['versions']}],
+        ['Read-only: names, addresses; deploy: shop', {rights: ['apps_read', 'versions'], services: ['shop']}],
+        ['Read-write: own apps (none yet); deploy: shop', {rights: ['apps', 'app_folders', 'versions'], apps_own: true, apps: [], services: ['shop']}],
     ];
-    for (const [sentence, more] of parts) {
-        assert.strictEqual(said('apps', more), sentence);
+    for (const [words, more] of parts) {
+        assert.strictEqual(said('apps', more), words);
     }
 
     // The apps it made are named, once it is there to make any
-    assert.strictEqual(said('apps', {rights: ['apps', 'app_folders'], apps_own: true, apps: ['notes', 'board']}), 'It puts up its own apps, updates and removes them. Yours it cannot touch. It has made notes and board.');
-    assert.strictEqual(said('apps', {rights: ['apps', 'app_folders', 'versions'], apps: ['notes']}), 'It puts apps up, and updates and removes any app, yours too.', 'kept to none, which it made says nothing');
+    assert.strictEqual(said('apps', {rights: ['apps', 'app_folders'], apps_own: true, apps: ['notes', 'board']}), 'Read-write: own apps (notes, board)');
+    assert.strictEqual(said('apps', {rights: ['apps', 'app_folders', 'versions'], apps: ['notes']}), 'Read-write: all pages, sockets, app folders', 'kept to none, which it made says nothing');
 });
 
 test('a token\'s row in the list says each section it has rights in in a few words, with the names it is kept to', async function () {
@@ -234,31 +234,31 @@ test('a token\'s row in the list says each section it has rights in in a few wor
     assert.deepStrictEqual(brief({rights: ['files_read', 'status'], folders: ['~/notes', '/srv/data']}), ['machines: status', 'files read in ~/notes, /srv/data']);
     assert.deepStrictEqual(brief({rights: ['terminals', 'forwards_read', 'apps_read']}), ['terminals write', 'apps read', 'forwards read']);
     assert.deepStrictEqual([[], ['internet'], ['ai-box'], ['internet', 'ai-box']].map(v => brief({rights: ['terminals_fenced'], folders: ['~/notes', '/srv/data'], fence_with: v})), [
-        ['terminals fenced in ~/notes, /srv/data'],
-        ['terminals fenced in ~/notes, /srv/data, with the internet'],
-        ['terminals fenced in ~/notes, /srv/data, with ai-box'],
-        ['terminals fenced in ~/notes, /srv/data, with the internet and ai-box'],
+        ['terminals sandboxed in ~/notes, /srv/data'],
+        ['terminals sandboxed in ~/notes, /srv/data, internet'],
+        ['terminals sandboxed in ~/notes, /srv/data, ai-box'],
+        ['terminals sandboxed in ~/notes, /srv/data, internet, ai-box'],
     ]);
     const apps = [
         ['apps create', {rights: ['apps', 'app_folders'], apps_own: true, apps: null}],
-        ['apps create, none made yet', {rights: ['apps', 'app_folders'], apps_own: true}],
+        ['apps create (none yet)', {rights: ['apps', 'app_folders'], apps_own: true}],
         ['apps create: notes, board', {rights: ['apps', 'app_folders'], apps_own: true, apps: ['notes', 'board']}],
         ['apps write', {rights: ['apps', 'app_folders', 'versions'], apps: ['notes']}],
-        ['its own pages: notes', {rights: ['apps'], apps_own: true, apps: ['notes']}],
-        ['pages', {rights: ['apps']}],
-        ['its own apps on a machine, none made yet', {rights: ['app_folders'], apps_own: true}],
-        ['apps on a machine', {rights: ['app_folders']}],
-        ['apps, none outside a container', {rights: ['apps', 'app_folders']}],
-        ['apps: new versions of shop, wiki', {rights: ['versions'], services: ['shop', 'wiki']}],
-        ['apps: new versions of every one', {rights: ['versions']}],
-        ['apps read, new versions of shop', {rights: ['apps_read', 'versions'], services: ['shop']}],
+        ['apps: own pages, sockets: notes', {rights: ['apps'], apps_own: true, apps: ['notes']}],
+        ['apps: pages, sockets', {rights: ['apps']}],
+        ['apps: own app folders (none yet)', {rights: ['app_folders'], apps_own: true}],
+        ['apps: app folders in containers', {rights: ['app_folders']}],
+        ['apps: pages, sockets, app folders in containers', {rights: ['apps', 'app_folders']}],
+        ['apps: deploy to shop, wiki', {rights: ['versions'], services: ['shop', 'wiki']}],
+        ['apps: deploy to all app folders', {rights: ['versions']}],
+        ['apps read, deploy to shop', {rights: ['apps_read', 'versions'], services: ['shop']}],
     ];
     for (const [words, more] of apps) {
         assert.deepStrictEqual(brief(more), [words]);
     }
 });
 
-test('the form\'s All: read only sets each section to read and Terminals to none; a right of its own makes a section a part of a level', async function () {
+test('the form\'s Read-only sets each section to read and Terminals to none; a right of its own makes a section a part of a level', async function () {
     const {token_form, token_rights} = await page_modules();
     const form = component_drive(token_form, {});
     form.rights_chosen = ['terminals', 'files', 'apps', 'app_folders', 'versions'];
@@ -287,16 +287,16 @@ test('one press, Create, gives an agent apps of its own, which want a machine; W
     form.label = 'an agent';
     press(form, 'Apps', 'Create');
     assert.deepStrictEqual([form.rights_chosen, form.form_item.apps_own], [['apps', 'app_folders'], true]);
-    const wanting = 'Its apps want a machine to run on: tick one, or every machine.';
+    const wanting = 'Machine required';
     const oks = ['rights', 'where', 'check'].map(function (key) {
         form.step = form.steps.findIndex(v => (v.key === key));
         return form.step_ok;
     });
     assert.deepStrictEqual(oks, [{ok: true, why: ''}, {ok: false, why: wanting}, {ok: false, why: wanting}]);
     await form.create_click();
-    assert.strictEqual(form.steps[form.step].key, 'where', 'Make leads to what it wants');
+    assert.strictEqual(form.steps[form.step].key, 'where', 'Create leads to what it wants');
     form.remotes_chosen = ['vps1'];
-    assert.deepStrictEqual([form.ready, form.rights_text], [true, 'apps create']);
+    assert.deepStrictEqual([form.ready, form.rights_text], [true, '1 section']);
     form.remotes_chosen = [];
     form.every = true;
     assert.strictEqual(form.ready, true);
@@ -312,42 +312,42 @@ test('one press, Create, gives an agent apps of its own, which want a machine; W
 
 // What the form of a new token says of it is one text, wherever it says it: under a section, beside the
 // questions and in the last step. A level a section does not have is not there, not even pale
-test('the form draws a section\'s levels and its sentence, the same beside Make, and the rights one by one closed at its end', async function () {
+test('the form draws a section\'s levels and its words, the same beside Create, and the rights one by one closed at its end', async function () {
     const {token_form, token_lines} = await page_modules();
     const answers = {label: 'the deploys', remotes_chosen: ['vps1'], rights_chosen: ['status', 'files', 'terminals', 'apps'], folders: '~/notes', apps_own: true};
     const html = await drawn(begun(token_form, Object.assign({mode: 'page'}, answers)), {});
     assert.deepStrictEqual(levels_drawn(html), [
-        ['Machines', 'None Read'], ['Files', 'None Read Write*'], ['Terminals', 'None Fenced Write*'], ['Apps', 'None Read Create Write'], ['Forwards', 'None* Read Write'],
+        ['Machines', 'None Read'], ['Files', 'None Read Write*'], ['Terminals', 'None Sandboxed Write*'], ['Apps', 'None Read Create Write'], ['Forwards', 'None* Read Write'],
     ], 'a part of a level presses none');
     const lines = await drawn(token_lines, {token: token_kept({rights: answers.rights_chosen, folders: ['~/notes'], apps_own: true, apps: null})});
-    assert.ok(html.includes(lines), 'beside Make');
-    assert.strictEqual(text_drawn(lines), 'Machines It sees only their status. Files It reads and changes files in ~/notes. Terminals It opens a terminal there, and can do anything in it. Apps It puts up its own pages and updates them. It runs nothing on a machine.');
-    for (const sentence of ['It sees only their status.', 'It puts up its own pages and updates them. It runs nothing on a machine.', 'It opens no way from one machine to another.']) {
-        assert.ok(html.includes(sentence), sentence);
+    assert.ok(html.includes(lines), 'beside Create');
+    assert.strictEqual(text_drawn(lines), 'Machines Read-only: status Files Read-write: ~/notes Terminals Full shell: full control of the machine Apps Read-write: own pages, sockets');
+    for (const words of ['Read-only: status', 'Read-write: own pages, sockets', 'No access']) {
+        assert.ok(html.includes(words), words);
     }
-    assert.match(html, /title="It puts up its own apps, updates and removes them\. Yours it cannot touch\."[^>]*>Create</, 'a level says what it gives before it is pressed');
-    assert.match(html, /<details class="card tk-rights">.*For a script: the rights one by one.*<\/details>/s);
-    assert.ok(html.indexOf('For a script: the rights one by one') > html.indexOf('every machine'), 'at the end of the page');
-    assert.doesNotMatch(html, /only the apps it makes|\bfine\b|Remotes|its machines/);
+    assert.match(html, /title="Read-write: own apps"[^>]*>Create</, 'a level says what it gives before it is pressed');
+    assert.match(html, /<details class="card tk-rights">.*Custom rights.*<\/details>/s);
+    assert.ok(html.indexOf('Custom rights') > html.indexOf('All machines'), 'at the end of the page');
+    assert.doesNotMatch(html, /own apps only|\bfine\b|Remotes/);
 });
 
 // The token's own page has the same levels, and says of a choice that is none of them what it holds
-test('a token\'s page has the level of each section pressed, or Some and what it holds, and says under the mouse what a level gives', async function () {
+test('a token\'s page has the level of each section pressed, or Custom and what it holds, and says under the mouse what a level gives', async function () {
     const {token_form} = await page_modules();
     const html = await drawn(token_form, {token: token_kept({rights: ['status', 'files', 'terminals', 'apps'], folders: ['~/notes', '~/wiki'], apps_own: true, apps: ['board', 'the wiki']})});
     assert.deepStrictEqual(levels_drawn(html), [
-        ['Machines', 'None Read Some*'], ['Files', 'None Read Write*'], ['Terminals', 'None Fenced Write*'], ['Apps', 'None Read Create Write Some*'], ['Forwards', 'None* Read Write'],
+        ['Machines', 'None Read Custom*'], ['Files', 'None Read Write*'], ['Terminals', 'None Sandboxed Write*'], ['Apps', 'None Read Create Write Custom*'], ['Forwards', 'None* Read Write'],
     ]);
-    assert.deepStrictEqual([...html.matchAll(/tk-some">([^<]*)</g)].map(v => v[1]), ['status', 'its own pages']);
-    for (const [level, sentence] of [['Create', 'It puts up its own apps, updates and removes them. Yours it cannot touch.'], ['None', 'It opens no way from one machine to another.']]) {
-        assert.ok(new RegExp(`title="${sentence.replaceAll('.', '\\.')}"[^>]*>${level}<`).test(html), sentence);
+    assert.deepStrictEqual([...html.matchAll(/tk-some">([^<]*)</g)].map(v => v[1]), ['status', 'own pages, sockets']);
+    for (const [level, words] of [['Create', 'Read-write: own apps'], ['None', 'No access']]) {
+        assert.ok(new RegExp(`title="${words}"[^>]*>${level}<`).test(html), words);
     }
-    assert.deepStrictEqual([...html.matchAll(/aria-label="A folder"/g)].length, 2);
+    assert.deepStrictEqual([...html.matchAll(/aria-label="Folder"/g)].length, 2);
     assert.deepStrictEqual([...html.matchAll(/value="(~[^"]*)"/g)].map(v => v[1]), ['~/notes', '~/wiki'], 'a field a folder');
     assert.deepStrictEqual([...html.matchAll(/<a href="([^"]*)">([^<]*)</g)].map(v => [v[1], v[2]]), [['/services/board', 'board'], ['/services/the%20wiki', 'the wiki']], 'the apps it made lead to their pages');
-    assert.match(html, /<details class="card tk-rights">.*For a script: the rights one by one.*<\/details>/s);
-    assert.ok(html.indexOf('For a script: the rights one by one') > html.indexOf('What it may do with Forwards'), 'after the sections');
-    assert.doesNotMatch(html, /svc-set-bar|only the apps it makes|Remotes/, 'nothing is changed yet');
+    assert.match(html, /<details class="card tk-rights">.*Custom rights.*<\/details>/s);
+    assert.ok(html.indexOf('Custom rights') > html.indexOf('aria-label="Forwards"'), 'after the sections');
+    assert.doesNotMatch(html, /svc-set-bar|own apps only|Remotes/, 'nothing is changed yet');
 });
 
 // None ticked was every app folder: a token meant for one app was a key to all of them
@@ -356,20 +356,20 @@ test('new versions ticked one by one want an app folder ticked, or every one tic
     const form = component_drive(token_form, {services: ['shop', 'wiki']});
     form.label = 'the deploys of shop';
     form.rights_chosen = ['versions'];
-    assert.deepStrictEqual([form.ready, form.not_ready_said], [false, 'Its new versions want an app folder: tick one under the rights one by one, or every one.']);
-    assert.strictEqual(form.check_rows.find(v => v.key === 'rights').text, '', 'none ticked is none');
+    assert.deepStrictEqual([form.ready, form.not_ready_said], [false, 'App folder required']);
+    assert.deepStrictEqual(rights_of(form), [], 'none ticked is none');
 
     form.services_chosen = ['shop'];
-    assert.deepStrictEqual([form.ready, form.check_rows.find(v => v.key === 'rights').text, form.form_item.services], [true, 'apps: new versions of shop', ['shop']]);
+    assert.deepStrictEqual([form.ready, rights_of(form), form.form_item.services], [true, ['apps: deploy to shop'], ['shop']]);
     form.services_every = true;
-    assert.deepStrictEqual([form.ready, form.check_rows.find(v => v.key === 'rights').text, form.form_item.services], [true, 'apps: new versions of every one', []]);
+    assert.deepStrictEqual([form.ready, rights_of(form), form.form_item.services], [true, ['apps: deploy to all app folders'], []]);
 
     // Drawn, a tick each under the right, and the keep under the two that make apps
     const ticks = {rights: ['versions', 'apps'], apps_own: true, services: ['shop', 'wiki'], services_every: false, services_chosen: ['wiki'], open: true};
     const html = await drawn(token_rights, ticks);
-    assert.match(html, /<input type="checkbox" checked[^>]*> <span><b>only the apps it makes<\/b>/);
+    assert.match(html, /<input type="checkbox" checked[^>]*> <b>own apps only<\/b>/);
     assert.deepStrictEqual([...html.matchAll(/<input type="checkbox"( checked)?[^>]*> (shop|wiki)</g)].map(v => [v[2], (v[1] !== undefined)]), [['shop', false], ['wiki', true]]);
-    assert.strictEqual((await drawn(token_rights, Object.assign({}, ticks, {rights: ['status']}))).includes('only the apps it makes'), false);
+    assert.strictEqual((await drawn(token_rights, Object.assign({}, ticks, {rights: ['status']}))).includes('own apps only'), false);
 
     // Changed: one for every app folder says so, and an app that is gone is ticked no more
     const every = component_drive(token_form, {remotes: ['vps1'], services: ['shop'], token: token_kept({services: []})});
@@ -399,7 +399,7 @@ test('a token with a part of a level keeps what it has until a level is pressed'
 // Save did nothing and said nothing: a token changed is on one page, and was checked as a step
 test('a token changed says at each field what it still wants once Save is pressed, and marks it', async function () {
     const {token_form} = await page_modules();
-    const versions_want = 'Its new versions want an app folder: tick one under the rights one by one, or every one.';
+    const versions_want = 'App folder required';
     async function said_of(more, tried) {
         const html = await drawn(begun(token_form, {tried}), {services: ['shop'], services_on: {shop: 'vps1'}, token: token_kept(more)});
         return [[...html.matchAll(/<p class="bad[^"]*">([^<]*)</g)].map(v => v[1]), [...html.matchAll(/<(\w+)[^>]* class="([^"]*)"/g)].filter(v => v[2].split(' ').includes('wrong')).map(v => v[1])];
@@ -407,20 +407,20 @@ test('a token changed says at each field what it still wants once Save is presse
     assert.deepStrictEqual(await said_of({services: ['blog']}, false), [[], []], 'nothing before Save');
     assert.deepStrictEqual(await said_of({services: ['blog']}, true), [[versions_want], ['input']], 'its one app is gone');
     assert.deepStrictEqual(await said_of({services: ['shop']}, true), [[], []]);
-    assert.deepStrictEqual(await said_of({rights: ['files']}, true), [['Its files want a folder.'], ['input']]);
-    assert.deepStrictEqual(await said_of({rights: ['terminals_fenced']}, true), [['Its terminals want a folder.'], ['input']]);
-    assert.deepStrictEqual(await said_of({rights: []}, true), [['It may do nothing yet: press a level in a section.'], ['span']]);
-    assert.deepStrictEqual(await said_of({rights: ['app_folders'], remotes: []}, true), [['Its apps want a machine to run on: tick one, or every machine.'], ['div']]);
-    assert.deepStrictEqual(await said_of({label: '', rights: ['terminals_fenced'], folders: ['~/notes', '/home']}, true), [['A fence around a whole home keeps nothing apart: name folders in it.', 'It wants a label first.'], ['input', 'input']], 'the folder that is a home, and not the other');
+    assert.deepStrictEqual(await said_of({rights: ['files']}, true), [['Folder required'], ['input']]);
+    assert.deepStrictEqual(await said_of({rights: ['terminals_fenced']}, true), [['Folder required'], ['input']]);
+    assert.deepStrictEqual(await said_of({rights: []}, true), [['No rights selected'], ['span']]);
+    assert.deepStrictEqual(await said_of({rights: ['app_folders'], remotes: []}, true), [['Machine required'], ['div']]);
+    assert.deepStrictEqual(await said_of({label: '', rights: ['terminals_fenced'], folders: ['~/notes', '/home']}, true), [['Whole home not allowed', 'Label required'], ['input', 'input']], 'the folder that is a home, and not the other');
 });
 
 // A new version goes to the machine its app is on, which the token has to see as well
 test('a machine not ticked that an app folder ticked is on is said, for its new versions would be refused', async function (t) {
     const token_form = (await import('../src/main/public/token_form.js')).default;
     const form = component_drive(token_form, {remotes: ['laptop', 'vps1', 'vps2'], services: ['shop', 'wiki', 'blog'], services_on: {shop: 'vps1', wiki: 'vps1', blog: 'laptop'}, token: token_kept({remotes: ['laptop'], services: ['shop', 'blog']})});
-    assert.deepStrictEqual(form.machines_missing, ['vps1 is not ticked: new versions of shop, which is on it, would be refused.']);
+    assert.deepStrictEqual(form.machines_missing, ['Deploys refused: vps1 not selected (shop)']);
     form.services_chosen = ['shop', 'wiki', 'blog'];
-    assert.deepStrictEqual(form.machines_missing, ['vps1 is not ticked: new versions of shop and wiki, which are on it, would be refused.']);
+    assert.deepStrictEqual(form.machines_missing, ['Deploys refused: vps1 not selected (shop, wiki)']);
     form.remotes_chosen = ['vps1', 'laptop'];
     assert.deepStrictEqual(form.machines_missing, []);
     form.remotes_chosen = [];
@@ -466,7 +466,7 @@ function begun(component, answers)
 // The levels of each section as they are drawn, the one pressed with a star: [['Files', 'None Read* Write']]
 function levels_drawn(html)
 {
-    return [...html.matchAll(/aria-label="What it may do with (\w+)">(.*?)<\/span>/g)].map(function ([, section, buttons]) {
+    return [...html.matchAll(/aria-label="(Machines|Files|Terminals|Apps|Forwards)">(?:<!--.*?-->)*(<button.*?)<\/span>/g)].map(function ([, section, buttons]) {
         return [section, [...buttons.matchAll(/<button([^>]*)>(\w+)</g)].map(v => `${v[2]}${/aria-(?:pressed|checked)="true"/.test(v[1]) ? '*' : ''}${/ disabled/.test(v[1]) ? '!' : ''}`).join(' ')];
     });
 }
@@ -479,6 +479,12 @@ function drawn(component, props)
 function text_drawn(html)
 {
     return html.replace(/<!--.*?-->/g, '').replace(/<\/span><span>/g, ' ').replace(/<[^>]*>/g, '');
+}
+
+// What the form says of its rights beside Create, a few words a section
+function rights_of(form)
+{
+    return form.check_rows.find(v => (v.key === 'rights')).values.map(v => text_of(v.brief));
 }
 
 // Words with names among them, as they read

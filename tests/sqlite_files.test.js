@@ -34,7 +34,7 @@ test('a SQLite file of a machine is browsed through its agent: its head, its tab
     const query = await control(world, 'GET', `${base}/aggregate?${new URLSearchParams({collection: 'notes', pipeline: 'SELECT COUNT(*) AS n FROM notes'})}`);
     assert.deepStrictEqual([query.status, query.body.items, query.body.count], [200, [{n: 2}], null]);
     const deleted = await control(world, 'GET', `${base}/aggregate?${new URLSearchParams({collection: 'notes', pipeline: 'DELETE FROM notes'})}`);
-    assert.deepStrictEqual([deleted.status, deleted.body.error], [400, 'only what one SELECT gives is read here, and an app\'s file is read alone: that statement gives no rows']);
+    assert.deepStrictEqual([deleted.status, deleted.body.error], [400, 'SELECT only: statement returns no rows']);
 
     // One row whole by its key, and the key that names it said with its table
     assert.deepStrictEqual(collections.body.items.map(v => v.key), [['id'], null]);
@@ -74,17 +74,17 @@ test('a file that is gone, a folder, a file that is no SQLite, a machine away an
         said.push(`${answer.status} ${answer.body.error}`);
     }
     assert.deepStrictEqual(said, [
-        `404 there is no file at ${path.join(world.files, 'gone.db')}`,
-        `404 there is no file at ${path.join(world.files, 'gone.db')}`,
-        `400 ${world.files} is a folder: a SQLite database is a file`,
-        '400 this file is no SQLite database: file is not a database',
-        '400 this file is no SQLite database: file is not a database',
+        `404 No file at ${path.join(world.files, 'gone.db')}`,
+        `404 No file at ${path.join(world.files, 'gone.db')}`,
+        `400 ${world.files} is a folder`,
+        '400 Not a SQLite database: file is not a database',
+        '400 Not a SQLite database: file is not a database',
         '400 the address names a file by its path, of at most 4096 characters',
-        '409 phone is offline: shop.db is read again when it is back',
-        '404 no remote named "nope"',
-        '405 a SQLite file is its app\'s own data: it is read here alone, never written under its app',
-        `404 no such door: ${base_of(file)}/documents/drop`,
-        `404 no such door: ${base_of(file)}/tables`,
+        '409 phone is offline',
+        '404 No machine named "nope"',
+        '405 Read-only: SQLite file',
+        `404 Not found: ${base_of(file)}/documents/drop`,
+        `404 Not found: ${base_of(file)}/tables`,
     ]);
     assert.strictEqual(fs.existsSync(path.join(world.files, 'shop.db-journal')), false);
 });
@@ -111,7 +111,7 @@ test('while a slow query runs, the machine\'s agent answers everything else at o
     assert.strictEqual(settled, false, 'the slow query is still running');
     assert.deepStrictEqual(listed, Array(5).fill([200, true, true]));
     const stopped = await slow;
-    assert.deepStrictEqual([stopped.status, stopped.body.error], [400, 'it took longer than 20 s, and the agent stopped it: a condition on a column with an index makes it quick']);
+    assert.deepStrictEqual([stopped.status, stopped.body.error], [400, 'Timeout after 20s: filter by an indexed column']);
     assert.ok((Date.now() - time0) < 30000);
 });
 

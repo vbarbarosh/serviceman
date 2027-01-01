@@ -42,7 +42,7 @@ function socket_answer(req, socket, head, token)
             return;
         }
         const argv = (name === '') ? [process.env.SHELL || '/bin/bash', '-l'] : tmux_argv(['new-session', '-A', '-s', name]);
-        const note = (name === '') ? 'a terminal of its own: it ends when this page closes' : `session ${name}: it stays when this page closes, and /${name} opens it again`;
+        const note = (name === '') ? 'temporary terminal' : `session ${name}, kept`;
         const stream = pty_spawn(argv);
         terminal_attach(client, stream, {
             note,

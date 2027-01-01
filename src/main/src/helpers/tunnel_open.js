@@ -14,7 +14,7 @@ function tunnel_open(remote, target)
 {
     const state = remote.state;
     if (state.phase !== 'online') {
-        throw new Error(`remote ${remote.name} is ${state.phase} — its agent is not dialled in`);
+        throw new Error(`${remote.name} is offline`);
     }
     const socket = state.socket;
     const id = free_id(state);

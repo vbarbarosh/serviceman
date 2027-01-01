@@ -48,15 +48,15 @@ async function term_join(client, id)
     const {app, remote} = machine_host();
     const stream = streams_of(app).get(id);
     if ((stream === undefined) || (stream.kind !== 'both')) {
-        throw new Error('this terminal was joined already, or not within a minute: open it again');
+        throw new Error('Terminal expired: open it again');
     }
     const join = stream.take();
     if (remote.state.phase !== 'online') {
-        throw new Error('the agent is starting; open it again in a moment');
+        throw new Error('Agent is starting: retry');
     }
     const tunnel = tunnel_open(remote, {shell: {cols: 80, rows: 24, term: join.term}});
     terminal_attach(client, tunnel, {
-        note: `the terminal ${join.term} on this computer: it keeps running when this page closes`,
+        note: `Terminal ${join.term}`,
         resize: function (size) {
             remote_call(app, remote, 'shell_resize', {id: tunnel.id, cols: size.cols, rows: size.rows}).catch(function () {
                 // The terminal keeps its old size
@@ -73,12 +73,12 @@ async function container_join(client, container)
 {
     const {app, remote} = machine_host();
     if (remote.state.phase !== 'online') {
-        throw new Error('the agent is starting; open it again in a moment');
+        throw new Error('Agent is starting: retry');
     }
     const connect = docker_exec_connect(app, remote);
     const exec = await docker_exec_open(connect, container, {cols: 80, rows: 24});
     terminal_attach(client, exec.stream, {
-        note: `a shell in container ${container.slice(0, 12)} on this computer`,
+        note: `Container ${container.slice(0, 12)}`,
         resize: function (size) {
             docker_exec_resize(connect, exec.id, size);
         },

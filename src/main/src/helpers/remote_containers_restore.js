@@ -17,7 +17,7 @@ async function remote_containers_restore(app, remote, before)
     const out = {started: [], down: []};
     const now = await running_ids(app, remote);
     if (now === null) {
-        out.down = before.map(v => ({name: v.name, reason: `Docker on ${remote.name} did not answer within ${WAIT_MS/1000}s of the upgrade`}));
+        out.down = before.map(v => ({name: v.name, reason: `No response from Docker on ${remote.name} in ${WAIT_MS/1000}s`}));
         return out;
     }
     for (const item of before) {

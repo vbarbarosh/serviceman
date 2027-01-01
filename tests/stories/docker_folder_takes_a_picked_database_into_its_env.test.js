@@ -58,7 +58,7 @@ describe('Docker folder takes a picked database into its env | stories', functio
     it('refuses a database for a folder with a compose.override.yaml of its own, and keeps nothing', async function (t) {
         const {rig, folder} = await shop_open(t);
         const own = 'services:\n  web:\n    volumes:\n      - ./uploads:/uploads\n';
-        const refusal = `${folder} on vps1 has a compose.override.yaml of its own: serviceman writes a picked database into one of that name and does not write over yours. Move what it holds into compose.yaml, then pick again.`;
+        const refusal = `compose.override.yaml already exists in ${folder} on vps1: merge it into compose.yaml`;
         fs.writeFileSync(path.join(folder, 'compose.override.yaml'), own);
         const answer = await databases_pick(rig, [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]);
         assert.strictEqual(answer.status, 409);

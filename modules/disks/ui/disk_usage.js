@@ -37,25 +37,26 @@ const disk_usage = {
     template: `
 <section class="card disk-usage">
     <div class="card-head">
-        <h2>What takes the space on <code>{{ root }}</code></h2>
+        <h2>Disk usage <code>{{ root }}</code></h2>
         <span class="muted">{{ format_bytes(disk.used) }} used of {{ format_bytes(disk.total) }}</span>
-        <button type="button" :disabled="counting" @click="count_again"><span v-if="counting" class="spin"/>{{ counting ? 'Counting…' : 'Refresh' }}</button>
+        <button type="button" :disabled="counting" data-words="Refresh Scanning…" @click="count_again"><span v-if="counting" class="spin"/>{{ counting ? 'Scanning…' : 'Refresh' }}</button>
         <button type="button" @click="$emit('close')">Close</button>
     </div>
-    <p v-if="(top === undefined)" class="du-notes muted"><span class="spin"/>Counting every folder on this disk…</p>
+    <p v-if="(top === undefined)" class="du-notes muted"><span class="spin"/>Scanning…</p>
     <div v-else-if="(top.state === 'counting')" class="du-live">
         <p class="du-live-line">
-            <span><span class="spin"/>Counting every folder on this disk, which can take a minute on a big one</span>
+            <span><span class="spin"/>Scanning… Up to a minute on large disks</span>
             <span class="du-clock">{{ clock_text(now - top.started) }}</span>
         </p>
         <template v-if="(top_progress !== null)">
             <span class="meter du-live-bar"><i :style="{width: (share_of(top_so_far)*100).toFixed(1) + '%'}"></i></span>
-            <p class="muted du-live-line">{{ format_bytes(top_so_far) }} of {{ format_bytes(disk.used) }} found so far · {{ top_progress.folders.length }} {{ (top_progress.folders.length === 1) ? 'folder' : 'folders' }} counted, {{ top_progress.waiting }} to go</p>
+            <p class="muted du-live-line">{{ format_bytes(top_so_far) }} of {{ format_bytes(disk.used) }}</p>
+            <p class="muted du-live-line">{{ top_progress.waiting }} folders left</p>
         </template>
     </div>
     <p v-else-if="(top.state === 'failed')" class="du-notes bad">{{ top.error }}</p>
     <ul v-if="(top !== undefined && top.state === 'done')" class="du-notes">
-        <li v-for="line of notes" :key="line.text" :class="line.tone">{{ line.text }}</li>
+        <li v-for="line of notes" :key="line.text" :class="line.tone" :title="(line.tip || null)">{{ line.text }}</li>
     </ul>
     <div v-if="(top !== undefined && top.state !== 'failed')" class="du-tree" :class="{led: (files_at !== null)}" role="tree">
         <div v-for="row of rows" :key="row.key" class="du-line" role="none">
@@ -71,7 +72,7 @@ const disk_usage = {
                 <span class="du-bar meter" :class="{filling: row.waiting, none: ((row.size === null) && (row.waiting === false))}"><i :style="{width: (row.share*100).toFixed(1) + '%'}"></i></span>
                 <span class="du-size">{{ (row.size === null) ? '' : format_bytes(row.size) }}</span>
             </button>
-            <a v-if="(row.at !== '')" class="du-to" :href="row.at" :title="(row.file ? 'Show it in Files' : 'Open it in Files')" :aria-label="(row.file ? ('Show ' + row.name + ' in Files') : ('Open ' + row.name + ' in Files'))" @click.exact.prevent="$emit('folder', row.path)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></a>
+            <a v-if="(row.at !== '')" class="du-to" :href="row.at" title="Open in Files" :aria-label="(row.file ? ('Show ' + row.name + ' in Files') : ('Open ' + row.name + ' in Files'))" @click.exact.prevent="$emit('folder', row.path)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></a>
         </div>
     </div>
 </section>
@@ -142,15 +143,15 @@ const disk_usage = {
             if ((typeof extras.docker_root === 'string') && Array.isArray(extras.docker)) {
                 if ((answer.rooted !== true) && this.unreadable(extras.docker_root)) {
                     const size = extras.docker.reduce((sum, v) => sum + v.size, 0);
-                    said.push({path: extras.docker_root, size, who: 'docker', here: `could not be read: docker says it keeps ${format_bytes(size)} here`});
+                    said.push({path: extras.docker_root, size, who: 'docker', here: `no access; Docker: ${format_bytes(size)}`});
                 }
                 else if (extras.docker_driver === 'btrfs') {
                     const size = extras.docker.filter(v => v.what !== 'local volumes').reduce((sum, v) => sum + v.size, 0);
-                    said.push({path: extras.docker_root, size, who: 'docker', here: `with ${format_bytes(size)} docker says it keeps here in btrfs subvolumes, which the count does not go into`});
+                    said.push({path: extras.docker_root, size, who: 'docker', here: `Docker: ${format_bytes(size)} in btrfs subvolumes, not counted`});
                 }
             }
             if ((extras.journal > 0) && (answer.rooted !== true) && this.unreadable('/var/log/journal')) {
-                said.push({path: '/var/log/journal', size: extras.journal, who: 'the journal', here: `could not be read: the journal says it keeps ${format_bytes(extras.journal)} here`});
+                said.push({path: '/var/log/journal', size: extras.journal, who: 'journal', here: `no access; journal: ${format_bytes(extras.journal)}`});
             }
             return said.filter(v => (v.size > 0) && this.inside(v.path, this.root));
         },
@@ -180,30 +181,22 @@ const disk_usage = {
             const answer = this.top.answer;
             const out = [];
             if ((answer.rooted !== true) && (answer.unread.length > 0)) {
-                const parts = unread_grouped(answer.unread);
-                const named = parts.slice(0, 4).join(', ');
-                const more = (parts.length > 4) ? `, and ${parts.length - 4} more` : '';
-                const what = (this.known.length > 0) ? `: in the tree with what ${this.known.map(v => v.who).join(' and ')} ${(this.known.length === 1) ? 'says it keeps' : 'say they keep'}, the rest under "In no folder counted"` : `: what they hold is under "In no folder counted"`;
-                out.push({tone: 'bad', text: `The agent, as its own user, could not read ${answer.unread.length} ${(answer.unread.length === 1) ? 'folder' : 'folders'} (${named}${more})${what}. On a machine with the agent's root half, every folder is counted.`});
+                const count = answer.unread.length;
+                out.push({tone: 'bad', text: `No access to ${count} ${plural(count, 'folder', 'folders')}: needs the root agent`, tip: unread_grouped(answer.unread).join('\n')});
             }
             const extras = answer.extras || {};
             if (Array.isArray(extras.docker) && (extras.docker.length > 0)) {
-                const where = (typeof extras.docker_root === 'string') ? `, in ${extras.docker_root}` : '';
-                out.push({tone: '', text: `Docker says it keeps ${extras.docker.map(v => `${format_bytes(v.size)} in ${v.what}`).join(', ')}${where}.`});
+                const where = (typeof extras.docker_root === 'string') ? extras.docker_root : '';
+                out.push(...extras.docker.map(v => ({tone: '', text: `Docker ${v.what}: ${format_bytes(v.size)}`, tip: where})));
             }
             if (extras.journal > 0) {
-                out.push({tone: '', text: `The system journal takes ${format_bytes(extras.journal)}.`});
+                out.push({tone: '', text: `Journal: ${format_bytes(extras.journal)}`, tip: ''});
             }
             const parts = (answer.parts || []).map(v => v.path);
-            if (parts.length > 0) {
-                const one = (parts.length === 1);
-                out.push({tone: '', text: `${parts.join(', ')} ${one ? 'is' : 'are'} this disk too, mounted on ${one ? 'its' : 'their'} own: counted with it.`});
-            }
+            out.push(...parts.map(v => ({tone: '', text: `Same disk, counted: ${v}`, tip: ''})));
             const elsewhere = this.disk.mounts.filter(v => (this.inside(v, this.root) === false));
-            if (elsewhere.length > 0) {
-                out.push({tone: '', text: `This disk is also mounted at ${elsewhere.join(', ')}, outside ${this.root}: not counted here.`});
-            }
-            out.push({tone: 'muted', text: `Counted ${(answer.rooted === true) ? 'as root' : 'as the agent\'s user'} in ${(answer.took_ms/1000).toFixed(1)}s ${this.at_text(this.top.at)}, this disk alone.`});
+            out.push(...elsewhere.map(v => ({tone: '', text: `Also mounted, not counted: ${v}`, tip: ''})));
+            out.push({tone: 'muted', text: `Scanned ${this.at_text(this.top.at)} in ${(answer.took_ms/1000).toFixed(1)}s ${(answer.rooted === true) ? 'as root' : 'as the agent\'s user'}`, tip: ''});
             return out;
         },
         // The tree as rows: a folder's own folders under it while it is open, biggest first, the
@@ -215,11 +208,11 @@ const disk_usage = {
             function walk(path, depth) {
                 const here = self.counted[path];
                 if ((here === undefined) || (here.state === 'failed')) {
-                    out.push(Object.assign(row_said(path, depth, (here === undefined) ? 'counting…' : here.error), {busy: (here === undefined)}));
+                    out.push(Object.assign(row_said(path, depth, (here === undefined) ? 'Scanning…' : here.error), {busy: (here === undefined)}));
                     return;
                 }
                 if ((here.state === 'done') && (here.answer.gone === true)) {
-                    out.push(Object.assign(row_said(path, depth, 'gone since the count'), {key: `${path}#gone`}));
+                    out.push(Object.assign(row_said(path, depth, 'deleted'), {key: `${path}#gone`}));
                     return;
                 }
                 const folders = (here.state === 'done') ? here.answer.folders : (self.progress[path] || {folders: []}).folders;
@@ -228,10 +221,10 @@ const disk_usage = {
                     list.push(...self.rows_of_files(path, depth, here.answer));
                 }
                 if ((path === self.root) && (self.deleted !== null)) {
-                    list.push(Object.assign(row_said(path, depth, 'Deleted files, still open'), {key: `${path}#deleted`, code: false, unseen: true, said: true, note: self.deleted_note(here.answer), size: self.deleted.size, share: self.deleted.size/self.scale}));
+                    list.push(Object.assign(row_said(path, depth, 'Deleted, still open'), {key: `${path}#deleted`, code: false, unseen: true, said: true, note: self.deleted_note(here.answer), size: self.deleted.size, share: self.deleted.size/self.scale}));
                 }
                 if ((path === self.root) && (self.unseen > 0)) {
-                    list.push(Object.assign(row_said(path, depth, 'In no folder counted'), {key: `${path}#unseen`, code: false, unseen: true, said: true, note: self.unseen_note(here.answer), size: self.unseen, share: self.unseen/self.scale}));
+                    list.push(Object.assign(row_said(path, depth, 'Other'), {key: `${path}#unseen`, code: false, unseen: true, said: true, note: self.unseen_note(here.answer), size: self.unseen, share: self.unseen/self.scale}));
                 }
                 list.sort((a, b) => b.size - a.size);
                 for (const row of list) {
@@ -296,10 +289,10 @@ const disk_usage = {
                 note = exact.here;
             }
             else if (extra > 0) {
-                note = `with ${format_bytes(extra)} that ${known.map(v => v.who).join(' and ')} ${(known.length === 1) ? 'keeps' : 'keep'} in it`;
+                note = `includes ${format_bytes(extra)} of ${known.map(v => v.who).join(', ')}`;
             }
             else if (unread) {
-                note = 'could not be read';
+                note = 'no access';
             }
             const size = folder.size + extra;
             const open = (this.open[folder.path] === true);
@@ -310,19 +303,19 @@ const disk_usage = {
         // them: an agent from before, or a folder only root may open on a machine with no root half.
         rows_of_files: function (path, depth, answer) {
             if (Array.isArray(answer.files_named) === false) {
-                return (answer.files > 0) ? [this.row_of_words(path, depth, 'files', 'files here', answer.files)] : [];
+                return (answer.files > 0) ? [this.row_of_words(path, depth, 'files', 'files', answer.files)] : [];
             }
             const out = answer.files_named.map(v => this.row_of_file(path, depth, v));
             const rest = answer.files_rest;
             if (rest.count > 0) {
                 const what = plural(rest.count, 'file', 'files');
-                out.push(this.row_of_words(path, depth, 'files', `${rest.count.toLocaleString('en-US')} ${(out.length > 0) ? `smaller ${what}` : `${what} here`}`, rest.size));
+                out.push(this.row_of_words(path, depth, 'files', `${rest.count.toLocaleString('en-US')} ${(out.length > 0) ? `smaller ${what}` : what}`, rest.size));
             }
             if (answer.files_gone > 0) {
-                out.push(Object.assign(this.row_of_words(path, depth, 'gone', 'gone since the count', answer.files_gone), {share: 0}));
+                out.push(Object.assign(this.row_of_words(path, depth, 'gone', 'deleted', answer.files_gone), {share: 0}));
             }
             if ((out.length === 0) && (answer.folders.length === 0)) {
-                out.push(Object.assign(row_said(path, depth, 'nothing in it'), {key: `${path}#files`}));
+                out.push(Object.assign(row_said(path, depth, 'empty'), {key: `${path}#files`}));
             }
             return out;
         },
@@ -331,7 +324,7 @@ const disk_usage = {
         },
         row_of_file: function (folder, depth, file) {
             const path = (folder === '/') ? `/${file.name}` : `${folder}/${file.name}`;
-            const note = (file.links > 1) ? `one of ${file.links} names of the same file` : '';
+            const note = (file.links > 1) ? `${file.links} hard links` : '';
             return Object.assign(row_said(path, depth, file.name), {key: path, tip: this.tip_of(path), code: true, note, size: file.size, share: file.size/this.scale, file: true, at: this.at_of(path)});
         },
         // Where Files shows a folder or a file; '' where it cannot
@@ -342,20 +335,20 @@ const disk_usage = {
             return this.locked.some(v => this.inside(path, v));
         },
         tip_of: function (path) {
-            return ((this.files_at !== null) && this.is_locked(path)) ? `${path}, which only root may open: Files cannot` : path;
+            return ((this.files_at !== null) && this.is_locked(path)) ? `${path}: root only` : path;
         },
         // "held by java (pid 812), nginx (pid 90)"; as a user, only the user's own programs show
         deleted_note: function (answer) {
             const by = this.deleted.programs.map(v => `${v.name} (pid ${v.pid})`).join(', ');
-            return `held by ${by}${(answer.rooted === true) ? '' : ', as far as the agent\'s user can see'}`;
+            return `held by ${by}${(answer.rooted === true) ? '' : ', own programs only'}`;
         },
         // Only what is known: the folders the agent could not read, and on btrfs, where du -x
         // does not go. Why the rest is in no folder, the count cannot tell.
         unseen_note: function (answer) {
             const unread = (answer.rooted !== true) ? answer.unread.length : 0;
-            const said = (unread > 0) ? [`with what the ${unread} ${(unread === 1) ? 'folder' : 'folders'} the agent could not read hold`] : ['no folder the count reached holds it'];
+            const said = (unread > 0) ? [`includes ${unread} ${plural(unread, 'folder', 'folders')} without access`] : ['in no scanned folder'];
             if (answer.type === 'btrfs') {
-                said.push('it does not go into btrfs subvolumes mounted nowhere, snapshots among them');
+                said.push('may include unmounted btrfs subvolumes and snapshots');
             }
             return said.join('; ');
         },
@@ -369,10 +362,10 @@ const disk_usage = {
             if ((progress !== undefined) && (progress.waiting > 0)) {
                 const names = progress.waiting_shown.map(v => v.split('/').pop());
                 const rest = progress.waiting - names.length;
-                note = `${note} · ${progress.waiting} to go: ${names.slice(0, 5).join(', ')}${(progress.waiting > 5) ? '…' : ''}`;
-                tip = `${progress.waiting} to go in ${path}: ${names.join(', ')}${(rest > 0) ? `, and ${rest} more` : ''}`;
+                note = `${progress.waiting} left: ${names.slice(0, 5).join(', ')}${(progress.waiting > 5) ? '…' : ''}`;
+                tip = `${progress.waiting} left in ${path}: ${names.join(', ')}${(rest > 0) ? `, +${rest}` : ''}`;
             }
-            return Object.assign(row_said(path, depth, 'counting…'), {key: `${path}#counting`, code: false, note, tip, waiting: true, busy: true});
+            return Object.assign(row_said(path, depth, 'Scanning…'), {key: `${path}#counting`, code: false, note, tip, waiting: true, busy: true});
         },
         // A folder opens and closes; a file is shown in Files
         row_click: function (row) {
@@ -422,7 +415,7 @@ const disk_usage = {
                 const answer = await fetch(`${this.base}/usage?path=${encodeURIComponent(path)}${extras ? '&extras=1' : ''}${again ? '&again=1' : ''}`);
                 const said = await answer.json();
                 if (answer.ok === false) {
-                    throw new Error(said.error || `the machine answered ${answer.status}`);
+                    throw new Error(said.error || `HTTP ${answer.status}`);
                 }
                 // An agent from before kept counts says no age: it has just counted
                 this.counted[path] = {state: 'done', started, at: Date.now() - (said.age_ms || 0), answer: said, error: null};

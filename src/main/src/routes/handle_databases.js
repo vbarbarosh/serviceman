@@ -101,42 +101,42 @@ async function server_create(app, req, res)
     const name = String((body.name === undefined) ? '' : body.name);
     const engine = database_engines.find(v => v.value === body.engine);
     if (RE_NAME.test(name) === false) {
-        send_json(res, 400, {error: 'a database server\'s name is up to 40 small letters, digits and hyphens, a letter first'});
+        send_json(res, 400, {error: 'Invalid name: a-z, 0-9 and -, up to 40, a letter first'});
         return;
     }
     if (engine === undefined) {
-        send_json(res, 400, {error: `serviceman brings up ${database_engines.map(v => v.label).join(' or ')}, not ${JSON.stringify(String(body.engine))}`});
+        send_json(res, 400, {error: `Unknown engine ${JSON.stringify(String(body.engine))}: ${database_engines.map(v => v.label).join(', ')}`});
         return;
     }
     const version = String(body.version);
     if (engine.versions[version] === undefined) {
-        send_json(res, 400, {error: `${engine.label} comes in ${Object.keys(engine.versions).join(' or ')}, not ${JSON.stringify(version)}`});
+        send_json(res, 400, {error: `Unknown version ${JSON.stringify(version)}: ${Object.keys(engine.versions).join(', ')}`});
         return;
     }
     const sample = String((body.sample === undefined) ? '' : body.sample);
     if ((sample !== '') && (database_samples[engine.value][sample] === undefined)) {
-        send_json(res, 400, {error: `no sample called ${JSON.stringify(sample)} for ${engine.label}`});
+        send_json(res, 400, {error: `No sample ${JSON.stringify(sample)} for ${engine.label}`});
         return;
     }
     const remote = app.remote_by_name[String(body.remote)];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(String(body.remote))}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(String(body.remote))}`});
         return;
     }
     const why = machine_refusal(remote);
     if (why !== null) {
-        send_json(res, 409, {error: `${title_of(app, remote.name)} ${why}`});
+        send_json(res, 409, {error: `${title_of(app, remote.name)}: ${why}`});
         return;
     }
     const databases = databases_read(app);
     const found = databases.servers.find(v => v.name === name);
     if (app.database_jobs.has(name)) {
-        send_json(res, 409, {error: `${name} is on its way already`});
+        send_json(res, 409, {error: `${name} is already being created`});
         return;
     }
     // One left starting by a serviceman that restarted failed, as the page says it did
     if ((found !== undefined) && (found.phase !== 'failed') && (found.phase !== 'starting')) {
-        send_json(res, 409, {error: `there is a database server called ${name} already`});
+        send_json(res, 409, {error: `Database server ${name} already exists`});
         return;
     }
     // Tried again where it was, it keeps its root password: its volume holds data made with it
@@ -164,27 +164,27 @@ async function database_create(app, req, res, name)
     const body = await body_fields(req, BODY_LIMIT_BYTES);
     const database = String((body.name === undefined) ? '' : body.name);
     if (RE_DATABASE.test(database) === false) {
-        send_json(res, 400, {error: 'a database\'s name is up to 32 small letters, digits and _, a letter first'});
+        send_json(res, 400, {error: 'Invalid name: a-z, 0-9 and _, up to 32, a letter first'});
         return;
     }
     const server = databases_read(app).servers.find(v => v.name === name);
     if (server === undefined) {
-        send_json(res, 404, {error: `no database server called ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No database server ${JSON.stringify(name)}`});
         return;
     }
     if (server.engine === 'couchdb') {
-        send_json(res, 409, {error: `${name} is a CouchDB: its databases are made by the app given it, as its admin, one for each user it signs in`});
+        send_json(res, 409, {error: `CouchDB: databases are created by the app`});
         return;
     }
     const remote = app.remote_by_name[server.remote];
     if ((server.phase !== 'up') || (remote === undefined) || (remote.state.phase !== 'online')) {
-        send_json(res, 409, {error: `${name} is not up on ${server.remote} now`});
+        send_json(res, 409, {error: `${name} is not running`});
         return;
     }
     const connect = docker_exec_connect(app, remote);
     const there = await database_list(connect, server);
     if (there.some(v => v.name.toLowerCase() === database)) {
-        send_json(res, 409, {error: `${name} has a database called ${database} already`});
+        send_json(res, 409, {error: `Database ${database} already exists`});
         return;
     }
     const user = database_user_make(database);
@@ -192,7 +192,7 @@ async function database_create(app, req, res, name)
         await database_sql(connect, server, database_user_sql(server.engine, database, user, true));
     }
     catch (error) {
-        send_json(res, 502, {error: `${name} did not make ${database}: ${error.message}`});
+        send_json(res, 502, {error: `Create failed: ${error.message}`});
         return;
     }
     const databases = databases_read(app);
@@ -210,22 +210,22 @@ async function database_drop(app, res, name, database)
 {
     const server = databases_read(app).servers.find(v => v.name === name);
     if (server === undefined) {
-        send_json(res, 404, {error: `no database server called ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No database server ${JSON.stringify(name)}`});
         return;
     }
     if (server.engine === 'couchdb') {
-        send_json(res, 409, {error: `${name} is a CouchDB: its databases are made by the app given it, and go with the server`});
+        send_json(res, 409, {error: `CouchDB: databases are deleted with the server`});
         return;
     }
     const remote = app.remote_by_name[server.remote];
     if ((server.phase !== 'up') || (remote === undefined) || (remote.state.phase !== 'online')) {
-        send_json(res, 409, {error: `${name} is not up on ${title_of(app, server.remote)} now`});
+        send_json(res, 409, {error: `${name} is not running`});
         return;
     }
     const connect = docker_exec_connect(app, remote);
     const there = await database_list(connect, server);
     if (there.some(v => v.name === database) === false) {
-        send_json(res, 404, {error: `${name} has no database called ${JSON.stringify(database)}`});
+        send_json(res, 404, {error: `No database ${JSON.stringify(database)}`});
         return;
     }
     const user = server.users[database];
@@ -233,7 +233,7 @@ async function database_drop(app, res, name, database)
         await database_sql(connect, server, database_drop_sql(server.engine, database, (user === undefined) ? null : user.user));
     }
     catch (error) {
-        send_json(res, 502, {error: `${name} did not remove ${database}: ${error.message}`});
+        send_json(res, 502, {error: `Delete failed: ${error.message}`});
         return;
     }
     const databases = databases_read(app);
@@ -257,7 +257,7 @@ async function forwards_put(app, req, res, name)
     const body = await body_fields(req, BODY_LIMIT_BYTES);
     const server = databases_read(app).servers.find(v => v.name === name);
     if (server === undefined) {
-        send_json(res, 404, {error: `no database server called ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No database server ${JSON.stringify(name)}`});
         return;
     }
     const wrong = (Array.isArray(body.forwards) === false) || body.forwards.some(v => (v === null) || (typeof v !== 'object') || (v.to === null) || (typeof v.to !== 'object') || Array.isArray(v.to));
@@ -269,11 +269,11 @@ async function forwards_put(app, req, res, name)
     // PostgreSQL ask for it inside their own protocol, and a port that answered TLS at once would
     // turn their clients away
     if (body.forwards.some(v => v.to.host !== undefined) && (server.engine !== 'mongodb')) {
-        send_json(res, 400, {error: `a public port is a MongoDB's: ${name} is ${server.engine}`});
+        send_json(res, 400, {error: `Public port not supported for ${server.engine}`});
         return;
     }
     if ((body.forwards.length > 0) && (server.port === null)) {
-        send_json(res, 409, {error: `${name} has no port yet: it goes to another machine once ${name} is up`});
+        send_json(res, 409, {error: `${name} is not running`});
         return;
     }
     const had_public = app.config.forwards.some(v => (v.database === name) && (v.to.host === '0.0.0.0'));
@@ -301,7 +301,7 @@ function url_give(app, res, name, database, remote)
 {
     const server = databases_read(app).servers.find(v => v.name === name);
     if (server === undefined) {
-        send_json(res, 404, {error: `no database server called ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No database server ${JSON.stringify(name)}`});
         return;
     }
     // Through its public port, from anywhere
@@ -319,7 +319,7 @@ function url_give(app, res, name, database, remote)
         return;
     }
     if (app.remote_by_name[remote] === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(remote)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(remote)}`});
         return;
     }
     let url;
@@ -341,7 +341,7 @@ function certificate_give(app, res, name)
 {
     const server = databases_read(app).servers.find(v => v.name === name);
     if (server === undefined) {
-        send_json(res, 404, {error: `no database server called ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No database server ${JSON.stringify(name)}`});
         return;
     }
     const tls = app.config.forwards.some(v => (v.database === name) && (v.to.host === '0.0.0.0') && v.tls);
@@ -350,7 +350,7 @@ function certificate_give(app, res, name)
     }
     const kept = databases_read(app).servers.find(v => v.name === name).tls;
     if (kept === undefined) {
-        send_json(res, 404, {error: `${name} has no public port that speaks TLS, and so no certificate`});
+        send_json(res, 404, {error: `No certificate: no public port with TLS`});
         return;
     }
     res.writeHead(200, {'content-type': 'application/x-pem-file', 'content-disposition': `attachment; filename="${name}-ca.pem"`, 'cache-control': 'no-store'});
@@ -365,11 +365,11 @@ async function server_remove(app, res, name)
     const databases = databases_read(app);
     const server = databases.servers.find(v => v.name === name);
     if (server === undefined) {
-        send_json(res, 404, {error: `no database server called ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No database server ${JSON.stringify(name)}`});
         return;
     }
     if (app.database_jobs.has(name)) {
-        send_json(res, 409, {error: `${name} is on its way up: remove it once it is up or failed`});
+        send_json(res, 409, {error: `${name} is still starting`});
         return;
     }
     const remote = app.remote_by_name[server.remote];
@@ -388,12 +388,12 @@ async function server_remove(app, res, name)
             }
         }
         catch (error) {
-            send_json(res, 502, {error: `${name} was not removed from ${title_of(app, server.remote)}: ${error.message}`});
+            send_json(res, 502, {error: `Delete failed: ${error.message}`});
             return;
         }
     }
     else if (remote !== undefined) {
-        send_json(res, 409, {error: `${title_of(app, server.remote)} is offline: ${name} is removed once it is back`});
+        send_json(res, 409, {error: `${title_of(app, server.remote)} is offline`});
         return;
     }
     databases.servers = databases.servers.filter(v => v.name !== name);
@@ -440,7 +440,7 @@ async function view_of(app, live)
             online,
             phase: stale ? 'failed' : server.phase,
             said: server.said,
-            error: stale ? 'serviceman restarted while it came up; bring it up again' : server.error,
+            error: stale ? 'serviceman restarted during the start: retry' : server.error,
             port: server.port,
             databases: [],
             // Where its port shows up on other machines, and how each stands now
@@ -504,7 +504,7 @@ function forwards_of(app, name)
         out.address = (remote === undefined) ? null : remote_addresses(remote).public;
         out.firewall = app.database_firewall.has(name) ? app.database_firewall.get(name) : null;
         if ((remote !== undefined) && (remote.state.phase === 'online') && (remote_can(remote, 'forwards_public') === false)) {
-            Object.assign(out, {state: 'old_agent', problem: `the agent on ${forward.to.remote} is from before public ports: update it`});
+            Object.assign(out, {state: 'old_agent', problem: `Agent on ${forward.to.remote} is outdated`});
         }
         return out;
     });
@@ -536,7 +536,7 @@ function machine_refusal(remote)
         return 'is offline';
     }
     if ((remote.state.resources === null) || (remote.state.resources.docker === null) || (remote.state.resources.docker_socket === null) || (remote.state.resources.docker_socket === undefined)) {
-        return 'has no docker its agent can reach';
+        return 'no Docker';
     }
     return null;
 }

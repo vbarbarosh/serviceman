@@ -729,9 +729,9 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Remotes</a></li>
+<li><a href="remotes.html">Machines</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
-<li class="current"><a href="databases.html" aria-current="page">Databases</a><ul class="toc"><li><a href="#new-database">New database</a></li><li><a href="#a-databases-page">A database&#39;s page</a></li><li><a href="#its-data-browsed">Its data, browsed</a></li><li><a href="#a-sqlite-file">A SQLite file</a></li><li><a href="#the-passwords">The passwords</a></li><li><a href="#samples">Samples</a></li><li><a href="#an-app-picks-one">An app picks one</a></li><li><a href="#mongodb">MongoDB</a></li><li><a href="#couchdb-for-a-walls-users">CouchDB, for a wall&#39;s users</a></li><li><a href="#its-port-on-another-machine">Its port on another machine</a></li><li><a href="#its-port-on-the-internet">Its port on the internet</a></li><li><a href="#remove">Remove</a></li><li><a href="#for-whoever-runs-it">For whoever runs it</a></li></ul></li>
+<li class="current"><a href="databases.html" aria-current="page">Databases</a><ul class="toc"><li><a href="#new-database">New database</a></li><li><a href="#a-databases-page">A database&#39;s page</a></li><li><a href="#its-data-browsed">Its data, browsed</a></li><li><a href="#a-sqlite-file">A SQLite file</a></li><li><a href="#the-passwords">The passwords</a></li><li><a href="#samples">Samples</a></li><li><a href="#an-app-picks-one">An app picks one</a></li><li><a href="#mongodb">MongoDB</a></li><li><a href="#couchdb-for-a-walls-users">CouchDB, for a wall&#39;s users</a></li><li><a href="#its-port-on-another-machine">Its port on another machine</a></li><li><a href="#its-port-on-the-internet">Its port on the internet</a></li><li><a href="#delete">Delete</a></li><li><a href="#for-whoever-runs-it">For whoever runs it</a></li></ul></li>
 <li><a href="mounts.html">Mounts</a></li>
 <li><a href="deploy.html">Deploy</a></li>
 <li><a href="terminals.html">Terminals from another program</a></li>
@@ -764,13 +764,13 @@ given one opens on it, logged in.</p>
 <p>The page is <strong>Databases</strong>, on <strong>Home</strong>: one table, a row a database, with its
 engine and version, its machine, its size, the apps given it and how it stands. A server with no
 database to show (empty, coming up, failed, its machine away) is a row of its own. A find box
-and the chips <strong>All</strong>, <strong>Running</strong> and <strong>Needs you</strong> narrow it; a click on a row opens the
+and the chips <strong>All</strong>, <strong>Running</strong> and <strong>Issues</strong> narrow it; a click on a row opens the
 database&#39;s page, at <code>/databases/&lt;server&gt;/&lt;database&gt;</code>.</p>
 <h2 id="new-database"><a class="anchor" href="#new-database" aria-hidden="true" tabindex="-1">#</a>New database</h2>
-<p><strong>New database</strong> opens a form of four steps, step by step or on one page, as New service
-does; it opens at <code>/databases/new</code>, from <strong>Database</strong> in New service&#39;s first step, from <strong>+ New
-database here</strong> on a machine&#39;s Databases tab (that machine picked), and from <strong>New database…</strong>
-in an app&#39;s Data tab (that app ticked).</p>
+<p><strong>+ Database</strong> opens New database, a form of four steps, step by step or on one page, as New
+service does; it opens at <code>/databases/new</code>, from <strong>Database</strong> in New service&#39;s first step, from
+<strong>+ Database</strong> on a machine&#39;s Databases tab (that machine picked), and from <strong>New database…</strong> in
+an app&#39;s Data tab (that app ticked).</p>
 <ol>
 <li><strong>Engine:</strong> a tile each, PostgreSQL 17 or 16, MySQL 8.4 or 8.0, MongoDB 8.0 or 7.0, CouchDB 3,
 the official image (<code>docker.io/library/postgres:&lt;version&gt;</code>, <code>mysql:&lt;version&gt;</code>,
@@ -778,28 +778,28 @@ the official image (<code>docker.io/library/postgres:&lt;version&gt;</code>, <co
 database or a sample (below). A MongoDB starts empty.</li>
 <li><strong>Machine:</strong> a tile each, what it is, how many services it runs and its free memory of all,
 with a meter of it; one that is offline or has no docker its agent reaches is shown, and says
-why. <strong>Add a machine</strong> opens New remote and comes back with every answer kept and the new
+why. <strong>Add machine</strong> opens <strong>New machine</strong> and comes back with every answer kept and the new
 machine picked.</li>
 <li><strong>Used by:</strong> every app a row, those on that machine that serviceman starts (a docker image,
-an app folder, a program) ticked or not; one on another machine, a page or an address already
-running is shown, and says why it cannot be. The first one ticked shows what it finds at every
-start, its password hidden: <code>DATABASE_URL=postgresql://orders:••••••@127.0.0.1:&lt;port&gt;/orders</code>,
+an app folder, a program) ticked or not; one on another machine, a page of static files or an
+external address is shown, and says why it cannot be. The first one ticked shows what it finds at
+every start, its password hidden: <code>DATABASE_URL=postgresql://orders:••••••@127.0.0.1:&lt;port&gt;/orders</code>,
 <code>MONGODB_URL=mongodb://orders:••••••@serviceman-db-mongodb-1:27017/orders</code>.</li>
 <li><strong>Review:</strong> its name, up to 32 small letters, digits and <code>_</code>, a letter first (a sample and a
-CouchDB name it themselves); a row per answer, each with <strong>Change</strong>; the rest as it is today:
-reached from its machine only, Adminer as an app (not for a MongoDB: Adminer speaks SQL).</li>
+CouchDB name it themselves); a row per answer, each with <strong>Change</strong>; then its server, its user
+and that it is reached from its machine alone, which it is until its page opens it to another.</li>
 </ol>
-<p><strong>Create database</strong> puts it in a server of that engine and version already up on that machine;
+<p><strong>Create</strong> puts it in a server of that engine and version already up on that machine;
 with none, it brings one up first, named after its engine and the first number free
-(<code>postgresql-1</code>), and says each step as it takes it: pulling the image, making its container,
-waiting for the server to answer, fetching the sample, loading it. Then it makes the database,
+(<code>postgresql-1</code>), and says each step as it takes it: pulling the image, creating its container,
+waiting for the server to answer, downloading the sample, loading it. Then it makes the database,
 with a user of its own named after it, whose rights are on that database alone (in PostgreSQL the
 user owns it, and nobody else may connect to it: PostgreSQL lets every user connect to every
 database unless told otherwise; in MongoDB the user is made in that database, which signs it in,
 as its <code>dbOwner</code>), and gives it to each app ticked, as its Data tab does. A sample
 comes in a server of its own, under its own name. What fails is said in the form, and what was
 made stays made.</p>
-<p>A server that fails is <strong>failed</strong>, with the reason, on its row and its page; <strong>Bring it up again</strong>
+<p>A server that fails is <strong>failed</strong>, with the reason, on its row and its page; <strong>Start</strong>
 there brings it up where it was, with the password its data was made with.</p>
 <p>What serviceman makes on that machine, through its docker&#39;s Engine API, reached over the agent&#39;s
 link:</p>
@@ -840,26 +840,27 @@ that gives its network a limit, which the apps on it share (<a href="remotes.htm
 machine&#39;s page), then its size, its tables (a MongoDB&#39;s collections, a CouchDB&#39;s users) and
 where it is reached from. Under it, two cards side by side, one above the other on a narrow page:</p>
 <ul>
-<li><strong>Given to</strong>: the apps given it, each with its kind and machine, the variable it finds it in
+<li><strong>Used by</strong>: the apps given it, each with its kind and machine, the variable it finds it in
 and how it stands; a CouchDB&#39;s lists the apps whose store for each user it is too, finding it
-at <code>/_couch</code>. <strong>Give it to an app</strong> opens a page of its own,
+at <code>/_couch</code>. <strong>+ App</strong> opens a page of its own,
 <code>/databases/&lt;server&gt;/&lt;database&gt;/give</code>, with every app: those that reach it to tick, on its own
 machine or, for a program, on a machine its port is <a href="#its-port-on-another-machine">brought to</a>,
 then those given it already, ticked and greyed, with their variable, then the others greyed,
 saying why; each one ticked is given it as its Data tab gives one
 (<a href="#an-app-picks-one">below</a>), from its next start.</li>
-<li><strong>How an app reaches it</strong>: the variable it is found in, its user, its URL from a container and
-from its machine (the password as dots), its volume and where in the container it is, and that
-the password stays with serviceman.</li>
+<li><strong>Connection</strong>: the variable it is found in (<strong>Env</strong>), its user and what that user has rights on
+(<strong>Scope</strong>), its URL from a container and from its machine, the password as dots, its volume and
+where in the container it is mounted. serviceman makes the password and puts it into the
+variable: nobody types it, and the page never has it.</li>
 </ul>
-<p>Then <strong>Reached from</strong>, its own machine, each other one its port is brought to and its public
-port, a line each with how it stands, in a pill (active, starting, set aside, or its machine
+<p>Then <strong>Access</strong>, its own machine, each other one its port is brought to and its public
+port, a line each with how it stands, in a pill (active, starting, disabled, or its machine
 offline), and <strong>Copy URL</strong>; on a phone a line&#39;s buttons take a row of their own at its foot. Then
-the databases beside it in its server, and two <strong>Remove…</strong> strips at the foot (<a href="#remove">Remove</a>).
-Coming up, its steps are listed, the one now turning; failed, a red note says why, with <strong>Bring
-it up again</strong>; its machine away, a red note says so, and its numbers are the last read, with
+the databases beside it in its server, and two <strong>Delete…</strong> strips at the foot (<a href="#delete">Delete</a>).
+Coming up, its steps are listed, the one now turning; failed, a red note says why, with
+<strong>Start</strong>; its machine away, a red note says so, and its numbers are the last read, with
 when. A server with no database in it yet is a page of its own, with
-<strong>New database in it</strong>, New database opened on its engine and machine.</p>
+<strong>+ Database</strong>, New database opened on its engine and machine.</p>
 <h2 id="its-data-browsed"><a class="anchor" href="#its-data-browsed" aria-hidden="true" tabindex="-1">#</a>Its data, browsed</h2>
 <p>A MongoDB&#39;s, a PostgreSQL&#39;s or a MySQL&#39;s page has <strong>Browse</strong> in its head, which opens its data
 at <code>/databases/&lt;server&gt;/&lt;database&gt;/browse</code>: the <a href="modules/data_browser.html">Data</a> module
@@ -869,15 +870,15 @@ with <strong>‹‹ First</strong> and <strong>Last ››</strong> beside them 
 takes under 5 s; a pipeline&#39;s never are): Last reads the page that holds the last one, as many
 as there are when it is clicked, never an empty page.
 Plain words find them, <code>ann berlin</code>, in whatever field each is, or a filter does, typed as the
-MongoDB shell types it, <code>{status: &#39;active&#39;, joined: {$gte: ISODate(&#39;2025-06-01&#39;)}}</code>; <strong>Sort
-and fields</strong> opens two more, <code>{joined: -1}</code> and <code>{name: 1, email: 1}</code>, and a click on a header sorts by that key, up, then down, then as found. A click on
+MongoDB shell types it, <code>{status: &#39;active&#39;, joined: {$gte: ISODate(&#39;2025-06-01&#39;)}}</code>; <strong>Options</strong>
+opens two more, <code>{joined: -1}</code> and <code>{name: 1, email: 1}</code>, and a click on a header sorts by that key, up, then down, then as found. A click on
 a row opens <a href="#a-rows-page">the document&#39;s own page</a>: the document whole, as the shell writes it,
 with <strong>Copy</strong>. <strong>Aggregate</strong>, beside Find, runs a pipeline of stages on it, <code>[{$match: {status: &#39;active&#39;}}, {$group: {_id: &#39;$city&#39;, n: {$sum: 1}}}]</code>, a page at a time; a stage that writes
 (<code>$out</code>, <code>$merge</code>) is refused. A page shows as a table or as <strong>JSON</strong>, 20 to 200 to a page, and
 <strong>Recent</strong> runs one of the collection&#39;s last queries again, kept in the browser. <strong>+ Document</strong>
 adds a document, typed as the shell types it; a document&#39;s page has <strong>Edit</strong>, which reads it
 again whole and saves the fields changed alone, never over another hand&#39;s change to them: the
-form says which and what it holds now, with <strong>Read it as it is now</strong>, as a SQL row&#39;s does
+form says which and what it holds now, with <strong>Reload</strong>, as a SQL row&#39;s does
 (<a href="modules/data_browser.html#changing-a-row">Changing a row</a>); and <strong>Delete</strong>, asked
 before it is done. A view&#39;s documents and a pipeline&#39;s results are read alone. A query refused,
 or stopped after 20 s, is said in red above the page, which stays the one the last query found,
@@ -893,7 +894,7 @@ rows, <code>~</code> before a number its engine estimates for a table too big to
 page, opened with no condition, counts them; the database&#39;s head counts the same tables.
 <strong>Find</strong> takes plain words, looked for in every column, or a condition as it goes after <code>WHERE</code>,
 <code>status = &#39;active&#39; AND joined &gt; &#39;2025-06-01&#39;</code>, and
-<strong>Order by and columns</strong> opens <code>joined DESC</code> and <code>name, email</code>; a click on a header orders by
+<strong>Options</strong> opens <code>joined DESC</code> and <code>name, email</code>; a click on a header orders by
 it. <strong>Query</strong>, where Aggregate is, runs a <code>SELECT</code> typed whole, joins and <code>GROUP BY</code> and all, a
 page at a time, with ‹ › alone: its rows are not counted. A cell shows its value as a MongoDB
 document&#39;s does, a number whole to its last
@@ -911,9 +912,9 @@ for their defaults; a row&#39;s page has <strong>Edit</strong>, which reads it a
 the columns changed alone, and <strong>Delete</strong>, asked before it is done. An edit is saved against
 the row as it was read: when another hand (an app) changed one of the columns it changes
 meanwhile, nothing is saved over it, and the form says which and what it holds now, with
-<strong>Read it as it is now</strong>. A value goes in as data, read by its column&#39;s type, never as SQL, and
+<strong>Reload</strong>. A value goes in as data, read by its column&#39;s type, never as SQL, and
 what the database refuses is said in its own words: <code>null value in column &quot;customer&quot; … violates not-null constraint</code>, <code>Cannot add or update a child row: a foreign key constraint fails …</code>. A
-view, and a table no key names a row of, are read alone, said in the table&#39;s head: <code>read only: a view</code>, <code>read only: no primary key</code>. The <a href="modules/data_browser.html#changing-a-row">Data</a>
+view, and a table no key names a row of, are read alone, said in the table&#39;s head: <code>view, read-only</code>, <code>no primary key, read-only</code>. The <a href="modules/data_browser.html#changing-a-row">Data</a>
 module says how each engine is asked.</p>
 <h3 id="a-rows-page"><a class="anchor" href="#a-rows-page" aria-hidden="true" tabindex="-1">#</a>A row&#39;s page</h3>
 <p>A click on a row goes a level in, to a page of its own, with ‹ › to the rows beside it; Back, the
@@ -964,12 +965,12 @@ SQLite&#39;s own, <code>SQLite format 3</code> (read when it is ticked; a file t
 name, has Browse on its card too). A service&#39;s Files tab, its folder on its machine, has it as
 well.</p>
 <p>Browse opens the same page as a database&#39;s data, at
-<code>/remotes/&lt;machine&gt;/files/browse?path=&lt;file&gt;</code>, under Files in the crumbs: Remotes › vps1 ›
+<code>/remotes/&lt;machine&gt;/files/browse?path=&lt;file&gt;</code>, under Files in the crumbs: Machines › vps1 ›
 Files › app.db. Its head is the file&#39;s: its name, <strong>SQLite</strong>, its machine, its path, its size and
-when it last changed, and <strong>Its folder</strong>, which goes back to Files, at the folder it is in. Under
+when it last changed, and <strong>Folder</strong>, which goes back to Files, at the folder it is in. Under
 it, its tables and views down the left, each with its rows (a table too big to count with the
-list counted once its page is opened with no condition); <strong>Find</strong> with a condition, <strong>Order
-by and columns</strong>, <strong>Query</strong> for a <code>SELECT</code> of your own, a page at a time, and a click on a row
+list counted once its page is opened with no condition); <strong>Find</strong> with a condition, <strong>Options</strong> for
+the order and the columns, <strong>Query</strong> for a <code>SELECT</code> of your own, a page at a time, and a click on a row
 opens its own page, <code>…/files/browse/id=5?path=&lt;file&gt;&amp;collection=notes</code>, its JSON, as a
 PostgreSQL&#39;s (<a href="#a-rows-page">A row&#39;s page</a>). An integer keeps every digit
 (<code>9007199254740993</code>), a blob is its hex (<code>0x00ff</code>).</p>
@@ -978,7 +979,7 @@ and nothing of the file leaves the machine but the page asked for. A machine who
 than 22.16 has no <code>node:sqlite</code> whole: its Browse is greyed, and says so. The file is opened
 read only: a <code>DELETE</code> or a <code>DROP</code> typed into the query box is refused, and nothing typed into it
 ever writes. Its rows are read alone, not changed as a database&#39;s are: the file is its app&#39;s own
-data, written by its app, and the table&#39;s head says <code>read only: an app&#39;s file</code>. Each read runs
+data, written by its app, and the table&#39;s head says <code>read-only</code>. Each read runs
 in a process of its own beside the agent, so a query that takes long holds nothing else of the
 machine: it is stopped at 20 s, and when the agent restarts, it ends with it. A file another
 program is writing at that moment is said to be locked, read again a moment later; a <code>.db</code> file
@@ -1040,7 +1041,7 @@ in New database does.</p>
 server, those with a user serviceman made to pick, on the app&#39;s own machine or, for a program,
 on another whose port is <a href="#its-port-on-another-machine">brought to its machine</a>; the others
 greyed, saying why; <strong>New database…</strong> opens New database with the app ticked. A database&#39;s own
-page gives it to apps the same way, from <strong>Give it to an app</strong>. The pick is written into the app&#39;s config as <code>databases</code>, each one variable of its
+page gives it to apps the same way, from <strong>+ App</strong> under <strong>Used by</strong>. The pick is written into the app&#39;s config as <code>databases</code>, each one variable of its
 env:</p>
 <pre><code class="language-json">{
     &quot;name&quot;: &quot;adminer&quot;,
@@ -1147,7 +1148,7 @@ curl -s -H &#39;X-Forwarded-User: alice&#39; -H &quot;X-Forwarded-User-Token: $T
 a user name sent with no token at all with an error, 500 <code>badarg</code>, and lets nobody in either way:
 whatever signs the name takes <code>X-Forwarded-User</code> out of what a visitor sends before it adds its own.</p>
 <h3 id="a-store-for-each-user"><a class="anchor" href="#a-store-for-each-user" aria-hidden="true" tabindex="-1">#</a>A store for each user</h3>
-<p>An app behind a wall picks a CouchDB in its Data tab with <strong>+ Store for each user</strong>, kept in its
+<p>An app behind a wall picks a CouchDB in its Data tab with <strong>+ Per-user store</strong>, kept in its
 config as <code>&quot;store&quot;: {&quot;server&quot;: &quot;couchdb-1&quot;}</code>. It needs no variable and no code of its own on a
 server: a page, one HTML file, uses it as it is. At <code>/_couch</code> on the app&#39;s own name, each user its
 wall signs in has a database of their own:</p>
@@ -1237,8 +1238,8 @@ store, as it reads them all:</p>
     return all.rows.map(v =&gt; v.doc).filter(v =&gt; v.type === &#39;todo&#39;);
 }
 </code></pre>
-<p>To run it: drop <code>index.html</code> on <strong>Services</strong>, give the page a wall in its <strong>Settings</strong> (Sign-in), and
-pick a CouchDB in its <strong>Data</strong> tab with <strong>+ Store for each user</strong>. Then give it a public address on
+<p>To run it: drop <code>index.html</code> on <strong>Services</strong>, give the page a wall in its <strong>Settings</strong> (<strong>Auth</strong>), and
+pick a CouchDB in its <strong>Data</strong> tab with <strong>+ Per-user store</strong>. Then give it a public address on
 the machine that CouchDB runs on (its page, <strong>Public addresses</strong>): the store is answered at that
 machine&#39;s door, and only there. Each user who signs in gets a list of their own; two users never
 see each other&#39;s.</p>
@@ -1254,9 +1255,9 @@ that is part of the server. mongodb-1 on vps1, reached on vps2 at <code>127.0.0.
 with <code>{&quot;forwards&quot;: [{&quot;to&quot;: {&quot;remote&quot;: &quot;vps2&quot;, &quot;port&quot;: 27017}}]}</code>, the whole list each time, an
 empty one taking them all out; a place it showed up before keeps its label. Nothing listens
 outside the machine&#39;s loopback, and nothing opens to the internet.</p>
-<p><strong>Reached from</strong>, on a database&#39;s page, lists its own machine and each other one its port is
+<p><strong>Access</strong>, on a database&#39;s page, lists its own machine and each other one its port is
 brought to, with the programs there that picked it, which find it there (a container there
-does not), then its public port (<a href="#its-port-on-the-internet">below</a>); <strong>+ a machine</strong> brings it to another, at the
+does not), then its public port (<a href="#its-port-on-the-internet">below</a>); <strong>+ Machine</strong> brings it to another, at the
 port its engine listens on unless another is typed, and <strong>×</strong> takes it away from one, saying
 which apps there find it no more. A program or an app folder on that machine
 <a href="#an-app-picks-one">picks it</a> in its Data tab, and finds it at the forward&#39;s port. <strong>Copy URL</strong>
@@ -1266,17 +1267,17 @@ on the clipboard, to connect by hand (a shell there, or Compass on the laptop):<
 </code></pre>
 <p>It is the one answer that holds a password, <code>GET /api/v1/databases/&lt;server&gt;/url?database=orders&amp;remote=vps2</code>,
 the owner&#39;s alone, written in the log as <code>database_url_given</code>, the password left out; the page
-keeps it nowhere, and its button&#39;s hint shows it as dots.</p>
+keeps it nowhere, and its button&#39;s hint says that the password is in what it copies.</p>
 <p>Docker picks the server&#39;s port as its container starts, and picks another at a later start
 once the machine or its docker restarted. serviceman reads the port again when the machine&#39;s
 agent dials in (and a few times in the minutes after, for a container docker starts late), and
 every few seconds while Databases is open: a new one is kept, a program on the machine gets it
 at its next start, and the server&#39;s forwards come from it, said in the log as
-<code>database_port_moved</code> and <code>database_forwards_follow</code>. <strong>Remove…</strong> takes its forwards out with
+<code>database_port_moved</code> and <code>database_forwards_follow</code>. <strong>Delete…</strong> takes its forwards out with
 it, and its answer names them, <code>forwards_removed</code>. A token neither sees them nor writes one.</p>
 <h2 id="its-port-on-the-internet"><a class="anchor" href="#its-port-on-the-internet" aria-hidden="true" tabindex="-1">#</a>Its port on the internet</h2>
 <p>A MongoDB&#39;s port, on its machine&#39;s public address, for a client anywhere: an app in the cloud,
-Compass at home. <strong>+ the internet</strong>, under <strong>Reached from</strong>, opens it: its port there, 27017
+Compass at home. <strong>+ Public</strong>, under <strong>Access</strong>, opens it: its port there, 27017
 unless another is typed; <strong>TLS</strong>, on unless unticked; and who may connect, the addresses and
 networks typed (<code>203.0.113.5, 10.0.0.0/8</code>), or anyone when none is. <strong>Change</strong> sets them again,
 and <strong>×</strong> closes it. It is a forward that is part of the server, its <code>to</code> on the server&#39;s own
@@ -1308,13 +1309,13 @@ for its public port. Unticked, the port speaks no TLS: the password is never sen
 sign-in, SCRAM, does not send it), but every query and answer is readable on the way.</p>
 <p><strong>The firewall.</strong> With the port, serviceman lets it in through the machine&#39;s firewall, ufw, by
 its agent, as root: a rule for each address it lets in, <code>allow proto tcp from &lt;address&gt; to any port 27017</code>, or one from anywhere, each with the comment <code>serviceman:&lt;server&gt;:public</code>; <strong>Change</strong>
-replaces them, <strong>×</strong> and <strong>Remove…</strong> take them out (<code>database_firewall</code>). With ufw off nothing is
+replaces them, <strong>×</strong> and <strong>Delete…</strong> take them out (<code>database_firewall</code>). With ufw off nothing is
 written, and the line under it, by a shield, says the port is open to whoever reaches the
 machine; ufw that cannot be run (no ufw, no sudo) is said there too (<code>database_firewall_error</code>),
 the rule left to the machine&#39;s <strong>Firewall</strong> tab. Its port and who it lets in are changed on its
 database&#39;s page: an edit on <strong>Forwards</strong> keeps its TLS and who it lets in, and tells no firewall.</p>
-<h2 id="remove"><a class="anchor" href="#remove" aria-hidden="true" tabindex="-1">#</a>Remove</h2>
-<p>At the foot of a database&#39;s page are two strips, each with a <strong>Remove…</strong> of its own. It asks
+<h2 id="delete"><a class="anchor" href="#delete" aria-hidden="true" tabindex="-1">#</a>Delete</h2>
+<p>At the foot of a database&#39;s page are two strips, each with a <strong>Delete…</strong> of its own. It asks
 where it stands: what goes, what stays, the apps given it, and the name of what goes typed again.</p>
 <ul>
 <li><strong>The database</strong> goes with its data and with the user serviceman made for it, password and
@@ -1325,7 +1326,8 @@ volumes its image declares (a MongoDB&#39;s <code>/data/configdb</code>). A Couc
 its databases are its app&#39;s, and so has a server with no database in it.</li>
 </ul>
 <p>An app that picked a database loses it at once, and stops at its next start, saying which one is
-gone. A machine that is offline keeps them: Remove is refused until it is back.</p>
+gone. A machine that is offline keeps them: Delete is refused until it is back. What is deleted has no
+backup: serviceman keeps no copy of a database.</p>
 <h2 id="for-whoever-runs-it"><a class="anchor" href="#for-whoever-runs-it" aria-hidden="true" tabindex="-1">#</a>For whoever runs it</h2>
 <div class="table-wrap"><table>
 <thead>

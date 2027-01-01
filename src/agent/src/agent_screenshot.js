@@ -54,7 +54,7 @@ async function agent_screenshot(options)
     const until = Date.now() + ALL_MS;
     for (const item of candidates(options, file)) {
         if (Date.now() >= until) {
-            tried.push(`${item.method}: not asked — the ones before it took the time there was`);
+            tried.push(`${item.method}: skipped, out of time`);
             continue;
         }
         // Every way in is given a few seconds and then stopped. A screenshot tool that waits is
@@ -101,13 +101,13 @@ function where(pid)
 function why(answer, size, file)
 {
     if (answer.killed) {
-        return `waited longer than ${Math.round(EACH_MS/1000)}s and was stopped — it wants somebody at that machine to click something`;
+        return `timeout after ${Math.round(EACH_MS/1000)}s: needs a click on that machine`;
     }
     if ((size !== null) && (big_enough(size) === false)) {
-        return `wrote a ${size.width}×${size.height} picture, which is not this screen`;
+        return `${size.width}×${size.height} picture, not this screen`;
     }
     if (size !== null) {
-        return `wrote a ${size.width}×${size.height} picture of one flat colour — the screen is off or locked, or this way in cannot see what is drawn`;
+        return `blank ${size.width}×${size.height} picture: screen off or locked`;
     }
     const printed = (answer.stderr || answer.stdout || '').trim();
     if (printed !== '') {

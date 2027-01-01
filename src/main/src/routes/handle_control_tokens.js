@@ -114,7 +114,7 @@ async function session_open(app, req, res)
     const caller = control_caller(app, {headers: {authorization: `Bearer ${token}`}});
     if ((caller === null) || (caller.owner === false)) {
         log_event(app, 'control_sign_in_refused', {client: req.socket.remoteAddress, reason: (caller === null) ? 'unknown_token' : 'not_the_owner'});
-        send_json(res, 401, {error: (caller === null) ? 'That is not the owner\'s token' : 'An agent\'s token is sent with each request, not signed in'});
+        send_json(res, 401, {error: (caller === null) ? 'Not the owner\'s token' : 'An agent\'s token cannot sign in'});
         return;
     }
     log_event(app, 'control_signed_in', {client: req.socket.remoteAddress});
@@ -187,14 +187,14 @@ async function fields_read(app, req, res)
     const asked = ((body === null) || (typeof body !== 'object')) ? {} : body;
     const label = (typeof asked.label === 'string') ? asked.label.trim() : '';
     if ((label === '') || (label.length > LABEL_MAX) || /[\r\n]/.test(label)) {
-        send_json(res, 400, {error: `a token has a label: one line, up to ${LABEL_MAX} characters`});
+        send_json(res, 400, {error: `Label required: one line, up to ${LABEL_MAX} characters`});
         return null;
     }
     const named = Array.isArray(asked.remotes) ? Array.from(new Set(asked.remotes.map(String))) : [];
     const remotes = named.includes('*') ? ['*'] : named;
     const unknown = remotes.filter(v => (v !== '*') && (app.remote_by_name[v] === undefined));
     if (unknown.length > 0) {
-        send_json(res, 400, {error: `no remote named ${unknown.map(v => JSON.stringify(v)).join(', ')}`});
+        send_json(res, 400, {error: `No machine named ${unknown.map(v => JSON.stringify(v)).join(', ')}`});
         return null;
     }
     const rights = Array.isArray(asked.rights) ? Array.from(new Set(asked.rights.map(String))) : [];

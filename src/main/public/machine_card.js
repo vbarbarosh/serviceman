@@ -7,8 +7,8 @@ const MEMORY_LOW = 0.85;
 
 // A machine as a step's tile draws it, from its remote in the status, what it is drawn as
 // (server, laptop, home) and how many services it runs: {value, title, icon, dot, lines,
-// meter, away}. lines are what it is and its services, or its free disk for a step that keeps
-// files there (disk true), then its free memory of all, or since when it is offline; meter is
+// meter, away}. lines are its title, its services, or its free disk for a step that keeps files
+// there (disk true), then its free memory of all, or since when it is offline; meter is
 // the share of memory used, 0 to 1, and whether it runs low, or null when the agent has not said
 function machine_card(remote, kind, count, disk)
 {
@@ -16,13 +16,11 @@ function machine_card(remote, kind, count, disk)
     const online = (remote.phase === 'online');
     const disk_free = ((disk === true) && (machine !== null) && (machine.disk !== undefined) && (machine.disk.free !== null)) ? machine.disk.free : null;
     const services = (count === 1) ? '1 service' : `${count} services`;
-
-    // Kept whole: a line too long for its tile breaks before it, never in "72 GB disk free"
-    const has = ((disk_free === null) ? services : `${size_words(disk_free)} disk free`).replace(/ /g, '\u00a0');
-    const lines = [[(remote.title && (remote.title !== remote.name)) ? remote.title : '', has].filter(v => v !== '').join(' · ')];
+    const has = (disk_free === null) ? services : `${size_words(disk_free)} disk free`;
+    const lines = (remote.title && (remote.title !== remote.name)) ? [remote.title, has] : [has];
     let meter = null;
     if (online === false) {
-        lines.push(((remote.left_at === null) || (remote.left_at === undefined)) ? 'not connected yet' : `offline since ${clock_of(remote.left_at)}`);
+        lines.push(((remote.left_at === null) || (remote.left_at === undefined)) ? 'Not connected' : `Offline since ${clock_of(remote.left_at)}`);
     }
     else if ((machine !== null) && (machine.mem !== undefined) && (machine.mem.free !== null) && (machine.mem.total > 0)) {
         lines.push(`${size_words(machine.mem.free)} of ${size_words(machine.mem.total)} free`);

@@ -27,10 +27,10 @@ const doc_page = {
     </nav>
     <page-head category="docs" :title="doc.name" :icon="item.icon">
         <template v-if="(item.says !== '')" #says>{{ item.says }}</template>
-        <template v-if="(section !== null)" #acts><button type="button" @click="$emit('pick', section.key)">Open {{ section.name }}</button></template>
+        <template v-if="(section !== null)" #acts><button type="button" @click="$emit('pick', section.key)">Open</button></template>
     </page-head>
     <nav v-if="(doc.parts.length > 0)" class="doc-parts" aria-label="On this page">
-        <b>On this page</b>
+        <b>Contents</b>
         <a v-for="part of doc.parts" :key="part.id" :href="('#' + part.id)">{{ part.name }}</a>
     </nav>
     <section class="card doc-card"><div ref="text" class="doc-text" v-html="doc.html"/></section>

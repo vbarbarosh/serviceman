@@ -61,12 +61,12 @@ async function app_apply_config(app, config, given)
     const running = app.config;
     if (JSON.stringify([config.listen, config.control]) !== JSON.stringify([running.listen, running.control])) {
         out.restart_needed = true;
-        note('listen or control changed — that part waits for a serviceman restart');
+        note('listen, control: serviceman restart required');
     }
     // The names of the apps are answered on a port opened at the start
     if ((config.apps.dns !== running.apps.dns) || (config.apps.address !== running.apps.address) || ((config.apps.dns !== null) && (config.apps.domain !== running.apps.domain))) {
         out.restart_needed = true;
-        note('apps.dns, apps.address or the domain they answer changed — that part waits for a serviceman restart');
+        note('apps.dns, apps.address, apps.domain: serviceman restart required');
     }
     // Which services run now, or are on their way to: a changed definition takes the old one's
     // place as it was, running or stopped, and a save never starts one that was stopped
@@ -106,7 +106,7 @@ async function app_apply_config(app, config, given)
         }
         next_services.push(service);
         fresh.push(service);
-        note((old === undefined) ? `${service.name}: new service` : `${service.name}: the definition changed`);
+        note((old === undefined) ? `${service.name}: new service` : `${service.name}: definition changed`);
     }
     for (const service of app.services) {
         if (next_services.includes(service)) {
@@ -120,10 +120,10 @@ async function app_apply_config(app, config, given)
             let left = '';
             if ((service_phase(service) !== 'stopped') || service.state.instances.some(v => v.restart_timer !== null)) {
                 try {
-                    await service_stop(app, service, `the service was renamed to ${renamed_to}`);
+                    await service_stop(app, service, `renamed to ${renamed_to}`);
                 }
                 catch (error) {
-                    left = ` — ${left_said(error)}`;
+                    left = `, ${left_said(error)}`;
                 }
             }
             services_held.rename(app, service.name, renamed_to);
@@ -134,7 +134,7 @@ async function app_apply_config(app, config, given)
             service_moves.forget(app, service.name);
             service_commits.forget(app, service.name);
             const done = await service_uninstall(app, service).catch(left_said);
-            note(`${service.name}: removed from the config — ${((done === null) || (done === '')) ? 'anything running keeps running' : done}`);
+            note(`${service.name}: removed${((done === null) || (done === '')) ? '' : `, ${done}`}`);
         }
         else {
             await copies_left_stop(app, config, service, note);
@@ -232,11 +232,11 @@ async function copies_left_stop(app, config, service, note)
             continue;
         }
         try {
-            await instance_stop(app, service, instance, `it runs on ${next.remotes.join(', ')} from now on`);
-            note(`${service.name}: stopped on ${name}, which it runs on no more`);
+            await instance_stop(app, service, instance, `moved to ${next.remotes.join(', ')}`);
+            note(`${service.name}: stopped on ${name}`);
         }
         catch (error) {
-            note(`${service.name}: left running on ${name} — ${error.message}`);
+            note(`${service.name}: still running on ${name}: ${error.message}`);
         }
     }
 }
@@ -246,14 +246,14 @@ async function copies_left_stop(app, config, service, note)
 // the service here, and stop every save after this one at the same place.
 function left_said(error)
 {
-    return `left on its machine as it is: ${error.message}`;
+    return `still running: ${error.message}`;
 }
 
 // Stopped and started again as a pull of its images does it, so its address is found again
 // where the container made again publishes it
 async function folder_start_again(app, service)
 {
-    await service_stop(app, service, 'the databases it picked changed');
+    await service_stop(app, service, 'databases changed');
     await service_ensure_running(app, service);
 }
 
@@ -277,16 +277,16 @@ function remotes_apply(app, config, note)
         // the machine changed, so it does not have to dial in again
         if ((old !== undefined) && (JSON.stringify(Object.assign({}, old_item, LINK_KEPT)) === JSON.stringify(Object.assign({}, item, LINK_KEPT)))) {
             if (old_item.title !== item.title) {
-                note(`remote ${item.name}: its title changed`);
+                note(`machine ${item.name}: title changed`);
             }
             if (JSON.stringify(old_item.tags) !== JSON.stringify(item.tags)) {
-                note(`remote ${item.name}: its tags changed`);
+                note(`machine ${item.name}: tags changed`);
             }
             if (JSON.stringify([old_item.logs, old_item.log_dirs]) !== JSON.stringify([item.logs, item.log_dirs])) {
-                note(`remote ${item.name}: logs ${item.logs}${(item.log_dirs.length === 0) ? '' : `, and ${(item.log_dirs.length === 1) ? 'a folder' : `${item.log_dirs.length} folders`}`}`);
+                note(`machine ${item.name}: logs ${item.logs}${(item.log_dirs.length === 0) ? '' : `, ${item.log_dirs.length} ${(item.log_dirs.length === 1) ? 'folder' : 'folders'}`}`);
             }
             if (JSON.stringify(old_item.inbound) !== JSON.stringify(item.inbound)) {
-                note(`remote ${item.name}: the names its door answers changed`);
+                note(`machine ${item.name}: domains changed`);
             }
             old.title = item.title;
             old.tags = item.tags;
@@ -302,7 +302,7 @@ function remotes_apply(app, config, note)
             remote_linked_known(app, item.name, 'never');
         }
         next.push(Object.assign({}, item, {state: remote_state(remote_linked_known(app, item.name))}));
-        note((old === undefined) ? `remote ${item.name}: new remote, waiting for its agent to dial in` : `remote ${item.name}: the definition changed, its agent must dial in again`);
+        note((old === undefined) ? `machine ${item.name}: new, not connected yet` : `machine ${item.name}: definition changed, agent reconnecting`);
         link_drop(app, old, 'the definition changed');
         out.push(item.name);
     }
@@ -312,7 +312,7 @@ function remotes_apply(app, config, note)
         }
         link_drop(app, remote, 'taken out of the config');
         if (config.remotes.some(v => v.name === remote.name) === false) {
-            note(`remote ${remote.name}: removed from the config`);
+            note(`machine ${remote.name}: removed`);
             remote_linked_known(app, remote.name, null);
             removed.push(remote.name);
         }

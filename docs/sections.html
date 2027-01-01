@@ -723,13 +723,13 @@ img {
 <h2>Docs</h2>
 <ul>
 <li><a href="overview.html">Overview</a></li>
-<li class="current"><a href="sections.html" aria-current="page">Sections</a><ul class="toc"><li><a href="#remotes">Remotes</a></li><li><a href="#services">Services</a></li><li><a href="#databases">Databases</a></li><li><a href="#boards">Boards</a></li><li><a href="#storage">Storage</a></li><li><a href="#shared-folders">Shared folders</a></li><li><a href="#mounts">Mounts</a></li><li><a href="#forwards">Forwards</a></li><li><a href="#addresses">Addresses</a></li><li><a href="#doors">Doors</a></li><li><a href="#tailscale">Tailscale</a></li><li><a href="#authwall">Authwall</a></li><li><a href="#secrets">Secrets</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#health">Health</a></li><li><a href="#security">Security</a></li><li><a href="#logline">Logline</a></li><li><a href="#load-tests">Load tests</a></li><li><a href="#map">Map</a></li><li><a href="#config">Config</a></li></ul></li>
+<li class="current"><a href="sections.html" aria-current="page">Sections</a><ul class="toc"><li><a href="#machines">Machines</a></li><li><a href="#services">Services</a></li><li><a href="#databases">Databases</a></li><li><a href="#boards">Boards</a></li><li><a href="#storage">Storage</a></li><li><a href="#shared-folders">Shared folders</a></li><li><a href="#mounts">Mounts</a></li><li><a href="#forwards">Forwards</a></li><li><a href="#addresses">Addresses</a></li><li><a href="#domains">Domains</a></li><li><a href="#tailscale">Tailscale</a></li><li><a href="#authwall">Authwall</a></li><li><a href="#secrets">Secrets</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#health">Health</a></li><li><a href="#security">Security</a></li><li><a href="#logline">Logline</a></li><li><a href="#load-tests">Load tests</a></li><li><a href="#map">Map</a></li><li><a href="#config">Config</a></li></ul></li>
 <li><a href="philosophy.html">Philosophy</a></li>
 <li><a href="usecases.html">Use cases</a></li>
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Remotes</a></li>
+<li><a href="remotes.html">Machines</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -760,9 +760,9 @@ img {
 <p>What each section of the control page is, how it works and how to use it: a topic for each, in the
 order <strong>Home</strong> lists them. The book beside a section&#39;s name opens its topic, and <strong>Documentation</strong>,
 at the foot of Home&#39;s list, has them all.</p>
-<h2 id="remotes"><a class="anchor" href="#remotes" aria-hidden="true" tabindex="-1">#</a>Remotes</h2>
-<p>A remote is a machine that serviceman runs things on: a laptop, a box at home, a VPS. A small program
-there, the agent, dials serviceman and does what it is told.</p>
+<h2 id="machines"><a class="anchor" href="#machines" aria-hidden="true" tabindex="-1">#</a>Machines</h2>
+<p>What serviceman runs things on: a laptop, a box at home, a VPS. A small program on each, the agent,
+dials serviceman and does what it is told. The config calls a machine a remote, under <code>remotes</code>.</p>
 <p><span class="picture"><svg role="img" aria-label="The agent of each machine dials out to serviceman, so no machine opens a port. Orders, files and numbers ride that one link both ways." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 186" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="185" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
     <rect x="20" y="36" width="160" height="80" rx="6" fill="var(--panel, #ffffff)" stroke="var(--line-strong, #b7bfc8)"/>
@@ -796,9 +796,9 @@ second, then less and less often, down to once in 30 seconds, and what runs is t
 </ul>
 <h3 id="add-one"><a class="anchor" href="#add-one" aria-hidden="true" tabindex="-1">#</a>Add one</h3>
 <ol>
-<li>Press <strong>New remote</strong> and give it a name. That makes its token.</li>
+<li>Press <strong>Machine</strong> and give it a name. That makes its token.</li>
 <li>Copy the lines shown and run them on the machine. The page says when it is connected.</li>
-<li><strong>Put a service on it</strong>, or leave that for later.</li>
+<li><strong>Add service</strong>, or leave that for later.</li>
 </ol>
 <h3 id="good-to-know"><a class="anchor" href="#good-to-know" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
@@ -806,15 +806,15 @@ second, then less and less often, down to once in 30 seconds, and what runs is t
 <li>Mounts, shared folders, encrypted volumes and a restart from here need the agent&#39;s root half:
 <code>sudo bin/install-root</code> in the agent&#39;s folder, once.</li>
 <li><strong>Updates</strong> says what apt has waiting on each machine and installs it on all you tick.</li>
-<li>A machine&#39;s <strong>Settings</strong> has <strong>Drawn as</strong>: a server, a laptop or a home computer, its icon on
+<li>A machine&#39;s <strong>Settings</strong> has <strong>Icon</strong>: a server, a laptop or a home computer, its icon on
 every page.</li>
 <li>A restart of the agent touches nothing it started.</li>
 </ul>
 <h3 id="read-more"><a class="anchor" href="#read-more" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
-<li>In full: <a href="remotes.html">Remotes</a>, <a href="remotes.html#its-updates">Its updates</a>,
+<li>In full: <a href="remotes.html">Machines</a>, <a href="remotes.html#its-updates">Its updates</a>,
 <a href="remotes.html#when-something-is-wrong">When something is wrong</a>.</li>
-<li>See also: <a href="#doors">Doors</a>, <a href="#health">Health</a>, <a href="#security">Security</a>.</li>
+<li>See also: <a href="#domains">Domains</a>, <a href="#health">Health</a>, <a href="#security">Security</a>.</li>
 </ul>
 <h2 id="services"><a class="anchor" href="#services" aria-hidden="true" tabindex="-1">#</a>Services</h2>
 <p>A service is one thing that answers at an address: a docker image, a program, a folder of files, or
@@ -899,14 +899,14 @@ once.</li>
 <li>It is named after the file, and its name becomes its address: <code>My Notes.zip</code> answers at
 <code>my-notes.localhost</code> on the computer serviceman runs on, and at <code>my-notes.apps.example.com</code> too
 once the config has a domain for apps. The card answers with the link that opens it.</li>
-<li><strong>From GitHub</strong> does the same with a repository that has pages ready to open, a private one with a
-token. <strong>An app on a socket</strong> adds a program that listens on a socket file, and <strong>A file browser</strong>
+<li><strong>GitHub</strong> does the same with a repository that has pages ready to open, a private one with a
+token. <strong>Socket</strong> adds a program that listens on a socket file, and <strong>File browser</strong>
 opens a folder of a machine.</li>
-<li>A new version goes on the page&#39;s own card: drop it there, or press <strong>New version…</strong>. It is swapped
+<li>A new version goes on the page&#39;s own card: drop it there, or press <strong>Upload…</strong>. It is swapped
 in whole, so a visitor meets the old one or the new one. An app folder keeps its <code>data/</code>, and one
 whose new version does not start is back on the old one by itself.</li>
 <li>One from GitHub has <strong>Update</strong> there instead: it takes what is in the repository now. Its own page
-has the same, <strong>Update from GitHub</strong>. An app folder has <strong>Update</strong> on its page once a newer commit is
+has the same button. An app folder has <strong>Update</strong> on its page once a newer commit is
 there; the card <strong>GitHub</strong> of its <strong>Settings</strong> gives it a repository.</li>
 </ul>
 <h3 id="good-to-know-1"><a class="anchor" href="#good-to-know-1" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
@@ -919,10 +919,10 @@ asked for what, how it was answered, and what was not found.</li>
 <li>The machine a service is on stands on its card, in its row and under its name on its page, where a
 click opens that machine. A page or a folder of files is on the machine serviceman itself runs on:
 serviceman keeps it there and serves it.</li>
-<li>A change to what a service runs waits for its next start: <strong>Save, restart later</strong>, or <strong>Save and
-restart</strong>.</li>
+<li>A change to what a service runs waits for its next start: <strong>Save</strong>, or <strong>Save and restart</strong> to have
+it now.</li>
 <li>After <strong>Stop</strong>, a service that starts on demand still wakes at its next visit. One that is always
-up stays stopped until you press <strong>Start</strong>.</li>
+up stays stopped until you press <strong>Start</strong>: neither a <strong>Save</strong> nor its machine coming back starts it.</li>
 <li>After two failed starts in a row serviceman stops trying and says why. <strong>Start</strong>, a change to its
 settings, or its machine coming back lets it try again.</li>
 <li><strong>Settings</strong>, at the top, has what holds for every app, which is a page, an app folder or a program
@@ -981,19 +981,20 @@ it.</li>
 </ul>
 <h3 id="make-one-1"><a class="anchor" href="#make-one-1" aria-hidden="true" tabindex="-1">#</a>Make one</h3>
 <ol>
-<li>Press <strong>New database</strong> and pick the engine, and what it starts with.</li>
+<li>Press <strong>Database</strong> and pick the engine, and what it starts with.</li>
 <li>Pick the machine, then the apps that get it, or none yet.</li>
-<li><strong>Review</strong> shows all of it. <strong>Create database</strong> says each step as it takes it.</li>
+<li><strong>Review</strong> shows all of it. <strong>Create</strong> says each step as it takes it.</li>
 </ol>
 <h3 id="good-to-know-2"><a class="anchor" href="#good-to-know-2" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
-<li><strong>Browse</strong> opens the data. <strong>Give it to an app</strong> hands it to one more app.</li>
-<li>Under <strong>Reached from</strong>, the database is brought to another machine. A MongoDB alone may be opened to
-the internet too.</li>
+<li><strong>Browse</strong> opens the data. <strong>App</strong>, under <strong>Used by</strong>, hands it to one more app.</li>
+<li>Under <strong>Access</strong>, <strong>Machine</strong> brings the database to another machine, where it answers on
+<code>127.0.0.1</code>. A MongoDB alone may be opened to the internet too, by <strong>Public</strong>.</li>
 <li>Passwords stay in <code>data/databases.json</code>, never in the config. <strong>Copy URL</strong> copies an address with
 the password in it.</li>
-<li><strong>Remove…</strong> at the foot of a database takes that one alone. Under it, its server has a
-<strong>Remove…</strong> of its own, which takes every database in it. Each asks for the name of what goes.</li>
+<li><strong>Delete…</strong> at the foot of a database takes that one alone. Under it, its server has a
+<strong>Delete…</strong> of its own, which takes every database in it. Each asks for the name of what goes. No
+backup of it is kept.</li>
 <li>A SQLite file is opened from a machine&#39;s <strong>Files</strong>, to read.</li>
 </ul>
 <h3 id="read-more-2"><a class="anchor" href="#read-more-2" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
@@ -1041,8 +1042,8 @@ it, over the tailnet when it is on another machine.</li>
 <h3 id="make-one-2"><a class="anchor" href="#make-one-2" aria-hidden="true" tabindex="-1">#</a>Make one</h3>
 <ol>
 <li>Press <strong>New board</strong>. It is made at once, and its page opens.</li>
-<li>Drag apps from <strong>Every app</strong> to <strong>On the board</strong>, or press the <strong>+</strong> of one to put it last. Drag
-them there to change the order.</li>
+<li>Drag apps from <strong>All apps</strong> to <strong>Board</strong>, or press the <strong>+</strong> of one to put it last. Drag them there
+to change the order.</li>
 <li>In the same way put each machine it is for under <strong>Published on</strong>; or tick it under <strong>Boards</strong> in
 that machine&#39;s <strong>Settings</strong>.</li>
 <li>On that machine press its address in the list, or open it there: <code>http://apps.localhost:3000/</code>.
@@ -1051,13 +1052,15 @@ Its <strong>Name</strong> is that address, and may be changed.</li>
 <h3 id="good-to-know-3"><a class="anchor" href="#good-to-know-3" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>Each change is saved at once. A board on no machine is a draft.</li>
+<li>Its address opens in a browser of the machines it is published on, and nowhere else: each of them
+has its own.</li>
 <li>It needs agent 1.40 or newer on that machine.</li>
 <li><strong>Remove…</strong> takes the board away from every machine it is on. The apps stay.</li>
 </ul>
 <h3 id="read-more-3"><a class="anchor" href="#read-more-3" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="config.html#app-boards">App boards</a>.</li>
-<li>See also: <a href="#services">Services</a>, <a href="#remotes">Remotes</a>.</li>
+<li>See also: <a href="#services">Services</a>, <a href="#machines">Machines</a>.</li>
 </ul>
 <h2 id="storage"><a class="anchor" href="#storage" aria-hidden="true" tabindex="-1">#</a>Storage</h2>
 <p>What services keep, and the machine each folder is on. A container is made again at every change of
@@ -1097,6 +1100,8 @@ runs in no container: its files stay in its folder, which its Settings names.</l
 <li>A volume is one file on a machine&#39;s disk, opened at a folder there. A stolen disk shows random
 bytes and a size.</li>
 <li><strong>New volume</strong> makes one: its machine, its name and folder, its size and passphrase.</li>
+<li>It takes only the room that is written to it, grows later with <strong>Grow</strong>, and copies in the files the
+folder has. The unencrypted copy stays beside it until you delete it.</li>
 <li>After a reboot it is closed: <strong>Open…</strong> asks for the passphrase again. serviceman keeps it nowhere,
 so without it the volume stays closed for good.</li>
 </ul>
@@ -1148,18 +1153,19 @@ sizes, Garage the bytes.</li>
 </ul>
 <h3 id="make-one-3"><a class="anchor" href="#make-one-3" aria-hidden="true" tabindex="-1">#</a>Make one</h3>
 <ol>
-<li>The first time, press <strong>Set up the home</strong> and pick a machine with docker, the agent&#39;s root half
-and a tailnet address.</li>
+<li>The first time, under <strong>Set up storage</strong>, pick a machine with docker, the agent&#39;s root half and a
+tailnet address, and press <strong>Set up</strong>. It takes a few minutes.</li>
 <li>Press <strong>New shared folder</strong>: its name, the first machine and the path there. After <strong>Review</strong>,
-<strong>Create folder</strong> makes it.</li>
-<li><strong>Mount on a machine…</strong> puts it on one more, to read and write, or to read only.</li>
+<strong>Create</strong> makes it.</li>
+<li><strong>Mount…</strong> puts it on one more, to read and write, or to read only.</li>
 </ol>
 <h3 id="good-to-know-4"><a class="anchor" href="#good-to-know-4" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>The home holds the only copy: the files are as safe as its disk.</li>
+<li>While the home is away the folders mounted already go on, and no new one is made.</li>
 <li>A machine that is offline sees an empty folder.</li>
 <li>A database does not go in it. It wants a disk of its own.</li>
-<li><strong>Delete…</strong> works once no machine mounts the folder.</li>
+<li><strong>Delete…</strong> works once no machine mounts the folder. Its files stay in the trash for a day.</li>
 </ul>
 <h3 id="read-more-5"><a class="anchor" href="#read-more-5" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
@@ -1204,12 +1210,13 @@ goes, and why.</li>
 </ol>
 <h3 id="good-to-know-5"><a class="anchor" href="#good-to-know-5" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
-<li>The folder may be serviceman&#39;s own <code>data/</code> too: under <strong>From</strong>, pick <strong>this host</strong>.</li>
+<li>The folder may be serviceman&#39;s own <code>data/</code> too: under <strong>From</strong>, pick <strong>serviceman host</strong>.</li>
 <li>The machine that mounts needs the agent&#39;s root half. sshfs is installed there when it is missing.</li>
 <li>The path there must be empty, or not there yet.</li>
 <li>While the machine with the files is away, the folder answers nothing.</li>
 <li>root over there reads all that the mount shows: mount the part that is needed, not the whole.</li>
-<li><strong>Set aside</strong> takes a mount off and keeps it written down. <strong>Forget it…</strong> takes it away.</li>
+<li><strong>Disable</strong> takes a mount off and keeps it written down, <strong>Enable</strong> mounts it again. <strong>Remove…</strong>
+takes it away. The files stay where they are.</li>
 </ul>
 <h3 id="read-more-6"><a class="anchor" href="#read-more-6" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
@@ -1251,14 +1258,16 @@ service there. There is no ssh and no key.</li>
 <li>Press <strong>New forward</strong>.</li>
 <li><strong>From</strong> is where the service is: the machine, and its port or socket file.</li>
 <li><strong>To</strong> is where it shows up: the machine, and the port or socket file there.</li>
-<li><strong>Review</strong> shows all of it, and <strong>Add the forward</strong> makes it.</li>
+<li><strong>Review</strong> shows all of it, and <strong>Add</strong> makes it.</li>
 </ol>
 <h3 id="good-to-know-6"><a class="anchor" href="#good-to-know-6" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
-<li>Both ends may be one machine: that gives an app of yours a <code>localhost</code> address there.</li>
-<li>serviceman itself may be an end, with no agent.</li>
+<li>Both ends may be one machine: that gives an app of yours a <code>localhost</code> address there. Its agent
+joins the two itself, and nothing goes through serviceman.</li>
+<li>serviceman itself may be where it shows up, with no agent: pick <strong>serviceman host</strong>. In docker, a port
+there is inside serviceman&#39;s container, and a socket file in <code>data/</code> is what the computer sees.</li>
 <li>While a link is down it goes on listening, and closes each connection at once.</li>
-<li><strong>Set aside</strong> stops it and keeps it written down. <strong>Listen again</strong> brings it back.</li>
+<li><strong>Disable</strong> stops it and keeps it written down. <strong>Enable</strong> brings it back.</li>
 </ul>
 <h3 id="read-more-7"><a class="anchor" href="#read-more-7" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
@@ -1303,20 +1312,21 @@ with the reason under it, and orange is one that serviceman cannot tell.</li>
 </ul>
 <h3 id="use-it"><a class="anchor" href="#use-it" aria-hidden="true" tabindex="-1">#</a>Use it</h3>
 <ul>
-<li><strong>Set in</strong> opens the place where the address is written: a service&#39;s settings, a door or the
+<li><strong>Settings</strong> opens the place where the address is written: a service&#39;s settings, a domain or the
 config.</li>
-<li><strong>Behind</strong> says the wall in front of it. The page of a door&#39;s name changes it.</li>
-<li>The chips leave the ones that need a look: <strong>Not opening</strong>, <strong>Behind a wall</strong>.</li>
-<li><strong>Doors and door names</strong> opens the machines&#39; doors.</li>
+<li><strong>Auth</strong> says the wall in front of it. A domain&#39;s page changes it.</li>
+<li>The chips leave the ones that need a look: <strong>Unreachable</strong>, <strong>With auth</strong>.</li>
+<li><strong>Domains</strong> opens the names machines answer.</li>
 </ul>
 <h3 id="read-more-8"><a class="anchor" href="#read-more-8" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="overview.html#addresses">Addresses</a>,
 <a href="config.html#addresses-with-a-path">Addresses with a path</a>.</li>
-<li>See also: <a href="#doors">Doors</a>, <a href="#authwall">Authwall</a>, <a href="#tailscale">Tailscale</a>.</li>
+<li>See also: <a href="#domains">Domains</a>, <a href="#authwall">Authwall</a>, <a href="#tailscale">Tailscale</a>.</li>
 </ul>
-<h2 id="doors"><a class="anchor" href="#doors" aria-hidden="true" tabindex="-1">#</a>Doors</h2>
-<p>A door lets a machine with a public address answer for your names. Its web server hands each request
+<h2 id="domains"><a class="anchor" href="#domains" aria-hidden="true" tabindex="-1">#</a>Domains</h2>
+<p>The names machines with a public address answer for your services. Each goes through the machine&#39;s
+door: its web server hands each request
 to the agent beside it, and the agent carries it to the service, there or on another machine.</p>
 <p><span class="picture"><svg role="img" aria-label="A visitor reaches vps1, where nginx hands the request to the door. The door carries it to a service there, or over the tailnet to another machine. serviceman writes the door's table and is in none of the traffic." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 290" font-family="system-ui, sans-serif" font-size="14">
     <rect x=".5" y=".5" width="679" height="289" rx="6" fill="var(--panel-2, #f3f5f7)" stroke="var(--line, #d9dee4)"/>
@@ -1374,18 +1384,21 @@ The control page is never one of them.</li>
 and point the server at the file, with the <code>Host</code> header kept as it came: the door goes by that
 name. <a href="remotes.html#a-machine-that-takes-the-traffic">The lines for nginx</a> are there to copy.</p>
 </li>
-<li><p>Press <strong>New door name</strong>: the name and the machine, the service that answers it, the wall in front.</p>
+<li><p>Point the name&#39;s DNS at the machine.</p>
+</li>
+<li><p>Press <strong>New domain</strong>: the name and the machine, the service that answers it, the wall in front.</p>
 </li>
 </ol>
 <h3 id="good-to-know-7"><a class="anchor" href="#good-to-know-7" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>The mode is who may knock. <code>0660</code> lets the group in, and <code>0600</code> nobody but the agent&#39;s own user.</li>
-<li><code>*.example.com</code> stands for every name under it. Answered by <code>*</code>, each of them goes to the app whose
-own address it is: one rule for every app.</li>
+<li><code>*.example.com</code> stands for every name under it. Answered <strong>By hostname</strong>, each of them goes to the app
+whose own address it is: one rule for every app.</li>
 <li><strong>Auth</strong> is a wall. A wall that cannot be asked lets nobody through.</li>
-<li><strong>Set aside</strong> keeps a name and stops answering it. <strong>Answer again</strong> brings it back.</li>
-<li><strong>Each machine&#39;s door</strong>, at the foot of the page, says whether it is open and holds the latest
-table.</li>
+<li><strong>Disable</strong> keeps a name and stops answering it. <strong>Enable</strong> brings it back.</li>
+<li><strong>Machines</strong>, at the foot of the page, says whether each one&#39;s door is open and holds the latest
+table. An agent from before doors routed by themselves sends each request to serviceman: with it
+down, those requests fail.</li>
 </ul>
 <h3 id="read-more-9"><a class="anchor" href="#read-more-9" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
@@ -1438,8 +1451,10 @@ there: 3400, 3401 and so on.</li>
 </ol>
 <h3 id="good-to-know-8"><a class="anchor" href="#good-to-know-8" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
-<li><strong>Calls to tailscale</strong> lists what serviceman asked it, how long it took and what came back.</li>
+<li><strong>Tailscale calls</strong> lists what serviceman asked it, how long it took and what came back.</li>
 <li>A name under <code>.localhost</code> never answers on the tailnet.</li>
+<li>Until HTTPS is turned on for the tailnet, the apps&#39; links there are http, and a page has no
+microphone, camera or clipboard. serviceman looks again every 10 minutes, with no restart.</li>
 <li>Outside the docker image the page has nothing to show.</li>
 </ul>
 <h3 id="read-more-10"><a class="anchor" href="#read-more-10" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
@@ -1493,24 +1508,26 @@ signs in, on the address they typed, and comes back to the page they asked for.<
 </ul>
 <h3 id="put-an-app-behind-one"><a class="anchor" href="#put-an-app-behind-one" aria-hidden="true" tabindex="-1">#</a>Put an app behind one</h3>
 <ol>
-<li>Press <strong>New wall</strong>: the team it is for, then its first user, or none yet. <strong>Create wall</strong> makes it,
+<li>Press <strong>New authwall</strong>: the team it is for, then its first user, or none yet. <strong>Create</strong> makes it,
 as a copy of the service <code>authwall</code>.</li>
-<li>In the app&#39;s <strong>Settings</strong>, on its page, pick the wall under <strong>Sign-in</strong>, on the card
+<li>In the app&#39;s <strong>Settings</strong>, on its page, pick the wall under <strong>Auth</strong>, on the card
 <strong>Addresses</strong>, and press <strong>Save</strong>.</li>
-<li>For a name of a machine&#39;s door alone, pick it on the name&#39;s page, under <strong>Behind</strong>.</li>
+<li>For a domain alone, pick it on the domain&#39;s page, under <strong>Auth</strong>.</li>
 </ol>
 <h3 id="good-to-know-9"><a class="anchor" href="#good-to-know-9" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>One wall stands in front of as many apps as you like, and each team may have its own.</li>
+<li>A copy has an address, a secret and users of its own. With no first user nobody can sign in until
+one signs up.</li>
 <li>Who may pass is the wall&#39;s own business: serviceman only asks it.</li>
-<li>The table says what each wall guards, and whether it runs.</li>
+<li>The table says what each wall is used by, and whether it runs.</li>
 </ul>
 <h3 id="read-more-11"><a class="anchor" href="#read-more-11" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="config.html#behind-a-wall-at-every-address">Behind a wall at every address</a>,
 <a href="config.html#a-wall-per-team">A wall per team</a>,
 <a href="remotes.html#a-wall-in-front-of-a-name">A wall in front of a name</a>.</li>
-<li>See also: <a href="#services">Services</a>, <a href="#doors">Doors</a>, <a href="#addresses">Addresses</a>.</li>
+<li>See also: <a href="#services">Services</a>, <a href="#domains">Domains</a>, <a href="#addresses">Addresses</a>.</li>
 </ul>
 <h2 id="secrets"><a class="anchor" href="#secrets" aria-hidden="true" tabindex="-1">#</a>Secrets</h2>
 <p>Passwords and keys your programs need, written down once and given by name. A value is never in the
@@ -1551,7 +1568,7 @@ they are not the same one.</li>
 <ol>
 <li><p>Press <strong>New secret</strong> and give its name and its value.</p>
 </li>
-<li><p>Tick the services it is given to, or none yet. <strong>Create secret</strong> keeps it.</p>
+<li><p>Tick the services it is given to, or none yet. <strong>Create</strong> keeps it.</p>
 </li>
 <li><p>The program asks for it by name:</p>
 <pre><code>secrets credentials
@@ -1561,10 +1578,14 @@ they are not the same one.</li>
 <h3 id="good-to-know-10"><a class="anchor" href="#good-to-know-10" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>The values are in <code>data/secrets.json</code>, which only its owner may read.</li>
-<li>The variables a call gave an app are there too, listed as <strong>a variable of one service</strong>: the program
-has them in its environment, and a new value is typed on the service&#39;s page.</li>
-<li>The <code>secrets</code> command is there only for a service that has one.</li>
-<li><strong>Take it away…</strong> takes it out of the library. The copies services hold stay theirs.</li>
+<li>The variables a call gave an app are there too, listed as <strong>env</strong>: the program has them in its
+environment, and a new value is typed on the service&#39;s page.</li>
+<li>The <code>secrets</code> command is there only for a program that has a secret. A docker image reads no
+secrets: give it a variable in its <strong>Settings</strong>.</li>
+<li>A new value in the library changes no copy: give it to the services again. The next start of each
+has it.</li>
+<li><strong>Delete…</strong> takes it out of the library. The copies services hold stay theirs.</li>
+<li>The token for GitHub is there too. Without it no new version comes from a private repository.</li>
 </ul>
 <h3 id="read-more-12"><a class="anchor" href="#read-more-12" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
@@ -1613,17 +1634,17 @@ rights let it write.</li>
 <ol>
 <li>Press <strong>New token</strong> and say who it is for. That label is in the log at each use.</li>
 <li><strong>Rights</strong>: press a level in each section it is to use, and read beside it what it may then do. For an
-agent that puts up its own apps, <strong>Create</strong> in <strong>Apps</strong>. Files and fenced terminals ask for their
-folders.</li>
+agent that puts up its own apps, <strong>Create</strong> in <strong>Apps</strong>. Files and sandboxed terminals ask for
+their folders.</li>
 <li><strong>Machines</strong>: tick them.</li>
-<li><strong>Review</strong>, then <strong>Make the token</strong>. Copy it now: it is shown once, and only its hash is kept.</li>
+<li><strong>Review</strong>, then <strong>Create</strong>. Copy it now: it is shown once, and only its hash is kept.</li>
 </ol>
 <h3 id="good-to-know-11"><a class="anchor" href="#good-to-know-11" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li><strong>Write</strong> in <strong>Terminals</strong> is a whole shell on each of those machines. Keep such a token as you keep
 an ssh key.</li>
-<li><strong>Fenced</strong> in <strong>Terminals</strong> is a shell that sees the folders you name and the machine&#39;s programs, and
-nothing else of it. The form says at once whether each machine is ready for it. The internet and
+<li><strong>Sandboxed</strong> in <strong>Terminals</strong> is a shell that sees the folders you name and the machine&#39;s programs,
+and nothing else of it. The form says at once whether each machine is ready for it. The internet and
 <code>~/ai-box/bin/run</code>, for coding agents in boxes on those folders, are ticks of their own.</li>
 <li>A click on its row opens its page: what it may do, and its <strong>History</strong>, a bar a day and a row a
 use. A click on a use says all there is of it.</li>
@@ -1640,7 +1661,7 @@ history stays under <strong>Revoked</strong> for 90 days.</li>
 <a href="deploy.html#a-fenced-terminal">A fenced terminal</a>,
 <a href="deploy.html#what-each-token-did">What each token did</a>,
 <a href="deploy.html#the-control-api">The control API</a>, <a href="mcp.html">Apps from a coding agent</a>.</li>
-<li>See also: <a href="#secrets">Secrets</a>, <a href="#remotes">Remotes</a>.</li>
+<li>See also: <a href="#secrets">Secrets</a>, <a href="#machines">Machines</a>.</li>
 </ul>
 <h2 id="health"><a class="anchor" href="#health" aria-hidden="true" tabindex="-1">#</a>Health</h2>
 <p>What is wrong now, and what mends it. With nothing wrong, there is nothing here to read.</p>
@@ -1687,20 +1708,22 @@ it is mended.</li>
 <h3 id="mend-one"><a class="anchor" href="#mend-one" aria-hidden="true" tabindex="-1">#</a>Mend one</h3>
 <ol>
 <li>A card says where the problem is, since when, and why.</li>
-<li>Its button does what helps, or opens the page that does: <strong>Restart</strong> with the machine&#39;s name for
-one that waits for a restart, its <strong>Configure</strong> tab for updates to install.</li>
-<li><strong>Check now</strong> looks again at once.</li>
+<li>Its button does what helps, or opens the page that does: <strong>Restart…</strong> for a machine that waits for
+one, <strong>Upgrade…</strong> for an old agent, <strong>Open</strong> for the rest.</li>
+<li><strong>Check</strong> looks again at once.</li>
 </ol>
 <h3 id="good-to-know-12"><a class="anchor" href="#good-to-know-12" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>A red bar on top of every page says there is a problem. Its × hides it until there is a new one.</li>
 <li>Nothing is sent to you: the page and the bar are the only place that says so.</li>
+<li>The tiles count what is well: <strong>Machines</strong>, <strong>Services</strong>, <strong>Logs</strong>, <strong>Forwards</strong>. A press on one
+leaves its checks alone.</li>
 </ul>
 <h3 id="read-more-14"><a class="anchor" href="#read-more-14" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="remotes.html#when-something-is-wrong">When something is wrong</a>,
 <a href="logs.html#problems">Problems, in the log</a>.</li>
-<li>See also: <a href="#security">Security</a>, <a href="#remotes">Remotes</a>, <a href="#logline">Logline</a>.</li>
+<li>See also: <a href="#security">Security</a>, <a href="#machines">Machines</a>, <a href="#logline">Logline</a>.</li>
 </ul>
 <h2 id="security"><a class="anchor" href="#security" aria-hidden="true" tabindex="-1">#</a>Security</h2>
 <p>How each machine stands towards the internet: what it leaves open, how ssh lets people in, and
@@ -1737,18 +1760,21 @@ whether it is up to date.</p>
 whatever the firewall there says.</li>
 <li>The machine&#39;s agent reads the rest: the firewall, ssh&#39;s settings, the updates waiting, how long the
 release is supported, and the critical vulnerabilities on Ubuntu&#39;s own list.</li>
-<li>Each machine is looked over once an hour, when it connects, and on <strong>Check now</strong>.</li>
+<li>Each machine is looked over once an hour, when it connects, and on <strong>Check</strong>.</li>
 </ul>
 <h3 id="mend-one-1"><a class="anchor" href="#mend-one-1" aria-hidden="true" tabindex="-1">#</a>Mend one</h3>
 <ol>
-<li>Red is to mend, orange is to look at. The chips <strong>To mend</strong> and <strong>To look at</strong> leave those alone.</li>
+<li>Red is to mend, orange is to look at. The chips <strong>Critical</strong> and <strong>Warnings</strong> leave those alone.</li>
 <li>A click on a row says what stands behind each check.</li>
-<li><strong>Turn passwords off</strong> closes ssh to passwords, and <strong>Turn on</strong> lets security updates install
+<li><strong>Disable passwords</strong> closes ssh to passwords, and <strong>Enable</strong> lets security updates install
 themselves. The other checks open the tab that mends them.</li>
 </ol>
 <h3 id="good-to-know-13"><a class="anchor" href="#good-to-know-13" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>Those two buttons need the agent&#39;s root half. Without it the check says how to do it by hand.</li>
+<li><strong>Disable passwords</strong> writes one file of ssh&#39;s own settings, has <code>sshd -t</code> check it, and reloads ssh;
+refused there, the file is taken out again. Keys go on working, so have one on the machine first.</li>
+<li><strong>Enable</strong> installs <code>unattended-upgrades</code> and switches it on, for security updates alone.</li>
 <li>A machine that is away keeps its last look, faded.</li>
 <li>The machine serviceman runs on is not knocked: a knock from there does not come from outside.</li>
 </ul>
@@ -1757,7 +1783,7 @@ themselves. The other checks open the tab that mends them.</li>
 <li>In full: <a href="remotes.html#its-security">Its security</a>,
 <a href="remotes.html#its-ports-and-its-firewall">Its ports and its firewall</a>,
 <a href="remotes.html#its-vulnerabilities">Its vulnerabilities</a>.</li>
-<li>See also: <a href="#health">Health</a>, <a href="#remotes">Remotes</a>.</li>
+<li>See also: <a href="#health">Health</a>, <a href="#machines">Machines</a>.</li>
 </ul>
 <h2 id="logline"><a class="anchor" href="#logline" aria-hidden="true" tabindex="-1">#</a>Logline</h2>
 <p>The logs of every machine in one place, to search and to keep, a machine that is gone included.</p>
@@ -1798,21 +1824,22 @@ Logline has it.</li>
 <h3 id="set-it-up-1"><a class="anchor" href="#set-it-up-1" aria-hidden="true" tabindex="-1">#</a>Set it up</h3>
 <ol>
 <li>Start Logline once by hand on one of your machines: it is a compose project of its own.</li>
-<li>Press <strong>Say where it is</strong>: its address, its admin token, and its viewer.</li>
-<li>Press <strong>Send its logs</strong>, behind the <strong>⋯</strong> of each machine&#39;s row.</li>
+<li>Press <strong>Set up</strong>: its address, its admin token, and its viewer.</li>
+<li>Press <strong>On</strong> on the <strong>Logs</strong> tab of each machine.</li>
 <li><strong>Open Logline ↗</strong> shows the lines.</li>
 </ol>
 <h3 id="good-to-know-14"><a class="anchor" href="#good-to-know-14" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
-<li>Lines from before a machine was switched on are not sent.</li>
+<li>Lines from before a machine was switched on, or written while it is off, are not sent.</li>
 <li>A container labelled <code>logline=off</code> is left alone.</li>
-<li><strong>Space</strong> says what each day takes, and <strong>Delete older than</strong> drops the days before.</li>
-<li><strong>Take it away…</strong> stops every machine from sending until Logline is said again.</li>
+<li><strong>Disk usage</strong> says what each day takes, and <strong>Delete older than</strong> drops the days before.</li>
+<li><strong>Disconnect…</strong> stops every machine from sending until Logline is set again. The lines written
+meanwhile are never sent; what Logline has stays.</li>
 </ul>
 <h3 id="read-more-16"><a class="anchor" href="#read-more-16" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="config.html#logline">Logline, in the config</a>, <a href="logs.html">The log</a>.</li>
-<li>See also: <a href="#health">Health</a>, <a href="#remotes">Remotes</a>.</li>
+<li>See also: <a href="#health">Health</a>, <a href="#machines">Machines</a>.</li>
 </ul>
 <h2 id="load-tests"><a class="anchor" href="#load-tests" aria-hidden="true" tabindex="-1">#</a>Load tests</h2>
 <p>Many visitors at once, to see how a service holds: how fast it answers, and how often it fails.</p>
@@ -1862,7 +1889,7 @@ from the one serviceman runs on.</li>
 <h3 id="read-more-17"><a class="anchor" href="#read-more-17" aria-hidden="true" tabindex="-1">#</a>Read more</h3>
 <ul>
 <li>In full: <a href="config.html#load-tests">Load tests</a>.</li>
-<li>See also: <a href="#services">Services</a>, <a href="#remotes">Remotes</a>.</li>
+<li>See also: <a href="#services">Services</a>, <a href="#machines">Machines</a>.</li>
 </ul>
 <h2 id="map"><a class="anchor" href="#map" aria-hidden="true" tabindex="-1">#</a>Map</h2>
 <p>How everything hangs together: each address, the service that answers it, the machine that runs it,
@@ -1958,9 +1985,9 @@ is no longer served.</li>
 </ul>
 <h3 id="edit-it"><a class="anchor" href="#edit-it" aria-hidden="true" tabindex="-1">#</a>Edit it</h3>
 <ol>
-<li>Change the text. Beside its name stands <strong>changed, not saved</strong>.</li>
+<li>Change the text. Beside its name stands <strong>unsaved</strong>.</li>
 <li><strong>Check</strong> says whether it is right, and saves nothing.</li>
-<li><strong>Save</strong> writes it. <strong>Load again</strong> throws your changes away and reads the file.</li>
+<li><strong>Save</strong> writes it. <strong>Reload</strong> throws your changes away and reads the file.</li>
 </ol>
 <h3 id="good-to-know-16"><a class="anchor" href="#good-to-know-16" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>

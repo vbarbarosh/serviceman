@@ -13,7 +13,7 @@ function github_token_address(given, now)
     const repo = given.repo.slice(0, NAME_MAX - `serviceman  ${day}`.length);
     const params = new URLSearchParams({
         name: `serviceman ${repo} ${day}`,
-        description: `serviceman takes the new versions of ${given.owner}/${given.repo} with it`,
+        description: `Updates of ${given.owner}/${given.repo}`,
         target_name: given.owner,
         expires_in: '366',
         contents: 'read',

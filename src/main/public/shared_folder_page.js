@@ -22,30 +22,31 @@ import under_page from './under_page.js';
 const shared_folder_page = {
     template: `
 <form v-if="deleting" class="card sf-delete" @submit.prevent="submit_delete">
-    <p>Deleting <b>{{ folder.name }}</b> deletes every file in it. juicefs keeps them in its trash for a day, and then they are gone. Type its name to go on:</p>
+    <p>Deletes all files in <b>{{ folder.name }}</b>, kept in the trash for a day</p>
+    <label for="sf-delete-name">Type the name to confirm</label>
     <div class="row-of">
-        <input ref="typed" v-model.trim="typed" :placeholder="folder.name" spellcheck="false" aria-label="The folder's name, typed again">
-        <button type="submit" class="danger" :disabled="((typed !== folder.name) || busy)">Delete {{ folder.name }}</button>
+        <input id="sf-delete-name" ref="typed" v-model.trim="typed" :placeholder="folder.name" spellcheck="false">
+        <button type="submit" class="danger" :disabled="((typed !== folder.name) || busy)">Delete</button>
         <button type="button" :disabled="busy" @click="$emit('delete_end')">Cancel</button>
     </div>
 </form>
-<data-table title="Mounted on" :columns="COLUMNS" :rows="folder.mounts" row_key="remote" :name_of="(v => v.title)" :row_class="row_class" :under="[step]" :page_facts="false" :note="note" note_bad framed empty_title="On no machine yet" :empty_icon="machine_icons.server" empty="Each machine that mounts it has the same files, at a path of its own.">
-    <template #empty_act><button type="button" class="primary" @click="click_mount">Mount on a machine…</button></template>
+<data-table title="Mounted on" :columns="COLUMNS" :rows="folder.mounts" row_key="remote" :name_of="(v => v.title)" :row_class="row_class" :under="[step]" :page_facts="false" :note="note" note_bad framed empty_title="Not mounted" :empty_icon="machine_icons.server">
+    <template #empty_act><button type="button" class="primary" @click="click_mount">Mount…</button></template>
     <template #cell="{row: mount, column}">
         <name-cell v-if="(column.key === 'title')" :icon="icon_of(mount.remote)" :name="mount.title" :line="shared_mount_said(mount).why" :tone="((shared_mount_said(mount).tone === 'bad') ? 'bad' : '')"/>
         <code v-else-if="(column.key === 'path')">{{ mount.path }}</code>
-        <span v-else-if="(column.key === 'mode')">{{ (mount.mode === 'rw') ? 'read and write' : 'read only' }}</span>
+        <span v-else-if="(column.key === 'mode')">{{ (mount.mode === 'rw') ? 'read-write' : 'read-only' }}</span>
         <state-pill v-else-if="(column.key === 'state')" :tone="shared_mount_said(mount).tone" :text="shared_mount_said(mount).label"/>
     </template>
     <template #actions="{row: mount}">
-        <button type="button" @click="$emit('remote', mount.remote)">Go to the machine</button>
-        <button type="button" title="Its files stay in the folder, on every other machine that mounts it" :disabled="busy" @click="$emit('unmount', mount)">Unmount</button>
+        <button type="button" @click="$emit('remote', mount.remote)">Open machine</button>
+        <button type="button" title="Files are kept" :disabled="busy" @click="$emit('unmount', mount)">Unmount</button>
     </template>
     <template #page="{row: mount}">
         <shared-mount-form :key="mount.remote" :folder="folder.name" :mount="mount" :tiles="[]" @cancel="leave" @saved="saved"/>
     </template>
 </data-table>
-<under-page :at="[step, 'new']" name="Mount on a machine">
+<under-page :at="[step, 'new']" name="Mount">
     <shared-mount-form :folder="folder.name" :tiles="tiles_free" @cancel="leave" @saved="saved"/>
 </under-page>
 `,
@@ -93,7 +94,7 @@ const shared_folder_page = {
             return (tone === 'bad') ? ['dt-bad'] : ((tone === 'busy') ? ['dt-warn'] : []);
         },
         click_mount: function () {
-            page_under.open([this.step, 'new'], 'Mount on a machine');
+            page_under.open([this.step, 'new'], 'Mount');
         },
         submit_delete: function () {
             if (this.typed === this.folder.name) {
@@ -117,7 +118,7 @@ const shared_folder_page = {
 // A machine over what is wrong there, its path, its mode, how it stands
 const COLUMNS = [
     {key: 'title', label: 'Machine'},
-    {key: 'path', label: 'Its folder there', fold: 2, phone: 'row'},
+    {key: 'path', label: 'Folder', fold: 2, phone: 'row'},
     {key: 'mode', label: 'Mode', fold: 1},
     {key: 'state', label: 'Status', phone: 'state'},
 ];

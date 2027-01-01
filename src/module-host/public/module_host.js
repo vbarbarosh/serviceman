@@ -28,7 +28,7 @@ const MODULE_PROPS = {
         };
     },
     // Browse on a SQLite file, which this page opens in place of Files
-    file_manager: v => ({base: '/api/file_manager', theme: v.theme, title: v.machine.hostname, user: v.machine.user, home_title: `The home folder of ${v.machine.user}`, disk: v.machine.hostname, targets: [], start: v.folder, acts: [(v.machine.sqlite_refusal === null) ? sqlite_file_act : Object.assign({}, sqlite_file_act, {refusal: v.machine.sqlite_refusal})]}),
+    file_manager: v => ({base: '/api/file_manager', theme: v.theme, title: v.machine.hostname, user: v.machine.user, disk: v.machine.hostname, targets: [], start: v.folder, acts: [(v.machine.sqlite_refusal === null) ? sqlite_file_act : Object.assign({}, sqlite_file_act, {refusal: v.machine.sqlite_refusal})]}),
     // The control page's own terminal tabs, around the Terminal module's pane
     terminal: v => ({view: {name: v.machine.hostname, title: v.machine.hostname}, theme: v.theme, base: '/api/terminal'}),
     firewall: v => ({base: '/api/firewall', addresses: v.machine.addresses}),
@@ -47,7 +47,7 @@ const module_host = {
     template: `
 <div class="mh-head">
     <b>{{ ((machine === null) ? 'This computer' : machine.hostname) }}</b>
-    <span class="muted">this computer, no serviceman</span>
+    <span class="muted">no serviceman</span>
     <button type="button" class="mh-theme" :title="('Theme: ' + theme)" :aria-label="('Theme: ' + theme)" @click="theme_flip">
         <svg v-if="(theme === 'light')" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>

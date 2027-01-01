@@ -28,7 +28,7 @@ test('anything that is no value is refused, with what is wrong and where', funct
         ['{a: 1', /^a comma or } was expected, at 6$/],
         ['{a 1}', /^: was expected, at 4$/],
         ['{a: "b}', /^a string is not closed, at 8$/],
-        ['{\n  a: 1,\n  b: }', /^"}" begins no value, on line 3, at 6$/],
+        ['{\n  a: 1,\n  b: }', /^unexpected "}", on line 3, at 6$/],
         ['{a: ObjectId("xyz")}', /^an ObjectId is 24 hex digits/],
         ['{a: ISODate("not a date")}', /^no date can be read from it/],
         ['{a: NumberInt(3000000000)}', /^a NumberInt is a whole number of 32 bits/],

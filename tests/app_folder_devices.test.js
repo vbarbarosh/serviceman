@@ -106,12 +106,12 @@ test('any other device is refused before the zip is read, however it is asked fo
     };
     for (const devices of Object.keys(refused)) {
         const answer = await rig.put('phone', [], {devices}, token);
-        assert.deepStrictEqual(answer, {status: 400, body: {error: `an app is given /dev/kvm or gpu of its machine and no other device, not ${JSON.stringify(refused[devices])}`, step: 'check', said: []}}, devices);
+        assert.deepStrictEqual(answer, {status: 400, body: {error: `devices: /dev/kvm or gpu (got ${JSON.stringify(refused[devices])})`, step: 'check', said: []}}, devices);
     }
 
     // Named twice in the address, the second is looked at as the first is
     const twice = await rig.call('PUT', `${rig.path_of('phone', {devices: '/dev/kvm'})}&devices=/dev/mem`, Buffer.from('zip'), token);
-    assert.deepStrictEqual([twice.status, twice.body.step, twice.body.error], [400, 'check', 'an app is given /dev/kvm or gpu of its machine and no other device, not "/dev/mem"']);
+    assert.deepStrictEqual([twice.status, twice.body.step, twice.body.error], [400, 'check', 'devices: /dev/kvm or gpu (got "/dev/mem")']);
     rig.nothing_left('phone');
 
     // One device asked for twice is one, and no device is none
@@ -125,13 +125,13 @@ test('a machine with no /dev/kvm, one that keeps it closed, and one whose agent 
     const {rig, file, agent} = await machine_make(t, 0o000);
     const vps1 = rig.app.remote_by_name.vps1;
     assert.deepStrictEqual(await devices_in_status(rig), {'/dev/kvm': 'closed', gpu: 'none'});
-    assert.deepStrictEqual(await rig.put('phone', [], {devices: '/dev/kvm'}), refusal(`vps1 keeps /dev/kvm closed to ${USER}, who runs its agent: the page of vps1 opens it, or says how`));
+    assert.deepStrictEqual(await rig.put('phone', [], {devices: '/dev/kvm'}), refusal(`/dev/kvm disabled on vps1`));
 
     // A video card beside it is asked for and never why
-    assert.deepStrictEqual(await rig.put('phone', [], {devices: 'gpu,/dev/kvm'}), refusal(`vps1 keeps /dev/kvm closed to ${USER}, who runs its agent: the page of vps1 opens it, or says how`));
+    assert.deepStrictEqual(await rig.put('phone', [], {devices: 'gpu,/dev/kvm'}), refusal(`/dev/kvm disabled on vps1`));
 
     fs.rmSync(file);
-    assert.deepStrictEqual(await rig.put('phone', [], {devices: '/dev/kvm'}), refusal('vps1 has no /dev/kvm'));
+    assert.deepStrictEqual(await rig.put('phone', [], {devices: '/dev/kvm'}), refusal('No /dev/kvm on vps1'));
     await rig.until(async () => ((await devices_in_status(rig))['/dev/kvm'] === undefined), 'the machine says it has none');
 
     // An agent from before this says nothing of its devices, asked again or not
@@ -139,7 +139,7 @@ test('a machine with no /dev/kvm, one that keeps it closed, and one whose agent 
     await rig.until(() => (vps1.state.phase !== 'online'), 'vps1 is gone');
     await rig.machine_start('vps1', agent_env_of({}, agent_before(rig)));
     assert.strictEqual(await devices_in_status(rig), null);
-    assert.deepStrictEqual(await rig.put('phone', [], {devices: '/dev/kvm'}), refusal('vps1 has an agent from before an app was given a device: it updates itself within a minute, and its page says how it stands'));
+    assert.deepStrictEqual(await rig.put('phone', [], {devices: '/dev/kvm'}), refusal('Agent on vps1 is outdated'));
     assert.strictEqual((await rig.put('plain', FILES)).status, 201, 'an app that asks for none goes there as before');
     assert.strictEqual((await rig.call('DELETE', '/api/v1/apps/plain')).status, 200);
     fs.rmSync(rig.folder_of('plain'), {recursive: true});
@@ -153,10 +153,10 @@ test('an app is not started, nor moved, where its device is not open', async fun
     assert.strictEqual((await rig.put('phone', FILES, {devices: '/dev/kvm'})).status, 201);
     await rig.machine_start('vps2', kvm_stand_in('/nowhere/kvm'));
     const plan = await rig.call('GET', '/api/v1/services/phone/move?to=vps2');
-    assert.deepStrictEqual([plan.status, plan.body.stops, plan.body.things], [200, ['phone is given /dev/kvm, and vps2 has no /dev/kvm'], []], JSON.stringify(plan.body));
+    assert.deepStrictEqual([plan.status, plan.body.stops, plan.body.things], [200, ['No /dev/kvm on vps2'], []], JSON.stringify(plan.body));
     const moved = await rig.call('POST', '/api/v1/services/phone/move', {to: 'vps2'});
     assert.strictEqual(moved.status, 409, JSON.stringify(moved.body));
-    assert.match(moved.body.error, /phone is given \/dev\/kvm, and vps2 has no \/dev\/kvm/);
+    assert.match(moved.body.error, /^No \/dev\/kvm on vps2$/);
     assert.deepStrictEqual([rig.config_kept().services[0].remote, await rig.page_of('phone')], ['vps1', [200, 'open']]);
 
     assert.strictEqual((await rig.call('POST', '/api/v1/services/phone/stop')).status, 202);
@@ -166,7 +166,7 @@ test('an app is not started, nor moved, where its device is not open', async fun
     const before = rig.docker_commands().length;
     const closed = await rig.page_of('phone');
     assert.strictEqual(closed[0], 502);
-    assert.match(closed[1], new RegExp(`vps1 keeps /dev/kvm closed to ${USER}`));
+    assert.match(closed[1], /\/dev\/kvm disabled on vps1/);
     assert.deepStrictEqual(rig.docker_commands().slice(before).filter(v => /^(run|start|pull) /.test(v)), []);
 
     // Opened again, it starts, with nothing else done
@@ -188,8 +188,8 @@ test('a closed device turns open in the status once it is, by hand or by the pre
 
     assert.deepStrictEqual(await press(rig, {device: '/dev/sda'}), {status: 400, body: {error: 'device is /dev/kvm or gpu: an app is given no other'}});
     assert.deepStrictEqual(await press(rig, {device: ['/dev/kvm']}), {status: 400, body: {error: 'device is /dev/kvm or gpu: an app is given no other'}});
-    assert.deepStrictEqual(await rig.call('POST', '/api/v1/remotes/vps9/devices/open', {device: '/dev/kvm'}), {status: 404, body: {error: 'no remote named "vps9"'}});
-    assert.deepStrictEqual(await rig.call('POST', '/api/v1/remotes/vps2/devices/open', {device: '/dev/kvm'}), {status: 409, body: {error: 'vps2 is not connected'}});
+    assert.deepStrictEqual(await rig.call('POST', '/api/v1/remotes/vps9/devices/open', {device: '/dev/kvm'}), {status: 404, body: {error: 'No machine named "vps9"'}});
+    assert.deepStrictEqual(await rig.call('POST', '/api/v1/remotes/vps2/devices/open', {device: '/dev/kvm'}), {status: 409, body: {error: 'vps2 is offline'}});
 
     // A token that may put apps there may ask for the device, and not open it
     const refused = await rig.call('POST', '/api/v1/remotes/vps1/devices/open', {device: '/dev/kvm'}, await rig.token_make('an agent'));
@@ -207,17 +207,17 @@ test('a closed device turns open in the status once it is, by hand or by the pre
 test('a press where no root half is there, or an agent from before, says what to do', async function (t) {
     const {rig} = await machine_make(t, 0o000, {SERVICEMAN_STATS_MS: '600000'});
     const {resources} = rig.app.remote_by_name.vps1.state;
-    assert.deepStrictEqual(await press(rig, {device: '/dev/kvm'}), {status: 502, body: {error: 'remote vps1: a click opens a device only through the root agent, and this machine has none; its page says how to install it, or how it is done by hand'}});
+    assert.deepStrictEqual(await press(rig, {device: '/dev/kvm'}), {status: 502, body: {error: 'vps1: No root agent'}});
     assert.deepStrictEqual(await devices_in_status(rig), {'/dev/kvm': 'closed', gpu: 'none'});
 
     // An agent that opens /dev/kvm may be from before the video card
     const {gpu_nodes} = resources;
     delete resources.gpu_nodes;
-    assert.deepStrictEqual(await press(rig, {device: 'gpu'}), {status: 400, body: {error: 'the agent on vps1 is from before opening a device; it is asked to update, and can once it has'}});
+    assert.deepStrictEqual(await press(rig, {device: 'gpu'}), {status: 400, body: {error: 'Agent on vps1 is outdated'}});
     resources.gpu_nodes = gpu_nodes;
     resources.can = resources.can.filter(v => (v !== 'device_open'));
     for (const device of ['/dev/kvm', 'gpu']) {
-        assert.deepStrictEqual(await press(rig, {device}), {status: 400, body: {error: 'the agent on vps1 is from before opening a device; it is asked to update, and can once it has'}});
+        assert.deepStrictEqual(await press(rig, {device}), {status: 400, body: {error: 'Agent on vps1 is outdated'}});
     }
 });
 
@@ -452,7 +452,7 @@ test('an app starts where its machine cannot look its card up', async function (
     fs.writeFileSync(broken, '');
     assert.strictEqual((await rig.put('pictures', FILES_CARD, {devices: 'gpu'})).status, 201);
     assert.deepStrictEqual(await rig.page_of('pictures'), [200, '/dev/dri/renderD128']);
-    assert.ok(rig.app.log_lines.some(v => v.includes('[remote_gpu_look_error] remote=vps1 reason="remote vps1: the card does not say" then="taken as it was last said"')));
+    assert.ok(rig.app.log_lines.some(v => v.includes('[remote_gpu_look_error] remote=vps1 reason="vps1: the card does not say" then="taken as it was last said"')));
 });
 
 // One press for both nodes, and for ROCm's alone beside a card that is open already
@@ -488,7 +488,7 @@ test('the press opens the card beside an NVIDIA one that lacks its toolkit, and 
 
     nvidia_make(card, {}, {files: {}});
     const alone = await press(rig, {device: 'gpu'});
-    assert.deepStrictEqual([alone.status, alone.body.error], [502, 'remote vps1: this machine has no video card for an app']);
+    assert.deepStrictEqual([alone.status, alone.body.error], [502, 'vps1: No GPU']);
 });
 
 // The agent updates itself first, and its root half within half a minute after: a press between the two
@@ -496,7 +496,7 @@ test('a press for the card with a root half from before it says to ask again', a
     const root = await root_make(t);
     const {rig} = await card_machine_make(t, {renderD128: {driver: 'amdgpu', mode: 0o000}}, null, {SERVICEMAN_ROOT_SOCKET: root.socket});
     root.is_before = true;
-    assert.deepStrictEqual(await press(rig, {device: 'gpu'}), {status: 502, body: {error: 'remote vps1: the root half on this machine is from before opening a device; it updates itself within half a minute — ask again then'}});
+    assert.deepStrictEqual(await press(rig, {device: 'gpu'}), {status: 502, body: {error: 'vps1: Root agent is outdated'}});
     assert.deepStrictEqual([root.asked, await devices_in_status(rig)], [[], {gpu: 'closed'}]);
 });
 
@@ -507,11 +507,11 @@ test('an app moves to a machine with no card for it, told so before, and compute
     card_make(there, {renderD128: {driver: 'amdgpu', mode: 0o000}});
     await rig.machine_start('vps2', Object.assign({SERVICEMAN_STATS_MS: '200'}, kvm_stand_in('/nowhere/kvm', there)));
     const closed = await rig.call('GET', '/api/v1/services/pictures/move?to=vps2');
-    assert.deepStrictEqual([closed.body.stops, closed.body.warns], [[], ['Video card closed on vps2: runs on the processor']], JSON.stringify(closed.body));
+    assert.deepStrictEqual([closed.body.stops, closed.body.warns], [[], ['GPU disabled on vps2: runs on the CPU']], JSON.stringify(closed.body));
     card_make(there, {});
     await rig.until(() => (rig.app.remote_by_name.vps2.state.resources.devices.gpu === 'none'), 'vps2 says it has none');
     const none = await rig.call('GET', '/api/v1/services/pictures/move?to=vps2');
-    assert.deepStrictEqual([none.body.stops, none.body.warns], [[], ['No video card on vps2: runs on the processor']]);
+    assert.deepStrictEqual([none.body.stops, none.body.warns], [[], ['No GPU on vps2: runs on the CPU']]);
 
     const moved = await rig.call('POST', '/api/v1/services/pictures/move', {to: 'vps2'});
     assert.strictEqual(moved.status, 200, JSON.stringify(moved.body));

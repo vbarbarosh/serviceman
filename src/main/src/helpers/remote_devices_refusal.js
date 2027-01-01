@@ -20,16 +20,16 @@ function refusal_of(remote, here, devices)
         return '';
     }
     if ((here === undefined) || (here === null)) {
-        return `${remote.name} has an agent from before an app was given a device: it updates itself within a minute, and its page says how it stands`;
+        return `Agent on ${remote.name} is outdated`;
     }
     const device = devices.find(v => (here[v] !== 'open'));
     if (device === undefined) {
         return '';
     }
     if (here[device] === undefined) {
-        return `${remote.name} has no ${device}`;
+        return `No ${device} on ${remote.name}`;
     }
-    return `${remote.name} keeps ${device} closed to ${remote.state.resources.user}, who runs its agent: the page of ${remote.name} opens it, or says how`;
+    return `${device} disabled on ${remote.name}`;
 }
 
 module.exports = remote_devices_refusal;

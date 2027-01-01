@@ -37,41 +37,40 @@ const ICONS = {
 // Emits: begun, the move is under way; machine, there is no other machine yet: to add one
 const service_move_page = {
     template: `
-<under-page :at="AT" name="Move to another machine" :lost="(none_said !== '')" :trouble="none_said" @open="open">
-    <step-frame :title="('Move ' + view.name + ' to another machine')" :steps="steps" :step="0" mode="page" :switchable="false" :can_create="can_move" :busy="busy" busy_label="Beginning…" :create_label="((to === '') ? 'Move it' : ('Move it to ' + to))" summary_title="What it does" @cancel="click_cancel" @create="click_move">
+<under-page :at="AT" name="Move" :lost="(none_said !== '')" :trouble="none_said" @open="open">
+    <step-frame :title="('Move ' + view.name)" :steps="steps" :step="0" mode="page" :switchable="false" :can_create="can_move" :busy="busy" busy_label="Starting…" create_label="Move" summary_title="Summary" @cancel="click_cancel" @create="click_move">
         <template #machine>
-            <div class="machine-cards mv-machines" role="radiogroup" aria-label="The machine it moves to">
+            <div class="machine-cards mv-machines" role="radiogroup" aria-label="Machine">
                 <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === to)" :disabled="((item.why !== '') || busy)" :title="item.why" @click="machine_pick(item.value)"/>
                 <button v-if="(tiles.length < 2)" type="button" class="machine-card mc-add" @click="$emit('machine')">
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    <b>Add a machine</b>
-                    <span class="muted">its agent is one line to run there</span>
+                    <b>Add machine</b>
                 </button>
             </div>
         </template>
         <template #folder>
             <div class="sf-field">
-                <folder-field v-model="folder" :base="files_base" :where="to" none_says="the move makes it" use_row full class="sf-mono" :disabled="busy" :title="folder" :aria-label="('Its folder on ' + to)" @found="folder_look" @enter="folder_look"/>
+                <folder-field v-model="folder" :base="files_base" :where="to" none_says="new folder" use_row full class="sf-mono" :disabled="busy" :title="folder" aria-label="Folder" @found="folder_look" @enter="folder_look"/>
             </div>
         </template>
         <template #goes>
-            <p v-if="(to === '')" class="sf-hint">Pick a machine first: both are looked at, and nothing is touched.</p>
-            <p v-else-if="(trouble !== '')" class="sf-hint bad" role="alert">{{ trouble }} <button type="button" class="link" @click="look">Look again</button></p>
-            <p v-else-if="looking" class="sf-hint" role="status"><span class="spin"/>looking at what it has on {{ from }}, and at {{ to }}…</p>
+            <p v-if="(to === '')" class="sf-hint">Pick a machine</p>
+            <p v-else-if="(trouble !== '')" class="sf-hint bad" role="alert"><span class="value-line">{{ trouble }}</span><button type="button" class="link" @click="look">Retry</button></p>
+            <p v-else-if="looking" class="sf-hint" role="status"><span class="spin"/>Checking…</p>
             <div v-if="((plan !== null) && (rows.length > 0))" class="check-rows mv-rows" :class="{old: looking}">
                 <div v-for="row of rows" :key="row.key" class="check-row" :class="('mv-' + row.kind)">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS[row.kind]"/>
                     <span class="mv-what">
                         <span>{{ row.title }}</span>
                         <code v-if="(row.from !== '')">{{ row.from }}</code>
-                        <span v-if="(row.to !== '')" class="mv-to"><span class="muted">on {{ to }}</span> <code>{{ row.to }}</code></span>
+                        <span v-if="(row.to !== '')" class="mv-to">→ <code>{{ row.to }}</code></span>
                         <span v-if="(row.note !== '')" class="muted">{{ row.note }}</span>
                         <label v-if="(row.use !== '')" class="mv-use"><input type="checkbox" :checked="use.includes(row.use)" :disabled="(busy || looking)" @change="use_change(row.use)">{{ row.use_label }}</label>
                     </span>
                     <span v-if="(row.size !== '')" class="mv-size">{{ row.size }}</span>
                 </div>
             </div>
-            <p v-else-if="((plan !== null) && (looking === false))" class="sf-hint">Nothing of it is on {{ from }} but itself: its settings are all that goes.</p>
+            <p v-else-if="((plan !== null) && (looking === false))" class="sf-hint">No files to move</p>
         </template>
         <template #summary>
             <p v-for="line of lines" :key="line.icon" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS[line.icon]"/><span>{{ line.text }}</span></p>
@@ -102,14 +101,14 @@ const service_move_page = {
         },
         // Why there is nothing to show here, '' while there is
         none_said: function () {
-            const {name, type, remotes, move} = this.view;
+            const {type, remotes, move} = this.view;
             if ((type === 'files') || (type === 'external')) {
-                return `${name} is on no machine of serviceman's: there is nothing to move.`;
+                return 'Not on a machine';
             }
             if ((remotes.length !== 1) || remotes[0].startsWith('#')) {
-                return `${name} runs on whichever of ${remotes.join(', ')} is there: that list is in its Settings, under What runs.`;
+                return 'Runs on several machines';
             }
-            return (move.going === null) ? '' : `${name} is on its way to ${move.going.to}: its page says how far it is.`;
+            return (move.going === null) ? '' : `Already moving to ${move.going.to}`;
         },
         address: function () {
             return `/api/v1/services/${encodeURIComponent(this.view.name)}/move`;
@@ -120,7 +119,7 @@ const service_move_page = {
         // The machine it is on first, then the others
         tiles: function () {
             const tiles = machine_tiles(this.state, true).map(v => Object.assign(v, {why: v.away ? `${v.value} is offline` : ''}));
-            const here = tiles.filter(v => (v.value === this.from)).map(v => Object.assign(v, {lines: ['it is here now'], meter: null, why: `${this.view.name} is there now`}));
+            const here = tiles.filter(v => (v.value === this.from)).map(v => Object.assign(v, {lines: ['current'], meter: null, why: 'Current machine'}));
             return here.concat(tiles.filter(v => (v.value !== this.from)));
         },
         steps: function () {
@@ -129,7 +128,7 @@ const service_move_page = {
             if ((this.plan !== null) && (this.plan.folder !== null) && this.plan.folder.named) {
                 out.push({key: 'folder', name: 'Folder', says: '', answer: is_known ? this.plan.folder.to : ''});
             }
-            out.push({key: 'goes', name: 'Files', says: '', answer: (is_known && (this.stops_count === 0)) ? 'looked at' : ''});
+            out.push({key: 'goes', name: 'Files', says: '', answer: (is_known && (this.stops_count === 0)) ? 'OK' : ''});
             return out;
         },
         stops_count: function () {
@@ -140,13 +139,13 @@ const service_move_page = {
         },
         note: function () {
             if (this.to === '') {
-                return 'Pick a machine first';
+                return 'Pick a machine';
             }
             if (this.looking || (this.plan === null)) {
                 return '';
             }
             if (this.stops_count > 0) {
-                return (this.stops_count === 1) ? 'One thing stands in the way' : `${this.stops_count} things stand in the way`;
+                return (this.stops_count === 1) ? '1 problem' : `${this.stops_count} problems`;
             }
             return '';
         },
@@ -158,25 +157,21 @@ const service_move_page = {
         },
         // How much goes, once that is known: none, where all of it is on that machine already
         goes_said: function () {
-            if (this.plan === null) {
-                return `Its files go to ${(this.to === '') ? 'the machine you pick' : this.to}, and its settings with it`;
-            }
-            return (this.plan.bytes > 0) ? `${format_bytes(this.plan.bytes)} goes to ${this.to}, and its settings with it` : `Its settings go to ${this.to}, and no files`;
+            const what = (this.plan === null) ? 'Files and settings' : ((this.plan.bytes > 0) ? `${format_bytes(this.plan.bytes)} and settings` : 'Settings only');
+            return (this.to === '') ? what : `${what} → ${this.to}`;
         },
         lines: function () {
-            const {name, publish, phase} = this.view;
-            const there = (this.to === '') ? 'there' : `on ${this.to}`;
+            const {publish, phase} = this.view;
             const is_up = ['running', 'starting'].includes(phase);
             const out = [
-                {icon: 'clock', text: is_up ? `${name} stops while its files go, and a visitor waits` : `Nothing starts ${name} while its files go`},
+                {icon: 'clock', text: is_up ? 'Downtime during the move' : 'Cannot start during the move'},
                 {icon: 'goes', text: this.goes_said},
             ];
             if (publish.hosts.length > 0) {
-                const more = (publish.hosts.length > 1) ? ` and ${publish.hosts.length - 1} more` : '';
-                out.push({icon: 'globe', text: `Its address stays: ${publish.hosts[0]}${more}`});
+                out.push({icon: 'globe', text: (publish.hosts.length > 1) ? 'Addresses unchanged' : `Address unchanged: ${publish.hosts[0]}`});
             }
-            out.push({icon: 'back', text: `If it does not start ${there}, it goes back and is on ${this.from} as before`});
-            out.push({icon: 'kept', text: `What it has on ${this.from} stays there until you delete it`});
+            out.push({icon: 'back', text: 'Rollback on failure'});
+            out.push({icon: 'kept', text: `Old files kept on ${this.from}`});
             return out;
         },
     },
@@ -221,7 +216,7 @@ const service_move_page = {
             }
             catch (error) {
                 if (asked === this.asked) {
-                    this.trouble = `${this.to} could not be looked at: ${error.message}.`;
+                    this.trouble = `Check failed: ${error.message}`;
                 }
             }
             finally {
@@ -248,7 +243,7 @@ const service_move_page = {
                 this.$emit('begun');
             }
             catch (error) {
-                this.error = `Not moved: ${error.message}`;
+                this.error = `Failed: ${error.message}`;
             }
             finally {
                 this.busy = false;
@@ -265,21 +260,18 @@ function thing_row(thing, plan)
     const in_field = (kind === 'folder') && plan.folder.named;
     const inside = (kind === 'mount') ? `${path.slice(plan.folder.from.length + 1)}/` : '';
     const title = {
-        folder: 'Its folder, with all that is in it',
-        kept: 'What it keeps',
-        mount: `${inside} in its folder, which its containers write`,
-        volume: `Its docker volume ${thing.volume}`,
-        outside: (thing.file === true) ? 'A file it was given' : 'A folder it was given',
+        folder: 'Folder',
+        kept: 'Data',
+        mount: `Mount ${inside}`,
+        volume: `Volume ${thing.volume}`,
+        outside: (thing.file === true) ? 'File' : 'Folder',
     }[kind];
     const notes = [];
     if (bring && (there === 'left')) {
-        notes.push(`What it left there when it moved away gives way to this.`);
+        notes.push('Replaces the old copy');
     }
     if (bring && (there === null) && same && (kind !== 'volume')) {
-        notes.push(`The same path on ${plan.to}.`);
-    }
-    if (bring === false) {
-        notes.push(`The one on ${plan.to} is used as it is, and nothing is copied into it.`);
+        notes.push('Same path');
     }
     const can_use = (there === 'other') && ((kind === 'folder') || (kind === 'outside'));
     return row_make({
@@ -288,10 +280,10 @@ function thing_row(thing, plan)
         title,
         from: ((kind === 'mount') || (kind === 'volume')) ? '' : path,
         to: (same || in_field || (kind === 'mount')) ? '' : to,
-        size: bring ? ((thing.bytes === null) ? '' : format_bytes(thing.bytes)) : 'stays',
+        size: bring ? ((thing.bytes === null) ? '' : format_bytes(thing.bytes)) : 'not copied',
         note: notes.join(' '),
         use: can_use ? to : '',
-        use_label: `Use ${(kind === 'folder') ? 'the folder' : 'the one'} that is there, as it is`,
+        use_label: 'Use existing',
     });
 }
 

@@ -7,7 +7,7 @@ function docker_exec_connect(app, remote)
 {
     const there = (remote.state.resources === null) ? null : remote.state.resources.docker_socket;
     if ((there === null) || (there === undefined)) {
-        throw new Error(`docker on remote ${remote.name} has no socket its agent can reach, so no shell can be opened`);
+        throw new Error(`No Docker socket on ${remote.name}`);
     }
     return function () {
         return tunnel_open(remote, {path: there});

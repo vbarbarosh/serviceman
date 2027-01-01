@@ -1,7 +1,7 @@
 # Copies between two servers go on after serviceman is restarted
 
 Abe has two folders to bring from an old server, `server1`, to a new one, `server2`: his films
-and his photos, 80 GB, a night's work. In **Files** he picks both, **Copy to…** `server2`, and
+and his photos, 80 GB, a night's work. In **Files** he picks both, **Copy…** to `server2`, and
 leaves them. In the middle of the films he updates serviceman, which stops it and starts it
 again.
 

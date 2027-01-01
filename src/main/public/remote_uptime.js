@@ -8,14 +8,14 @@ const STRETCHES_SHOWN = 5;
 
 // What a stretch with no servermon line says of itself, by the why its agent gave it
 const WHY_SAID = {
-    reboot: 'rebooted',
-    slept: 'the machine slept',
-    memory: 'overloaded: out of memory',
-    disk: 'overloaded: waited for the disk',
-    cpu: 'overloaded: waited for the CPU',
-    servermon: 'only servermon stopped',
-    stopped: 'servermon stopped, or the machine slept',
-    silent: 'no line since',
+    reboot: 'Reboot',
+    slept: 'Sleep',
+    memory: 'Out of memory',
+    disk: 'Disk overload',
+    cpu: 'CPU overload',
+    servermon: 'servermon down',
+    stopped: 'Down or asleep',
+    silent: 'No data',
 };
 
 // A machine's uptime in its head, after its Disk: `Uptime, 30 days`, the share up and how long
@@ -38,13 +38,14 @@ const remote_uptime = {
             <button v-for="(day, i) in days" :key="day.day" type="button" class="item-uptime-day" :class="[day.kind, {on: (i === shown_index)}]" :aria-label="day.title" :aria-pressed="(i === picked)" @mouseenter="hovered = i" @focus="hovered = i" @blur="hovered = null" @click="pick(i)"></button>
         </div>
         <div v-if="(tip !== null)" class="ov-uptime-tip" :class="{open: (shown !== null)}" :style="tip_style" aria-hidden="true">
-            <p><b>{{ tip.label }}</b> · {{ tip.said }}</p>
+            <p><b>{{ tip.label }}</b></p>
+            <p v-for="line in tip.lines" :key="line">{{ line }}</p>
             <template v-if="(tip.stretches.length > 0)">
                 <ul>
-                    <li v-for="stretch in tip.stretches" :key="stretch.since">{{ stretch.text }}</li>
-                    <li v-if="(tip.more > 0)" class="muted">and {{ tip.more }} shorter {{ ((tip.more === 1) ? 'one' : 'ones') }}</li>
+                    <li v-for="stretch in tip.stretches" :key="stretch.since"><span>{{ stretch.when }}</span><span>{{ stretch.took }}</span><span>{{ stretch.why }}</span></li>
                 </ul>
-                <p class="muted">Each stretch longer than 10 s, in {{ data.tz }} time</p>
+                <p v-if="(tip.more > 0)" class="muted">+{{ tip.more }} shorter</p>
+                <p class="muted">{{ data.tz }}</p>
             </template>
         </div>
     </div>
@@ -85,16 +86,16 @@ const remote_uptime = {
         },
         small: function () {
             if (this.old) {
-                return 'agent too old';
+                return 'Agent too old';
             }
             if (this.error !== null) {
-                return 'not read';
+                return 'Failed';
             }
             if (this.data === null) {
-                return this.loading ? 'reading…' : '';
+                return this.loading ? 'Loading…' : '';
             }
             if (this.counted.days === 0) {
-                return 'nothing counted yet';
+                return 'No data';
             }
             return (this.counted.down_ms === 0) ? '' : `down ${format_ms(this.counted.down_ms)}`;
         },
@@ -104,12 +105,12 @@ const remote_uptime = {
                 return null;
             }
             if (this.old) {
-                return `Uptime needs agent 1.22 or newer; this machine runs ${this.view.agent_version || 'an older one'}: Configure updates it`;
+                return `Needs agent 1.22+, has ${this.view.agent_version || 'an older one'}`;
             }
             if (this.error !== null) {
                 return this.error;
             }
-            return 'The last 30 days, a dot a day, counted from servermon\'s lines: a second without one is a second down';
+            return 'Last 30 days';
         },
         shown_index: function () {
             return (this.hovered === null) ? this.picked : this.hovered;
@@ -166,7 +167,7 @@ const remote_uptime = {
                 }
             }
             catch (error) {
-                reason = `Could not read the uptime: ${error.message}`;
+                reason = `Failed to load uptime: ${error.message}`;
             }
             if (asked !== this.asked) {
                 return;
@@ -204,31 +205,31 @@ function day_of(day, tz)
 {
     const label = new Intl.DateTimeFormat('en-GB', {timeZone: 'UTC', month: 'short', day: 'numeric'}).format(new Date(`${day.day}T12:00:00Z`));
     let kind = 'up';
-    let said = '100% up';
+    let lines = ['Up 100%'];
     if (day.known_ms === 0) {
         kind = 'unknown';
-        said = 'not counted: servermon was not there yet';
+        lines = ['No data'];
     }
     else if (day.down_ms > 0) {
         kind = ((day.down_ms/day.known_ms) <= 0.01) ? 'some' : 'bad';
-        said = `${share_text(day.known_ms, day.down_ms)} up · down ${format_ms(day.down_ms)}`;
+        lines = [`Up ${share_text(day.known_ms, day.down_ms)}`, `Down ${format_ms(day.down_ms)}`];
     }
     const longest = day.down.slice().sort((a, b) => (b.until - b.since) - (a.until - a.since)).slice(0, STRETCHES_SHOWN).sort((a, b) => a.since - b.since);
-    const stretches = longest.map(v => ({since: v.since, text: stretch_text(v, tz)}));
-    return {day: day.day, known_ms: day.known_ms, down_ms: day.down_ms, kind, label, said, title: `${label}: ${said}`, stretches, more: day.down_more + day.down.length - longest.length};
+    const stretches = longest.map(v => stretch_of(v, tz));
+    return {day: day.day, known_ms: day.known_ms, down_ms: day.down_ms, kind, label, lines, title: `${label}: ${lines.join(', ')}`, stretches, more: day.down_more + day.down.length - longest.length};
 }
 
 // The day the machine went, while it is away: red, and saying since when nothing was heard
 function day_away(day, until, tz)
 {
     const since = new Intl.DateTimeFormat('en-GB', {timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(until));
-    const said = `away: nothing heard from its agent since ${since}`;
-    return Object.assign({}, day, {kind: 'bad', said, title: `${day.label}: ${said}`});
+    const said = `Offline since ${since}`;
+    return Object.assign({}, day, {kind: 'bad', lines: [said], title: `${day.label}: ${said}`});
 }
 
-// 01:12 – 10:19 · 9h 7m · rebooted; a stretch to the day's end ends at 24:00, and one its agent
-// has no reason for says so
-function stretch_text(stretch, tz)
+// {since, when: '01:12 – 10:19', took: '9h 7m', why: 'Reboot'}; a stretch to the day's end ends at
+// 24:00, and one its agent has no reason for says so
+function stretch_of(stretch, tz)
 {
     const format = new Intl.DateTimeFormat('en-GB', {timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
     const since = format.format(new Date(stretch.since));
@@ -236,8 +237,7 @@ function stretch_text(stretch, tz)
     if ((until === '00:00') && (stretch.until > stretch.since)) {
         until = '24:00';
     }
-    const why = WHY_SAID[stretch.why] ?? 'reason not known';
-    return `${since} – ${until} · ${format_ms(stretch.until - stretch.since)} · ${why}`;
+    return {since: stretch.since, when: `${since} – ${until}`, took: format_ms(stretch.until - stretch.since), why: WHY_SAID[stretch.why] ?? 'Unknown'};
 }
 
 // The share up, never rounded up to 100% while a second was down

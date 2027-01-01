@@ -12,6 +12,6 @@ test('the line that checks a new token comes with the answer a good one gets', a
     function check_says(rights) {
         return component_drive(token_made, {label: 'Nightly build', token: TOKEN, rights, port: 3001}).check_says;
     }
-    assert.strictEqual(check_says(['status', 'versions']), 'It answers with the status.');
-    assert.strictEqual(check_says(['versions']), 'It has no right to the status, so a good one is answered: the token "Nightly build" may not read the status. A wrong one: the control door wants a token.');
+    assert.strictEqual(check_says(['status', 'versions']), 'Returns the status');
+    assert.strictEqual(check_says(['versions']), 'Returns "may not read the status"');
 });

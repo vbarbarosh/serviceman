@@ -26,10 +26,10 @@ test('what a head says of a thing is told apart by dots, its title first', funct
 test('a long name in a chip is cut with …, and a long word breaks inside a card on a phone', function () {
     const styles = text_of('src/main/public/serviceman.css');
     assert.match(styles, /\n\.dt-chip-name \{\n    overflow: hidden;\n    max-width: 40ch;\n    text-overflow: ellipsis;\n\}/);
-    assert.match(styles, /\n\.term-lead,\n\.term-band > b \{\n    min-width: 0;\n    overflow-wrap: anywhere;\n\}/);
-    assert.match(text_of('src/main/public/services_pane.js'), /<span class="dt-chip-name">on \{\{ place\.title \}\}<\/span>/);
+    assert.match(styles, /\n\.term-band > b,\n\.term-band > code \{\n    min-width: 0;\n    overflow-wrap: anywhere;\n\}/);
+    assert.match(text_of('src/main/public/services_pane.js'), /<span class="dt-chip-name">\{\{ place\.title \}\}<\/span>/);
     assert.match(text_of('src/main/public/volumes_pane.js'), /<span class="dt-chip-name">\{\{ chip\.label \}\}<\/span>/);
-    assert.match(text_of('src/main/public/addresses_pane.js'), /<span class="dt-chip-name">the door of \{\{ place_title \}\}<\/span>/);
+    assert.match(text_of('src/main/public/addresses_pane.js'), /<span class="dt-chip-name">\{\{ place_title \}\}<\/span>/);
 });
 
 // A border round the 4 px of each dot made it touch the next, and the days before servermon came
@@ -114,5 +114,5 @@ test('Settings keep the room of the bar with Save, so nothing moves as it comes 
 // The rows of a clone's form showed in the strip under its buttons
 test('a form that makes a service keeps no room under the bar of its buttons', function () {
     assert.match(text_of('modules/file_manager/ui/file_manager.css'), /\n\.svc:has\(> \.svc-create\) \{\n    padding-bottom: 0;\n\}/);
-    assert.match(text_of('src/main/public/service_form.js'), /\? 'stays its own and is not copied' : 'stay its own and are not copied'/);
+    assert.match(text_of('src/main/public/service_form.js'), /<b>Not copied<\/b>/);
 });

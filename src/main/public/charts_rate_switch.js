@@ -13,7 +13,7 @@ import charts_range_of from './charts_range_of.js';
 const charts_rate_switch = {
     template: `
 <span class="charts-switch">
-    <span class="seg" role="group" aria-label="How often the numbers are read">
+    <span class="seg" role="group" aria-label="Refresh rate">
         <button v-for="item of rates" :key="item.value" type="button" :class="{on: item.on}" :disabled="item.disabled" :title="item.title" @click="$emit('rate', item.value)">{{ item.label }}</button>
     </span>
 </span>
@@ -26,9 +26,9 @@ const charts_rate_switch = {
         rates: function () {
             const self = this;
             const live = (charts_range_of(this.view, '10m') === '10m');
-            const why = `Read every 30 seconds: the numbers each second need agent 1.32 or newer; this machine runs ${this.view.agent_version || 'an older one'}`;
+            const why = `Needs agent 1.32+, has ${this.view.agent_version || 'an older one'}`;
             return CHARTS_RATES.map(function (rate) {
-                return {value: rate.value, label: rate.label, on: live && (rate.value === self.rate), disabled: (live === false), title: live ? `The numbers and the last ten minutes, read again ${rate.said}` : why};
+                return {value: rate.value, label: rate.label, on: live && (rate.value === self.rate), disabled: (live === false), title: live ? `Refresh ${rate.said}` : why};
             });
         },
     },

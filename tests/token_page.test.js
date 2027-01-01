@@ -63,17 +63,17 @@ test('Save with something wrong writes nothing and marks what to put right; one 
     page.vm.label = '';
     assert.deepStrictEqual([page.vm.folder_rows, page.vm.wrongs], [[''], {}], 'a field to type in is left, and nothing is said before Save');
     await page.vm.click_save();
-    assert.deepStrictEqual(page.vm.wrongs, {label: 'It wants a label first.', folders: 'Its files want a folder.'});
+    assert.deepStrictEqual(page.vm.wrongs, {label: 'Label required', folders: 'Folder required'});
     assert.deepStrictEqual([page.emitted, (await tokens_read(running)).tokens], [[], [item]]);
-    assert.strictEqual(page.vm.note, 'It wants a label first.', 'the page\'s own words: serviceman was not asked');
+    assert.strictEqual(page.vm.note, 'Label required', 'the page\'s own words: serviceman was not asked');
 
     // Put right, a mark goes at once, not with the next Save
     page.vm.folder_set(0, '~/notes-more');
-    assert.deepStrictEqual(page.vm.wrongs, {label: 'It wants a label first.'});
+    assert.deepStrictEqual(page.vm.wrongs, {label: 'Label required'});
     page.vm.label = 'x'.repeat(200);
     await page.vm.click_save();
-    assert.deepStrictEqual([page.vm.bad, page.vm.note, page.vm.label.length, page.vm.saved_says], [true, 'a token has a label: one line, up to 100 characters', 200, '']);
-    assert.ok((await bar_drawn(page.vm)).endsWith('a token has a label: one line, up to 100 characters Cancel Save'));
+    assert.deepStrictEqual([page.vm.bad, page.vm.note, page.vm.label.length, page.vm.saved_says], [true, 'Label required: one line, up to 100 characters', 200, '']);
+    assert.ok((await bar_drawn(page.vm)).endsWith('Label required: one line, up to 100 characters Cancel Save'));
     page.vm.click_cancel();
     assert.deepStrictEqual([page.vm.changes, page.vm.note], [[], '']);
     page.vm.label = '';
@@ -111,7 +111,7 @@ test('what is typed stays as the history renews the token, and as a save is on i
     answers[0](Response.json({item: token_of({label: 'one'}), forwards_set_aside: ['db']}));
     await saving;
     assert.deepStrictEqual([page.vm.label, page.vm.changes], ['one and two', ['label one → one and two']], 'the next change');
-    assert.deepStrictEqual([page.vm.bad, page.vm.note, page.vm.saved_says], [false, 'Saved; set aside, as it may no longer hold it: db', ''], 'what became of its forwards stays');
+    assert.deepStrictEqual([page.vm.bad, page.vm.note, page.vm.saved_says], [false, 'Saved; forwards disabled: db', ''], 'what became of its forwards stays');
 });
 
 test('a revoked token\'s page is there to be read: nothing in it can be pressed or typed in, no bar comes, and what was typed is put back', async function (t) {
@@ -121,7 +121,7 @@ test('a revoked token\'s page is there to be read: nothing in it can be pressed 
     const html = await renderToString(createSSRApp(token_form, Object.assign({token: revoked}, props)));
     const [, cards] = html.match(/<fieldset([^>]*)>.*<\/fieldset>/s);
     assert.match(cards, / disabled/);
-    assert.match(cards, / title="the notes agent is revoked: there is nothing to change in it any more"/);
+    assert.match(cards, / title="Revoked"/);
     assert.deepStrictEqual([...html.replace(/<fieldset.*<\/fieldset>/s, '').matchAll(/<(?:button|input)|svc-set-foot/g)], [], 'and no control stands outside them');
 
     const page = component_live(token_form, Object.assign({token: token_of({})}, props));
@@ -140,8 +140,8 @@ test('the head of a token\'s page says since when it is there, and a row of the 
     const page = component_live(tokens_form, {});
     page.close();
     const [used, unused] = [{used_at: new Date(Date.now() - 2000).toISOString(), rotated_at: '2026-11-03T10:00:00.000Z'}, {used_at: null, rotated_at: null}].map(v => token_of(Object.assign({made_at: '2026-10-16T09:00:00.000Z'}, v)));
-    assert.match(page.vm.head_text(used), /^used \ds ago · made 16 October 2026 · rotated 3 November 2026$/);
-    assert.strictEqual(page.vm.head_text(unused), 'not used yet · made 16 October 2026');
+    assert.match(page.vm.head_text(used), /^used \ds ago\ncreated 16 October 2026\nrotated 3 November 2026$/);
+    assert.strictEqual(page.vm.head_text(unused), 'never used\ncreated 16 October 2026');
     assert.doesNotMatch(tokens_form.template, /Change…/);
 });
 
@@ -161,7 +161,7 @@ test('the cards of a token keep to their width whatever is in them', function ()
     const styles = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
     assert.match(styles, /\n\.svc-set-rows \{\n    display: grid;\n    grid-template-columns: minmax\(0, 1fr\);\n/);
     assert.match(styles, /\nfieldset\.svc-set-cards \{\n    min-width: 0;\n/);
-    assert.match(styles, /\n\.tk-machines \{\n    display: grid;\n    grid-template-columns: repeat\(auto-fill, minmax\(8\.5rem, 1fr\)\);\n/);
+    assert.match(styles, /\n\.tk-machines \{\n    display: grid;\n    grid-template-columns: repeat\(auto-fill, minmax\(min\(15\.5rem, 50% - 7px\), 1fr\)\);\n/);
     for (const selector of ['.tk-machines > .check > span', '.tk-made-apps > a']) {
         assert.ok(styles.includes(`\n${selector} {\n    min-width: 0;\n    overflow-wrap: anywhere;\n}`), selector);
     }

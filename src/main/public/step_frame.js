@@ -66,7 +66,7 @@ const step_frame = {
                 <div class="sf-sum-list"><slot name="summary"/></div>
                 <div class="sf-acts">
                     <button type="button" :disabled="busy" @click="$emit('cancel')">Cancel</button>
-                    <button type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
+                    <button type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')"><span :data-words="create_words">{{ busy ? busy_label : create_label }}</span></button>
                 </div>
                 <span class="sf-note"><slot name="note"/></span>
                 <span class="sf-json"><slot name="json"/></span>
@@ -82,7 +82,7 @@ const step_frame = {
             <span v-if="((can_next === false) && (next_title !== ''))" class="muted sf-waits">{{ next_title }}</span>
             <button type="button" class="primary" :disabled="(can_next === false)" :title="next_title" @click="$emit('step', step_index + 1)">Next<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </template>
-        <button v-else type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')">{{ busy ? busy_label : create_label }}</button>
+        <button v-else type="button" class="primary" :disabled="(busy || (can_create === false))" @click="$emit('create')"><span :data-words="create_words">{{ busy ? busy_label : create_label }}</span></button>
     </div>
 </div>
 `,
@@ -94,6 +94,10 @@ const step_frame = {
         },
         step_now: function () {
             return this.steps[this.step_index];
+        },
+        // Every word the primary may show, for its width to hold them all
+        create_words: function () {
+            return [this.create_label, this.busy_label].map(v => v.replaceAll(' ', '\u00a0')).join(' ');
         },
         // An edit on one page saves what is there; a new one is made, whatever its button calls it
         summary_said: function () {

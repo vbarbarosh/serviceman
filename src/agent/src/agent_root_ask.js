@@ -117,7 +117,7 @@ function agent_root_ask_now(options, method, params, say, deadline_ms)
         socket.on('close', function () {
             clearTimeout(timer);
             if (answered === false) {
-                reject(new Error('the root agent closed without answering'));
+                reject(new Error('No response from the root agent'));
             }
         });
     });
@@ -140,7 +140,7 @@ function refused(text)
 // A root half that took the job and said nothing within the deadline: its thread has stopped
 function stuck(deadline_ms)
 {
-    const out = new Error(`the root agent did not answer in ${deadline_ms/1000}s — it is stuck; sudo systemctl status serviceman-agent-root`);
+    const out = new Error(`No response from the root agent in ${deadline_ms/1000}s: sudo systemctl status serviceman-agent-root`);
     out.code = 'ROOTSTUCK';
     return out;
 }
@@ -149,7 +149,7 @@ function stuck(deadline_ms)
 // machine has no root half for the agent to ask
 function no_root(error)
 {
-    const out = new Error(`no root agent on this machine — ${error.message}`);
+    const out = new Error(`No root agent: ${error.message}`);
     if (['ENOENT', 'ECONNREFUSED', 'EACCES', 'EPERM'].includes(error.code)) {
         out.code = 'NOROOT';
     }

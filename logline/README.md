@@ -234,7 +234,7 @@ Open <http://localhost:8081> for the compact workflow-oriented UI. It provides:
   with `AND`. A value's count keeps every other filter but its own label's
   selection, so choosing a second host still shows how many lines it has. The
   box on top finds a label or value beyond the 40 listed. Changing `service` in
-  Surroundings removes the original container lock and applies the new service
+  **Context** removes the original container lock and applies the new service
   to the log list and histogram
 - one Time range field: quick ranges from the last 5 minutes to the last 30
   days, plus Today, Yesterday, This week and This month; or a typed From and To,
@@ -276,7 +276,7 @@ Open <http://localhost:8081> for the compact workflow-oriented UI. It provides:
   machine `laptop` over the last day. serviceman's pages link here this way
 - a small view for another page to hold in a frame: `embed=1` beside the same
   filters gives the lines alone, live, with a slim bar of a find box and
-  **Open in Logline ↗**; no labels, volume or disk are asked for. `theme=dark`
+  **Logline ↗**; no labels, volume or disk are asked for. `theme=dark`
   or `theme=light` picks its theme over the one saved. serviceman's Logs tab of a
   service holds it this way
 - URL-backed search state and a **Copy link** action that preserves the applied

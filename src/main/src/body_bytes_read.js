@@ -14,7 +14,7 @@ function body_bytes_read(req, limit_bytes)
             size += chunk.length;
             if (size > limit_bytes) {
                 over = true;
-                const error = new Error(`the body is above ${limit_bytes} bytes`);
+                const error = new Error(`Body too large: over ${limit_bytes} bytes`);
                 error.status = 413;
                 req.pause();
                 reject(error);

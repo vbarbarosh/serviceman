@@ -76,7 +76,7 @@ async function settled()
 test('a list is read again by itself, and its tools say nothing of it meanwhile', async function (t) {
     const {list, rig} = await list_open(t, [[[1, 0, 10]], [[1, 0, 20]], [[1, 0, 30]]]);
     const said = list.note;
-    assert.match(said, /^read /);
+    assert.match(said, /^Updated /);
     rig.takes = 300;
     await rig.passes(4999);
     assert.strictEqual(rig.asked, 1);
@@ -101,11 +101,11 @@ test('a read asked for by hand is said, whatever is on its way', async function 
     rig.takes = 300;
     await rig.passes(5000);
     const asked = list.read();
-    assert.deepStrictEqual([list.busy, list.note, rig.asked], [true, 'reading…', 3]);
+    assert.deepStrictEqual([list.busy, list.note, rig.asked], [true, 'Loading…', 3]);
     await rig.passes(300);
     await asked;
     assert.strictEqual(list.busy, false);
-    assert.match(list.note, /^read /);
+    assert.match(list.note, /^Updated /);
 });
 
 // A slow machine, or a phone far from its mast: the list takes a tenth of its time, not all of it

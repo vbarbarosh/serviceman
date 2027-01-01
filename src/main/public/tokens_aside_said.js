@@ -5,7 +5,7 @@ function tokens_aside_said(loaded)
     if (aside.length === 0) {
         return '';
     }
-    return `; set aside, as it may no longer hold ${(aside.length === 1) ? 'it' : 'them'}: ${aside.join(', ')}`;
+    return `; forwards disabled: ${aside.join(', ')}`;
 }
 
 export default tokens_aside_said;

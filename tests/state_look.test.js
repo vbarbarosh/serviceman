@@ -22,7 +22,7 @@ test('a state is a dot and its word on every page', async function () {
         return lines.filter(v => /class="pill[ "]/.test(v)).map(v => `${path.basename(file)}: ${/class="pill.*?<\/span>/.exec(v)[0]}`);
     });
     assert.deepStrictEqual(bare, [
-        'app_data_tab.js: class="pill" title="Kept in this browser; nothing is made behind it yet">sketch</span>',
+        'app_data_tab.js: class="pill" title="Only in this browser">draft</span>',
         'firewall.js: class="pill" :class="row.reach.tone">{{ row.reach.text }}</span>',
     ]);
     const state_tone_of = (await import(path.join(PUBLIC, 'state_tone_of.js'))).default;

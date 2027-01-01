@@ -12,7 +12,7 @@ function service_version_waits(service, remotes)
     }
     const name = service_machine_of(service, remotes);
     const machine = remotes.find(v => (v.name === name));
-    return ((machine === undefined) || (machine.phase === 'online')) ? '' : `${name} is offline: a new version can come once it is back`;
+    return ((machine === undefined) || (machine.phase === 'online')) ? '' : `${name} is offline`;
 }
 
 export default service_version_waits;

@@ -139,7 +139,7 @@ test('a box that cannot be read says why in docker\'s own words, and what is not
     const rig = await rig_start(t);
     const server = rig.app.remote_by_name.server;
     const none = path.join(rig.dir, 'none');
-    await assert.rejects(remote_call(rig.app, server, 'box', {action: 'size', source: none}), /^Error: remote server: docker: Error response from daemon: invalid mount config for type "bind": bind source path does not exist: /);
+    await assert.rejects(remote_call(rig.app, server, 'box', {action: 'size', source: none}), /^Error: server: docker: Error response from daemon: invalid mount config for type "bind": bind source path does not exist: /);
     assert.strictEqual(fs.existsSync(none), false, 'and nothing is made there');
     for (const source of ['/', 'notes_db', '/tmp/../', '/tmp/', '']) {
         await assert.rejects(remote_call(rig.app, server, 'box', {action: 'remove', source}), /is not one$/, source);
@@ -147,7 +147,7 @@ test('a box that cannot be read says why in docker\'s own words, and what is not
 
     // The agent's own folder, a throwaway one here
     const own = path.join(rig.dir, 'agent-server');
-    await assert.rejects(remote_call(rig.app, server, 'box', {action: 'remove', source: own}), /holds the home of this machine's agent, and is not deleted$/);
+    await assert.rejects(remote_call(rig.app, server, 'box', {action: 'remove', source: own}), /^Error: server: Not deleted: .* holds the agent$/);
     assert.strictEqual(fs.existsSync(own), true);
     fs.mkdirSync(path.join(rig.dir, 'gone', 'x'), {recursive: true});
     await remote_call(rig.app, server, 'box', {action: 'remove', source: path.join(rig.dir, 'gone')});

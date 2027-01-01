@@ -14,7 +14,7 @@ the base, and decides who may ask.
 serviceman is the first host: its Packages tab of a machine is this component, and the read is
 `dpkg-query`, `apt-mark` and a dry-run `apt-get full-upgrade` run over there by the machine's agent.
 Installing the updates is not here: it is serviceman's own, on a machine's Configure tab and
-on Remotes.
+on Machines.
 
 ## Layout
 
@@ -92,7 +92,7 @@ page's `items_view.js`, imported from beside it, which draws the columns the man
   `package_list`, refused for a machine away or an agent from before it; `upgrade()` and
   `cancel()` are `apt_run` and `apt_cancel` (`src/main/src/helpers/`), which keep the run on the
   machine's state, say its lines in a stream (`/api/v1/streams/<id>`) as they come, put back
-  the containers it stopped, and are what Remotes' Install updates uses for several machines at
+  the containers it stopped, and are what Machines' **Updates** page uses for several machines at
   once; `run()` is that state, read even once the machine is away, with the stream's `url`
 - the Configure tab of a machine (`remote_configure` in `src/main/public/serviceman.js`) reads
   the run once, follows its stream while it runs, and reads it again when it ends

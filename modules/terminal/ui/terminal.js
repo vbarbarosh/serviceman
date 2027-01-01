@@ -24,7 +24,7 @@ const terminal = {
     template: `
 <article class="terminal">
     <slot name="head"/>
-    <p :class="(bad ? 'bad' : 'muted')"><span v-if="opening" class="spin"/>{{ note }} <button v-if="(over && restart)" type="button" class="link" @click="again">Start over</button> <button v-if="(lockable && !over && !full)" type="button" class="link" title="Every key goes to the terminal, Ctrl-W too; hold Esc to leave" @click="full_enter">Full screen</button></p>
+    <p :class="(bad ? 'bad' : 'muted')"><span v-if="opening" class="spin"/>{{ note }} <button v-if="(over && restart)" type="button" class="link" @click="again">Restart</button> <button v-if="(lockable && !over && !full)" type="button" class="link" title="Hold Esc to leave" @click="full_enter">Full screen</button></p>
     <div class="term" ref="term"/>
     <slot/>
 </article>
@@ -77,12 +77,12 @@ const terminal = {
                 _this.over = true;
                 // A refusal, or a server that stopped answering, keeps its reason on the line
                 if (_this.bad === false) {
-                    _this.report('the shell ended', false);
+                    _this.report('Shell exited', false);
                     _this.$emit('ended');
                 }
             });
             socket.addEventListener('error', function () {
-                _this.report('the server is not answering', true);
+                _this.report('No response', true);
             });
         },
         // Another shell in the same terminal: what the last one printed stays above it, the
@@ -99,7 +99,7 @@ const terminal = {
                 await navigator.keyboard.lock();
             }
             catch (error) {
-                this.report(`full screen was refused: ${error.message}`, true);
+                this.report(`Full screen failed: ${error.message}`, true);
             }
         },
         close: function () {

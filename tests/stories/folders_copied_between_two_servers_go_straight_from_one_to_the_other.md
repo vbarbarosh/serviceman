@@ -2,7 +2,7 @@
 
 Olga moves her films and her photos from an old server, `server1`, to a new one, `server2`, both
 dialled in and both on her tailnet. serviceman runs on her laptop, on a slow line at home. In
-**Files** on `server1` she picks the two folders, **Copy to…** `server2`, and watches the copies
+**Files** on `server1` she picks the two folders, **Copy…** to `server2`, and watches the copies
 go.
 
 ## Expected

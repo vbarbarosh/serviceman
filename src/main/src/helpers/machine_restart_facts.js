@@ -75,7 +75,7 @@ async function containers_of(app, remote)
 async function terminals_of(app, remote)
 {
     if (remote_can(remote, 'term_list') === false) {
-        throw new Error('its agent is from before kept terminals');
+        throw new Error('Agent is outdated');
     }
     const answer = await remote_call(app, remote, 'term_list', {}, READ_TIMEOUT_MS);
     return Array.isArray(answer.items) ? answer.items.length : 0;
@@ -86,7 +86,7 @@ async function terminals_of(app, remote)
 async function last_of(app, remote)
 {
     if (remote_can(remote, 'uptime') === false) {
-        throw new Error('its agent is from before uptime');
+        throw new Error('Agent is outdated');
     }
     const answer = uptime_answer_of(await remote_call(app, remote, 'uptime', {days: UPTIME_DAYS}, READ_TIMEOUT_MS));
     const days = Array.isArray(answer.days) ? answer.days : [];

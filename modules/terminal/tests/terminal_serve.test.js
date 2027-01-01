@@ -102,10 +102,10 @@ test('terminal: the host\'s refusals keep their status, a machine that fails is 
     try {
         assert.deepStrictEqual(await fetch_json(running.base, 'POST', {name: 'x', cwd: ''}), {status: 400, body: {error: 'cwd is the path of a folder'}});
         assert.deepStrictEqual(await fetch_json(`${running.base}/work/end`, 'POST'), {status: 502, body: {error: 'the link dropped before the answer came'}});
-        assert.deepStrictEqual(await fetch_json(`${running.base}/work`, 'POST'), {status: 404, body: {error: 'no such door: /work'}});
-        assert.deepStrictEqual(await fetch_json(`${running.base}/work/end`, 'GET'), {status: 404, body: {error: 'no such door: /work/end'}});
+        assert.deepStrictEqual(await fetch_json(`${running.base}/work`, 'POST'), {status: 404, body: {error: 'Not found: /work'}});
+        assert.deepStrictEqual(await fetch_json(`${running.base}/work/end`, 'GET'), {status: 404, body: {error: 'Not found: /work/end'}});
         const bad = await fetch(running.base, {method: 'POST', body: '{'});
-        assert.deepStrictEqual([bad.status, (await bad.json()).error], [400, 'the body is not JSON']);
+        assert.deepStrictEqual([bad.status, (await bad.json()).error], [400, 'Invalid JSON']);
     }
     finally {
         running.close();

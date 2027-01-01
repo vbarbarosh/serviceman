@@ -41,19 +41,19 @@ const FIND_WAIT_MS = 300;
 // Emits: used(at), when it was last used, each time its history is asked
 const token_history = {
     template: `
-<p v-if="(known === false)" :class="(bad ? 'bad' : 'muted')"><span v-if="(bad === false)" class="spin"/>{{ bad ? note : 'reading its history…' }}</p>
-<data-table v-else class="tu-history" title="History" :columns="columns" :rows="rows" :rows_all="rows_all" :known="address_known" row_key="id" :name_of="token_use_name" :row_class="row_class" :group="day_of" :under="[step]" :page_facts="false" :limit="rows.length" framed :total="total" :foot="foot" :empty_icon="CLOCK_ICON" :empty_title="((token.used_at === null) ? 'Not used yet' : 'Nothing kept yet')" :empty="empty_said">
+<p v-if="(known === false)" :class="(bad ? 'bad' : 'muted')"><span v-if="(bad === false)" class="spin"/>{{ bad ? note : 'Loading…' }}</p>
+<data-table v-else class="tu-history" title="History" :columns="columns" :rows="rows" :rows_all="rows_all" :known="address_known" row_key="id" :name_of="token_use_name" :row_class="row_class" :group="day_of" :under="[step]" :page_facts="false" :limit="rows.length" framed :total="total" :foot="foot" :empty_icon="CLOCK_ICON" :empty_title="((token.used_at === null) ? 'Never used' : 'No history')" :empty="empty_said">
     <template #head_acts><button v-if="(fresh > 0)" type="button" class="link" @click="read(false)">Show {{ fresh.toLocaleString('en-US') }} new</button></template>
     <template #tools>
         <token-uses-chart :hours="counts.hours" :now="now" :day="day" :hour="hour" @pick="picked"/>
-        <input v-model.trim="find" type="search" placeholder="Find in the history" aria-label="Find a use by a word of it: a file, an address, an answer" spellcheck="false">
+        <input v-model.trim="find" type="search" placeholder="Filter" aria-label="Filter" spellcheck="false">
         <span class="dt-chips">
             <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" :aria-pressed="(chip.value === show)" @click="click_chip(chip)">
                 {{ chip.label }}
                 <span class="muted">{{ chip.count.toLocaleString('en-US') }}</span>
             </button>
         </span>
-        <label class="check" title="The same command again within ten minutes is added to the row it has"><input v-model="each" type="checkbox" @change="read(false)"> each repeat on its own row</label>
+        <label class="check"><input v-model="each" type="checkbox" @change="read(false)"> Show repeats</label>
     </template>
     <template #group_head="{group}">{{ group }}</template>
     <template #cell="{row, column, more}">
@@ -63,7 +63,7 @@ const token_history = {
         <state-pill v-else-if="(column.key === 'answer')" v-bind="token_use_answer(row)"/>
         <span v-else-if="((column.key === 'took') && (row.ms !== null))" class="muted">{{ format_ms(row.ms) }}</span>
         <span v-else-if="(column.key === 'from')" class="tu-short muted" :title="row.from">{{ row.from }}</span>
-        <span v-else-if="(column.key === 'size')" class="muted">{{ size_of(row) }}</span>
+        <span v-else-if="(['in', 'out'].includes(column.key) && (row[column.key] !== null))" class="muted">{{ format_bytes(row[column.key]) }}</span>
     </template>
     <template #empty>{{ none_said }}</template>
     <template #foot_acts>
@@ -74,7 +74,7 @@ const token_history = {
         <token-use-page :key="row.id" :token_id="token.id" :use="row" @read="use_read"/>
     </template>
 </data-table>
-<under-page v-if="(missing !== null)" :at="[step, missing]" name="A use" lost :trouble="missing_said"/>
+<under-page v-if="(missing !== null)" :at="[step, missing]" name="Use" lost :trouble="missing_said"/>
 `,
     components: {'data-table': data_table, 'name-cell': name_cell, 'state-pill': state_pill, 'token-use-page': token_use_page, 'token-uses-chart': token_uses_chart, 'under-page': under_page},
     props: {
@@ -135,7 +135,8 @@ const token_history = {
                 {key: 'answer', label: 'Answer', phone: 'state'},
                 {key: 'took', label: 'Took', align: 'right', fold: 3, hide: v => (v.ms === null)},
                 {key: 'from', label: 'From', fold: 2, phone: 'hide'},
-                {key: 'size', label: 'Sent · back', align: 'right', fold: 1, phone: 'hide'},
+                {key: 'in', label: 'Sent', align: 'right', fold: 1, phone: 'hide'},
+                {key: 'out', label: 'Received', align: 'right', fold: 1, phone: 'hide'},
             ];
         },
         rows_all: function () {
@@ -187,12 +188,11 @@ const token_history = {
             return Math.max(0, this.chips.find(v => (v.value === this.show)).count - this.seen);
         },
         foot: function () {
-            const since = (this.kept.since_ms === null) ? [] : [{text: `kept since ${date_said(this.kept.since_ms)}`, tone: ''}];
+            const since = (this.kept.since_ms === null) ? [] : [{text: `since ${date_said(this.kept.since_ms)}`, tone: ''}];
             return since.concat([{text: `${format_bytes(this.kept.bytes)} in ${this.kept.dir}`, tone: ''}], recordings_said(this.terminals));
         },
         empty_said: function () {
-            const what = 'Every use of it is kept here: when, the command in full, how it was answered, how long it took and where it came from.';
-            return (this.token.used_at === null) ? what : `It was last used ${format_ms_ago(Date.now() - Date.parse(this.token.used_at))}, before its uses were kept. From now on they are here: when, the command in full, how it was answered, how long it took and where it came from.`;
+            return (this.token.used_at === null) ? '' : `Last used ${format_ms_ago(Date.now() - Date.parse(this.token.used_at))}`;
         },
         // Why there is no row: still looking, nothing like it, or gone since it was counted
         none_said: function () {
@@ -200,12 +200,12 @@ const token_history = {
                 return this.looking_said;
             }
             if ((this.find === '') && (this.chips.find(v => (v.value === this.show)).count > 0)) {
-                return 'It was used then, and what for is kept no more: a history holds 256 MB, and the oldest of it goes first.';
+                return 'Deleted: 256 MB limit';
             }
-            return 'Nothing matches.';
+            return 'No matches';
         },
         looking_said: function () {
-            return (this.looked_ms === null) ? 'looking…' : `looking… back to ${format_day(this.looked_ms, this.now)}, ${this.clock_said(this.looked_ms)}`;
+            return (this.looked_ms === null) ? 'Loading…' : `Loading… back to ${format_day(this.looked_ms, this.now)}, ${this.clock_said(this.looked_ms)}`;
         },
     },
     watch: {
@@ -221,6 +221,7 @@ const token_history = {
         },
     },
     methods: {
+        format_bytes,
         format_ms,
         token_use_answer,
         token_use_name,
@@ -239,7 +240,7 @@ const token_history = {
         // why a terminal was not recorded
         line_of: function (use) {
             if (typeof use.terminal === 'string') {
-                return `in the terminal ${use.asked.term} on ${use.remote}`;
+                return `${use.asked.term} on ${use.remote}`;
             }
             if (['failed', 'refused'].includes(use.outcome)) {
                 return [use.error, use.cut].filter(v => (v !== null)).join(': ') || `${use.method} ${use.path}`;
@@ -254,9 +255,6 @@ const token_history = {
         },
         row_class: function (use) {
             return {bad: 'dt-bad', warn: 'dt-warn'}[this.tone_of(use)] || [];
-        },
-        size_of: function (use) {
-            return (use.in === null) ? '' : `${format_bytes(use.in)} · ${format_bytes(use.out)}`;
         },
         day_of: function (use) {
             return format_day(use.at, this.now);
@@ -320,7 +318,7 @@ const token_history = {
             catch (error) {
                 if (asked === this.asked) {
                     this.bad = true;
-                    this.note = `its history could not be read: ${error.message}`;
+                    this.note = `Failed to load the history: ${error.message}`;
                 }
             }
             finally {
@@ -403,9 +401,9 @@ function date_said(ms)
 function recordings_said(terminals)
 {
     if (terminals.error !== null) {
-        return [{text: `its terminals' recordings could not be read: ${terminals.error}`, tone: 'bad'}];
+        return [{text: `Failed to load recordings: ${terminals.error}`, tone: 'bad'}];
     }
-    return (terminals.since_ms === null) ? [] : [{text: `its terminals recorded since ${date_said(terminals.since_ms)}: ${format_bytes(terminals.bytes)} in ${terminals.dir}`, tone: ''}];
+    return (terminals.since_ms === null) ? [] : [{text: `recordings since ${date_said(terminals.since_ms)}: ${format_bytes(terminals.bytes)} in ${terminals.dir}`, tone: ''}];
 }
 
 export default token_history;

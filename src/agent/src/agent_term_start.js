@@ -44,7 +44,7 @@ async function agent_term_start(name, cols, rows, env, cwd, fence)
     if (running !== null) {
         agent_term_own(running, fence);
         if (fence && (is_same_fence(running.fence, fence) === false)) {
-            throw new Error(`the terminal ${name} was opened when its token had other folders: end it, and open it again`);
+            throw new Error(`Terminal ${name} has other folders: end it first`);
         }
         return {name, created: false};
     }
@@ -64,7 +64,7 @@ async function agent_term_start(name, cols, rows, env, cwd, fence)
         given = {SERVICEMAN_FENCE_ENV: JSON.stringify(env || {})};
     }
     else if ((fs.existsSync(dir) === false) || (fs.statSync(dir).isDirectory() === false)) {
-        throw new Error(`no folder ${dir} on this machine`);
+        throw new Error(`No folder ${dir}`);
     }
     const base = path.join(agent_terms_dir(), name);
     fs.mkdirSync(path.dirname(base), {recursive: true, mode: 0o700});
@@ -88,10 +88,10 @@ async function agent_term_start(name, cols, rows, env, cwd, fence)
     const time0 = Date.now();
     while (agent_term_read(name) === null) {
         if (failed !== null) {
-            throw new Error(`the terminal ${name} did not start: ${failed.message}`);
+            throw new Error(`Terminal failed to start: ${failed.message}`);
         }
         if (Date.now() - time0 > HOLDER_WAIT_MS) {
-            throw new Error(`the terminal ${name} did not start: is python3 on this machine?`);
+            throw new Error(`Terminal failed to start: python3 not installed`);
         }
         await new Promise(v => setTimeout(v, HOLDER_POLL_MS));
     }

@@ -9,7 +9,7 @@ const WHOLE_MAJOR = 24;
 // machine whose Node is older is told which one has it. The agent asks it of its own Node, and
 // serviceman of a machine's, as its agent said it.
 //
-//     node_sqlite_refusal_of('v20.11.0')   // 'Node v20.11.0 has no node:sqlite whole, …'
+//     node_sqlite_refusal_of('v20.11.0')   // 'Node v20.11.0 has no SQLite, 22.16 required'
 //     node_sqlite_refusal_of('v22.16.0')   // null
 function node_sqlite_refusal_of(version)
 {
@@ -20,7 +20,7 @@ function node_sqlite_refusal_of(version)
     if ((major >= WHOLE_MAJOR) || ((least !== undefined) && (minor >= least))) {
         return null;
     }
-    return `Node ${version} has no node:sqlite whole, which SQLite files are read with: Node 22.16 and later have it`;
+    return `Node ${version} has no SQLite, 22.16 required`;
 }
 
 module.exports = node_sqlite_refusal_of;

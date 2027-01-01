@@ -25,14 +25,14 @@ globalThis.addEventListener = function () {};
 
 test('copies that do not fit are one question, of what fits of them or nothing', async function () {
     const said = await page_read([asking('films'), asking('photos')]);
-    assert.deepStrictEqual(said.cards, ['Copy 2 items to VPS in Frankfurt, media 5,210 files · 80.0GB Not room enough on VPS in Frankfurt for all of it. 41.0GB free, this needs 80.0GB. Copy what fits: 2,431 files, 40.6GB Don\'t copy']);
+    assert.deepStrictEqual(said.cards, ['Copy 2 items to VPS in Frankfurt, media 5,210 files · 80.0GB Not enough space on VPS in Frankfurt Needed 80.0GB Free 41.0GB Fits 2,431 files, 40.6GB Copy what fits Cancel']);
     assert.strictEqual(said.panel, false, 'and the panel of the copies under way does not count them');
 });
 
 test('one that has room by now says so, one of which nothing fits offers nothing of it, and a disk short of inodes says that', async function () {
-    assert.deepStrictEqual((await page_read([asking('films', {bytes_free: 120*GB, fits: true})])).cards, ['Copy films to VPS in Frankfurt, media 5,210 files · 40.0GB There is room on VPS in Frankfurt for all of it now. 120GB free, this needs 80.0GB. Copy all of it Don\'t copy']);
-    assert.deepStrictEqual((await page_read([asking('films', {fit_files: 0, fit_bytes: 0})])).acts, ['Don\'t copy']);
-    assert.match((await page_read([asking('films', {bytes_free: 900*GB, inodes_free: 1200, fit_files: 1100})])).cards[0], /900GB free, this needs 80\.0GB\. It has room for 1,200 more files and folders\. Copy what fits: 1,100 files/);
+    assert.deepStrictEqual((await page_read([asking('films', {bytes_free: 120*GB, fits: true})])).cards, ['Copy films to VPS in Frankfurt, media 5,210 files · 40.0GB Enough space on VPS in Frankfurt Needed 80.0GB Free 120GB Copy all Cancel']);
+    assert.deepStrictEqual((await page_read([asking('films', {fit_files: 0, fit_bytes: 0})])).acts, ['Cancel']);
+    assert.match((await page_read([asking('films', {bytes_free: 900*GB, inodes_free: 1200, fit_files: 1100})])).cards[0], /Needed 80\.0GB Free 900GB Inodes needed 5,210 Inodes free 1,200 Fits 1,100 files/);
 });
 
 test('its answer is for all that was asked for together', async function (t) {
@@ -48,7 +48,7 @@ test('its answer is for all that was asked for together', async function (t) {
 test('the line of a copy that brought what fits says how many did not', async function () {
     const films = Object.assign(asking('films'), {phase: 'ok', short: null, said: '552 files did not fit', files: 148, files_done: 148, size: 6*GB, received: 6*GB, ms: 9000, left: {links: 0, others: 0, unread: 0, room: 552, names: [{path: 'c.mkv', said: 'no room for it'}]}});
     const {html} = await page_read([films]);
-    assert.match(words_of(html), /100% · 148 of 148 files · 6\.0GB of 6\.0GB · 552 did not fit/);
+    assert.match(words_of(html), /100% · 148 of 148 files · 6\.0GB of 6\.0GB · 552 skipped: no space/);
 });
 
 // A film of 20 GB dropped on a disk with 5 free went up until that was full
@@ -57,7 +57,7 @@ test('an upload of one file is held against the room as well', async function (t
     const answer = page.vm.room_check('/srv', [{file: {name: 'film.mkv', size: 20*GB}, dir: ''}], []);
     await new Promise(v => setTimeout(v, 5));
     assert.deepStrictEqual([page.vm.room_ask.files, page.vm.room_ask.fit_files], [1, 0]);
-    assert.match(page.vm.room_ask.text, /5\.0GB free, this needs 20\.0GB\./);
+    assert.deepStrictEqual(page.vm.room_ask.facts.map(v => `${v.name} ${v.said}`), ['Needed 20.0GB', 'Free 5.0GB']);
     page.vm.room_answer(false);
     assert.strictEqual(await answer, null);
     const took = await page.vm.room_check('/srv', [{file: {name: 'a.txt', size: 7}, dir: ''}], []);
@@ -67,7 +67,7 @@ test('an upload of one file is held against the room as well', async function (t
 // A copy that asks, of two files' worth of folder: 41 GB free, 80 needed with all asked for with it
 function asking(name, short)
 {
-    return {id: name, batch: 'b1', from: {disk: 'laptop', path: `/home/user/${name}`}, to: {disk: 'vps1', dir: '/srv/media'}, name, kind: 'dir', size: 40*GB, files: 2605, files_done: 0, left: {links: 0, others: 0, unread: 0, room: 0, names: []}, received: 0, began_at: null, ms: 0, samples: [], now: null, phase: 'asks', said: 'not room enough on vps1', wait_s: 0, path: null, short: Object.assign({bytes_free: 41*GB, inodes_free: 4000000, bytes: 80*GB, files: 5210, fit_bytes: 40.6*GB, fit_files: 2431, fits: false, looked_ms: 0}, short)};
+    return {id: name, batch: 'b1', from: {disk: 'laptop', path: `/home/user/${name}`}, to: {disk: 'vps1', dir: '/srv/media'}, name, kind: 'dir', size: 40*GB, files: 2605, files_done: 0, left: {links: 0, others: 0, unread: 0, room: 0, names: []}, received: 0, began_at: null, ms: 0, samples: [], now: null, phase: 'asks', said: 'Not enough space on vps1', wait_s: 0, path: null, short: Object.assign({bytes_free: 41*GB, inodes_free: 4000000, bytes: 80*GB, files: 5210, fit_bytes: 40.6*GB, fit_files: 2431, fits: false, looked_ms: 0}, short)};
 }
 
 // The laptop's Files as a person reads them: {cards, acts, panel, html}, the questions as their

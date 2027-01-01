@@ -28,7 +28,7 @@ test('a move whose service does not start there goes back: it answers where it w
 
     const ended = await moved(world, {to: 'vps1'});
     assert.deepStrictEqual([ended.ok, ended.from, ended.to], [false, 'laptop', 'vps1']);
-    assert.match(ended.reason, /its program ended \(code 1\) before anything answered/);
+    assert.match(ended.reason, /^notes: exited with code 1 before a response on /);
     assert.ok(ended.lines.includes('libfoo is not here'), JSON.stringify(ended));
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(rig.config_path, 'utf8')), before);
     assert.strictEqual(fs.existsSync(path.join(vps1.dir, 'services', 'notes')), false);
@@ -58,7 +58,7 @@ test('a move is stopped by hand while its files go, and the service is up where 
 
     for (const [method, url, body] of [['PUT', '/api/v1/services/notes', {service: Object.assign({}, world.service, {title: 'Notes'})}], ['DELETE', '/api/v1/services/notes'], ['POST', '/api/v1/services/notes/stop'], ['DELETE', '/api/v1/remotes/vps1'], ['POST', '/api/v1/services/notes/move', {to: 'vps1'}]]) {
         const refused = await rig.call(method, url, body);
-        assert.deepStrictEqual([refused.status, /on its way/.test(refused.body.error)], [409, true], `${method} ${url}: ${JSON.stringify(refused.body)}`);
+        assert.deepStrictEqual([refused.status, /^(notes is moving to vps1|Already moving to vps1|Move in progress: notes, laptop → vps1)$/.test(refused.body.error)], [409, true], `${method} ${url}: ${JSON.stringify(refused.body)}`);
     }
     assert.strictEqual((await rig.call('DELETE', '/api/v1/services/notes/move')).status, 200);
     vps1.process.kill('SIGCONT');
@@ -115,16 +115,16 @@ test('what stands in the way of a move is said before anything is touched', asyn
     async function stops(query) {
         return (await rig.call('GET', `/api/v1/services/notes/move?${query}`)).body.stops;
     }
-    assert.deepStrictEqual(await stops('to=laptop'), ['notes runs on laptop already']);
-    assert.deepStrictEqual(await stops('to=vps9'), ['no remote named vps9 is in the config']);
-    assert.deepStrictEqual(await stops('to=vps1&folder=apps/notes'), ['its folder there is a path from /']);
+    assert.deepStrictEqual(await stops('to=laptop'), ['Already on laptop']);
+    assert.deepStrictEqual(await stops('to=vps9'), ['No machine named vps9']);
+    assert.deepStrictEqual(await stops('to=vps1&folder=apps/notes'), ['Not an absolute path: apps/notes']);
 
     // Somebody's own folder of that name: never written into, and used as it is only when asked to
     fs.mkdirSync(there, {recursive: true});
     assert.deepStrictEqual(await stops('to=vps1'), [], 'an empty one is nothing');
     fs.cpSync(folder, there, {recursive: true});
     fs.writeFileSync(path.join(there, 'data', 'notes.txt'), 'cloned by hand');
-    assert.deepStrictEqual(await stops('to=vps1'), [`${there} is on vps1 already, and is not empty: pick another folder for it, or run it in the one there`]);
+    assert.deepStrictEqual(await stops('to=vps1'), [`${there} already exists on vps1`]);
     const refused = await rig.call('POST', '/api/v1/services/notes/move', {to: 'vps1'});
     assert.deepStrictEqual([refused.status, refused.body.stops.length], [409, 1]);
     assert.deepStrictEqual(await stops(`to=vps1&folder=${path.join(vps1.dir, 'elsewhere')}`), []);
@@ -134,7 +134,7 @@ test('what stands in the way of a move is said before anything is touched', asyn
     assert.strictEqual(await visit(world), `${vps1.dir} cloned by hand`);
     vps1.process.kill('SIGKILL');
     await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes[1].phase !== 'online', 'vps1 is away');
-    assert.deepStrictEqual(await stops('to=laptop'), ['vps1 is not connected, and its files are there: move it once vps1 is back']);
+    assert.deepStrictEqual(await stops('to=laptop'), ['vps1 is offline']);
 });
 
 // An exact copy or none: a file its agent may not read would be missing there, and nobody would know
@@ -175,7 +175,7 @@ test('the forwards that are part of a service come from its new machine, and one
     const forwards = [{label: 'notes → vps1', from: {remote: 'laptop', port}, to: {remote: 'vps1', port}}, {label: 'notes → here', from: {remote: 'laptop', port}, to: {here: true, socket: 'sockets/notes.sock'}}];
     assert.strictEqual((await rig.call('PUT', '/api/v1/services/notes', {service: world.service, forwards})).status, 200);
     const plan = (await rig.call('GET', '/api/v1/services/notes/move?to=vps1')).body;
-    assert.deepStrictEqual([plan.stops, plan.stays], [[], ['the forward notes → vps1 is let go: its port is on vps1 by itself then']]);
+    assert.deepStrictEqual([plan.stops, plan.stays], [[], ['Forward notes → vps1 removed: local port on vps1']]);
     assert.strictEqual((await moved(world, {to: 'vps1'})).ok, true);
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(rig.config_path, 'utf8')).forwards, [{label: 'notes → here', from: {remote: 'vps1', port}, to: {here: true, socket: 'sockets/notes.sock'}, service: 'notes'}]);
 });
@@ -191,7 +191,7 @@ test('a visitor who comes while a move sets it up there is answered where it was
     const waited = visit(world);
     await rig.until(async () => (await notes_of(rig)).move.ended !== null, 'the move ends');
     assert.strictEqual(await waited, `${laptop.dir} hers`);
-    assert.match((await notes_of(rig)).move.ended.reason, /bin\/configure failed — no compiler here/);
+    assert.match((await notes_of(rig)).move.ended.reason, /^notes: bin\/configure failed: no compiler here$/);
 });
 
 // What bin/configure made on the old machine may not run on this one: half of it done is not done
@@ -225,7 +225,7 @@ test('what came to stand there after the plan was made stays as it is, and the m
     fs.writeFileSync(path.join(there, 'somebody.txt'), 'somebody else\'s');
     await rig.until(async () => (await notes_of(rig)).move.ended !== null, 'the move ends');
     const {ended} = (await notes_of(rig)).move;
-    assert.deepStrictEqual([ended.ok, ended.reason], [false, `something came to stand at ${there} on vps1 since the move began`]);
+    assert.deepStrictEqual([ended.ok, ended.reason], [false, `${there} appeared on vps1 during the move`]);
     assert.deepStrictEqual(fs.readdirSync(there), ['somebody.txt']);
     assert.strictEqual(await visit(world), `${laptop.dir} hers`);
 });
@@ -273,14 +273,14 @@ test('what a move left is not deleted while anything runs from it', async functi
     assert.strictEqual((await moved(world, {to: 'vps1'})).ok, true);
 
     const used = await rig.call('POST', '/api/v1/services/notes/move/left', {machine: 'laptop', delete: true});
-    assert.deepStrictEqual([used.status, used.body.error], [409, `report runs in ${folder}/data on laptop: move it, or remove it, before that is deleted`]);
+    assert.deepStrictEqual([used.status, used.body.error], [409, `In use by report: ${folder}/data`]);
     assert.strictEqual((await rig.call('DELETE', '/api/v1/services/report')).status, 200);
 
     const back = await rig.call('PUT', '/api/v1/services/notes', {service: world.service});
     assert.strictEqual(back.status, 200, JSON.stringify(back.body));
     assert.deepStrictEqual((await notes_of(rig)).move.left, [], 'nothing is offered to be deleted');
     const live = await rig.call('POST', '/api/v1/services/notes/move/left', {machine: 'laptop', delete: true});
-    assert.deepStrictEqual([live.status, live.body.error], [409, 'notes runs on laptop, from what is there']);
+    assert.deepStrictEqual([live.status, live.body.error], [409, 'In use: notes runs on laptop']);
     assert.strictEqual(fs.readFileSync(path.join(folder, 'data', 'notes.txt'), 'utf8'), 'hers');
     assert.strictEqual(await visit(world), `${laptop.dir} hers`);
 });

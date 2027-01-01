@@ -46,9 +46,9 @@ function gave_up_problem(app, service)
         kind: 'service',
         remote: name,
         service: service.name,
-        subject: `${service.title || service.name} does not start`,
+        subject: `${service.title || service.name}: start failed`,
         cause: service.state.last_error.replace(`${service.name}: `, ''),
-        fix: 'Its log says why. It stays off until you press Start on its page, change its settings, or its machine comes back.',
+        fix: 'Down until started by hand',
         since: service.state.gave_up_at,
     };
 }
@@ -60,7 +60,7 @@ function probe(service, instance)
     const key = `service:${service.name}:${instance.slot}`;
     const begin = Date.now();
     function answered() {
-        return {problem: null, seen: [key, {state: 'ok', text: `in ${Date.now() - begin} ms`, detail: `${where} answers`}]};
+        return {problem: null, seen: [key, {state: 'ok', text: `${Date.now() - begin} ms`, detail: where}]};
     }
     return new Promise(function (resolve) {
         let request;
@@ -72,7 +72,7 @@ function probe(service, instance)
         }
         catch {
             // No way to it at all: the link went between the look at the machine and now
-            resolve({problem: null, seen: [key, {state: 'none', text: 'not asked', detail: 'its machine\'s link went'}]});
+            resolve({problem: null, seen: [key, {state: 'none', text: 'unknown', detail: 'Machine offline'}]});
             return;
         }
         request.on('timeout', function () {
@@ -89,12 +89,12 @@ function probe(service, instance)
                 kind: 'service',
                 remote: instance.remote,
                 service: service.name,
-                subject: `${service.title || service.name} does not answer`,
+                subject: `${service.title || service.name}: no response`,
                 cause: silence_said(where, error),
-                fix: (service.type === 'external') ? `It is not serviceman's to start: see that it runs ${(instance.remote === null) ? 'here' : `on ${instance.remote}`}.` : 'Restart it from its page; its log says why it stopped answering.',
+                fix: (service.type === 'external') ? 'External: restart it by hand' : '',
                 since: null,
             };
-            resolve({problem, seen: [key, {state: 'bad', text: 'no answer', detail: problem.cause}]});
+            resolve({problem, seen: [key, {state: 'bad', text: 'no response', detail: problem.cause}]});
         });
         request.end();
     });
@@ -104,15 +104,15 @@ function probe(service, instance)
 function silence_said(where, error)
 {
     if (error.code === 'ECONNREFUSED') {
-        return `nothing listens at ${where}`;
+        return `Nothing listens at ${where}`;
     }
     if (error.code === 'ETIMEDOUT') {
-        return `${where} said nothing for ${TIMEOUT_MS/1000}s`;
+        return `${where}: no response in ${TIMEOUT_MS/1000} s`;
     }
     if (error.code === 'ECONNRESET') {
-        return `${where} takes the connection and drops it with no answer`;
+        return `${where}: connection dropped`;
     }
-    return `nothing answers at ${where}: ${error.message}`;
+    return `${where}: ${error.message}`;
 }
 
 module.exports = problems_of_services;

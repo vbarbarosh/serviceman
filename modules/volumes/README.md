@@ -4,7 +4,8 @@ Encrypted volumes of a machine, for a web page: LUKS in a file on the machine's 
 folder of that machine. The page lists the volumes of several machines, with **Close** and
 **Grow** from a row, and **Delete** on a closed one; a click on a row opens the volume's own
 page. **New volume** is a form a step at a time, on a page of its own: its machine, its name and
-folder, its size and a passphrase a person types, kept nowhere. **Open…** opens it again; Visual Agents makes and opens its own through the API, with keys
+folder, its size and a passphrase a person types, kept nowhere: with the passphrase lost the data is
+lost. **Open…** opens it again; Visual Agents makes and opens its own through the API, with keys
 it holds.
 
 A stolen disk or snapshot shows one file of random bytes and its size. While a volume is open, its

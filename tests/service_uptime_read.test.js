@@ -100,7 +100,7 @@ test('serviceman killed is off from its last line to the first one of the next',
     log_add(app, noon + HOUR_MS + 1000, 'service_adopt_ok] service=crm instance=1 remote=laptop');
     Object.assign(app.service_by_name.crm.state.instances[0], {phase: 'running', started_at: evening - HOUR_MS});
     const {spans} = await service_uptime_read(app, 'crm', noon_of(3));
-    const why = 'no line from it: it was killed, or its computer went down';
+    const why = 'killed, or machine down';
     assert.deepStrictEqual(spans.filter(v => (v.state === 'off')), [
         {since: evening, until: morning, state: 'off', why},
         {since: noon + 1000, until: noon + HOUR_MS, state: 'off', why},
@@ -136,9 +136,9 @@ test('the route: a service\'s spans since a time; 404, 400 and 409 with words; t
         said.push([status, JSON.parse(body).error]);
     }
     assert.deepStrictEqual(said, [
-        [404, 'no service named "nothing"'],
-        [400, 'site is not started by serviceman, and it does not know when it runs'],
-        [400, 'desk is not started by serviceman, and it does not know when it runs'],
+        [404, 'No service named "nothing"'],
+        [400, 'No uptime: not started by serviceman'],
+        [400, 'No uptime: not started by serviceman'],
         [400, 'since is a time in milliseconds: "yesterday"'],
         [400, 'since is a time in milliseconds: "-1"'],
         [200, undefined],
@@ -156,7 +156,7 @@ test('the route: a service\'s spans since a time; 404, 400 and 409 with words; t
 
     here.app.file_log = null;
     const none = await here.ask('/api/v1/services/crm/uptime');
-    assert.deepStrictEqual([none.status, JSON.parse(none.body).error], [409, 'serviceman writes no log file (SERVICEMAN_LOG_DIR=none), and that is where this comes from: nothing is known']);
+    assert.deepStrictEqual([none.status, JSON.parse(none.body).error], [409, 'No log files: SERVICEMAN_LOG_DIR=none']);
 });
 
 test('a copy found gone has a line of its own, once, and serviceman\'s own sleep too', function (t) {

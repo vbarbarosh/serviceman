@@ -18,7 +18,7 @@ test('an app\'s Settings have the variables kept for it by name and length, and 
     const door = door_as(t, KEPT);
     const page = await form_live(t, FORM);
     const drawn = await form_drawn(page);
-    for (const text of ['value="APP_TOKEN"', 'placeholder="40 characters kept"', 'value="APP_URL"', 'placeholder="25 characters kept"', 'APP_URL: kept beside its secrets, not in the config, so its name stays']) {
+    for (const text of ['value="APP_TOKEN"', 'placeholder="40 characters kept"', 'value="APP_URL"', 'placeholder="25 characters kept"', 'title="Cannot be renamed"']) {
         assert.ok(drawn.includes(text), text);
     }
     assert.strictEqual(page.vm.env_kept_says({length: 1}), '1 character kept');
@@ -49,30 +49,30 @@ test('a variable of the config under a kept name is said at once, and one servic
     const page = await form_live(t, FORM);
     page.vm.row_add(page.vm.m.env, {name: 'APP_URL', value: 'https://three.example.com'});
     await nextTick();
-    assert.strictEqual(page.vm.problems.env, 'APP_URL is there twice, and the one kept for it wins: type its new value there, or take one of the two away.');
-    assert.ok((await form_drawn(page)).includes('APP_URL is there twice'));
+    assert.strictEqual(page.vm.problems.env, 'APP_URL is set twice: the saved one wins');
+    assert.ok((await form_drawn(page)).includes('APP_URL is set twice'));
     door.asked.length = 0;
     await page.vm.save(false);
     assert.deepStrictEqual([door.asked, page.vm.foot_changes], [[], ['APP_URL added']], 'nothing is sent');
 
     page.vm.row_drop(page.vm.m.env, page.vm.m.env[1]);
     page.vm.m.env_kept[1].value = 'x';
-    door.refuse = 'notes is busy taking its new version: try again when it is done';
+    door.refuse = 'Busy: installing the new version';
     await page.vm.save(false);
-    assert.deepStrictEqual([page.vm.note, page.vm.m.env_kept[1].value], [`the variable APP_URL: ${door.refuse} — the rest is saved`, 'x']);
+    assert.deepStrictEqual([page.vm.note, page.vm.m.env_kept[1].value], [`Failed to save APP_URL: ${door.refuse} — rest saved`, 'x']);
     assert.deepStrictEqual(page.vm.foot_changes, ['APP_URL changed'], 'and is a change still');
 });
 
 test('a copy of an app says which variables it does not get, and one whose secrets could not be read says so', async function (t) {
     door_as(t, KEPT);
     const page = await form_live(t, Object.assign({}, FORM, {original: null, source: NOTES, stands: ''}));
-    assert.deepStrictEqual(page.vm.source_env_names, ['APP_TOKEN', 'APP_URL']);
-    assert.ok((await form_drawn(page)).includes('APP_TOKEN, APP_URL: kept for notes out of its config, so not copied.'));
+    assert.deepStrictEqual(page.vm.not_copied, ['APP_TOKEN', 'APP_URL']);
+    assert.match(await form_drawn(page), /<b>Not copied<\/b>[^]*<span>APP_TOKEN<\/span><span>APP_URL<\/span>/);
 
     const door = door_as(t, KEPT);
     door.refuse = 'the disk of the state folder is full';
     const other = await form_live(t, FORM);
-    assert.ok((await form_drawn(other)).includes('The secrets could not be read: the disk of the state folder is full'));
+    assert.ok((await form_drawn(other)).includes('Failed to load secrets: the disk of the state folder is full'));
 });
 
 test('Secrets lists the variables kept for the apps among what services hold, and takes one away as a variable', async function (t) {
@@ -80,14 +80,14 @@ test('Secrets lists the variables kept for the apps among what services hold, an
     const page = component_live(await component_from_file('secrets_form.js', 'secrets_form'), {});
     t.after(page.close);
     await settled();
-    assert.deepStrictEqual(page.vm.rows.map(v => [v.name, v.users, v.length, v.env]), [['APP_TOKEN', 'notes', 12, undefined], ['APP_TOKEN', 'notes', 40, true]]);
+    assert.deepStrictEqual(page.vm.rows.map(v => [v.name, v.users, v.length, v.env]), [['APP_TOKEN', ['notes'], 12, undefined], ['APP_TOKEN', ['notes'], 40, true]]);
     assert.strictEqual(new Set(page.vm.rows.map(page.vm.row_key)).size, 2, 'a secret and a variable of one name are two rows');
-    assert.deepStrictEqual([page.vm.chips.map(v => v.count), page.vm.foot.map(v => v.text)], [[2, 0, 2], ['2 secrets', '0 in the library', '2 held by services']]);
+    assert.deepStrictEqual([page.vm.chips.map(v => v.count), page.vm.foot.map(v => v.text)], [[2, 0, 2], ['2 secrets', '0 in library', '2 in services']]);
     door.asked.length = 0;
     door.env = [];
     await page.vm.drop(page.vm.rows[1]);
     assert.deepStrictEqual(door.asked.map(v => v.body), [{service: 'notes', name: 'APP_TOKEN', value: '', env: true}]);
-    assert.deepStrictEqual([page.vm.note, page.vm.rows.length], ['APP_TOKEN is gone', 1]);
+    assert.deepStrictEqual([page.vm.note, page.vm.rows.length], ['APP_TOKEN deleted', 1]);
 });
 
 // serviceman's answers for one test: what it keeps, or `refuse`, its words for a question to the

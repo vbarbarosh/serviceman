@@ -12,7 +12,7 @@ last then, and a page found past the end, by › or after a deletion, is read ag
 page shows the documents there are, never none.
 **Find** finds them by plain words, `ann berlin`, in whatever field each is ([Plain
 words](#plain-words)), or by a filter, typed as the MongoDB shell types it, `{status: 'active',
-at: {$gt: ISODate('2026-01-01')}}`; a sort and the fields shown go under it, and a click on a
+at: {$gt: ISODate('2026-01-01')}}`; **Options** opens a sort and the fields shown, and a click on a
 header sorts by that key, up, down, then as found. **Aggregate** makes them by a pipeline of stages,
 `[{$match: {…}}, {$group: {…}}]`, Ctrl+Enter running it. A click on a row opens [the document's
 own page](#a-rows-page): the document whole, as the shell writes it, with Copy: what the filter
@@ -29,13 +29,13 @@ before it is done. A view's documents and a pipeline's results are read alone.
 PostgreSQL, MySQL and a SQLite file come to the same page in their own words: their tables are
 its collections, their rows its documents ([A SQL database](#a-sql-database), [A SQLite
 file](#a-sqlite-file)). **Find** finds rows by plain words too, or by a condition typed after
-`WHERE`, the box saying which it is, `HAS` or `WHERE`, while it is typed; **Order by** and
-**Columns** are under it, and **Query**, where Aggregate is, runs a `SELECT` typed whole. A
+`WHERE`, the box saying which it is, `HAS` or `WHERE`, while it is typed; **Options** opens
+**Order by** and **Columns**, and **Query**, where Aggregate is, runs a `SELECT` typed whole. A
 row's page is its JSON, with Copy. A PostgreSQL's or a MySQL's row is changed as a document
 is, **+ Row**, **Edit** and **Delete**, named by its table's key ([Changing a
 row](#changing-a-row)); a view, a table no key names a row of, and a SQLite file are read alone,
-and the table's head says which: `read only: a view`, `read only: no primary key`, `read only:
-an app's file`.
+and the table's head says which: `view, read-only`, `no primary key, read-only`, and
+`read-only` for the file, which is its app's own.
 
 It has two halves and knows nothing of where the database is. The page half is a Vue component
 that talks to an HTTP API under one base URL. The server half is that API, as one request
@@ -227,8 +227,8 @@ committed when it is done.
   by its key, and each column it changes compared with what it held then (PostgreSQL as JSON,
   `jsonb`, by value; MySQL by the column's type, text byte by byte, so a change of case alone
   counts). One another hand changed meanwhile is refused (409) with which, `changed`, and the
-  row as it is now, `item`; nothing is saved over it, and the page says so, with **Read it as
-  it is now**. A change to another column is kept, and the edit saved beside it. Saving over is
+  row as it is now, `item`; nothing is saved over it, and the page says so, with
+  **Reload**. A change to another column is kept, and the edit saved beside it. Saving over is
   not offered: what it would lose is what the person did not see. An edit without `was` saves
   every column given.
 - **Delete** by its key, asked first; a row gone since it was read is said so (400).
@@ -300,8 +300,8 @@ read what it printed.
   besides: a `DELETE … RETURNING` or a write in a condition is refused by SQLite (`it writes,
   and an app's file is read alone here`). Its rows are not changed as a database's are: the
   file is its app's own data, written by its app, and writing into it under the app is another
-  question. The change doors answer 405, saying so, and the table's head says `read only: an
-  app's file`. A statement that gives no rows, a `DELETE`, a `DROP`,
+  question. The change doors answer 405, saying so, and the table's head says `read-only`.
+  A statement that gives no rows, a `DELETE`, a `DROP`,
   an `ATTACH`, a `VACUUM INTO`, is not run at all, nor a second statement after the first. A
   database in WAL mode keeps a `-wal` and a `-shm` file beside it while it is open; read while
   its app is stopped, they stay there after, empty, as any reader of it leaves them, and its

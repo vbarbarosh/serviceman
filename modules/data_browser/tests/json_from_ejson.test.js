@@ -21,5 +21,5 @@ test('a value is written as JSON, a number kept whole by its digits', function (
     }
     const text = '{"id": 9007199254740993, "price": 2.50, "doc": {"n": [1, 12345678901234567890]}, "ratio": 0.1}';
     assert.strictEqual(json_from_ejson(ejson_from_json(text)), '{"id":9007199254740993,"price":2.50,"doc":{"n":[1,12345678901234567890]},"ratio":0.1}', 'read and written back, its digits the same');
-    assert.throws(() => json_from_ejson({n: Infinity}), {status: 400, message: 'Infinity is no number JSON holds: write it as text, "Infinity"'});
+    assert.throws(() => json_from_ejson({n: Infinity}), {status: 400, message: 'Infinity is not a JSON number: use "Infinity"'});
 });

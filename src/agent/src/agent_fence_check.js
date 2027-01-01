@@ -17,16 +17,16 @@ async function agent_fence_check(fence, ...asked)
         return {said: null, command: null};
     }
     if (/^spawn python3 ENOENT/.test(answer.stderr)) {
-        return {said: 'python3, which runs the fence, is not on this machine', command: 'sudo apt-get update && sudo apt-get install -y python3'};
+        return {said: 'python3 not installed', command: 'sudo apt-get update && sudo apt-get install -y python3'};
     }
     if (answer.killed) {
-        return {said: `the fence was not made within ${CHECK_TIMEOUT_MS/1000} seconds: is a disk of its folders away?`, command: null};
+        return {said: `Sandbox timeout after ${CHECK_TIMEOUT_MS/1000}s`, command: null};
     }
     const lines = answer.stderr.trim().split('\n');
 
     // Its own words and command, or python's of a fault nobody thought of, which end with what it is
     if (lines[0].startsWith('Traceback')) {
-        return {said: `the fence failed: ${lines.at(-1)}`, command: null};
+        return {said: `Sandbox failed: ${lines.at(-1)}`, command: null};
     }
     return {said: lines[0], command: (lines.length === 1) ? null : lines[1]};
 }

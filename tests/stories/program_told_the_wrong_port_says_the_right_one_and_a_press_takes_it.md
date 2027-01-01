@@ -5,8 +5,8 @@ remembers, 8082. The app takes 8099. He opens its page to see why it does not co
 
 ## Expected
 
-Within a few seconds, long before the start gives up, its page says "It listens on 8099, not on
-8082", with **Use port 8099** beside it. He presses it: the port is in the service's settings,
+Within a few seconds, long before the start gives up, its page says that 8099 is the port
+open, with **Use port** beside it. He presses it: the port is in the service's settings,
 the rest of them as they were, the app is started again, and `recipes.localhost` answers.
 
 ## Why

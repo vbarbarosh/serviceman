@@ -68,9 +68,9 @@ test('a machine\'s head says its newest point and charts its range, titled with 
     assert.deepStrictEqual(facts.map(v => v.small), ['', 'of 7.5 GB', 'of 149 GB']);
     assert.deepStrictEqual(facts.map(v => v.whole), [false, true, true], 'a phone keeps a size\'s whole');
     assert.deepStrictEqual(facts.map(v => v.share), [0.59, 0.25, 0.7], 'the bar where there is no chart');
-    assert.strictEqual(facts[0].title, 'CPU, the last hour: 0 to 59% (its lines at 100% and 50%)');
-    assert.strictEqual(facts[1].title, 'Memory, the last hour: 1.9 GB (its lines at 7.5 GB and 3.7 GB)');
-    assert.strictEqual(facts[2].title, 'Disk, all its disks together, the last hour: 104 GB (its lines at 149 GB and 75 GB)');
+    assert.strictEqual(facts[0].title, 'CPU, last hour: 0 to 59%');
+    assert.strictEqual(facts[1].title, 'Memory, last hour: 1.9 GB');
+    assert.strictEqual(facts[2].title, 'Disk, last hour: 104 GB');
     assert.deepStrictEqual(remote_facts(view, null).map(v => v.spark), [null, null, null], 'no hour, the bars');
     assert.deepStrictEqual(remote_facts(view, undefined).map(v => v.spark.line), ['', '', ''], 'while it is read, an empty chart');
 });
@@ -83,7 +83,7 @@ test('an away machine charts the hour before it went, never an older one', async
     const hour = Object.assign(hour_of(() => 0.04, []), {away: true});
     const view = {phase: 'away', left_at: hour.until + 40000, machine: {cpu_busy: 0.04, mem: {used: 2e9, total: 8e9}, disk: {used: 112e9, total: 160e9}}};
     const facts = remote_facts(view, hour);
-    assert.strictEqual(facts[0].title, `CPU, the hour before ${clock_of(hour.until)}: 4% (its lines at 100% and 50%)`);
+    assert.strictEqual(facts[0].title, `CPU, hour before ${clock_of(hour.until)}: 4%`);
     assert.ok(facts.every(v => v.dim && (v.spark !== null)), 'grey charts');
     const later = Object.assign({}, view, {left_at: hour.until + 3*86400000});
     assert.deepStrictEqual(remote_facts(later, hour).map(v => v.spark), [null, null, null], 'an hour from days before is not drawn');
@@ -101,12 +101,12 @@ test('a head says Memory and Disk in sizes, from a few megabytes to terabytes', 
     }
     const facts = remote_facts(view, hour);
     assert.deepStrictEqual(facts.map(v => `${v.value} ${v.small}`.trim()), ['59%', '1.2 GB of 8 GB', '1.5 TB of 2 TB']);
-    assert.strictEqual(facts[1].title, 'Memory, the last hour: 512 MB to 1.2 GB (its lines at 8 GB and 4 GB)');
-    assert.strictEqual(facts[2].title, 'Disk, all its disks together, the last hour: 1.5 TB (its lines at 2 TB and 1 TB)');
+    assert.strictEqual(facts[1].title, 'Memory, last hour: 512 MB to 1.2 GB');
+    assert.strictEqual(facts[2].title, 'Disk, last hour: 1.5 TB');
     for (const point of hour.points) {
         point.mem += 2*GB;
     }
-    assert.strictEqual(remote_facts(view, hour)[1].title, 'Memory, the last hour: 2.5 to 3.2 GB (its lines at 8 GB and 4 GB)', 'one unit, said once');
+    assert.strictEqual(remote_facts(view, hour)[1].title, 'Memory, last hour: 2.5 to 3.2 GB', 'one unit, said once');
 });
 
 // A machine that measured nothing for the last minutes (its agent began again, it woke from sleep):
@@ -119,9 +119,9 @@ test('a head whose newest point is minutes old says no number, and charts what t
     assert.deepStrictEqual(facts.map(v => v.small), ['', '', '']);
     assert.ok(facts.every(v => (v.spark.line !== '')), 'the minutes before are charted');
     assert.deepStrictEqual(facts.map(v => v.title), [
-        'CPU, the last hour: 50% (its lines at 100% and 50%)',
-        'Memory, the last hour: 1.9 GB (its lines at 7.5 GB and 3.7 GB)',
-        'Disk, all its disks together, the last hour: 104 GB (its lines at 149 GB and 75 GB)',
+        'CPU, last hour: 50%',
+        'Memory, last hour: 1.9 GB',
+        'Disk, last hour: 104 GB',
     ]);
 });
 

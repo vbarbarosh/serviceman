@@ -22,20 +22,20 @@ function app_env_read(bytes)
         out = null;
     }
     if ((out === null) || (typeof out !== 'object') || Array.isArray(out)) {
-        throw failure(`the variables are not a JSON object of names and values, like ${EXAMPLE}`);
+        throw failure(`Env is not a JSON object like ${EXAMPLE}`);
     }
     for (const name of Object.keys(out)) {
         if (RE_NAME.test(name) === false) {
-            throw failure(`${JSON.stringify(name)} is no name for a variable: letters, digits and _, and no digit first`);
+            throw failure(`Invalid name ${JSON.stringify(name)}: letters, digits and _, no digit first`);
         }
         if (NAMES_GIVEN.includes(name)) {
-            throw failure(`${name} is not the app's to be given: serviceman or its image sets it`);
+            throw failure(`${name} is reserved`);
         }
         if ((out[name] !== null) && (typeof out[name] !== 'string')) {
-            throw failure(`${name}: a value is a text, or null to take the variable away`);
+            throw failure(`${name}: text or null required`);
         }
         if ((out[name] !== null) && RE_VALUE_BROKEN.test(out[name])) {
-            throw failure(`${name}: a value is one line, and this one has a line break or a zero byte in it`);
+            throw failure(`${name}: line breaks not allowed`);
         }
     }
     return out;
@@ -47,7 +47,7 @@ app_env_read.header = function (text) {
         return {};
     }
     if (RE_BASE64.test(text) === false) {
-        throw failure(`X-App-Env is not base64: it is printf '${EXAMPLE}' | base64 -w0`);
+        throw failure(`X-App-Env is not base64: printf '${EXAMPLE}' | base64 -w0`);
     }
     return app_env_read(Buffer.from(text, 'base64'));
 };

@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Remotes</a></li>
+<li><a href="remotes.html">Machines</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li class="current"><a href="mounts.html" aria-current="page">Mounts</a><ul class="toc"><li><a href="#how-it-works">How it works</a></li><li><a href="#what-the-far-machine-sees">What the far machine sees</a></li><li><a href="#what-a-row-says">What a row says</a></li><li><a href="#what-it-needs">What it needs</a></li><li><a href="#what-it-cannot-do">What it cannot do</a></li><li><a href="#for-the-operator">For the operator</a></li></ul></li>
@@ -763,16 +763,17 @@ it is mounted on reads it, and writes it too when the mount is read-write, as an
 own; the files stay where they are.</p>
 <p>The page is <strong>Mounts</strong>, on Home beside Shared folders. <strong>New mount</strong> asks step by step, or on one
 page: <strong>From</strong>, the machine the folder is on and the folder; <strong>To</strong>, the machine it is mounted on
-and where, the two drawn as cards joined by an arrow, and the mode, read and write or read only;
-<strong>Review</strong>, with a label of its own. Both folders are
+and where, the two drawn as cards joined by an arrow, and the mode, read-write or read-only;
+<strong>Review</strong>, with a label of its own, unique among the mounts and made of the folder&#39;s name when it
+is left empty. Both folders are
 <a href="remotes.html#a-folder-of-a-machine-picked-from-a-list">picked from a list</a> of those the machine has,
 and a place with files of its own is said there, since nothing is mounted over them. Each mount is a row: where it stands, what is wrong with it, what went through it.
 A click on a row opens the mount&#39;s own page, where both ends, the mode and the label are changed;
-<strong>⋯</strong> at its end sets it aside and back without retyping it, or <strong>forgets it</strong>, which takes it
-out of the config and unmounts it.</p>
+<strong>⋯</strong> at its end has <strong>Disable</strong> and <strong>Enable</strong>, which take it off and back without retyping it, and
+<strong>Remove…</strong>, which takes it out of the config and unmounts it, its files kept.</p>
 <h2 id="how-it-works"><a class="anchor" href="#how-it-works" aria-hidden="true" tabindex="-1">#</a>How it works</h2>
 <p>No ssh and no key: the machines&#39; agents are already there, and a mount goes from one to the
-other as a forward does (<a href="remotes.html#a-port-or-a-socket-from-one-machine-to-another">Remotes</a>).</p>
+other as a forward does (<a href="remotes.html#a-port-or-a-socket-from-one-machine-to-another">Machines</a>).</p>
 <ol>
 <li>serviceman tells the machine at <code>to</code> its mounts, at its hello, after the config changes and on
 the minute.</li>
@@ -821,12 +822,12 @@ machine&#39;s root. Mount the part that is needed (<code>logs</code>, not <code>
 <td>Told to the machine, not answered yet</td>
 </tr>
 <tr>
-<td>set aside</td>
+<td>disabled</td>
 <td>Written down, not mounted</td>
 </tr>
 <tr>
-<td><code>vps1</code> offline</td>
-<td>The machine it is mounted on is away; it is mounted once its agent dials in</td>
+<td>machine offline</td>
+<td>The machine it is mounted on is away, the row names it; it is mounted once its agent dials in</td>
 </tr>
 <tr>
 <td>agent too old</td>

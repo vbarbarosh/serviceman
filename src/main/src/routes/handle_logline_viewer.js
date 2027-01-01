@@ -50,11 +50,11 @@ async function handle_logline_viewer(app, req, res, url)
     }
     const name = url.pathname.slice(BASE.length);
     if (Object.hasOwn(FILES, name) === false) {
-        render_error_page(res, 404, 'No such page', url.pathname, {home: true});
+        render_error_page(res, 404, 'Not found', url.pathname, {home: true});
         return true;
     }
     if ((req.method !== 'GET') && (req.method !== 'HEAD')) {
-        render_error_page(res, 405, 'Only GET is served here', 'Logline\'s viewer is a page of files');
+        render_error_page(res, 405, 'Method not allowed', req.method);
         return true;
     }
     await file_send(res, path.join(VIEWER_DIR, FILES[name]), req.method);

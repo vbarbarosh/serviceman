@@ -72,7 +72,7 @@ function said_checked(said)
 {
     const fine = (said !== null) && (typeof said === 'object') && (Array.isArray(said) === false) && Object.values(said).every(v => (v !== null) && (typeof v === 'object'));
     if (fine === false) {
-        throw new Error('the machine answered forwards_set with what is no answer');
+        throw new Error('Invalid response from the machine');
     }
     return said;
 }

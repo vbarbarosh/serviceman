@@ -15,7 +15,7 @@ function config_remote_add(app, remote)
 async function remote_write(app, remote)
 {
     if (app.config.path === undefined) {
-        throw new Error('serviceman runs without a config file, so a machine cannot add itself');
+        throw new Error('No config file');
     }
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
     if (json.remotes === undefined) {

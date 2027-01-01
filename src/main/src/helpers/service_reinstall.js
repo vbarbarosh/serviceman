@@ -16,11 +16,11 @@ const service_try_again = require('./service_try_again');
 async function service_reinstall(app, service)
 {
     if ((service.type !== 'shell') || (service.lifecycle.install === null)) {
-        throw new Error(`${service.name}: there is nothing to fetch — it has no install line`);
+        throw new Error('No install command');
     }
     // A start on the way is stopped by the fetch, but another fetch or a new version is not
     if (service.state.work !== null) {
-        throw new Error(`${service.name} is busy ${service.state.work}: try again when it is done`);
+        throw new Error(`Busy: ${service.state.work}`);
     }
     const instance = service.state.instances[0];
     // Up, coming up, or failed and in its restart pause: it was meant to run, and runs again
@@ -28,7 +28,7 @@ async function service_reinstall(app, service)
     log_event(app, 'service_update_begin', {service: service.name, was: service_phase(service)});
     // A fetch takes minutes and leaves the service stopped the whole time, which is a picture
     // of nothing happening. This is what the page shows instead, and the story starts here.
-    service.state.work = 'fetching the program';
+    service.state.work = 'installing';
     service.state.doing = service.state.work;
     service.state.said = [];
     try {

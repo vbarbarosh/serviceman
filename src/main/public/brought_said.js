@@ -26,7 +26,7 @@ function brought_said(brought, program)
         const target = brought.targets[i];
         const twin = brought.targets.findIndex((other, index) => (index < i) && (other.remote === target.remote) && (other.kind === target.kind) && (targets[index].value === targets[i].value));
         if ((targets[i].bad === false) && (target.remote !== '') && (twin !== -1)) {
-            targets[i].text = 'a line above already brings it there: another socket file or port';
+            targets[i].text = 'Duplicate';
             targets[i].bad = true;
         }
     }
@@ -40,20 +40,20 @@ function port_said(brought, program)
     const value = (brought.port === '') ? program.port : brought.port;
     const placeholder = (program.port === '') ? '8080' : program.port;
     if ((brought.targets.length > 0) && (program.machine === null)) {
-        return {placeholder, value, text: 'It is brought over from the one machine it runs on: pick that one, not a list or a tag.', bad: true};
+        return {placeholder, value, text: 'One machine, no tag', bad: true};
     }
     if ((value !== '') && (port_is_good(value) === false)) {
-        return {placeholder, value, text: 'A port is a whole number from 1 to 65535.', bad: true};
+        return {placeholder, value, text: 'Port: 1–65535', bad: true};
     }
     if (value === '') {
         const bad = program.tried && (brought.targets.length > 0);
-        return {placeholder, value, text: bad ? 'The port it listens on is needed, to be brought over.' : 'The port it listens on, on the loopback of its machine.', bad};
+        return {placeholder, value, text: bad ? 'Port required' : 'Loopback port', bad};
     }
     const place = (program.machine === null) ? 'its machine' : title_of(program, program.machine);
     if (brought.port === '') {
-        return {placeholder, value, text: `Left empty, it is ${value}, its port under What runs: 127.0.0.1:${value} on ${place}.`, bad: false};
+        return {placeholder, value, text: `Default: ${value}`, bad: false};
     }
-    return {placeholder, value, text: `127.0.0.1:${value} on ${place}: the port it listens on.`, bad: false};
+    return {placeholder, value, text: `127.0.0.1:${value} on ${place}`, bad: false};
 }
 
 // One machine it is brought to: what is there, or what is wrong with it. This host, where
@@ -68,30 +68,26 @@ function target_said(brought, index, port, program)
     const value = (target.kind === 'socket') ? ((target.socket === '') ? socket : target.socket) : ((target.port === '') ? port_default : target.port);
     const out = {socket, port: port_default, value, text: '', bad: false, away: ''};
     if (target.remote === '') {
-        out.text = 'Pick the machine it is brought to.';
+        out.text = 'Machine required';
         out.bad = program.tried;
         return out;
     }
     const title = title_of(program, target.remote);
     const machine = here ? undefined : program.remotes.find(v => v.name === target.remote);
     if ((machine !== undefined) && (machine.phase !== 'online')) {
-        out.away = `${title}'s agent is not connected now: it listens once the agent dials in.`;
+        out.away = `${title}: agent offline`;
     }
-    const wrong = (target.kind === 'socket') ? (here ? socket_here_wrong(value) : socket_wrong(value)) : port_wrong(value, own ? port : null, title);
+    const wrong = (target.kind === 'socket') ? (here ? socket_here_wrong(value) : socket_wrong(value)) : port_wrong(value, own ? port : null);
     if (wrong !== null) {
         out.text = wrong;
         out.bad = (value !== '') || program.tried;
         return out;
     }
     if (here) {
-        out.text = (target.kind === 'socket') ? `${value} in serviceman's state dir, on this host: a socket file only serviceman's user may open.` : `Port ${value} on the loopback of this host, where serviceman runs, 127.0.0.1 and nowhere else.`;
+        out.text = (target.kind === 'socket') ? 'Socket on serviceman host' : `127.0.0.1:${value} on serviceman host`;
         return out;
     }
-    if (target.kind === 'socket') {
-        out.text = own ? `${value} on ${title}, beside it: a socket file only its agent's user may open, and its agent joins the two itself.` : `${value} on ${title}: a socket file only its agent's user may open; ~ is that user's home.`;
-        return out;
-    }
-    out.text = own ? `Port ${value} on the loopback of ${title}, beside it: its agent joins the two itself.` : `Port ${value} on the loopback of ${title}, 127.0.0.1 and nowhere else.`;
+    out.text = (target.kind === 'socket') ? `Socket on ${title}, agent user only` : `127.0.0.1:${value} on ${title}`;
     return out;
 }
 
@@ -99,10 +95,10 @@ function target_said(brought, index, port, program)
 function socket_wrong(value)
 {
     if ((value.startsWith('/') || value.startsWith('~/')) === false) {
-        return 'A socket file from / or ~/, as ~/.sockets/llm.sock.';
+        return 'Absolute path or ~/: ~/.sockets/llm.sock';
     }
     if (value.length > SOCKET_MAX) {
-        return `A socket file's path of at most ${SOCKET_MAX} characters: this one has ${value.length}.`;
+        return `Max ${SOCKET_MAX} characters, has ${value.length}`;
     }
     return null;
 }
@@ -111,33 +107,27 @@ function socket_wrong(value)
 // written from it, as forward_here_parse takes it
 function socket_here_wrong(value)
 {
-    if (value.startsWith('/') || value.startsWith('~')) {
-        return 'A socket file inside serviceman\'s state dir, written from it: sockets/llm.sock.';
-    }
-    if (value.split('/').some(v => ['', '.', '..'].includes(v))) {
-        return 'A path that stays inside serviceman\'s state dir, with no .. in it: sockets/llm.sock.';
+    if (value.startsWith('~') || value.split('/').some(v => ['', '.', '..'].includes(v))) {
+        return 'Relative path, no ..: sockets/llm.sock';
     }
     if (value.length > SOCKET_MAX) {
-        return `A socket file's path of at most ${SOCKET_MAX} characters: this one has ${value.length}.`;
+        return `Max ${SOCKET_MAX} characters, has ${value.length}`;
     }
     return null;
 }
 
 // What is wrong with a port there, or null. `taken` is the program's own port when it is the
 // program's machine: listening there too, each connection would reach itself.
-function port_wrong(value, taken, title)
+function port_wrong(value, taken)
 {
-    if ((value === '') && (taken === null)) {
-        return `A port on ${title}: the one it listens on, or another.`;
-    }
     if (value === '') {
-        return (taken === '') ? `On ${title} itself, a port of its own.` : `On ${title} itself, a port of its own: ${taken} is the program's.`;
+        return ((taken === null) || (taken === '')) ? 'Port required' : `Port required, ${taken} is taken`;
     }
     if (port_is_good(value) === false) {
-        return 'A port is a whole number from 1 to 65535.';
+        return 'Port: 1–65535';
     }
     if (value === taken) {
-        return `${taken} is where the program listens on ${title}: another port, or a socket file.`;
+        return `Port ${taken} is taken`;
     }
     return null;
 }
@@ -164,7 +154,7 @@ function port_is_good(text)
 function title_of(program, name)
 {
     if (name === null) {
-        return 'this host';
+        return 'serviceman host';
     }
     const found = program.remotes.find(v => v.name === name);
     return ((found === undefined) || (found.title === null) || (found.title === undefined) || (found.title === '')) ? name : found.title;

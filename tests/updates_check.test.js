@@ -12,10 +12,10 @@ test('nothing waiting, counted from lists days old, is not up to date', function
     assert.deepStrictEqual([fresh.state, fresh.text, fresh.detail], ['ok', 'up to date', null]);
     const old = updates_check({pending: 0, security: 0, held: 0, reboot: false, lists_at: NOW - 9*24*HOUR - HOUR}, NOW);
     assert.deepStrictEqual([old.state, old.text], ['none', 'lists 9 days old']);
-    assert.match(old.detail, /^apt last fetched its package lists 9 days ago, so an update published since is not counted\./);
+    assert.strictEqual(old.detail, 'Package lists: 9 days old');
     const waiting = updates_check({pending: 4, security: 1, held: 0, reboot: false, lists_at: NOW - 3*24*HOUR}, NOW);
     assert.deepStrictEqual([waiting.state, waiting.text], ['warn', '1 security']);
-    assert.deepStrictEqual(waiting.detail.split('\n').map(v => v.slice(0, 40)), ['1 security update of 4 pending: Configur', 'apt last fetched its package lists 3 day']);
+    assert.strictEqual(waiting.detail, '4 pending\nPackage lists: 3 days old');
 });
 
 // An agent from before the lists' age says none: the check is as it was

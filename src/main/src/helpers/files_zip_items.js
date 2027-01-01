@@ -22,15 +22,15 @@ async function files_zip_items(label, source)
     const top = ((at_top === false) && (tops.length === 1) && (tops[0] !== '')) ? tops[0] : '';
     const names = entries.filter(v => v.dir === false).map(v => v.name.slice(top.length));
     if (entries.some(v => v.link)) {
-        throw new Error(`${label} holds links, which are not sent: put the files they point at in their place.`);
+        throw new Error(`${label} contains symlinks`);
     }
     if (names.length === 0) {
-        throw new Error(`${label} is empty.`);
+        throw new Error(`${label} is empty`);
     }
     if (names.includes('index.html') === false) {
         // An app folder given where a page goes: said where it goes instead
-        const app = names.includes('bin/run') ? ' With its bin/run it is an app folder, made with + Add service.' : '';
-        throw new Error(`${label} has no index.html, at its top or in its one folder: a page starts with it.${app}`);
+        const app = names.includes('bin/run') ? ', but bin/run: create a service' : '';
+        throw new Error(`${label} has no index.html${app}`);
     }
     return items_read(label, entries, top);
 }
@@ -45,7 +45,7 @@ async function items_read(label, entries, top)
             continue;
         }
         if (app_zip_items.path_leaves(path)) {
-            throw new Error(`${label} names ${entry.name}, which leads outside the folder.`);
+            throw new Error(`${label}: path outside the folder: ${entry.name}`);
         }
         if (entry.dir) {
             out.items.push({path, dir: true, mtime_s: entry.mtime_s});

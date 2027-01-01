@@ -15,7 +15,7 @@ async function assert_remote_has_init(app, remote)
     }
     const now = (await remote_call(app, remote, 'resources')).engine;
     if ((now !== undefined) && (now !== null) && (now.init === false)) {
-        throw new Error(`podman on ${remote.name} has no catatonit, which it runs a program under so that a stop reaches it. Install it there, sudo apt install catatonit, and start the service again`);
+        throw new Error(`catatonit missing on ${remote.name}: sudo apt install catatonit`);
     }
     remote.state.resources.engine = now;
 }

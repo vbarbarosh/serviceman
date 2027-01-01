@@ -66,7 +66,7 @@ test('a line\'s fields only when it has them, its labels in the viewer\'s names 
     assert.match(sql, /if\(empty\(LogAttributes\['group_uid'\]\), extract\(Body, /, 'a group its own, or read from its words, as the viewer reads it');
 });
 
-// A click on a label keeps the lines with it; Surroundings asks for 2 minutes either side of a
+// A click on a label keeps the lines with it; Context asks for 2 minutes either side of a
 // line, the nearest first, given back in time's order
 test('the lines with some labels, and a line\'s surroundings, all asked as parameters', async function (t) {
     const viewer = await clickhouse_start(t, function (asked) {
@@ -145,24 +145,24 @@ test('Logline\'s refusal, an answer that is not lines, and no answer', async fun
     const failing = await clickhouse_start(t, function () {
         return {status: 500, text: 'Code: 60. DB::Exception: Table default.otel_logs does not exist. (UNKNOWN_TABLE)'};
     });
-    await assert.rejects(service_lines(failing.app, {name: 'notes', remotes: []}, ASK_ALL), {message: 'Logline answered 500: Table default.otel_logs does not exist. (UNKNOWN_TABLE)'});
+    await assert.rejects(service_lines(failing.app, {name: 'notes', remotes: []}, ASK_ALL), {message: 'Logline: HTTP 500: Table default.otel_logs does not exist. (UNKNOWN_TABLE)'});
 
     // Another column missing is no reason to ask again, and the query itself is not said
     const other = await clickhouse_start(t, function (asked) {
         return {status: 404, text: `Code: 47. DB::Exception: Unknown expression identifier \`Body\` in scope ${asked.sql.trim()}. (UNKNOWN_IDENTIFIER)`};
     });
-    await assert.rejects(service_lines(other.app, {name: 'notes', remotes: []}, ASK_ALL), {message: 'Logline answered 404: Unknown expression identifier `Body`'});
+    await assert.rejects(service_lines(other.app, {name: 'notes', remotes: []}, ASK_ALL), {message: 'Logline: HTTP 404: Unknown expression identifier `Body`'});
     assert.strictEqual(other.asked.length, 2);
 
     const page = await clickhouse_start(t, function () {
         return {status: 200, text: '<!doctype html><title>Sign in</title>'};
     });
-    await assert.rejects(service_lines(page.app, {name: 'notes', remotes: []}, ASK_ALL), /answered something that is not lines: <!doctype html><title>Sign in<\/title>$/);
+    await assert.rejects(service_lines(page.app, {name: 'notes', remotes: []}, ASK_ALL), /^Error: Invalid response from Logline: <!doctype html><title>Sign in<\/title>$/);
     const gone = await clickhouse_start(t, function () {
         return {status: 200, text: ''};
     });
     await gone.clickhouse_stop();
-    await assert.rejects(service_lines(gone.app, {name: 'notes', remotes: []}, ASK_ALL), /^Error: ClickHouse does not answer on server: nothing listens on 127\.0\.0\.1:\d+ there/);
+    await assert.rejects(service_lines(gone.app, {name: 'notes', remotes: []}, ASK_ALL), /^Error: Logline is not running on server: port \d+ closed$/);
 });
 
 // GET /api/v1/services/<name>/lines: the owner's alone, as every route no right names
@@ -194,10 +194,10 @@ test('the route: a service\'s lines, 404 for no service, 409 with Logline not se
     const long = await fetch_host({port: control, path: `/api/v1/services/notes/lines?find=${'x'.repeat(5000)}`});
     assert.strictEqual(JSON.parse(long.body).lines[0].line, `found ${'x'.repeat(200)}`, 'a find is cut to 200 characters');
     const none = await fetch_host({port: control, path: '/api/v1/services/nothing/lines'});
-    assert.deepStrictEqual([none.status, JSON.parse(none.body)], [404, {error: 'no service named "nothing"'}]);
+    assert.deepStrictEqual([none.status, JSON.parse(none.body)], [404, {error: 'No service named "nothing"'}]);
     fail = true;
     const failed = await fetch_host({port: control, path: '/api/v1/services/notes/lines'});
-    assert.deepStrictEqual([failed.status, JSON.parse(failed.body)], [502, {error: 'Logline answered 500: Table default.otel_logs does not exist.'}]);
+    assert.deepStrictEqual([failed.status, JSON.parse(failed.body)], [502, {error: 'Logline: HTTP 500: Table default.otel_logs does not exist.'}]);
     const stranger = await fetch_host({port: control, path: '/api/v1/services/notes/lines', token: null});
     assert.notStrictEqual(stranger.status, 200, 'no lines without the owner\'s token');
     assert.strictEqual(stranger.body.includes('found'), false);
@@ -205,7 +205,7 @@ test('the route: a service\'s lines, 404 for no service, 409 with Logline not se
 
     const bare = await clickhouse_start(t, () => ({status: 200, text: ''}), null);
     const unset = await fetch_host({port: bare.port, path: '/api/v1/services/notes/lines'});
-    assert.deepStrictEqual([unset.status, JSON.parse(unset.body)], [409, {error: 'Where Logline is is not set: the Logline page has the form for it'}]);
+    assert.deepStrictEqual([unset.status, JSON.parse(unset.body)], [409, {error: 'Logline not set up'}]);
     assert.strictEqual(bare.asked.length, 0);
 });
 

@@ -30,13 +30,13 @@ async function agent_term_signal(params)
     }
     const found = agent_term_read(params.name);
     if (found === null) {
-        throw new Error(`no terminal named ${params.name} runs on this machine`);
+        throw new Error(`No terminal named ${params.name}`);
     }
     agent_term_own(found, params.fence);
     if (to === 'shell') {
         const pid = agent_term_shell_pid(found);
         if (pid === null) {
-            throw new Error(`the shell of ${params.name} is not up yet, or has just ended`);
+            throw new Error(`Shell of ${params.name} is not running`);
         }
         process.kill(pid, params.signal);
         return {name: params.name, signal: params.signal, to, pid};

@@ -47,13 +47,13 @@ test('a folder where no file stands out, an empty one, and one whose files are n
     }, ['/photos', '/one', '/bare', '/old']);
     assert.deepStrictEqual(rows(), [
         '> photos 1.0GB',
-        '  10,000 files here 1.0GB',
+        '  10,000 files 1.0GB',
         '> one 8.0KB',
-        '  1 file here 4.0KB',
+        '  1 file 4.0KB',
         '> bare 4.0KB',
-        '  nothing in it',
+        '  empty',
         '> old 4.0KB',
-        '  files here 4.0KB',
+        '  files 4.0KB',
     ]);
 });
 
@@ -66,16 +66,16 @@ test('what was counted and is there no more is said, a file\'s room and a whole 
     }, ['/media', '/tmp']);
     assert.deepStrictEqual(rows(), [
         '> media 4.0GB',
-        '  gone since the count 3.0GB',
+        '  deleted 3.0GB',
         '  talk-2.mkv 1.0GB',
         '> tmp 1.0GB',
-        '  gone since the count',
+        '  deleted',
     ]);
 });
 
 test('a file of several names says so, for its room is in the count once', async function (t) {
     const {tree} = await tree_open(t, {'/': answer_of('/', {files: GB, named: [['disk.img', GB, 7]]})}, []);
-    assert.deepStrictEqual(tree.rows.map(v => v.note), ['one of 7 names of the same file']);
+    assert.deepStrictEqual(tree.rows.map(v => v.note), ['7 hard links']);
 });
 
 test('every row that Files can show leads there, a file by a click on its row too', async function (t) {
@@ -90,7 +90,7 @@ test('every row that Files can show leads there, a file by a click on its row to
         ['swap.img', '/files?path=/swap.img'],
         ['2 smaller files', ''],
     ]);
-    assert.strictEqual(tree.rows[1].tip, '/docker/web-json.log, which only root may open: Files cannot');
+    assert.strictEqual(tree.rows[1].tip, '/docker/web-json.log: root only');
     tree.row_click(tree.rows[3]);
     assert.deepStrictEqual(tree.emitted.splice(0), [['folder', '/swap.img']]);
     tree.row_click(tree.rows[1]);

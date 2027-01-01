@@ -15,7 +15,7 @@ const LIST_SHOWN = 2;
 // Each way is {who, found, check, why}, by the key of its row on Addresses:
 // `service <name> <host>`, `door <remote> <host>`, `port <app>`.
 //
-//     who      'this computer', 'your tailnet', 'your network', 'anyone', or '' for no one known
+//     who      'localhost', 'tailnet', 'LAN', 'public', or '' for no one known
 //     found    how a browser finds where to send it, in a few words
 //     check    'ok', 'bad' where it was measured not to work, 'unsure' where what was measured
 //              does not say, 'none' where nothing could be measured (a name pattern)
@@ -59,35 +59,35 @@ address_ways.names = function (facts) {
 function way_to_serviceman(facts, name)
 {
     if (is_localhost(name)) {
-        return {who: 'this computer', found: 'by itself: a .localhost name is always this computer', check: 'ok', why: ''};
+        return {who: 'localhost', found: '.localhost', check: 'ok', why: ''};
     }
     if (is_pattern(name)) {
-        return {who: '', found: 'each name under it by its own DNS', check: 'none', why: 'a pattern: nothing to look up'};
+        return {who: '', found: 'DNS of each name', check: 'none', why: 'pattern, no lookup'};
     }
     const serviceman = serviceman_address(facts, name);
     const looked = lookup_of(facts, name);
     if (is_apps_name(facts, name)) {
         if (facts.apps.dns === null) {
-            return {who: 'your tailnet', found: 'serviceman\'s DNS', check: 'bad', why: 'serviceman answers no DNS for the apps domain: apps.dns is not set'};
+            return {who: 'tailnet', found: 'serviceman\'s DNS', check: 'bad', why: 'No DNS for the apps domain: apps.dns not set'};
         }
         if (looked.addresses.includes(serviceman)) {
-            return {who: 'your tailnet', found: `serviceman's DNS: ${serviceman}`, check: 'ok', why: ''};
+            return {who: 'tailnet', found: `serviceman's DNS: ${serviceman}`, check: 'ok', why: ''};
         }
-        return {who: 'your tailnet', found: 'serviceman\'s DNS, where Tailscale\'s DNS sends the domain to it', check: 'unsure', why: said_here(looked)};
+        return {who: 'tailnet', found: 'serviceman\'s DNS, split DNS', check: 'unsure', why: said_here(looked)};
     }
     if (looked.addresses.length === 0) {
-        return {who: '', found: 'its DNS', check: 'bad', why: said_here(looked)};
+        return {who: '', found: 'DNS', check: 'bad', why: said_here(looked)};
     }
     const loopback = looked.addresses.find(is_loopback);
     if (loopback !== undefined) {
-        return {who: 'this computer', found: `its DNS: ${loopback}`, check: 'ok', why: ''};
+        return {who: 'localhost', found: `DNS: ${loopback}`, check: 'ok', why: ''};
     }
     if ((serviceman !== null) && looked.addresses.includes(serviceman)) {
-        return {who: 'your tailnet', found: `its DNS: ${serviceman}, serviceman on the tailnet`, check: 'ok', why: ''};
+        return {who: 'tailnet', found: `DNS: ${serviceman}, serviceman`, check: 'ok', why: ''};
     }
     const first = looked.addresses[0];
-    const where = (serviceman === null) ? 'serviceman has no tailnet address' : `serviceman is at ${serviceman}`;
-    return {who: who_of(first), found: `its DNS: ${first}`, check: 'unsure', why: `its DNS says ${list_of(looked.addresses)}; ${where}`};
+    const where = (serviceman === null) ? 'No tailnet address' : `serviceman is at ${serviceman}`;
+    return {who: who_of(first), found: `DNS: ${first}`, check: 'unsure', why: `DNS: ${list_of(looked.addresses)}; ${where}`};
 }
 
 // A name a machine's door answers: found by its DNS, which has to lead to that machine
@@ -95,35 +95,35 @@ function way_to_door(facts, remote, name)
 {
     const title = remote.title || remote.name;
     if (is_pattern(name)) {
-        return {who: '', found: 'each name under it by its own DNS', check: 'none', why: 'a pattern: nothing to look up'};
+        return {who: '', found: 'DNS of each name', check: 'none', why: 'pattern, no lookup'};
     }
     const looked = lookup_of(facts, name);
     if (looked.addresses.length === 0) {
-        return {who: '', found: 'its DNS', check: 'bad', why: said_here(looked)};
+        return {who: '', found: 'DNS', check: 'bad', why: said_here(looked)};
     }
     const mine = (remote.addresses === null) ? [] : looked.addresses.filter(v => remote.addresses.includes(v));
     if (mine.length > 0) {
-        return {who: who_of(mine[0]), found: `its DNS: ${mine[0]}, the door of ${title}`, check: 'ok', why: ''};
+        return {who: who_of(mine[0]), found: `DNS: ${mine[0]}, ${title}`, check: 'ok', why: ''};
     }
     const first = looked.addresses[0];
     // A cloud machine's public address is often on no interface of its own (a NAT in front):
     // a name that leads elsewhere is said, not called broken
-    const has = (remote.addresses === null) ? `${title} has not said its addresses yet` : `${title} has ${(remote.addresses.length === 0) ? 'no address' : list_of(remote.addresses)}`;
-    return {who: who_of(first), found: `its DNS: ${first}`, check: 'unsure', why: `its DNS says ${list_of(looked.addresses)}; ${has}`};
+    const has = (remote.addresses === null) ? `Addresses of ${title} unknown` : `${title} has ${(remote.addresses.length === 0) ? 'no address' : list_of(remote.addresses)}`;
+    return {who: who_of(first), found: `DNS: ${first}`, check: 'unsure', why: `DNS: ${list_of(looked.addresses)}; ${has}`};
 }
 
 // An app's own port on serviceman's tailnet name
 function way_to_port(facts, found)
 {
-    const found_by = 'serviceman\'s tailnet name, the app\'s own port';
+    const found_by = 'tailnet name, own port';
     if (found.error !== null) {
-        const why = /EADDRINUSE/.test(found.error) ? `another program holds ${found.port}` : `port ${found.port} does not listen: ${found.error}`;
-        return {who: 'your tailnet', found: found_by, check: 'bad', why};
+        const why = /EADDRINUSE/.test(found.error) ? `port ${found.port} in use` : `port ${found.port} closed: ${found.error}`;
+        return {who: 'tailnet', found: found_by, check: 'bad', why};
     }
     if (facts.tailnet.name === null) {
-        return {who: 'your tailnet', found: found_by, check: 'bad', why: 'tailscale gives serviceman no tailnet name'};
+        return {who: 'tailnet', found: found_by, check: 'bad', why: 'No tailnet name'};
     }
-    return {who: 'your tailnet', found: `${found_by}: ${facts.tailnet.name}`, check: 'ok', why: ''};
+    return {who: 'tailnet', found: `${found_by}: ${facts.tailnet.name}`, check: 'ok', why: ''};
 }
 
 // Where serviceman's DNS sends the apps' names, or serviceman on the tailnet for any other
@@ -144,7 +144,7 @@ function lookup_of(facts, name)
 // What this computer's DNS said of a name it gave no address for
 function said_here(looked)
 {
-    return ((looked.error === null) || (looked.error === 'ENOTFOUND')) ? 'no DNS answer for it here' : `no DNS answer for it here: ${looked.error}`;
+    return ((looked.error === null) || (looked.error === 'ENOTFOUND')) ? 'No DNS record' : `No DNS record: ${looked.error}`;
 }
 
 // A few addresses said in a line: the IPv4 ones first, as people read them, the rest counted
@@ -159,15 +159,15 @@ function list_of(addresses)
 function who_of(address)
 {
     if (is_loopback(address)) {
-        return 'this computer';
+        return 'localhost';
     }
     if (is_tailnet_address(address)) {
-        return 'your tailnet';
+        return 'tailnet';
     }
     if (is_private(address)) {
-        return 'your network';
+        return 'LAN';
     }
-    return 'anyone';
+    return 'public';
 }
 
 function is_apps_name(facts, name)

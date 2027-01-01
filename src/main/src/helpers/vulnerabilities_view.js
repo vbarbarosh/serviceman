@@ -14,7 +14,7 @@ function vulnerabilities_view(app, name, look)
 {
     const counts = {fix_out: 0, restart: 0, pro: 0, no_fix: 0, new: 0};
     if ((look === undefined) || (look === null)) {
-        return {at: null, reason: 'not looked at yet', codename: null, kernel: null, list: null, counts, items: null};
+        return {at: null, reason: 'pending', codename: null, kernel: null, list: null, counts, items: null};
     }
     const out = {at: look.at, reason: look.reason, codename: look.codename, kernel: look.kernel, list: look.list, counts, items: null};
     if (look.items === null) {

@@ -103,7 +103,7 @@ const modules_served = [
                 // sudo -n where it has not, which answers only where a sudoers line lets it
                 upgrade: function () {
                     if (remote.state.apt.phase === 'running') {
-                        throw status_error(409, 'an upgrade is already running here');
+                        throw status_error(409, 'apt is already running');
                     }
                     apt_run(app, remote).catch(function (error) {
                         log_event(app, 'apt_containers_error', {reason: error.message});
@@ -113,7 +113,7 @@ const modules_served = [
                 run: () => remote.state.apt,
                 cancel: function () {
                     if (remote.state.apt.phase !== 'running') {
-                        return {stopped: false, reason: 'nothing is being installed here'};
+                        return {stopped: false, reason: 'No installation in progress'};
                     }
                     return remote_call(app, remote, 'apt_cancel', {});
                 },
@@ -142,7 +142,7 @@ const modules_served = [
                 connect = docker_exec_connect(app, await online(remote));
             }
             catch (error) {
-                send_json(res, 409, {error: (error.status === undefined) ? 'docker on this computer has no socket the agent can reach' : error.message});
+                send_json(res, 409, {error: (error.status === undefined) ? 'No access to Docker' : error.message});
                 return;
             }
             // A container's files: the File Manager's API, over a disk the Docker module makes of it
@@ -191,7 +191,7 @@ const modules_served = [
             const {app, remote} = machine_host();
             const found = RE_FILE_BROWSE.exec(tail);
             if (found === null) {
-                send_json(res, 404, {error: `no such door: /api/data_browser${tail}`});
+                send_json(res, 404, {error: `Not found: /api/data_browser${tail}`});
                 return;
             }
             try {
@@ -277,7 +277,7 @@ async function vulnerabilities_read()
     const system = facts.os;
     const out = {at: Date.now(), reason: null, codename: null, kernel: facts.kernel, list: null, items: [], commands: []};
     if ((system === null) || (system.id !== 'ubuntu') || (system.codename === null) || (facts.packages === null)) {
-        out.reason = (facts.packages === null) ? 'dpkg\'s status file is not there, so what is installed is not known' : `only Ubuntu is checked, as Ubuntu's own list says it; this is ${(system === null) ? 'a system with no /etc/os-release' : (system.name || system.id)}`;
+        out.reason = (facts.packages === null) ? 'dpkg not installed' : `only Ubuntu is checked, as Ubuntu's own list says it; this is ${(system === null) ? 'a system with no /etc/os-release' : (system.name || system.id)}`;
         return out;
     }
     out.codename = system.codename;
@@ -298,7 +298,7 @@ async function volume_call(params)
     const {app, remote} = machine_host();
     const answer = await remote_call(app, await online(remote), 'volume', params, VOLUME_TIMEOUT_MS);
     if ((answer.ok === false) && (answer.status === 501)) {
-        return Object.assign({}, answer, {error: 'volumes need the agent\'s root half on this computer, which answers at /run/serviceman-root.sock: serviceman\'s Install tab installs it (src/module-host/README.md)'});
+        return Object.assign({}, answer, {error: 'No root agent: /run/serviceman-root.sock'});
     }
     return answer;
 }
@@ -333,7 +333,7 @@ async function online(remote)
         await new Promise(v => setTimeout(v, HELLO_STEP_MS));
     }
     if (remote.state.phase !== 'online') {
-        throw status_error(503, 'the agent in module-host did not start: its lines in module-host\'s output say why');
+        throw status_error(503, 'Agent failed to start: see the output of module-host');
     }
     return remote;
 }

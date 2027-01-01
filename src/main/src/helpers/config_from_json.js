@@ -127,7 +127,7 @@ function config_from_json(json, base_dir)
                 continue;
             }
             if (out.remotes.some(v => v.name === name) === false) {
-                throw new Error(`services[${i}].remotes: no remote named ${JSON.stringify(name)} is in the config`);
+                throw new Error(`services[${i}].remotes: no machine named ${JSON.stringify(name)}`);
             }
         }
         if (names.includes(service.name)) {
@@ -200,13 +200,13 @@ function config_from_json(json, base_dir)
             }
             const name = out.forwards[i][side].remote;
             if (out.remotes.some(v => v.name === name) === false) {
-                throw new Error(`forwards[${i}].${side}.remote: no remote named ${JSON.stringify(name)} is in the config`);
+                throw new Error(`forwards[${i}].${side}.remote: no machine named ${JSON.stringify(name)}`);
             }
         }
         // A forward part of a service nobody has would go with nothing, and be shown nowhere
         const service = out.forwards[i].service;
         if ((service !== null) && (names.includes(service) === false)) {
-            throw new Error(`forwards[${i}].service: no service named ${JSON.stringify(service)} is in the config`);
+            throw new Error(`forwards[${i}].service: no service named ${JSON.stringify(service)}`);
         }
     }
     for (let i = 0; i < out.mounts.length; i++) {
@@ -217,7 +217,7 @@ function config_from_json(json, base_dir)
             }
             const name = out.mounts[i][side].remote;
             if (out.remotes.some(v => v.name === name) === false) {
-                throw new Error(`mounts[${i}].${side}.remote: no remote named ${JSON.stringify(name)} is in the config`);
+                throw new Error(`mounts[${i}].${side}.remote: no machine named ${JSON.stringify(name)}`);
             }
         }
     }
@@ -228,12 +228,12 @@ function config_from_json(json, base_dir)
         const board = out.boards[i];
         for (const name of board.machines) {
             if (out.remotes.some(v => v.name === name) === false) {
-                throw new Error(`boards[${i}].machines: no remote named ${JSON.stringify(name)} is in the config`);
+                throw new Error(`boards[${i}].machines: no machine named ${JSON.stringify(name)}`);
             }
         }
         for (const name of board.apps) {
             if (names.includes(name) === false) {
-                throw new Error(`boards[${i}].apps: no service named ${JSON.stringify(name)} is in the config`);
+                throw new Error(`boards[${i}].apps: no service named ${JSON.stringify(name)}`);
             }
         }
         for (const machine of board.machines) {
@@ -250,10 +250,10 @@ function config_from_json(json, base_dir)
     for (let i = 0; i < out.load_tests.length; i++) {
         const test = out.load_tests[i];
         if (names.includes(test.service) === false) {
-            throw new Error(`load_tests[${i}].service: no service named ${JSON.stringify(test.service)} is in the config`);
+            throw new Error(`load_tests[${i}].service: no service named ${JSON.stringify(test.service)}`);
         }
         if (out.remotes.some(v => v.name === test.remote) === false) {
-            throw new Error(`load_tests[${i}].remote: no remote named ${JSON.stringify(test.remote)} is in the config`);
+            throw new Error(`load_tests[${i}].remote: no machine named ${JSON.stringify(test.remote)}`);
         }
     }
     return out;

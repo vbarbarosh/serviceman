@@ -77,7 +77,7 @@ const SHARED = [
 async function request_answer(req, res)
 {
     if (request_allowed(req) === false) {
-        send(res, 403, 'application/json', JSON.stringify({error: 'this is the page of the user who started module-host: open it at the address module-host printed, with its key'}));
+        send(res, 403, 'application/json', JSON.stringify({error: 'Access denied: open the address module-host printed'}));
         return;
     }
     const url = new URL(req.url, 'http://module-host.invalid');

@@ -88,7 +88,7 @@ test('a container and a program name the machine they run on; what already runs 
     assert.throws(bad({name: 'a', type: 'docker', publish: {host: 'a.test', port: 80}, image: 'x'}), /services\[0\].remotes: a docker service runs on a machine with an agent — name one, or a #tag/);
     assert.throws(bad({name: 'a', type: 'shell', command: 'sleep 1', policy: {start: 'always'}}), /a shell service runs on a machine with an agent/);
     assert.throws(bad({name: 'a', type: 'external', remotes: ['vps1'], publish: {host: 'a.test'}, upstream: '127.0.0.1:7000'}), /services\[0\]\.remote: an external service runs where it already runs — name the one machine it is on/);
-    assert.throws(bad({name: 'a', type: 'docker', remote: 'vps9', publish: {host: 'a.test', port: 80}, image: 'x'}), /no remote named "vps9" is in the config/);
+    assert.throws(bad({name: 'a', type: 'docker', remote: 'vps9', publish: {host: 'a.test', port: 80}, image: 'x'}), /^Error: services\[0\]\.remotes: no machine named "vps9"$/);
 
     const fine = config_from_json({remotes: REMOTES, services: [
         {name: 'a', type: 'docker', remote: 'vps1', publish: {host: 'a.test', port: 80}, image: 'x'},

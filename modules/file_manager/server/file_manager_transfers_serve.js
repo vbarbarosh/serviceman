@@ -113,7 +113,7 @@ async function file_manager_transfers_serve(req, res, options)
         send_json(res, 200, {paused: queue.paused});
         return;
     }
-    send_json(res, 404, {error: `no such door: ${url.pathname}`});
+    send_json(res, 404, {error: `Not found: ${url.pathname}`});
 }
 
 // A copy as the page sees it: no timers, no flags of the queue's own. `ms` is how long it has
@@ -178,7 +178,7 @@ function body_read(req, limit_bytes)
         req.on('data', function (chunk) {
             size += chunk.length;
             if (size > limit_bytes) {
-                reject(new Error(`the body is above ${limit_bytes} bytes`));
+                reject(new Error(`Body too large: over ${limit_bytes} bytes`));
                 req.destroy();
                 return;
             }

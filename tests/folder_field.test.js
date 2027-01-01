@@ -24,14 +24,14 @@ test('the folders of a machine stand under the field, and one picked is gone int
     const {vm, emitted} = await field_open(t, {modelValue: '/home/user/media', where: 'Laptop'});
     assert.strictEqual(vm.text, '/home/user/media/', 'what is in it is the next to be written');
     vm.list_open();
-    assert.deepStrictEqual([vm.title, names(vm)], ['Folders in /home/user/media on Laptop', ['Up to /home/user', 'photos', 'trip 2', 'trip 10']], 'counted as they are counted in Files');
+    assert.deepStrictEqual([vm.title, names(vm)], ['Folders in /home/user/media', ['..', 'photos', 'trip 2', 'trip 10']], 'counted as they are counted in Files');
     await vm.take(row(vm, 'photos'));
     await settled();
-    assert.deepStrictEqual([vm.text, names(vm), told(emitted, 'update:modelValue')], ['/home/user/media/photos/', ['Up to /home/user/media', 'winter'], ['/home/user/media/photos']]);
+    assert.deepStrictEqual([vm.text, names(vm), told(emitted, 'update:modelValue')], ['/home/user/media/photos/', ['..', 'winter'], ['/home/user/media/photos']]);
     await vm.take(row(vm, 'winter'));
     await settled();
-    assert.deepStrictEqual([names(vm), vm.says], [['Up to /home/user/media/photos'], 'No folder in it.']);
-    await vm.take(row(vm, 'Up to /home/user/media/photos'));
+    assert.deepStrictEqual([names(vm), vm.says], [['..'], 'No folders']);
+    await vm.take(row(vm, '..'));
     assert.strictEqual(vm.text, '/home/user/media/photos/');
 });
 
@@ -39,7 +39,7 @@ test('the folders of a machine stand under the field, and one picked is gone int
 // other ones were a press on Up away, with nothing to say so
 test('the folders beside the one given are offered until something is written', async function (t) {
     const {vm} = await field_open(t, {modelValue: '/home/user/media', beside: true});
-    assert.deepStrictEqual(names(vm), ['Up to /home/user', 'photos', 'trip 2', 'trip 10', 'music'], 'after those in it, the one given and one with a dot before its name left out');
+    assert.deepStrictEqual(names(vm), ['..', 'photos', 'trip 2', 'trip 10', 'music'], 'after those in it, the one given and one with a dot before its name left out');
     write(vm, '/home/user/media/tr');
     await settled();
     assert.deepStrictEqual(names(vm), ['trip 2', 'trip 10']);
@@ -62,7 +62,7 @@ test('where the dot files are shown, a folder with a dot before its name is offe
     t.after(() => (dot_files.shown = false));
     const {vm} = await field_open(t, {modelValue: '/home/user/media', beside: true});
     dot_files.shown = true;
-    assert.deepStrictEqual(names(vm), ['Up to /home/user', 'photos', 'trip 2', 'trip 10', '.ssh', 'music']);
+    assert.deepStrictEqual(names(vm), ['..', 'photos', 'trip 2', 'trip 10', '.ssh', 'music']);
     write(vm, '/home/user/ss');
     await settled();
     assert.deepStrictEqual(names(vm), ['.ssh']);
@@ -98,7 +98,7 @@ test('Enter waits while the folder of a name begun is read: what it fits is not 
     const answer = hold('/home/user/media');
     write(vm, '/home/user/media/ph');
     await settled();
-    assert.deepStrictEqual([vm.reading, vm.says], [true, 'reading…']);
+    assert.deepStrictEqual([vm.reading, vm.says], [true, 'Loading…']);
     key(vm, 'Enter');
     assert.deepStrictEqual([vm.open, told(emitted, 'enter')], [true, []]);
     answer();
@@ -109,15 +109,15 @@ test('Enter waits while the folder of a name begun is read: what it fits is not 
 });
 
 test('what is at the place is told once the list is closed', async function (t) {
-    const {vm, emitted} = await field_open(t, {modelValue: '/home/user', none_says: 'the copy makes it'});
+    const {vm, emitted} = await field_open(t, {modelValue: '/home/user', none_says: 'new folder'});
     for (const [text, is, why, says] of [
         ['/home/user/media', 'dir', '', ''],
-        ['/home/user/new one/', 'none', '', 'It is not there: the copy makes it.'],
-        ['/home/user/new one', 'none', '', 'No folder in it is called new one: the copy makes it.'],
-        ['/home/user/notes.txt', 'file', '', 'notes.txt is a file, not a folder.'],
-        ['/home/user/notes.txt/', 'file', '', 'That is a file, not a folder.'],
+        ['/home/user/new one/', 'none', '', 'New folder'],
+        ['/home/user/new one', 'none', '', 'New folder'],
+        ['/home/user/notes.txt', 'file', '', 'Not a folder'],
+        ['/home/user/notes.txt/', 'file', '', 'Not a folder'],
         ['/root', 'closed', 'permission denied', ''],
-        ['/root/', 'closed', 'permission denied', 'It cannot be read: permission denied.'],
+        ['/root/', 'closed', 'permission denied', 'Failed to read: permission denied'],
         ['~/media', 'dir', '', ''],
     ]) {
         const before = told(emitted, 'found').length;
@@ -136,19 +136,19 @@ test('what is at the place is told once the list is closed', async function (t) 
 
 test('from a folder that is not there the nearest one that is, and home, are a press away', async function (t) {
     const {vm} = await field_open(t, {modelValue: '/srv/photos/2026'});
-    assert.deepStrictEqual(names(vm), ['Up to /', 'Home folder']);
+    assert.deepStrictEqual(names(vm), ['..', 'Home folder']);
     await vm.take(row(vm, 'Home folder'));
     await settled();
-    assert.deepStrictEqual([vm.text, names(vm)], ['/home/user/', ['Up to /home', 'media', 'music']], 'by its path, one with a dot before its name left out');
+    assert.deepStrictEqual([vm.text, names(vm)], ['/home/user/', ['..', 'media', 'music']], 'by its path, one with a dot before its name left out');
     write(vm, '/home/user/.');
     await settled();
     assert.deepStrictEqual(names(vm), ['.ssh'], 'till a dot is written');
     write(vm, '/home/user/notes.txt/in/it/');
     await settled();
-    assert.deepStrictEqual(names(vm), ['Up to /home/user', 'Home folder']);
+    assert.deepStrictEqual(names(vm), ['..', 'Home folder']);
     write(vm, '/root/');
     await settled();
-    assert.deepStrictEqual(names(vm), ['Up to /', 'Home folder']);
+    assert.deepStrictEqual(names(vm), ['..', 'Home folder']);
 });
 
 test('another machine has folders of its own, and one that is away says so', async function (t) {
@@ -162,19 +162,19 @@ test('another machine has folders of its own, and one that is away says so', asy
     assert.strictEqual(vm.reading, true);
     answer();
     await settled();
-    assert.deepStrictEqual([vm.title, names(vm)], ['Folders in /srv on Server', ['Up to /', 'photos']]);
+    assert.deepStrictEqual([vm.title, names(vm)], ['Folders in /srv', ['..', 'photos']]);
     Object.assign(props, {base: '/vps2/fs', where: 'VPS'});
     await settled();
-    assert.deepStrictEqual([names(vm), vm.says], [[], 'It cannot be read: the machine is not connected.']);
+    assert.deepStrictEqual([names(vm), vm.says], [[], 'Failed to read: machine offline']);
     key(vm, 'Escape');
     await settled();
-    assert.deepStrictEqual(told(emitted, 'found').at(-1), {path: '/srv', is: '', why: 'the machine is not connected'});
+    assert.deepStrictEqual(told(emitted, 'found').at(-1), {path: '/srv', is: '', why: 'machine offline'});
 });
 
 test('the first hundred of many folders stand in the list, and typing on narrows them', async function (t) {
     const many = Object.fromEntries(Array.from({length: 1200}, (v, i) => [`shoot ${i + 1}`, {}]));
     const {vm} = await field_open(t, {modelValue: '/many'}, {'/laptop/fs': {many}});
-    assert.deepStrictEqual([names(vm).length, names(vm).slice(0, 3), vm.says], [101, ['Up to /', 'shoot 1', 'shoot 2'], 'the first 100 of 1,200: type on to narrow them']);
+    assert.deepStrictEqual([names(vm).length, names(vm).slice(0, 3), vm.says], [101, ['..', 'shoot 1', 'shoot 2'], 'first 100 of 1,200']);
     write(vm, '/many/120');
     await settled();
     assert.deepStrictEqual([names(vm), vm.marked, vm.says], [['shoot 120', 'shoot 1120', 'shoot 1200'], null, ''], 'one that holds it further on is not what was begun');
@@ -184,20 +184,20 @@ test('places used lately are offered until something is written', async function
     const lately = [{key: 'server:/srv/photos', path: '/srv/photos', label: 'Server'}];
     const {vm, emitted} = await field_open(t, {modelValue: '/home/user/music', lately});
     vm.list_open();
-    assert.deepStrictEqual(names(vm), ['/srv/photos', 'Up to /home/user']);
+    assert.deepStrictEqual(names(vm), ['/srv/photos', '..']);
     key(vm, 'ArrowDown');
     await settled();
     key(vm, 'Enter');
     assert.deepStrictEqual([told(emitted, 'lately'), vm.open, told(emitted, 'enter')], [lately, false, []]);
     write(vm, '/home/user/music/');
     await settled();
-    assert.deepStrictEqual(names(vm), ['Up to /home/user']);
+    assert.deepStrictEqual(names(vm), ['..']);
 });
 
 test('in a form a row takes the folder as it is written so far, and closes the list', async function (t) {
-    const {vm, emitted} = await field_open(t, {modelValue: '', use_row: true, none_says: 'it will be made'});
+    const {vm, emitted} = await field_open(t, {modelValue: '', use_row: true, none_says: 'will be created'});
     vm.list_open();
-    assert.deepStrictEqual(names(vm), ['Use /home/user', 'Up to /home', 'media', 'music'], 'home, while nothing is written');
+    assert.deepStrictEqual(names(vm), ['Use /home/user', '..', 'media', 'music'], 'home, while nothing is written');
     await vm.take(row(vm, 'media'));
     await settled();
     await vm.take(row(vm, 'Use /home/user/media'));
@@ -205,11 +205,11 @@ test('in a form a row takes the folder as it is written so far, and closes the l
     assert.deepStrictEqual([vm.open, vm.text, told(emitted, 'found').at(-1).is], [false, '/home/user/media/', 'dir']);
     for (const [text, rows, says] of [
         ['/home/user/m', ['media', 'music', 'Use /home/user/m'], ''],
-        ['/home/user/new', ['Use /home/user/new'], 'No folder in it is called new: it will be made.'],
-        ['/home/user/new/', ['Use /home/user/new', 'Up to /home/user', 'Home folder'], 'It is not there: it will be made.'],
-        ['/home/user/notes.txt', [], 'notes.txt is a file, not a folder.'],
-        ['/home/user/..', [], 'No folder in it is called ..: it will be made.'],
-        ['/root/', ['Up to /', 'Home folder'], 'It cannot be read: permission denied.'],
+        ['/home/user/new', ['Use /home/user/new'], 'Will be created'],
+        ['/home/user/new/', ['Use /home/user/new', '..', 'Home folder'], 'Will be created'],
+        ['/home/user/notes.txt', [], 'Not a folder'],
+        ['/home/user/..', [], 'Will be created'],
+        ['/root/', ['..', 'Home folder'], 'Failed to read: permission denied'],
     ]) {
         write(vm, text);
         await settled();
@@ -224,10 +224,10 @@ test('in a form a row takes the folder as it is written so far, and closes the l
 
 test('a form after an empty folder is not offered a full one, and hears that one is', async function (t) {
     const {vm, emitted} = await field_open(t, {modelValue: '/srv/photos', base: '/server/fs', use_row: true, empty: true});
-    assert.deepStrictEqual(names(vm), ['Use /srv/photos', 'Up to /srv'], 'nothing is in it');
+    assert.deepStrictEqual(names(vm), ['Use /srv/photos', '..'], 'nothing is in it');
     write(vm, '/srv/');
     await settled();
-    assert.deepStrictEqual([names(vm), vm.says], [['Up to /', 'photos'], 'It is not empty: write the name of a new folder after it.']);
+    assert.deepStrictEqual([names(vm), vm.says], [['..', 'photos'], 'Not empty: add a new folder name']);
     vm.list_close();
     await settled();
     assert.strictEqual(told(emitted, 'found').at(-1).is, 'not_empty');
@@ -364,24 +364,24 @@ async function field_open(t, props, disks = DISKS)
 function disk_answer(disk, wanted, base)
 {
     if (disk === undefined) {
-        return answer_of(409, {error: `${base.split('/')[1]} is not connected`});
+        return answer_of(409, {error: `${base.split('/')[1]} is offline`});
     }
     const full = wanted.replace(/^(?:~|$)/, '/home/user');
     let found = disk;
     for (const name of full.split('/').filter(v => v !== '')) {
         if (typeof found === 'string') {
-            return answer_of(502, {error: `remote laptop: ENOTDIR: not a directory, scandir '${full}'`});
+            return answer_of(502, {error: `laptop: ENOTDIR: not a directory, scandir '${full}'`});
         }
         if ((found === null) || (found[name] === undefined)) {
-            return answer_of(502, {error: `remote laptop: ENOENT: no such file or directory, scandir '${full}'`});
+            return answer_of(502, {error: `laptop: ENOENT: no such file or directory, scandir '${full}'`});
         }
         found = found[name];
     }
     if (typeof found === 'string') {
-        return answer_of(502, {error: `remote laptop: ENOTDIR: not a directory, scandir '${full}'`});
+        return answer_of(502, {error: `laptop: ENOTDIR: not a directory, scandir '${full}'`});
     }
     if (found === null) {
-        return answer_of(502, {error: `remote laptop: EACCES: permission denied, scandir '${full}'`});
+        return answer_of(502, {error: `laptop: EACCES: permission denied, scandir '${full}'`});
     }
     return answer_of(200, {path: full, items: Object.keys(found).map(v => ({name: v, kind: (typeof found[v] === 'string') ? 'file' : 'dir'}))});
 }

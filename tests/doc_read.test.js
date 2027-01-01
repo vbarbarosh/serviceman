@@ -26,6 +26,17 @@ test('every section has a topic of its own, with a picture and how it works', as
     }
 });
 
+// The topic is Machines and its page is at /remotes, as the config calls them; the longer doc of
+// that name is at an address of its own
+test('Machines opens at /docs/remotes, and the longer doc of them stays where it was', async function () {
+    const topic = await doc_read('remotes');
+    const longer = await doc_read('reference/remotes');
+    assert.deepStrictEqual([topic.name, longer.name], ['Machines', 'Machines']);
+    assert.ok(topic.html.includes('href="/docs/reference/remotes"'), 'one leads to the other');
+    assert.strictEqual(topic.parts[0].name, 'How it works');
+    assert.ok(longer.parts.some(v => (v.name === 'When something is wrong')));
+});
+
 // A topic says "press **New token**": a button renamed on the page is renamed in its topic
 test('every name a topic has in bold is on a page', async function () {
     const words = page_words();

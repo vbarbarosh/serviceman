@@ -25,9 +25,9 @@ const KEYS = ['service', 'instance', 'remote', 'reason', 'failures', 'how', 'sin
 const REASON_MAX = 300;
 // `[time][group_uid][sender] details`
 const RE_LINE = /^\[(\d{4}-\d\d-\d\dT[\d:.]+Z)\]\[([^\]]+)\]\[([^\]]+)\] ?([^]*)$/;
-// `crm: new service`, `crm: the definition changed`, `crm: renamed to shop`,
-// `crm: removed from the config — anything running keeps running`
-const RE_CHANGE = /^([^\s:]+): (?:(new) service|the definition (changed)|(renamed) to ([^\s]+)|(removed) from the config)/;
+// `crm: new service`, `crm: definition changed`, `crm: renamed to shop`, `crm: removed, stopped`;
+// a log from before says `crm: the definition changed` and `crm: removed from the config — stopped`
+const RE_CHANGE = /^([^\s:]+): (?:(new) service|(?:the )?definition (changed)|(renamed) to ([^\s,]+)|(removed)(?:,| from the config|$))/;
 
 // A line of serviceman's own log, one of these senders', as what it says of when a service ran:
 // {at, group, sender}, `at` in ms, with what KEYS names where the line has it. A change of the

@@ -18,29 +18,29 @@ import tailnet_name_of from './tailnet_name_of.js';
 // what is done on it — and says what kind of thing each hit is. Enter opens the page the hit
 // belongs to.
 const KINDS = [
-    {value: 'remote', label: 'Remotes', title: 'Remotes'},
-    {value: 'service', label: 'Services', title: 'Services'},
-    {value: 'board', label: 'Boards', title: 'Boards'},
-    {value: 'database', label: 'Databases', title: 'Databases'},
-    {value: 'address', label: 'Addresses', title: 'Addresses'},
-    {value: 'folder', label: 'Storage', title: 'Storage'},
-    {value: 'page', label: 'Pages', title: 'Pages'},
+    {value: 'remote', label: 'Machines', title: 'Machines', one: 'machine'},
+    {value: 'service', label: 'Services', title: 'Services', one: 'service'},
+    {value: 'board', label: 'Boards', title: 'Boards', one: 'board'},
+    {value: 'database', label: 'Databases', title: 'Databases', one: 'database'},
+    {value: 'address', label: 'Addresses', title: 'Addresses', one: 'address'},
+    {value: 'folder', label: 'Storage', title: 'Storage', one: 'folder'},
+    {value: 'page', label: 'Pages', title: 'Pages', one: 'page'},
 ];
 
 // The pages that are no category's own list: the one of updates, and the form of each new thing
 const PAGES = [
-    {name: 'Updates', says: 'What each machine has to install, and which one wants a restart', path: '/remotes/updates'},
-    {name: 'New service', says: 'an image, a program, a folder of files, or what already runs', path: '/services/new'},
-    {name: 'New remote', says: 'add a machine: a command to run on it once', path: '/remotes/new'},
-    {name: 'New database', says: 'a server on a machine of yours, or one more in it', path: '/databases/new'},
-    {name: 'New shared folder', says: 'one folder, the same on every machine that mounts it', path: '/shared-folders/new'},
-    {name: 'New mount', says: 'a folder of one machine, mounted on another', path: '/mounts/new'},
-    {name: 'New forward', says: 'a port or a socket of one machine, brought to another', path: '/forwards/new'},
-    {name: 'New door name', says: 'a public name, a domain, and what answers it', path: '/networking/new'},
-    {name: 'New wall', says: 'how visitors sign in', path: '/authwall/new'},
-    {name: 'New secret', says: 'a password or a key, given to the services that need it', path: '/secrets/new'},
-    {name: 'New token', says: 'for an agent or a script, with the rights it has', path: '/tokens/new'},
-    {name: 'New load test', says: 'many users at once, sent at a service', path: '/load-tests/new'},
+    {name: 'Updates', says: 'Packages, restarts', path: '/remotes/updates'},
+    {name: 'New service', says: 'Image, command, files, external', path: '/services/new'},
+    {name: 'New machine', says: '', path: '/remotes/new'},
+    {name: 'New database', says: '', path: '/databases/new'},
+    {name: 'New shared folder', says: '', path: '/shared-folders/new'},
+    {name: 'New mount', says: '', path: '/mounts/new'},
+    {name: 'New forward', says: 'Port or socket', path: '/forwards/new'},
+    {name: 'New domain', says: '', path: '/networking/new'},
+    {name: 'New wall', says: '', path: '/authwall/new'},
+    {name: 'New secret', says: '', path: '/secrets/new'},
+    {name: 'New token', says: '', path: '/tokens/new'},
+    {name: 'New load test', says: 'k6', path: '/load-tests/new'},
 ];
 
 // What is done on a machine's page or a service's, for who types that and not its name
@@ -63,8 +63,9 @@ const WORDS_BY_TAB = {
 // Whose address differs from its key
 const PATH_BY_CATEGORY = {doors: '/networking'};
 
-// What else a category is asked for by: a card that opens a service is an app to who looks for it
-const WORDS_BY_CATEGORY = {services: 'apps cards'};
+// What else a category is asked for by: a card that opens a service is an app to who looks for it,
+// and the config calls a machine a remote and a domain of one a door
+const WORDS_BY_CATEGORY = {services: 'apps cards', remotes: 'remotes', doors: 'doors'};
 
 // Hits shown per kind while every kind is shown; picking the kind shows all of them
 const HITS_PER_KIND = 6;
@@ -72,10 +73,10 @@ const HITS_PER_KIND = 6;
 const find_palette = {
     template: `
 <div class="shade" @click.self="$emit('close')">
-    <div class="palette" role="dialog" aria-label="Find">
+    <div class="palette" role="dialog" aria-label="Search">
         <div class="palette-q">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input ref="input" v-model="query" placeholder="Find a service, remote, address or page" spellcheck="false" autocomplete="off" @keydown="key">
+            <input ref="input" v-model="query" placeholder="Search" spellcheck="false" autocomplete="off" @keydown="key">
         </div>
         <div class="palette-kinds">
             <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === kind)}" @click="kind_pick(chip.value)">
@@ -90,16 +91,16 @@ const find_palette = {
                     <span v-if="(hit.phase !== null)" class="dot" :class="hit.phase"/>
                     <span class="palette-text"><template v-for="(part, i) of hit.parts" :key="i"><mark v-if="part.hit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
                     <span class="muted">{{ hit.sub }}</span>
-                    <span class="tag">{{ hit.kind }}</span>
+                    <span class="tag">{{ section.one }}</span>
                 </button>
-                <button v-if="(section.more > 0)" type="button" class="link palette-more" @click="kind_pick(section.kind)">{{ section.more }} more</button>
+                <button v-if="(section.more > 0)" type="button" class="link palette-more" @click="kind_pick(section.kind)">Show all {{ (section.more + section.hits.length) }}</button>
             </template>
-            <p v-if="(sections.length === 0)" class="muted">Nothing matches.</p>
+            <p v-if="(sections.length === 0)" class="muted">No matches</p>
         </div>
         <div class="palette-foot muted">
             <span><kbd>↑</kbd> <kbd>↓</kbd> move</span>
             <span><kbd>Enter</kbd> open</span>
-            <span><kbd>Tab</kbd> next kind</span>
+            <span><kbd>Tab</kbd> filter</span>
             <span><kbd>Esc</kbd> close</span>
         </div>
     </div>
@@ -134,20 +135,20 @@ const find_palette = {
             }
             for (const service of services) {
                 for (const host of service.publish.hosts) {
-                    out.push({kind: 'address', key: `address ${service.name} ${host}`, text: host, sub: `goes to ${service.title || service.name}`, words: [service.name], phase: null, target: {kind: 'service', name: service.name}});
+                    out.push({kind: 'address', key: `address ${service.name} ${host}`, text: host, sub: `→ ${service.title || service.name}`, words: [service.name], phase: null, target: {kind: 'service', name: service.name}});
                 }
 
                 // Its own port on serviceman's tailnet name
                 const listening = (ports[service.name] === undefined) ? null : ports[service.name];
                 if ((tailnet !== null) && (listening !== null)) {
-                    out.push({kind: 'address', key: `address tailnet ${service.name}`, text: `${tailnet}:${listening.port}`, sub: `goes to ${service.title || service.name} · on the tailnet`, words: [service.name], phase: null, target: {kind: 'service', name: service.name}});
+                    out.push({kind: 'address', key: `address tailnet ${service.name}`, text: `${tailnet}:${listening.port}`, sub: `→ ${service.title || service.name}, tailnet`, words: [service.name], phase: null, target: {kind: 'service', name: service.name}});
                 }
             }
             for (const remote of remotes) {
                 const rule_by_host = (remote.inbound === undefined) ? {} : remote.inbound;
                 for (const host of Object.keys(rule_by_host)) {
                     const service = rule_by_host[host].service;
-                    out.push({kind: 'address', key: `address ${remote.name} ${host}`, text: host, sub: `goes to ${service} · door of ${remote.title || remote.name}`, words: [service, remote.name], phase: null, target: {kind: 'service', name: service}});
+                    out.push({kind: 'address', key: `address ${remote.name} ${host}`, text: host, sub: `→ ${service}, ${remote.title || remote.name}`, words: [service, remote.name], phase: null, target: {kind: 'service', name: service}});
                 }
             }
 
@@ -156,11 +157,11 @@ const find_palette = {
             for (const board of this.state.boards) {
                 const target = {kind: 'board', name: board.name};
                 const machines = board.machines.map(v => remote_title_of(remotes, v));
-                const where = (machines.length === 0) ? 'not published yet' : `on ${machines.join(', ')}`;
+                const where = (machines.length === 0) ? 'draft' : `on ${machines.join(', ')}`;
                 const hosts = board.apps.map(v => board_host(board, v));
                 out.push({kind: 'board', key: `board ${board.name}`, text: board.name, sub: `${board_host(board, board.name)} · ${where}`, words: ['boards'].concat(board.machines, hosts), phase: null, target});
                 for (const name of board.apps) {
-                    out.push({kind: 'address', key: `address on ${board.name} ${name}`, text: board_host(board, name), sub: `goes to ${name} · board ${board.name}, ${where}`, words: board.machines, phase: null, target});
+                    out.push({kind: 'address', key: `address on ${board.name} ${name}`, text: board_host(board, name), sub: `→ ${name}, ${board.name}`, words: board.machines, phase: null, target});
                 }
             }
             for (const server of this.servers) {
@@ -172,7 +173,7 @@ const find_palette = {
             }
             for (const volume of this.volumes) {
                 const users = volume.used_by.map(v => v.service);
-                const sub = `on ${remote_title_of(remotes, volume.machine)}${(users.length === 0) ? '' : ` · kept for ${users.join(', ')}`}`;
+                const sub = `on ${remote_title_of(remotes, volume.machine)}${(users.length === 0) ? '' : ` · used by ${users.join(', ')}`}`;
                 const target = (users.length === 0) ? {kind: 'storage', name: ''} : {kind: 'service', name: users[0]};
                 out.push({kind: 'folder', key: `folder ${volume.machine} ${volume.name}`, text: volume.name, sub, words: users.concat([volume.machine]), phase: null, target});
             }
@@ -187,13 +188,13 @@ const find_palette = {
             }
             for (const remote of this.state.remotes) {
                 for (const tab of remote_tabs_of(remote, this.remote_tabs)) {
-                    out.push(page_item(tab.label, `of ${remote.title || remote.name}`, path_of(['remotes', remote.name].concat(tab_path(tab))), [remote.name, WORDS_BY_TAB[tab.key] || '']));
+                    out.push(page_item(tab.label, remote.title || remote.name, path_of(['remotes', remote.name].concat(tab_path(tab))), [remote.name, WORDS_BY_TAB[tab.key] || '']));
                 }
             }
             for (const service of this.state.services) {
                 const tabs = this.service_tabs.filter(v => service_tab_allowed(service, v.key));
                 for (const tab of tabs) {
-                    out.push(page_item(tab.label, `of ${service.title || service.name}`, path_of(['services', service.name].concat(tab_path(tab))), [service.name, WORDS_BY_TAB[tab.key] || '']));
+                    out.push(page_item(tab.label, service.title || service.name, path_of(['services', service.name].concat(tab_path(tab))), [service.name, WORDS_BY_TAB[tab.key] || '']));
                 }
             }
             return out;
@@ -247,7 +248,7 @@ const find_palette = {
                     shown.push({key: hit.key, kind: hit.kind, sub: hit.sub, phase: hit.phase, target: hit.target, parts: this.parts_of(hit.text), index});
                     index++;
                 }
-                out.push({kind: item.value, title: item.title, hits: shown, more: found.length - hits.length});
+                out.push({kind: item.value, title: item.title, one: item.one, hits: shown, more: found.length - hits.length});
             }
             return out;
         },

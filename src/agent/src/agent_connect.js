@@ -40,7 +40,7 @@ function agent_connect(options, tailnet)
             },
         }));
         request.setTimeout(DIAL_TIMEOUT_MS, function () {
-            request.destroy(new Error(`no answer within ${DIAL_TIMEOUT_MS}ms`));
+            request.destroy(new Error(`timeout after ${DIAL_TIMEOUT_MS}ms`));
         });
         request.on('upgrade', function (answer, socket, head) {
             if (head.length > 0) {
@@ -62,7 +62,7 @@ function agent_connect(options, tailnet)
                 chunks.push(chunk);
             });
             answer.on('end', function () {
-                const refusal = new Error(`${options.url} refused the link: ${answer.statusCode} ${Buffer.concat(chunks).toString('utf8').trim()}`);
+                const refusal = new Error(`${options.url} refused the connection: ${answer.statusCode} ${Buffer.concat(chunks).toString('utf8').trim()}`);
                 // A refusal the agent is meant to act on rather than wait out. Only this one
                 // word does anything: every other refusal is dialled again, because a host
                 // that is confused today may be right tomorrow.

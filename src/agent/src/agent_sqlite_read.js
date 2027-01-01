@@ -59,19 +59,19 @@ async function agent_sqlite_read(ask)
     }
     const stat = fs.statSync(file, {throwIfNoEntry: false});
     if (stat === undefined) {
-        return {error: `there is no file at ${file}`, code: 'ENOENT'};
+        return {error: `No file at ${file}`, code: 'ENOENT'};
     }
     if (stat.isDirectory()) {
-        return {error: `${file} is a folder: a SQLite database is a file`, code: 'EISDIR'};
+        return {error: `${file} is a folder`, code: 'EISDIR'};
     }
     try {
         fs.accessSync(file, fs.constants.R_OK);
     }
     catch {
-        return {error: `${os.userInfo().username}, whom the agent runs as, may not read ${file}`, code: 'EACCES'};
+        return {error: `Permission denied for ${os.userInfo().username}: ${file}`, code: 'EACCES'};
     }
     if (readers >= READERS_MOST) {
-        return {error: `${READERS_MOST} SQLite files are being read on this machine already: read it again when one of them is done`, code: 'readers'};
+        return {error: `Busy: ${READERS_MOST} SQLite files are open`, code: 'readers'};
     }
     readers++;
     try {
@@ -133,7 +133,7 @@ function reader_run(ask)
         let pending = '';
         let said = '';
         const ask_timer = setTimeout(function () {
-            stop({error: `it took longer than ${ask.ms/1000} s, and the agent stopped it`, code: 'timeout', ms: ask.ms});
+            stop({error: `Timeout after ${ask.ms/1000}s`, code: 'timeout', ms: ask.ms});
         }, ask.ms);
         // The reader killed: what `answer` says is the answer of the step running, or of the
         // next one between two; before the first, the file was not read at all
@@ -163,7 +163,7 @@ function reader_run(ask)
                 clearTimeout(step_timer);
                 const ms = ask.steps[running].ms;
                 step_timer = setTimeout(function () {
-                    stop({error: `it took longer than ${ms/1000} s, and the agent stopped it`, code: 'timeout', ms});
+                    stop({error: `Timeout after ${ms/1000}s`, code: 'timeout', ms});
                 }, ms);
                 return;
             }
@@ -183,7 +183,7 @@ function reader_run(ask)
             }
             printed += chunk.length;
             if (printed > PRINTED_MOST) {
-                stop({error: `its answer is more than ${PRINTED_MOST/1024/1024} MB: a row of it alone is that large, so ask for fewer columns`, code: 'large'});
+                stop({error: `Result over ${PRINTED_MOST/1024/1024} MB`, code: 'large'});
                 return;
             }
             pending += chunk;
@@ -198,7 +198,7 @@ function reader_run(ask)
         });
         // A spawn that fails says so as an event, and unheard it would take the agent down with it
         child.on('error', function (error) {
-            whole = {error: `the reader did not start: ${error.message}`, code: 'reader'};
+            whole = {error: `Start failed: ${error.message}`, code: 'reader'};
         });
         child.stdin.on('error', function () {});
         child.on('close', function () {
@@ -209,7 +209,7 @@ function reader_run(ask)
                 return;
             }
             if ((stopped === false) && (answers.length < ask.steps.length)) {
-                resolve({error: `the reader ended before it answered: ${last_said(said)}`, code: 'reader'});
+                resolve({error: `Read failed: ${last_said(said)}`, code: 'reader'});
                 return;
             }
             resolve({answers, took_ms: Date.now() - time0});

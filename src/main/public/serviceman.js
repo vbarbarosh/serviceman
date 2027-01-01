@@ -10,7 +10,6 @@ import app_files_pick from './app_files_pick.js';
 import app_files_send from './app_files_send.js';
 import app_folder_read from './app_folder_read.js';
 import app_page_put from './app_page_put.js';
-import app_setup_text from './app_setup_text.js';
 import app_zip_read from './app_zip_read.js';
 import apps_wall from './apps_wall.js';
 import authwall_pane from './authwall_pane.js';
@@ -188,10 +187,10 @@ const CATEGORY_SHOW = {
 // (service_lines), a row each under its day, oldest first and the newest at the foot, as its
 // viewer shows them; a find in them, live while it is on and the list at its foot, and the viewer
 // one click away for older ones. What it wrote to stderr is pink, and a line that says "error" or
-// "warn" has a red or amber edge. A click on a line opens it beside the list, as the viewer
-// does: its time to the day, its fields, its labels (a click keeps only the lines with one),
-// its surroundings (the lines of 2 minutes either side of it) and its words to copy; the rows
-// are one line each then. Where Logline is not set, or has none of its lines, the newest that
+// "warn" has a red or amber edge, as the list's foot shows. A click on a line opens it beside the
+// list, as the viewer does: its time to the day, its fields, its labels (a click keeps only the
+// lines with one), its context (the lines of 2 minutes either side of it) and its words to copy;
+// the rows are one line each then. Where Logline is not set, or has none of its lines, the newest that
 // serviceman keeps of what it printed stand here: a service that failed is read here first.
 //
 // One that prints none Logline could have, a folder of files or an app already running, has the
@@ -201,37 +200,36 @@ const service_logs = {
     template: `
 <article id="detail" class="logs service-logs" @keydown.esc="line_close">
     <section v-if="((url === null) && (tail.length > 0))" class="card">
-        <div class="card-head"><h2>Its newest lines</h2></div>
+        <div class="card-head"><h2>Latest lines</h2></div>
         <pre class="svc-tail">{{ tail.join('\\n') }}</pre>
     </section>
     <section v-if="((url === null) && (visits === false))" class="card">
         <div class="dt-empty-big">
             <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="LOGLINE_ICON"/></span>
-            <h3>Logline is not set</h3>
-            <p>What this service writes goes to Logline, from the machines that send their logs there. Nobody has said yet where Logline is.</p>
-            <a class="button" href="/logline/where">Say where it is</a>
+            <h3>No Logline</h3>
+            <a class="button" href="/logline/where">Set up</a>
         </div>
     </section>
     <section v-else class="card lines-card" :class="{opened: (opened !== null)}">
         <div class="dt-tools lines-tools">
-            <input v-model="find" type="search" placeholder="Find in its lines" :aria-label="('Find in the lines of ' + name)" spellcheck="false" @input="find_typed">
-            <button type="button" class="lines-live" :class="{on: follows}" :aria-pressed="String(follows)" :title="live_title" @click="live_toggle"><span class="dot" :class="(follows ? 'running' : '')"/>{{ follows ? 'live' : 'stopped' }}</button>
-            <span class="muted lines-count">{{ count_text }}<span v-if="(rows !== null)" class="lines-span"> · {{ span_text }}</span></span>
-            <a v-if="((url !== null) && (rows !== null) && (rows.length === 0))" class="lines-open" :href="older_url" target="_blank" rel="noopener">Older lines in Logline ↗</a>
-            <a v-else-if="(url !== null)" class="lines-open" :href="url" target="_blank" rel="noopener">Open in Logline ↗</a>
+            <input v-model="find" type="search" placeholder="Find" aria-label="Find" spellcheck="false" @input="find_typed">
+            <button type="button" class="lines-live" :class="{on: follows}" :aria-pressed="String(follows)" :title="live_title" @click="live_toggle"><span class="dot" :class="(follows ? 'running' : '')"/><span data-words="Live Paused">{{ follows ? 'Live' : 'Paused' }}</span></button>
+            <span class="muted lines-count">{{ count_text }}<span v-if="(rows !== null)" class="lines-span">, {{ span_text }}</span></span>
+            <a v-if="((url !== null) && (rows !== null) && (rows.length === 0))" class="lines-open" :href="older_url" target="_blank" rel="noopener">Older ↗</a>
+            <a v-else-if="(url !== null)" class="lines-open" :href="url" target="_blank" rel="noopener">Logline ↗</a>
         </div>
         <div v-if="((around !== null) || (labels.length > 0))" class="lines-only">
-            <span class="muted">Only</span>
-            <button v-if="(around !== null)" type="button" class="lines-chip on" title="Back to the last 24 hours, the find and the labels as they were" @click="around_leave">2 minutes either side of <b>{{ around.time }}</b><span class="lines-chip-x" aria-hidden="true">✕</span></button>
-            <button v-for="label of labels" :key="(label.name + '\\u0000' + label.value)" type="button" class="lines-chip on" :title="('Every line again, not only those with ' + label.name + ' ' + label.value)" @click="label_toggle(label.name, label.value)">{{ label.name }} <b>{{ label.value }}</b><span class="lines-chip-x" aria-hidden="true">✕</span></button>
+            <span class="muted">Filter</span>
+            <button v-if="(around !== null)" type="button" class="lines-chip on" title="Clear" @click="around_leave">±2 min <b>{{ around.time }}</b><span class="lines-chip-x" aria-hidden="true">✕</span></button>
+            <button v-for="label of labels" :key="(label.name + '\\u0000' + label.value)" type="button" class="lines-chip on" title="Remove filter" @click="label_toggle(label.name, label.value)">{{ label.name }} <b>{{ label.value }}</b><span class="lines-chip-x" aria-hidden="true">✕</span></button>
         </div>
         <p v-if="(error !== '')" class="bad lines-note">{{ error }}{{ error_then }}</p>
         <pre v-if="((error !== '') && (rows === null) && (tail.length > 0))" class="svc-tail">{{ tail.join('\\n') }}</pre>
-        <p v-if="(rows === null)" v-show="(error === '')" class="muted lines-note"><span class="spin"/>reading its lines from {{ visits ? 'serviceman’s own log' : 'Logline' }}…</p>
+        <p v-if="(rows === null)" v-show="(error === '')" class="muted lines-note"><span class="spin"/>Loading…</p>
         <div v-else class="lines-split" :class="{opened: (opened !== null)}">
             <p v-if="(rows.length === 0)" class="muted lines-note">{{ empty_text }}</p>
-            <div v-else ref="lines" class="lines" role="log" :aria-label="('The lines of ' + name)" @scroll="scrolled">
-                <a v-if="(url !== null)" class="lines-older" :href="older_url" target="_blank" rel="noopener">Older lines in Logline ↗</a>
+            <div v-else ref="lines" class="lines" role="log" aria-label="Lines" @scroll="scrolled">
+                <a v-if="(url !== null)" class="lines-older" :href="older_url" target="_blank" rel="noopener">Older ↗</a>
                 <template v-for="(row, i) of rows" :key="i">
                     <div v-if="(line_day_over(rows, i) !== '')" class="lines-day">{{ line_day_over(rows, i) }}</div>
                     <div class="line" :class="[row.kind, {on: ((opened !== null) && (row.key === opened.key)), mid: ((around !== null) && (row.key === around.key))}]" tabindex="0" :title="((opened === null) ? '' : row.text)" @click="line_open(row, $event)" @keydown.enter.prevent="line_open(row, $event)">
@@ -240,13 +238,13 @@ const service_logs = {
                     </div>
                 </template>
             </div>
-            <aside v-if="(opened !== null)" ref="detail" class="line-detail" :aria-label="('The line of ' + opened.time + ' opened')">
+            <aside v-if="(opened !== null)" ref="detail" class="line-detail" aria-label="Log detail">
                 <div class="line-detail-head">
                     <div>
                         <div class="line-k">Log detail</div>
                         <b>{{ name }}</b>
                     </div>
-                    <button type="button" class="line-x" title="Close it (Esc)" aria-label="Close the line" @click="line_close">✕</button>
+                    <button type="button" class="line-x" title="Close (Esc)" aria-label="Close" @click="line_close">✕</button>
                 </div>
                 <dl class="line-fields">
                     <dt>Time</dt><dd :title="opened.when">{{ opened.day }}, {{ opened.time }}</dd>
@@ -255,20 +253,19 @@ const service_logs = {
                     <dt>Group</dt><dd>{{ opened.group || '—' }}</dd>
                     <dt>Parent</dt><dd>{{ opened.parent || '—' }}</dd>
                 </dl>
-                <div class="line-k">Labels · a click filters</div>
+                <div class="line-k">Labels</div>
                 <div class="line-chips">
-                    <button v-for="(value, label) in opened.labels" :key="label" type="button" class="lines-chip" :class="{on: label_on(label, value)}" :aria-pressed="String(label_on(label, value))" :title="(label_on(label, value) ? ('Every line again, not only those with ' + label + ' ' + value) : ('Only the lines with ' + label + ' ' + value))" @click="label_toggle(label, value)">{{ label }} <b>{{ value }}</b></button>
-                    <span v-if="(Object.keys(opened.labels).length === 0)" class="muted">This line has no labels</span>
+                    <button v-for="(value, label) in opened.labels" :key="label" type="button" class="lines-chip" :class="{on: label_on(label, value)}" :aria-pressed="String(label_on(label, value))" :title="(label_on(label, value) ? 'Remove filter' : 'Add filter')" @click="label_toggle(label, value)">{{ label }} <b>{{ value }}</b></button>
+                    <span v-if="(Object.keys(opened.labels).length === 0)" class="muted">none</span>
                 </div>
-                <div class="line-k">Investigate</div>
-                <button type="button" class="line-around" :class="{on: ((around !== null) && (around.key === opened.key))}" :title="((visits ? ('The visits to ' + name) : ('The lines ' + name + ' wrote')) + ' from 2 minutes before this one to 2 minutes after it, every one of them')" @click="around_enter(opened)"><b>Surroundings</b><small>2 minutes either side, this service</small></button>
-                <div class="line-k">Body<button type="button" class="link" :title="copy_said" @click="body_copy">{{ copied ? 'Copied' : 'Copy' }}</button></div>
+                <button type="button" class="line-around" :class="{on: ((around !== null) && (around.key === opened.key))}" @click="around_enter(opened)"><b>Context</b><small>±2 min</small></button>
+                <div class="line-k">Body<button type="button" class="link" :title="copy_said" data-words="Copy Copied" @click="body_copy">{{ copied ? 'Copied' : 'Copy' }}</button></div>
                 <pre class="line-body" :class="{stderr: opened.stderr}">{{ opened.text }}</pre>
-                <p v-if="((opened.group === '') && (opened.subject === ''))" class="muted line-note">Not in the rules’ form, so no group and no subject: only its labels tell it apart</p>
+                <p v-if="((opened.group === '') && (opened.subject === ''))" class="muted line-note">Unstructured</p>
             </aside>
         </div>
         <pre v-if="((rows !== null) && (rows.length === 0) && (tail.length > 0))" class="svc-tail">{{ tail.join('\\n') }}</pre>
-        <p v-if="((rows !== null) && (rows.length > 0))" class="muted lines-foot">{{ foot_text }}</p>
+        <p v-if="((rows !== null) && (rows.length > 0))" class="muted lines-foot"><span v-for="item of legend" :key="item.text" :class="item.kind">{{ item.text }}</span></p>
     </section>
 </article>
 `,
@@ -284,7 +281,7 @@ const service_logs = {
         // around: the line whose surroundings are shown, null for the last 24 hours; saved_*:
         // the find, the labels and live as they were before them, given back when they are left
         // centre: the next read puts the line of `around` in the list's middle
-        return {LOGLINE_ICON, find: '', live: true, rows: null, total: 0, error: '', at_end: true, timer: null, typed: null, asking: false, again: false, opened: null, labels: [], around: null, saved_find: '', saved_labels: [], saved_live: true, centre: false, copied: false, copy_said: 'Copy its words', copy_timer: null};
+        return {LOGLINE_ICON, find: '', live: true, rows: null, total: 0, error: '', at_end: true, timer: null, typed: null, asking: false, again: false, opened: null, labels: [], around: null, saved_find: '', saved_labels: [], saved_live: true, centre: false, copied: false, copy_said: 'Copy', copy_timer: null};
     },
     computed: {
         name: function () {
@@ -306,18 +303,18 @@ const service_logs = {
         // After why Logline did not answer: what stands under it
         error_then: function () {
             if (this.rows !== null) {
-                return ' The lines below are the last it gave.';
+                return ' · cached lines';
             }
-            return (this.tail.length === 0) ? '' : ' The newest lines serviceman keeps of it:';
+            return (this.tail.length === 0) ? '' : ' · latest lines';
         },
         live_title: function () {
             if (this.around !== null) {
-                return 'Stopped on its surroundings: a click goes back to the last 24 hours, new lines coming in';
+                return 'Resume';
             }
             if (this.live && (this.at_end === false)) {
-                return 'Stopped while you read further up: a click goes back to the newest line, new ones coming in';
+                return 'Resume';
             }
-            return this.live ? 'New lines come in every 3 seconds: a click stops them' : 'Stopped: a click brings new lines in again';
+            return this.live ? 'Pause' : 'Resume';
         },
         // New lines come in at the list's foot. Read further up it stands still, as Logline's viewer
         // does: of a list as long as this one may be, each new line pushes the oldest one out, and
@@ -338,29 +335,23 @@ const service_logs = {
             return (this.total > shown) ? `${shown} of ${this.total.toLocaleString('en-US')} lines` : `${shown} ${(shown === 1) ? 'line' : 'lines'}`;
         },
         span_text: function () {
-            return (this.around === null) ? 'the last 24 hours' : '2 minutes either side';
+            return (this.around === null) ? 'last 24 h' : '±2 min';
         },
-        foot_text: function () {
-            const shown = (this.rows === null) ? 0 : this.rows.length;
-            const span = (this.around === null) ? 'the last 24 hours' : `2 minutes either side of ${this.around.time}`;
-            const lines = `${shown} ${(shown === 1) ? 'line' : 'lines'} from ${span}`;
+        // What the colours of the lines mean, each word in its own
+        legend: function () {
             if (this.visits) {
-                return `${lines}, as serviceman’s own log has them · a red edge: it failed, 5xx · an amber one: not found or refused, 4xx`;
+                return [{kind: 'line-error', text: '5xx'}, {kind: 'line-warn', text: '4xx'}];
             }
-            return `${lines}, as ${this.name} wrote them · pink: its stderr · a red or amber edge: “error” or “warn” in the line`;
+            return [{kind: 'line-error', text: 'error'}, {kind: 'line-warn', text: 'warn'}, {kind: 'stderr', text: 'stderr'}];
         },
         empty_text: function () {
-            const span = (this.around === null) ? 'the last 24 hours' : `the 2 minutes either side of ${this.around.time}`;
-            const find = this.find.trim();
-            if ((find === '') && (this.labels.length === 0) && this.visits) {
-                return `Nobody has reached ${this.name} in ${span}. Each visit is a line here: the answer, what was asked for, how long it took and who asked.`;
+            if ((this.find.trim() !== '') || (this.labels.length > 0)) {
+                return 'No matches';
             }
-            if ((find === '') && (this.labels.length === 0)) {
-                return `${logline_none_said(this.view, this.remotes, span)}${(this.tail.length === 0) ? '' : ' The newest lines serviceman keeps of it:'}`;
+            if (this.visits) {
+                return 'No visits';
             }
-            const holds = (find === '') ? '' : ` holds “${find}”`;
-            const has = this.labels.map(v => `${v.name} ${v.value}`).join(', ');
-            return `No line of ${span}${holds}${((holds !== '') && (has !== '')) ? ' and' : ''}${(has === '') ? '' : ` has ${has}`}.`;
+            return `${logline_none_said(this.view, this.remotes)}${(this.tail.length === 0) ? '' : ' · latest lines'}`;
         },
     },
     mounted: function () {
@@ -417,7 +408,7 @@ const service_logs = {
             this.row_hold(event.currentTarget);
             this.opened = row;
             this.copied = false;
-            this.copy_said = 'Copy its words';
+            this.copy_said = 'Copy';
             if (window.matchMedia(PHONE_QUERY).matches) {
                 this.$nextTick(this.detail_show);
             }
@@ -474,7 +465,7 @@ const service_logs = {
             this.at_end = true;
             this.read();
         },
-        // Surroundings: every line of the 2 minutes either side of this one, the find and the
+        // Context: every line of the 2 minutes either side of this one, the find and the
         // labels let go, live stopped, the line in the middle of the list
         around_enter: function (row) {
             if (this.around === null) {
@@ -499,7 +490,7 @@ const service_logs = {
         },
         body_copy: async function () {
             this.copied = await to_clipboard(this.opened.text);
-            this.copy_said = this.copied ? 'Copied' : 'The browser would not copy it: select its words and copy them by hand';
+            this.copy_said = this.copied ? 'Copied' : 'Copy failed';
             clearTimeout(this.copy_timer);
             this.copy_timer = setTimeout(this.copy_reset, 1500);
         },
@@ -527,7 +518,7 @@ const service_logs = {
                 const answer = await fetch(`/api/v1/services/${encodeURIComponent(this.view.name)}/lines?${query}`, {cache: 'no-store'});
                 const body = await answer.json();
                 if (answer.ok === false) {
-                    throw new Error(body.error || `serviceman answered ${answer.status}`);
+                    throw new Error(body.error || `HTTP ${answer.status}`);
                 }
                 this.error = '';
                 this.total = body.total;
@@ -579,12 +570,12 @@ const config_editor = {
     <section class="card editor-card">
         <div class="card-head">
             <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="CONFIG_ICON"/><code class="editor-path" :title="path"><bdi>{{ (path === '') ? 'serviceman.json' : path }}</bdi></code></h2>
-            <span class="editor-changed" :class="{warn: changed}">{{ (hash === null) ? '' : (changed ? 'changed, not saved' : 'unchanged') }}</span>
+            <span class="editor-changed" :class="{warn: changed}">{{ (changed ? 'unsaved' : '') }}</span>
         </div>
         <div class="ace" ref="ace"/>
         <footer>
             <button type="button" :disabled="(busy || (hash === null))" @click="check">Check</button>
-            <button type="button" :disabled="busy" @click="load">Load again</button>
+            <button type="button" :disabled="busy" @click="load">Reload</button>
             <span v-if="(busy || (note !== ''))" class="editor-note" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
             <!-- Bright once there is something to save; pressed before, it takes on the file as it is now, changed by hand on the disk -->
             <button type="button" class="editor-save" :class="{primary: changed}" :disabled="(busy || (hash === null))" @click="save">Save</button>
@@ -627,7 +618,7 @@ const config_editor = {
                 this.ace.focus();
             }
             catch (error) {
-                this.report(`The config could not be read: ${error.message}`, true);
+                this.report(`Failed to load the config: ${error.message}`, true);
             }
             finally {
                 this.busy = false;
@@ -637,10 +628,10 @@ const config_editor = {
             const text = config_tokens_back(this.ace.getValue(), this.kept);
             try {
                 const outcome = await control_call('/api/v1/config/check', 'POST', {text});
-                this.report(outcome.ok ? 'the config reads fine' : outcome.error, outcome.ok === false);
+                this.report(outcome.ok ? 'Valid' : outcome.error, outcome.ok === false);
             }
             catch (error) {
-                this.report(`Check: ${error.message}`, true);
+                this.report(`Check failed: ${error.message}`, true);
             }
         },
         save: async function () {
@@ -661,19 +652,20 @@ const config_editor = {
                 // A token written in over the dots is saved now, and drawn as dots too; the text
                 // serviceman saved, where it wrote more in (every app's name under a new domain)
                 this.show((typeof outcome.text === 'string') ? outcome.text : text);
-                const notes = (outcome.notes.length > 0) ? outcome.notes.join(' · ') : 'nothing changed';
-                this.report(outcome.restart_needed ? `saved · ${notes}` : `saved and applied · ${notes}`, false);
+
+                // What the save changed, a line each
+                this.report((outcome.notes.length === 0) ? 'Saved, no changes' : ['Saved'].concat(outcome.notes).join('\n'), false);
                 this.$emit('saved');
             }
             catch {
-                this.report('the answer never came back — checking whether it landed…', false);
+                this.report('No response, checking…', false);
                 const landed = await settled(async () => (await config_read()).text === text);
                 if (landed === false) {
-                    this.report('serviceman is not answering', true);
+                    this.report('serviceman: no response', true);
                     return;
                 }
                 await this.load();
-                this.report('saved · serviceman restarted while it was answering', false);
+                this.report('Saved, serviceman restarted', false);
                 this.$emit('saved');
             }
             finally {
@@ -732,31 +724,33 @@ const config_editor = {
 const remote_configure = {
     template: `
 <article id="detail" class="cfg">
-    <p class="muted">The agent, the updates, a restart and the screen of {{ view.name }}. Nothing runs by itself: every change is a button here.</p>
-    <p v-if="offline" :class="(fresh ? 'muted' : 'alert')">{{ away_said }}</p>
     <!-- The agent beside the updates, the restart and the screen while there is room; a picture of
          the screen takes a row of its own, to be read -->
     <div class="cfg-pair">
         <section class="card cfg-card">
             <div class="card-head cfg-head">
-                <h2><span class="cfg-icon" v-html="icon('robot')"></span>The agent</h2>
+                <h2><span class="cfg-icon" v-html="icon('robot')"></span>Agent</h2>
                 <state-pill v-if="(agent_pill !== null)" :tone="state_tone_of(agent_pill.tone)" :text="agent_pill.text"/>
-                <button v-if="known" type="button" class="cfg-act" :class="{primary: behind}" :disabled="(offline || updating)" @click="agent_update"><span v-if="updating" class="spin"/>{{ (updating ? 'asking…' : (behind ? 'Update the agent' : 'Fetch it again anyway')) }}</button>
+                <button v-if="known" type="button" class="cfg-act" :class="{primary: behind}" :disabled="(offline || updating)" data-words="Update Reinstall Updating…" @click="agent_update"><span v-if="updating" class="spin"/>{{ (updating ? 'Updating…' : (behind ? 'Update' : 'Reinstall')) }}</button>
             </div>
-            <p v-if="(known === false)" class="muted">Nothing is known about this machine yet.</p>
+            <p v-if="(known === false)" class="muted">Not connected</p>
             <dl class="facts">
                 <div v-if="known">
-                    <dt>Running</dt>
-                    <dd>serviceman-agent {{ view.agent_version || '—' }} <span class="muted">· {{ (view.agent_built === null ? 'from before builds were dated' : 'built ' + clock_of(view.agent_built)) }}</span></dd>
+                    <dt>Version</dt>
+                    <dd>{{ view.agent_version || '—' }}<div class="muted">{{ (view.agent_built === null ? 'build unknown' : 'built ' + clock_of(view.agent_built)) }}</div></dd>
                 </div>
                 <div>
-                    <dt>This host serves</dt>
+                    <dt>Latest</dt>
                     <dd>{{ (served === null ? '—' : 'built ' + clock_of(served)) }}</dd>
                 </div>
                 <template v-if="known">
                     <div v-if="(offline === false)">
-                        <dt>Link</dt>
-                        <dd>{{ (view.latency_ms === null) ? '—' : format_ms(view.latency_ms) }}<span class="muted"> · {{ (view.throughput_bps === null) ? 'not measured yet' : format_bps(view.throughput_bps) }} · </span><button type="button" class="link" @click="link_test_open = true">Test the link</button></dd>
+                        <dt>Latency</dt>
+                        <dd>{{ (view.latency_ms === null) ? '—' : format_ms(view.latency_ms) }}</dd>
+                    </div>
+                    <div v-if="(offline === false)">
+                        <dt>Speed</dt>
+                        <dd>{{ (view.throughput_bps === null) ? 'not measured' : format_bps(view.throughput_bps) }} <button type="button" class="link" @click="link_test_open = true">Test</button></dd>
                     </div>
                     <div>
                         <dt>Node</dt>
@@ -767,16 +761,15 @@ const remote_configure = {
                         <dd>{{ view.machine.user }}</dd>
                     </div>
                     <div v-if="(view.machine.can !== null)">
-                        <dt>Root half</dt>
+                        <dt>Root agent</dt>
                         <dd>
-                            <span v-if="view.machine.can.includes('root')">answers on this machine</span>
-                            <span v-else class="muted">none — it does what its own user may do</span>
+                            <span v-if="view.machine.can.includes('root')">running</span>
+                            <span v-else class="muted">none</span>
                         </dd>
                     </div>
                 </template>
             </dl>
-            <p v-if="behind" class="muted">The two halves of a machine run from the same file: updating replaces it, the session agent starts again at once, and a root half — where there is one — steps aside for it within the half minute.</p>
-            <p v-if="(view.update_refused !== null && view.update_refused !== undefined)" class="alert">Last asked, it answered: {{ view.update_refused }}</p>
+            <p v-if="(view.update_refused !== null && view.update_refused !== undefined)" class="alert">Update refused: {{ view.update_refused }}</p>
             <p v-if="(agent_note !== '')" :class="(agent_bad ? 'bad' : 'muted')">{{ agent_note }}</p>
         </section>
         <section class="card cfg-card">
@@ -784,31 +777,35 @@ const remote_configure = {
                 <h2><span class="cfg-icon" v-html="icon('download')"></span>Updates</h2>
                 <state-pill v-if="(updates_pill !== null)" :tone="state_tone_of(updates_pill.tone)" :text="updates_pill.text"/>
                 <template v-if="(known && apt_able)">
-                    <button v-if="(apt.phase !== 'running')" type="button" class="cfg-act" :class="{primary: (updates !== null && updates.pending > 0)}" :disabled="(offline || answering === false || apt.phase === 'looking' || updates === null || (updates.pending === 0 && lists_old === false))" @click="apt_start">{{ ((apt.phase === 'waiting') ? 'Install them now' : ((updates !== null && updates.pending === 0 && lists_old) ? 'Fetch the lists and install' : 'Install them')) }}</button>
-                    <button v-if="(apt.phase === 'running' || apt.phase === 'waiting')" type="button" class="cfg-act" :disabled="cancelling" @click="apt_stop"><span v-if="cancelling" class="spin"/>{{ (cancelling ? 'stopping…' : 'Cancel') }}</button>
+                    <button v-if="(apt.phase !== 'running')" type="button" class="cfg-act" :class="{primary: (updates !== null && updates.pending > 0)}" :disabled="(offline || answering === false || apt.phase === 'looking' || updates === null || (updates.pending === 0 && lists_old === false))" @click="apt_start">Install</button>
+                    <button v-if="(apt.phase === 'running' || apt.phase === 'waiting')" type="button" class="cfg-act" :disabled="cancelling" data-words="Cancel Cancelling…" @click="apt_stop"><span v-if="cancelling" class="spin"/>{{ (cancelling ? 'Cancelling…' : 'Cancel') }}</button>
                 </template>
             </div>
-            <p v-if="(known === false)" class="muted">Nothing is known about this machine yet.</p>
-            <p v-else-if="(apt_able === false)" class="muted">The agent on this machine is from before installing updates.</p>
+            <p v-if="(known === false)" class="muted">Not connected</p>
+            <p v-else-if="(apt_able === false)" class="muted">Agent too old</p>
             <template v-else>
-                <p v-if="(updates === null)" class="muted">This machine says nothing about updates — it is not an ubuntu with update-notifier on it.</p>
-                <p v-else-if="(updates.pending === null)" class="muted">How many updates wait is not known: apt on this machine did not say.<template v-if="(lists !== null)"> It fetched its package lists {{ lists.ago }}.</template></p>
-                <p v-else-if="(updates.pending === 0)" class="muted">Everything apt knows of is installed{{ held_said }}.<template v-if="(lists !== null)"> apt fetched its package lists {{ lists.ago }}<template v-if="lists.old">, so an update published since is not counted: Fetch the lists and install fetches them first</template>.</template></p>
-                <p v-else class="muted">{{ updates.pending }} to install<span v-if="(updates.security > 0)">, {{ updates.security }} of them security</span>{{ held_said }}. <code>apt-get update</code>, <code>apt-get full-upgrade</code>, then <code>snap refresh</code> where the machine has snap, answering apt's questions as a person would and keeping every config file you changed.<template v-if="(lists !== null)"> apt fetched its package lists {{ lists.ago }}<template v-if="lists.old">, so an update published since is not counted yet</template>.</template></p>
-                <p v-if="(apt.phase === 'looking')" class="muted"><span class="spin"/>No answer from serviceman: looking whether the install began…</p>
-                <p v-else-if="(answering === false && apt.phase !== 'running')" class="muted">serviceman is not answering: Install them waits until it is back.</p>
+                <p v-if="(updates === null)" class="muted">No update data: not Ubuntu</p>
+                <dl v-else class="facts">
+                    <div><dt>To install</dt><dd>{{ ((updates.pending === null) ? 'unknown' : updates.pending) }}<div v-if="(updates.security > 0)" class="muted">{{ updates.security }} security</div></dd></div>
+                    <div v-if="(updates.held > 0)"><dt>Held</dt><dd>{{ updates.held }}</dd></div>
+                    <div v-if="(lists !== null)"><dt>Lists</dt><dd>{{ lists.ago }}</dd></div>
+                    <div v-if="((updates.pending > 0) || lists_old)"><dt>Runs</dt><dd><code>apt-get full-upgrade</code><div><code>snap refresh</code></div></dd></div>
+                </dl>
+                <p v-if="(apt.phase === 'looking')" class="muted"><span class="spin"/>No response, checking…</p>
+                <p v-else-if="(answering === false && apt.phase !== 'running')" class="muted">serviceman: no response</p>
                 <p v-else-if="(apt_unread !== '')" class="bad">{{ apt_unread }}</p>
-                <p v-if="(apt.phase === 'waiting')" class="muted">Waiting for its turn: the other machines asked from Remotes go first, for serviceman runs on this one and an upgrade of Docker restarts it.</p>
-                <p v-if="(apt.phase === 'running')" class="muted"><span class="spin"/>installing… {{ apt.lines.length }} {{ plural(apt.lines.length, 'line', 'lines') }} so far</p>
-                <p v-if="(apt.phase === 'ok')" class="muted">done · {{ apt.lines.length }} {{ plural(apt.lines.length, 'line', 'lines') }}</p>
-                <p v-if="(apt.phase === 'cancelled')" class="muted">Stopped where it stood. A run stopped in the middle of installing may leave a package half-set-up: <code>sudo dpkg --configure -a</code> on that machine finishes what was interrupted, and the Shell tab is one click away.</p>
+                <p v-if="(apt.phase === 'waiting')" class="muted">Runs last</p>
+                <p v-if="(apt.phase === 'running')" class="muted"><span class="spin"/>Installing… {{ apt.lines.length }} {{ plural(apt.lines.length, 'line', 'lines') }}</p>
+                <p v-if="(apt.phase === 'ok')" class="muted">Done, {{ apt.lines.length }} {{ plural(apt.lines.length, 'line', 'lines') }}</p>
+                <p v-if="(apt.phase === 'cancelled')" class="muted">Cancelled. A package may be half installed: <code>sudo dpkg --configure -a</code></p>
                 <p v-if="(apt.phase === 'error')" class="bad">{{ apt.error }}</p>
-                <p v-if="(apt.containers && apt.containers.down.length > 0)" class="alert">{{ apt.containers.down.length }} {{ plural(apt.containers.down.length, 'container', 'containers') }} ran before the upgrade and cannot start now: {{ apt.containers.down.map(v => v.name).join(', ') }}. The lines below say why, and so does the Problems page.</p>
-                <p v-if="(apt.containers && apt.containers.started.length > 0)" class="muted">Started again after the upgrade: {{ apt.containers.started.join(', ') }}.</p>
+                <template v-if="apt.containers">
+                    <p v-for="item of apt.containers.down" :key="item.name" class="alert">{{ item.name }} cannot start</p>
+                    <p v-for="name of apt.containers.started" :key="name" class="muted">{{ name }} restarted</p>
+                </template>
                 <template v-if="sudo_wanted">
-                    <p class="muted">apt-get has to be root, and sudo on that machine asked for a password — there is nobody here to type one. Give {{ view.name }} a root agent and the question goes away for good: it is the same file, kept up by the system's systemd, dialling nowhere and answering one socket that only {{ agent_user }} may open.</p>
+                    <p class="muted">Needs the root agent, which gives this page root on the machine</p>
                     <snip :text="root_install_text"/>
-                    <p class="muted">Say it plainly: a machine with a root agent is a machine this page can be root on. The grant is made there, with sudo, by you — and a machine without it simply cannot be updated from here.</p>
                 </template>
                 <pre v-if="(apt.lines.length > 0)" class="tail" ref="apt_tail">{{ apt.lines.join('\\n') }}</pre>
             </template>
@@ -816,40 +813,37 @@ const remote_configure = {
         <section class="card cfg-card">
             <div class="card-head cfg-head">
                 <h2><span class="cfg-icon" v-html="icon('power')"></span>Restart</h2>
-                <button v-if="(restart_able && root_half)" type="button" class="cfg-act" :class="{primary: restart_wanted}" :disabled="(offline || ((restart_line() !== null) && restart_line().underway))" @click="click_restart">Restart {{ view.name }}…</button>
+                <button v-if="(restart_able && root_half)" type="button" class="cfg-act" :class="{primary: restart_wanted}" :disabled="(offline || ((restart_line() !== null) && restart_line().underway))" @click="click_restart">Restart…</button>
             </div>
-            <p v-if="(known === false)" class="muted">Nothing is known about this machine yet.</p>
-            <p v-else-if="(restart_able === false)" class="muted">The agent on this machine is from before restarting machines.</p>
+            <p v-if="(known === false)" class="muted">Not connected</p>
+            <p v-else-if="(restart_able === false)" class="muted">Agent too old</p>
             <template v-else-if="(root_half === false)">
-                <p class="muted">Only a root half restarts a machine, and {{ view.name }} has none. This line, run there, gives it one; until then <code>sudo reboot</code> in its Shell restarts it by hand.</p>
+                <p class="muted">Needs the root agent, or <code>sudo reboot</code> in Shell</p>
                 <snip :text="root_install_text"/>
             </template>
-            <p v-else class="muted"><template v-if="restart_wanted">An installed update wants the machine restarted. </template>{{ up_said }}Restart asks first, on a page that says what comes back by itself and what ends.</p>
+            <p v-else class="muted"><template v-if="restart_wanted">Restart required. </template>{{ up_said }}</p>
             <p v-if="(restart_line() !== null)" :class="((restart_line().tone === '') ? 'muted' : restart_line().tone)"><span v-if="restart_line().underway" class="spin"/>{{ restart_line().text }}</p>
         </section>
         <section class="card cfg-card" :class="{'cfg-pictured': (shot !== null)}">
             <div class="card-head cfg-head">
-                <h2><span class="cfg-icon" v-html="icon('monitor')"></span>Its screen</h2>
-                <button v-if="(known && shot_able)" type="button" class="cfg-act" :disabled="(shooting || offline)" @click="shoot"><span v-if="shooting" class="spin"/>{{ (shooting ? 'asking…' : 'Take a picture') }}</button>
+                <h2><span class="cfg-icon" v-html="icon('monitor')"></span>Screen</h2>
+                <button v-if="(known && shot_able)" type="button" class="cfg-act" :disabled="(shooting || offline)" data-words="Screenshot Capturing…" @click="shoot"><span v-if="shooting" class="spin"/>{{ (shooting ? 'Capturing…' : 'Screenshot') }}</button>
             </div>
-            <p v-if="(known === false)" class="muted">Nothing is known about this machine yet.</p>
-            <p v-else-if="(shot_able === false)" class="muted">The agent on this machine is from before screenshots.</p>
+            <p v-if="(known === false)" class="muted">Not connected</p>
+            <p v-else-if="(shot_able === false)" class="muted">Agent too old</p>
             <template v-else>
-                <p v-if="(shot === null && shot_note === '')" class="muted">A picture of what this machine's screen shows right now, taken when you press the button. It is shown on this page only and is not saved.</p>
+                <p v-if="(shot === null && shot_note === '')" class="muted">No screenshot</p>
                 <p v-if="(shot_note !== '')" :class="(shot_bad ? 'bad' : 'muted')">{{ shot_note }}</p>
                 <ul v-if="(shot_tried.length > 0)" class="tried">
                     <li v-for="line of shot_tried" :key="line" class="muted">{{ line }}</li>
                 </ul>
                 <template v-if="shot_wants_gnome">
-                    <p class="muted">Wayland lets one caller take a picture of the screen: the one gnome itself trusts. <code>gnome-screenshot</code> is that one, and it is not on this machine.</p>
+                    <p class="muted">Needs <code>gnome-screenshot</code></p>
                     <snip text="sudo apt install -y gnome-screenshot"/>
-                    <p class="muted">Then press the button again. A machine whose screen is served by X11 instead wants <code>imagemagick</code>, and one running sway or hyprland wants <code>grim</code>.</p>
                 </template>
                 <template v-else-if="shot_refused">
-                    <p class="muted">This machine has the tool and gnome will not let it work: newer gnome answers a screenshot only for somebody sitting at the machine, so <code>gnome-screenshot</code> ends without a word and writes nothing, and the shell's own door says <em>Screenshot is not allowed</em>. Nothing installable changes that.</p>
-                    <p class="muted">Two ways round it, both of them things you do once on that machine: give it a line of its own that can take the picture — a gnome shell extension that answers on the session bus is the usual one — and name it when the agent starts:</p>
+                    <p class="muted">Blocked by GNOME. Set a command for the agent:</p>
                     <snip text="SERVICEMAN_SCREENSHOT='my-capture-line %f' # %f is the file to write"/>
-                    <p class="muted">Or turn on gnome's own Remote Desktop in Settings and look at the screen that way. serviceman asks the machine and shows what comes back; it cannot talk gnome out of its mind.</p>
                 </template>
                 <img v-if="(shot !== null)" :src="shot" class="shot" alt="">
             </template>
@@ -887,17 +881,6 @@ const remote_configure = {
         offline: function () {
             return this.view.phase !== 'online';
         },
-        // Only named so far: nothing is wrong with it
-        fresh: function () {
-            return machine_is_new(this.view);
-        },
-        // Why nothing here can be asked of it now
-        away_said: function () {
-            if (this.fresh) {
-                return 'Its agent has not dialled in yet: nothing can be asked of it until it does.';
-            }
-            return `This machine is not connected${this.known ? '. What is below is what it last said; ' : ': '}nothing can be asked of it until its agent dials in again.`;
-        },
         // Whether this machine runs something other than what the host serves. An agent from
         // before the build was written in says nothing, and that is behind by definition.
         behind: function () {
@@ -932,10 +915,6 @@ const remote_configure = {
             const said = `${this.apt.error || ''} ${this.apt.lines.join(' ')}`;
             return (this.apt.phase === 'error') && /sudo:.*(password|no tty|askpass)/i.test(said);
         },
-        agent_user: function () {
-            const machine = this.view.machine;
-            return ((machine === null) || !machine.user) ? 'the user its agent runs as' : machine.user;
-        },
         // The one command that gives a machine its root half, run on that machine
         root_install_text: function () {
             const machine = this.view.machine;
@@ -967,27 +946,22 @@ const remote_configure = {
         // What the page that asks first says of why: with nothing there that waits for a restart,
         // it is asked for all the same
         restart_why: function () {
-            return this.restart_wanted ? restart_why(this.view) : 'you ask for it: no update there waits for one';
+            return this.restart_wanted ? restart_why(this.view) : 'manual';
         },
         // How long it has been up; one away is up no more
         up_said: function () {
             const ms = this.known ? this.view.machine.uptime_ms : null;
             if (this.offline || (ms === null) || (ms === undefined)) {
-                return '';
+                return 'Uptime unknown';
             }
-            return `Up ${format_ms(ms)}, since ${clock_of(Date.now() - ms)}. `;
-        },
-        // What apt keeps back, phased updates above all, as a clause after the count: they come
-        // when Ubuntu hands them out
-        held_said: function () {
-            return ((this.updates !== null) && (this.updates.held > 0)) ? `; ${this.updates.held} held back by Ubuntu` : '';
+            return `Uptime ${format_ms(ms)}`;
         },
         // The word beside each card's title: where the agent stands against the one served
         agent_pill: function () {
             if ((this.served === null) || (this.known === false)) {
                 return null;
             }
-            return this.behind ? {tone: 'starting', text: 'update available'} : {tone: 'running', text: 'up to date'};
+            return this.behind ? {tone: 'starting', text: 'outdated'} : {tone: 'running', text: 'up to date'};
         },
         updates_pill: function () {
             if ((this.known === false) || (this.apt_able === false)) {
@@ -1000,14 +974,14 @@ const remote_configure = {
                 return {tone: 'starting', text: 'waiting'};
             }
             if (this.updates === null) {
-                return {tone: '', text: 'not known'};
+                return {tone: '', text: 'Unknown'};
             }
             // No count: apt did not say one, and a restart wanted is all there is to say
             if (this.updates.pending === null) {
-                return this.updates.reboot ? {tone: 'starting', text: 'wants a restart'} : {tone: '', text: 'not known'};
+                return this.updates.reboot ? {tone: 'starting', text: 'Restart required'} : {tone: '', text: 'Unknown'};
             }
             if ((this.updates.pending === 0) && this.lists_old) {
-                return {tone: '', text: `lists ${this.lists.days} days old`};
+                return {tone: '', text: 'stale lists'};
             }
             if (this.updates.pending === 0) {
                 return {tone: 'running', text: 'up to date'};
@@ -1038,7 +1012,7 @@ const remote_configure = {
         // looks like here
         agent_update: async function () {
             this.updating = true;
-            this.agent_report('asking the machine…', false);
+            this.agent_report('Updating…', false);
             try {
                 const answer = await fetch(`/api/v1/remotes/${encodeURIComponent(this.view.name)}/agent-update`, {method: 'POST'});
                 const outcome = await answer.json();
@@ -1046,10 +1020,10 @@ const remote_configure = {
                     this.agent_report(outcome.error, true);
                     return;
                 }
-                this.agent_report('it is fetching the agent and starting again', false);
+                this.agent_report('Restarting…', false);
             }
             catch {
-                this.agent_report('the answer never came back', true);
+                this.agent_report('No response', true);
             }
             finally {
                 this.updating = false;
@@ -1074,7 +1048,7 @@ const remote_configure = {
                 this.apt_scroll();
             }
             catch (error) {
-                this.apt_unread = `Whether an install is going on could not be read: ${error.message}`;
+                this.apt_unread = `Failed to load install status: ${error.message}`;
             }
             if (this.apt_abort.signal.aborted) {
                 return;
@@ -1162,7 +1136,7 @@ const remote_configure = {
                     await this.apt_lost(before);
                     return;
                 }
-                this.apt = {phase: 'error', lines: [], error: 'serviceman failed to answer Install them: its log says why'};
+                this.apt = {phase: 'error', lines: [], error: 'Install failed: see the serviceman log'};
                 return;
             }
             this.apt_follow(started.url);
@@ -1176,7 +1150,7 @@ const remote_configure = {
                 return;
             }
             if (run === null) {
-                this.apt = {phase: 'error', lines: [], error: 'serviceman has not answered for three minutes, so whether the install began is not known: this tab says it once opened again with serviceman back.'};
+                this.apt = {phase: 'error', lines: [], error: 'No response for 3 min. Install status unknown'};
                 return;
             }
             if (apt_begun(run, before)) {
@@ -1184,7 +1158,7 @@ const remote_configure = {
                 this.apt_read();
                 return;
             }
-            this.apt = Object.assign(run, {phase: 'error', lines: [], containers: null, error: 'Not started: serviceman was away when Install them was pressed, a restart most often. It is back now: Install them again.'});
+            this.apt = Object.assign(run, {phase: 'error', lines: [], containers: null, error: 'Not started: serviceman was down. Retry'});
         },
         // The machine's run as serviceman has it now; throws while serviceman is away
         apt_run_read: function () {
@@ -1207,7 +1181,7 @@ const remote_configure = {
         shoot: async function () {
             this.shooting = true;
             this.shot_tried = [];
-            this.shot_report('asking the machine…', false);
+            this.shot_report('Capturing…', false);
             try {
                 const answer = await fetch(`/api/v1/remotes/${encodeURIComponent(this.view.name)}/screenshot`, {method: 'POST'});
                 if (answer.ok === false) {
@@ -1218,10 +1192,10 @@ const remote_configure = {
                 }
                 this.shot_forget();
                 this.shot = URL.createObjectURL(await answer.blob());
-                this.shot_report('what is on that screen now', false);
+                this.shot_report('', false);
             }
             catch {
-                this.shot_report('the answer never came back', true);
+                this.shot_report('No response', true);
             }
             finally {
                 this.shooting = false;
@@ -1253,13 +1227,12 @@ const remote_configure = {
 const remote_files = {
     template: `
 <article v-if="(known === false)" id="detail" class="list fm">
-    <p class="muted">This machine has not connected since serviceman last started, so what its agent can do is not known yet. A running agent dials in by itself; the Install tab has the command for a machine without one.</p>
+    <p class="muted">Not connected</p>
 </article>
 <article v-else-if="(fs_able === false)" id="detail" class="list fm">
-    <p class="muted">The agent on this machine is from before the file manager, so its folders cannot be read yet.</p>
-    <p class="muted">It updates itself within a minute or two of being connected; its Configure tab says when it refuses, and why.</p>
+    <p class="muted">Agent too old</p>
 </article>
-<file-manager v-else id="detail" class="list" :base="base" :theme="theme" :offline="offline" :open_base="open_base" :title="(view.title || view.name)" :user="agent_user" home_title="The home folder of the agent's user" :start="start" transfers="/api/v1/transfers" :disk="view.name" :targets="targets" :acts="acts" @path="(path, is_start) => $emit('path', path, is_start)" @act="act_take"/>
+<file-manager v-else id="detail" class="list" :base="base" :theme="theme" :offline="offline" :open_base="open_base" :title="(view.title || view.name)" :user="agent_user" home_title="Home" :start="start" transfers="/api/v1/transfers" :disk="view.name" :targets="targets" :acts="acts" @path="(path, is_start) => $emit('path', path, is_start)" @act="act_take"/>
 `,
     components: {'file-manager': file_manager},
     // start: the folder to open, or a file to show in its folder, from the address; path: each
@@ -1275,8 +1248,8 @@ const remote_files = {
             if ((machine !== null) && (machine.can !== null) && machine.can.includes('sqlite_read')) {
                 return [sqlite_file_act];
             }
-            const node = ((machine === null) || !machine.node) ? 'its Node' : `Node ${machine.node}`;
-            return [Object.assign({}, sqlite_file_act, {refusal: `This machine's agent reads no SQLite file: it is from before they were read, or it runs ${node}, and node:sqlite comes whole with Node 22.16`})];
+            const node = ((machine === null) || !machine.node) ? 'Node' : `Node ${machine.node}`;
+            return [Object.assign({}, sqlite_file_act, {refusal: `Needs Node 22.16+, has ${node}`})];
         },
         // The machines a file can be copied to: this one first, said so, since a copy within one
         // machine is the copy most often meant; then the others, and one that is not connected
@@ -1308,7 +1281,7 @@ const remote_files = {
         },
         agent_user: function () {
             const machine = this.view.machine;
-            return ((machine === null) || !machine.user) ? 'the user its agent runs as' : machine.user;
+            return ((machine === null) || !machine.user) ? 'the agent user' : machine.user;
         },
         // A file opens in a tab at <base>/open/<path>, which sends the tab on to its machine's
         // own name — phone.fs.<control host> — with a grant for that file's folder. There the
@@ -1339,50 +1312,50 @@ const remote_files = {
 const remote_logline = {
     template: `
 <article id="detail" class="logline">
-    <p class="muted">Every container's output here, the files of the folders below and the agent's own log go to <button type="button" class="link" :title="(view.logline.viewer === null ? 'Nobody has said where Logline is: the Logline page asks it' : 'Its lines in Logline’s viewer')" @click="logline_open">Logline</button> from the moment it is switched on, and nothing from before.</p>
-    <!-- How it stands, as the card's head: its pill, what that means, and Off or All containers
-         at the right end; what it sends and since when under it -->
+    <!-- How it stands, as the card's head: its pill, what that means, and at the right end this
+         machine's lines in Logline, and Off or On; what it sends and since when under it -->
     <div class="card">
         <div class="card-head ll-head">
             <state-pill :tone="state_tone_of(stage.pill)" :text="stage.text"/>
             <span class="muted">{{ stage.detail }}</span>
+            <button type="button" class="link ll-open" data-words="Set&nbsp;up Open&nbsp;Logline&nbsp;↗" @click="logline_open">{{ (view.logline.viewer === null) ? 'Set up' : 'Open Logline ↗' }}</button>
             <span class="seg">
                 <button type="button" :class="{on: (view.logline.logs === 'off')}" :disabled="busy" @click="pick('off')">Off</button>
-                <button type="button" :class="{on: (view.logline.logs === 'all')}" :disabled="busy" @click="pick('all')">All containers</button>
+                <button type="button" :class="{on: (view.logline.logs === 'all')}" :disabled="busy" @click="pick('all')">On</button>
             </span>
         </div>
         <div v-if="((view.logline.error !== null) || asking_off || (note !== '') || (view.logline.logs === 'all'))" class="card-body ll-body">
-            <p v-if="(view.logline.error !== null)" class="bad">last told, it failed: {{ view.logline.error }}</p>
+            <p v-if="(view.logline.error !== null)" class="bad">Failed: {{ view.logline.error }}</p>
             <div v-if="(asking_off || (note !== ''))" class="actions">
                 <template v-if="asking_off">
-                    <span>Lines written while it is off are never sent, not even after it is on again.</span>
-                    <button type="button" class="danger" :disabled="busy" @click="save('off')">Turn it off</button>
-                    <button type="button" @click="asking_off = false">Keep sending</button>
+                    <span>Lines written while off are never sent</span>
+                    <button type="button" class="danger" :disabled="busy" @click="save('off')">Turn off</button>
+                    <button type="button" @click="asking_off = false">Cancel</button>
                 </template>
                 <span :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
             </div>
             <dl v-if="(view.logline.logs === 'all')" class="facts ll-sends">
                 <div>
-                    <dt>Sends to</dt>
-                    <dd><code v-if="(view.logline.endpoint !== null)">{{ view.logline.endpoint }}</code><span v-else class="bad">nowhere — Logline's address is not set</span> · <button type="button" class="link" title="Where every remote sends its lines is said on the Logline page" @click="$emit('logline')">Logline page</button></dd>
+                    <dt>Endpoint</dt>
+                    <dd><code v-if="(view.logline.endpoint !== null)">{{ view.logline.endpoint }}</code><span v-else class="bad">not set</span><div><button type="button" class="link" @click="$emit('logline')">Logline</button></div></dd>
                 </div>
                 <div>
                     <dt>Since</dt>
                     <dd>
-                        <template v-if="(view.logline.floor !== null)">{{ clock_of(view.logline.floor) }} <span class="muted">· {{ ago(view.logline.floor) }} ago</span></template>
-                        <span v-else class="muted">the moment the machine is told</span>
+                        <template v-if="(view.logline.floor !== null)">{{ clock_of(view.logline.floor) }}</template>
+                        <span v-else class="muted">pending</span>
                     </dd>
                 </div>
                 <div>
                     <dt>Token</dt>
                     <dd>
-                        <template v-if="(view.logline.ips !== null)">works from {{ view.logline.ips.join(', ') }}<span v-if="(view.logline.issued_at !== null)" class="muted"> · issued {{ clock_of(view.logline.issued_at) }}</span></template>
-                        <span v-else class="muted">not issued yet</span>
+                        <template v-if="(view.logline.ips !== null)"><span v-for="ip of view.logline.ips" :key="ip" class="value-line">{{ ip }}</span><span v-if="(view.logline.issued_at !== null)" class="muted value-line">issued {{ clock_of(view.logline.issued_at) }}</span></template>
+                        <span v-else class="muted">none</span>
                     </dd>
                 </div>
                 <div>
                     <dt>Containers</dt>
-                    <dd>{{ (status === null || status.collecting === false ? '—' : status.containers + ' followed') }}</dd>
+                    <dd>{{ (status === null || status.collecting === false ? '—' : status.containers) }}</dd>
                 </div>
             </dl>
         </div>
@@ -1423,10 +1396,10 @@ const remote_logline = {
             const counting = (status !== null) && status.collecting;
             return [
                 {label: 'Sent', value: counting ? thousands_text(status.sent.lines) : '—', note: counting ? `lines · ${format_bytes(status.sent.bytes)}` : 'lines', kind: ''},
-                {label: 'Batches', value: counting ? thousands_text(status.sent.batches) : '—', note: 'each stored whole', kind: ''},
-                {label: 'Waiting here', value: counting ? thousands_text(status.waiting.lines) : '—', note: counting ? `lines · ${format_bytes(status.waiting.bytes)}` : 'lines', kind: (counting && (status.waiting.lines > 0)) ? 'busy' : ''},
-                {label: 'Oldest waiting', value: (counting && (status.waiting.oldest !== null)) ? this.ago(status.waiting.oldest) : '—', note: 'how far behind it is', kind: ''},
-                {label: 'Last sent', value: (counting && (status.last_sent_at !== null)) ? `${this.ago(status.last_sent_at)} ago` : '—', note: (counting && (status.last_answer !== null)) ? `Logline said: ${status.last_answer}` : 'nothing yet', kind: (counting && (status.last_answer !== null) && (status.last_answer !== 'ok')) ? 'bad' : ''},
+                {label: 'Batches', value: counting ? thousands_text(status.sent.batches) : '—', note: '', kind: ''},
+                {label: 'Queued', value: counting ? thousands_text(status.waiting.lines) : '—', note: counting ? `lines · ${format_bytes(status.waiting.bytes)}` : 'lines', kind: (counting && (status.waiting.lines > 0)) ? 'busy' : ''},
+                {label: 'Lag', value: (counting && (status.waiting.oldest !== null)) ? this.ago(status.waiting.oldest) : '—', note: '', kind: ''},
+                {label: 'Last sent', value: (counting && (status.last_sent_at !== null)) ? `${this.ago(status.last_sent_at)} ago` : '—', note: (counting && (status.last_answer !== null)) ? `Last response: ${status.last_answer}` : 'none', kind: (counting && (status.last_answer !== null) && (status.last_answer !== 'ok')) ? 'bad' : ''},
             ];
         },
     },
@@ -1447,7 +1420,7 @@ const remote_logline = {
         save: async function (logs) {
             this.busy = true;
             this.asking_off = false;
-            this.report('saving…', false);
+            this.report('Saving…', false);
             try {
                 const answer = await fetch(`/api/v1/remotes/${encodeURIComponent(this.view.name)}/logs`, {method: 'PUT', body: JSON.stringify({logs})});
                 const outcome = await answer.json();
@@ -1458,7 +1431,7 @@ const remote_logline = {
                 this.report('', false);
             }
             catch {
-                this.report('the answer never came back — the page says what landed within a second', true);
+                this.report('No response, checking…', true);
             }
             finally {
                 this.busy = false;
@@ -1569,12 +1542,13 @@ const remote_page = {
             <span class="item-tile"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="icon"/></span>
             <div class="item-what">
                 <div class="item-name">
-                    <h1>{{ view.name }}</h1>
+                    <h1 :title="view.name">{{ view.name }}</h1>
                     <state-pill :tone="state_pill.tone" :text="state_pill.text" :title="unanswered_said"/>
                     <agent-pill v-if="(agent_now === false)" :current="agent_now"/>
                 </div>
                 <div v-if="(line_title !== '')" class="item-line"><span>{{ line_title }}</span></div>
-                <div v-if="(line_what !== '')" class="item-line"><span>{{ line_what }}</span></div>
+                <div v-if="(line_system !== '')" class="item-line"><span>{{ line_system }}</span></div>
+                <div v-if="(line_seen !== '')" class="item-line"><span>{{ line_seen }}</span></div>
             </div>
             <!-- Its CPU, memory and disk, where its Overview's tiles said them; away, the last;
                  then its uptime, a dot a day for the last 30 -->
@@ -1585,15 +1559,15 @@ const remote_page = {
             <div class="item-side">
                 <charts-rate-switch v-if="charts_able" :view="view" :rate="charts_rate" @rate="charts_rate_pick"/>
                 <div class="item-acts">
-                    <button v-if="(view.phase === 'online')" type="button" :class="{on: (tab_now === 'shell')}" title="A terminal on this machine" @click="$emit('tab', 'shell')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Shell</button>
-                    <button v-if="(view.phase === 'online')" type="button" class="primary" title="A new service, run on this machine" @click="$emit('create', view.name)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Service here</button>
-                    <button v-else type="button" :class="{on: (tab_now === 'install')}" @click="$emit('tab', 'install')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Install the agent</button>
+                    <button v-if="(view.phase === 'online')" type="button" :class="{on: (tab_now === 'shell')}" @click="$emit('tab', 'shell')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Shell</button>
+                    <button v-if="(view.phase === 'online')" type="button" class="primary" @click="$emit('create', view.name)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Service</button>
+                    <button v-else type="button" :class="{on: (tab_now === 'install')}" @click="$emit('tab', 'install')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg>Install agent</button>
                     <span class="item-menu-wrap">
                         <button type="button" class="item-dots" aria-label="More for this machine" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
                         <span v-if="menu_open" class="item-menu" role="menu">
-                            <button type="button" role="menuitem" :class="{'item-brief-row': (view.phase === 'online')}" @click="menu_pick(() => $emit('create', view.name))">Service here</button>
+                            <button type="button" role="menuitem" :class="{'item-brief-row': (view.phase === 'online')}" @click="menu_pick(() => $emit('create', view.name))">New service</button>
                             <button type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'settings'))">Settings</button>
-                            <button v-if="(view.phase === 'online')" type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'configure'))">Configure its agent</button>
+                            <button v-if="(view.phase === 'online')" type="button" role="menuitem" @click="menu_pick(() => $emit('tab', 'configure'))">Configure</button>
                         </span>
                     </span>
                 </div>
@@ -1628,8 +1602,8 @@ const remote_page = {
     <!-- Not linked: a red note under the head, what waits for it and how to look -->
     <div v-if="(down !== null)" class="item-note" role="status">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>
-        <span><b>{{ down }}</b><span>See that the machine is up and its agent runs: <code>{{ view.agent_status_command }}</code></span></span>
-        <button type="button" @click="check_copy"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg>{{ copied ? 'Copied' : 'Copy' }}</button>
+        <span><b>{{ down }}</b><span v-if="(affected !== '')">Affected: {{ affected }}</span><span>Check: <code>{{ view.agent_status_command }}</code></span></span>
+        <button type="button" @click="check_copy"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg><span data-words="Copy Copied">{{ copied ? 'Copied' : 'Copy' }}</span></button>
     </div>
     <!-- Walking between tabs keeps each pane as it stands: the folder a file manager is in,
          a form half filled, a shell mid-session. Another machine is another page, so its
@@ -1652,8 +1626,7 @@ const remote_page = {
     <remote-shell v-else-if="(tab_now === 'shell' && shell_able)" :key="('shell-' + view.name)" :view="view" :theme="theme" :terminal="terminal" :prefer="prefer" @terminal="$emit('terminal', $event)"/>
     <article v-else-if="(tab_now === 'shell')" id="detail">
         <h1>Shell</h1>
-        <p class="muted">The agent on this machine is from before machine shells, so none can be opened yet.</p>
-        <p class="muted">It updates itself within a minute or two of being connected. If it stays old, run <code>bin/update</code> in the agent's folder on that machine — <code>~/serviceman-agent</code>, or <code>/opt/serviceman-agent</code> where it was installed as root.</p>
+        <p class="muted">Agent too old. Run <code>bin/update</code> in its folder</p>
     </article>
     <remote-install v-else-if="(tab_now === 'install')" :key="('install-' + view.name)" :view="view" :control="control" :tailnet="tailnet"/>
     </keep-alive>
@@ -1685,7 +1658,7 @@ const remote_page = {
         // How it stands, with how long: online · up 41d, offline · 3h 11m, not answering · 40s
         state_pill: function () {
             if (this.unanswered_said !== '') {
-                return {tone: 'busy', text: `not answering · ${format_ms(this.view.unanswered.ms)}`};
+                return {tone: 'busy', text: `No response ${format_ms(this.view.unanswered.ms)}`};
             }
             const machine = this.view.machine;
             if (this.view.phase === 'online') {
@@ -1696,7 +1669,7 @@ const remote_page = {
                 return {tone: 'idle', text: remote_state_text(this.view)};
             }
             if (this.view.left_at === null) {
-                return {tone: 'bad', text: 'not connected'};
+                return {tone: 'bad', text: 'Not connected'};
             }
             return {tone: 'bad', text: `offline · ${format_ms(Date.now() - this.view.left_at)}`};
         },
@@ -1724,27 +1697,23 @@ const remote_page = {
             return (machine !== null) && Array.isArray(machine.can) && machine.can.includes('metrics');
         },
         // The lines under its name, each a line of its own, so neither breaks in another place as
-        // the numbers beside them tick: its title (its address, most often) on one, and on the
-        // other its system, its cores and its agent, or when it was last seen
+        // the numbers beside them tick: its title (its address, most often), its system with its
+        // cores, and its agent or when it was last seen
         line_title: function () {
             return (this.view.title && (this.view.title !== this.view.name)) ? this.view.title : '';
         },
-        line_what: function () {
+        line_system: function () {
             const machine = this.view.machine;
             const cores = ((machine === null) || (machine.cpu === undefined) || (machine.cpu === null)) ? '' : `${machine.cpu.count} ${(machine.cpu.count === 1) ? 'core' : 'cores'}`;
             const what = (machine === null) ? [] : [machine.os || machine.platform || '', cores];
-            // Each part whole: a narrow head breaks the line between them, never in "agent 1.40.1"
-            return what.concat([this.seen_said]).filter(v => v !== '').map(v => v.replace(/ /g, '\u00a0')).join(' · ');
+            return what.filter(v => (v !== '')).join(', ');
         },
-        // Its agent while it is linked, or when it was last seen
-        seen_said: function () {
+        // Its agent while it is linked, or when it was last seen; '' for one that never was
+        line_seen: function () {
             if (this.view.phase === 'online') {
                 return ((this.view.agent_version === null) || (this.view.agent_version === undefined)) ? '' : `agent ${this.view.agent_version}`;
             }
-            if (machine_is_new(this.view)) {
-                return 'its agent has not dialled in yet';
-            }
-            return (this.view.left_at === null) ? 'not connected since serviceman started' : `last seen ${clock_of(this.view.left_at)}`;
+            return (this.view.left_at === null) ? '' : `last seen ${clock_of(this.view.left_at)}`;
         },
         // Every tab of a machine this one has, each with its count where it has one
         tabs_all: function () {
@@ -1763,21 +1732,17 @@ const remote_page = {
         more_now: function () {
             return this.tabs_more.find(v => v.key === this.tab_now) || null;
         },
-        // Not linked: since when, and the services that wait for it; null while it is, and for one
-        // only named so far, whose page opens on the line to run there
+        // Not linked: since when; null while it is, and for one only named so far, whose page opens
+        // on the line to run there
         down: function () {
             if ((this.view.phase === 'online') || machine_is_new(this.view)) {
                 return null;
             }
-            const since = (this.view.left_at === null) ? 'Not linked since serviceman started' : `Not linked since ${clock_of(this.view.left_at)}`;
-
-            // What serviceman keeps itself on it is served all the same
-            const names = this.services.filter(v => (v.remotes.length > 0)).map(v => v.name);
-            if (names.length === 0) {
-                return since;
-            }
-            const who = (names.length === 1) ? `${names[0]} waits` : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} wait`;
-            return `${since} · ${who} for it`;
+            return (this.view.left_at === null) ? 'Offline' : `Offline since ${clock_of(this.view.left_at)}`;
+        },
+        // The services that wait for it; what serviceman keeps itself on it is served all the same
+        affected: function () {
+            return this.services.filter(v => (v.remotes.length > 0)).map(v => v.name).join(', ');
         },
 
         tab_now: function () {
@@ -1985,7 +1950,7 @@ const remote_page = {
                 // The tab may have moved on while the config was coming; a late answer is nobody's
                 if (name === this.settings_name) {
                     this.original = null;
-                    this.original_trouble = `Its settings could not be read: ${error.message}`;
+                    this.original_trouble = `Failed to load settings: ${error.message}`;
                 }
                 return;
             }
@@ -2012,14 +1977,13 @@ const remote_page = {
 // found by the name serviceman gave it
 const service_files = {
     template: `
-<p v-if="(view.type === 'shell' && place.remote !== null)" class="muted svc-files-lead">Its working directory on {{ place.remote.name }}{{ (agent_user === '') ? '' : (', as ' + agent_user) }}: what it runs, and what it writes.</p>
 <remote-files v-if="(view.type === 'shell' && place.remote !== null)" :view="place.remote" :remotes="remotes" :control="control" :theme="theme" :start="place.folder" @browse="$emit('browse', $event)"/>
 <article v-else-if="(view.type === 'shell')" id="detail" class="list fm">
     <p class="muted">{{ place.why }}</p>
 </article>
-<file-manager v-else-if="(container_id !== null)" id="detail" class="list" :key="container_id" :base="container_base" start="" :theme="theme" :offline="false" :title="(view.title || view.name)" home_title="The container's working folder"/>
+<file-manager v-else-if="(container_id !== null)" id="detail" class="list" :key="container_id" :base="container_base" start="" :theme="theme" :offline="false" :title="(view.title || view.name)" home_title="Workdir"/>
 <article v-else id="detail" class="list fm">
-    <p :class="(error === null ? 'muted' : 'bad')">{{ (error === null ? 'finding its container…' : error) }}</p>
+    <p :class="(error === null ? 'muted' : 'bad')">{{ (error === null ? 'Loading…' : error) }}</p>
 </article>
 `,
     components: {'file-manager': file_manager, 'remote-files': remote_files},
@@ -2064,7 +2028,7 @@ const service_files = {
             this.error = null;
             const running = this.running;
             if (running === null) {
-                this.error = 'It is not running, so it has no container to look into.';
+                this.error = 'Not running';
                 return;
             }
             try {
@@ -2081,7 +2045,7 @@ const service_files = {
                 }
                 const found = body.items.find(v => v.name === running.container);
                 if (found === undefined) {
-                    this.error = `${running.remote} has no container ${running.container}`;
+                    this.error = `No container ${running.container} on ${running.remote}`;
                     return;
                 }
                 this.container_id = found.id;
@@ -2126,17 +2090,19 @@ const service_page = {
                     <h1>{{ view.name }}</h1>
                     <state-pill :tone="state_pill.tone" :text="state_pill.text"/>
                 </div>
+                <div v-if="(view.title && (view.title !== view.name))" class="item-line"><span>{{ view.title }}</span></div>
                 <div class="item-line">
-                    <span v-if="(view.title && (view.title !== view.name))">{{ view.title }}</span>
                     <span>{{ kind.word }}</span>
                     <button v-if="(machine !== null)" type="button" class="link" :title="machine_title" @click="$emit('remote', machine.name)">{{ machine.name }}</button>
-                    <span v-else>{{ machine_said }}</span>
-                    <a v-if="(github_at !== '')" class="mono" :href="view.github" target="_blank" rel="noopener">{{ github_at }}</a>
+                    <span v-else><span v-for="name of machines_said" :key="name" class="value-line">{{ name }}</span></span>
+                </div>
+                <div class="item-line">
                     <a v-if="(address.host !== '')" class="mono" :href="address.url" target="_blank" rel="noopener">{{ address.host }}</a>
                     <span v-else>no address</span>
-                    <span v-if="(view.auth !== null)" title="Every visitor signs in there first, at every address it has">behind {{ view.auth }}</span>
-                    <tailnet-link :state="state" :name="view.name"/>
                 </div>
+                <div class="item-line"><tailnet-link :state="state" :name="view.name"/></div>
+                <div v-if="(github_at !== '')" class="item-line"><a class="mono" :href="view.github" target="_blank" rel="noopener">{{ github_at }}</a></div>
+                <div v-if="(view.auth !== null)" class="item-line"><span>auth: {{ view.auth }}</span></div>
             </div>
             <!-- What its tiles said, in the head's empty part: its requests, its copies, its
                  machine's bars; on a phone, a row under the buttons -->
@@ -2144,27 +2110,27 @@ const service_page = {
             <div class="item-acts">
                 <template v-if="(acts === 'running')">
                     <button type="button" :disabled="waiting" @click="$emit('stop', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop</button>
-                    <button type="button" :disabled="waiting" title="Stop it and start it again, without the wait in between" @click="$emit('restart', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>Restart</button>
+                    <button type="button" :disabled="waiting" @click="$emit('restart', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>Restart</button>
                 </template>
                 <button v-else-if="(acts === 'going')" type="button" :disabled="(busy === true)" @click="$emit('stop', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop</button>
                 <button v-else-if="(acts === 'stopped')" type="button" class="primary" :disabled="waiting" @click="$emit('start', view)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>Start</button>
-                <button v-if="((view.type === 'files') && (github_at !== ''))" type="button" :disabled="renewed_now.busy" :title="('What is at ' + view.github + ' now, in place of what ' + view.name + ' has')" @click="github_update"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>{{ renewed_now.busy ? 'Updating…' : 'Update from GitHub' }}</button>
+                <button v-if="((view.type === 'files') && (github_at !== ''))" type="button" :disabled="renewed_now.busy" @click="github_update"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg><span data-words="Update Updating…">{{ renewed_now.busy ? 'Updating…' : 'Update' }}</span></button>
                 <span class="item-menu-wrap">
-                    <button type="button" class="item-dots" aria-label="More for this service" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
+                    <button type="button" class="item-dots" aria-label="More" :aria-expanded="menu_open" @click="menu_open = (menu_open === false)">⋯</button>
                     <span v-if="menu_open" class="item-menu" role="menu">
-                        <button type="button" role="menuitem" title="A new service that starts from this one's settings" @click="menu_pick(() => $emit('clone', view))">Clone</button>
-                        <button v-if="driven" type="button" role="menuitem" :disabled="(moving || waiting)" title="Its files, its settings and its address go to another machine with it" @click="menu_pick(() => move_open(''))">Move to another machine…</button>
-                        <button v-if="(driven && (view.type === 'docker'))" type="button" role="menuitem" :disabled="waiting" :title="(view.image === null) ? 'docker compose pull in its folder, then docker compose up -d makes again what runs on an older image' : 'Ask the registry for that image again: what is running is made again from what comes down'" @click="menu_pick(() => $emit('pull', view))">{{ (view.doing !== null) ? 'Pulling…' : (view.image === null) ? 'Pull its images again' : 'Pull the image again' }}</button>
-                        <button v-if="(driven && (view.installs === true) && (view.app_folder === null))" type="button" role="menuitem" :disabled="waiting" :title="(view.fetch_empties ? 'Run the install line again in an empty folder, then start what came back; storage and secrets stay' : 'Bring its folder up to date with its own line, then start what came back')" @click="menu_pick(fetch_ask)">{{ (view.doing === null) ? 'Fetch again' : 'Fetching…' }}</button>
+                        <button type="button" role="menuitem" @click="menu_pick(() => $emit('clone', view))">Clone</button>
+                        <button v-if="driven" type="button" role="menuitem" :disabled="(moving || waiting)" @click="menu_pick(() => move_open(''))">Move…</button>
+                        <button v-if="(driven && (view.type === 'docker'))" type="button" role="menuitem" :disabled="waiting" data-words="Pull Pulling…" @click="menu_pick(() => $emit('pull', view))">{{ (view.doing !== null) ? 'Pulling…' : 'Pull' }}</button>
+                        <button v-if="(driven && (view.installs === true) && (view.app_folder === null))" type="button" role="menuitem" :disabled="waiting" data-words="Reinstall Reinstalling…" @click="menu_pick(fetch_ask)">{{ (view.doing === null) ? 'Reinstall' : 'Reinstalling…' }}</button>
                         <template v-if="(driven && (view.version_folder !== null))">
-                            <button type="button" role="menuitem" :disabled="(waiting || version_busy)" title="A new version, as its folder on this computer: everything but data/ is replaced" @click="menu_pick(() => $refs.folder.click())">New version, a folder…</button>
-                            <button type="button" role="menuitem" :disabled="(waiting || version_busy)" title="A new version, as a zip: everything but data/ is replaced" @click="menu_pick(() => $refs.zip.click())">New version, a zip…</button>
+                            <button type="button" role="menuitem" :disabled="(waiting || version_busy)" title="Replaces everything except data/" @click="menu_pick(() => $refs.folder.click())">Upload folder…</button>
+                            <button type="button" role="menuitem" :disabled="(waiting || version_busy)" title="Replaces everything except data/" @click="menu_pick(() => $refs.zip.click())">Upload zip…</button>
                         </template>
                         <template v-if="((view.type === 'files') && (github_at === ''))">
-                            <button type="button" role="menuitem" :disabled="renewed_now.busy" title="A new version, as its folder on this computer: every file it has is replaced" @click="menu_pick(() => $refs.page_folder.click())">New version, a folder…</button>
-                            <button type="button" role="menuitem" :disabled="renewed_now.busy" title="A new version, as a zip or as one .html page: every file it has is replaced" @click="menu_pick(() => $refs.page_file.click())">New version, a zip or a page…</button>
+                            <button type="button" role="menuitem" :disabled="renewed_now.busy" title="Replaces all files" @click="menu_pick(() => $refs.page_folder.click())">Upload folder…</button>
+                            <button type="button" role="menuitem" :disabled="renewed_now.busy" title="Replaces all files" @click="menu_pick(() => $refs.page_file.click())">Upload zip…</button>
                         </template>
-                        <button v-if="(takes_github && (github_at === ''))" type="button" role="menuitem" title="A repository its new versions come from, each once you press for it" @click="menu_pick(() => settings_at('github'))">New version, from GitHub…</button>
+                        <button v-if="(takes_github && (github_at === ''))" type="button" role="menuitem" @click="menu_pick(() => settings_at('github'))">Connect GitHub…</button>
                         <button type="button" role="menuitem" @click="menu_pick(() => settings_at('name'))">Rename</button>
                         <button type="button" role="menuitem" class="danger-item" @click="menu_pick(() => settings_at('remove'))">Remove…</button>
                     </span>
@@ -2181,7 +2147,7 @@ const service_page = {
         </div>
         <!-- Under its buttons: why the one pressed last was not taken on -->
         <p v-if="(refused !== '')" class="alert item-refused" role="alert">{{ refused }}</p>
-        <p v-if="(renewed_now.error !== '')" class="alert item-refused" role="alert">Not updated, {{ view.name }} is as it was: {{ renewed_now.error }}</p>
+        <p v-if="(renewed_now.error !== '')" class="alert item-refused" role="alert">Update failed: {{ renewed_now.error }}</p>
         <p v-if="(renewed_now.said !== '')" class="item-refused muted" role="status">{{ renewed_now.said }}</p>
         <div class="tabbar">
             <nav class="tabs">
@@ -2203,11 +2169,11 @@ const service_page = {
     <div v-if="fetch_asking" class="card svc-note svc-note-busy" role="alert">
         <svg class="svc-note-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.5"/></svg>
         <div class="svc-note-body">
-            <b>Fetch {{ view.name }} again?</b>
-            <p>Its folder<template v-if="(place !== null)"> on {{ place.name }}</template>, <code>services/{{ view.folder }}</code>, is emptied first: everything in it goes. Its storage and its secrets stay.</p>
+            <b>Reinstall</b>
+            <p><code>services/{{ view.folder }}</code> will be emptied. Storage and secrets stay</p>
         </div>
         <div class="svc-note-acts">
-            <button type="button" class="danger" :disabled="waiting" @click="fetch_yes">Empty it and fetch</button>
+            <button type="button" class="danger" :disabled="waiting" @click="fetch_yes">Reinstall</button>
             <button type="button" @click="fetch_asking = false">Cancel</button>
         </div>
     </div>
@@ -2221,17 +2187,18 @@ const service_page = {
          stays with its own service when the page walks to another -->
     <div v-if="version_shown" class="version-wrap"><div class="version-bar" :class="{failed: (version_new.problem !== null || version_new.error !== null)}">
         <p v-if="(version_new.problem !== null)" class="err">{{ version_new.problem }}</p>
-        <p v-else-if="version_new.done">{{ version_new.label }} is the app now, with its data/ as it was.</p>
-        <p v-else>
-            <code>{{ version_new.label }}</code> <span class="muted">— {{ version_new.files === 1 ? 'one file' : version_new.files + ' files' }}, {{ size_text(version_new.size) }}.</span>
-            Everything in <code>{{ view.version_folder }}</code> but <code>data/</code> is replaced{{ setup_text(version_new) }}, and <code>data/</code> is put back; the app is down meanwhile, and starts on the new version. One that does not start gives way to the version before.
-        </p>
-        <p v-if="(version_new.problem === null && version_new.data_files !== null)" class="warn">Its own <code>data/</code>{{ data_text(version_new) }} stays on this computer: <code>data/</code> is the app's alone, and nothing is sent into it. What the app ships goes outside <code>data/</code>.</p>
+        <p v-else-if="version_new.done">Updated to {{ version_new.label }}</p>
+        <template v-else>
+            <p><code>{{ version_new.label }}</code> <span class="muted">{{ files_said(version_new.files) }}, {{ size_text(version_new.size) }}</span></p>
+            <p>Replaces <code>{{ view.version_folder }}</code> except <code>data/</code></p>
+            <p>Downtime until started, rollback on failure</p>
+        </template>
+        <p v-if="(version_new.problem === null && version_new.data_files !== null)" class="warn">Skipped: <code>data/</code>, {{ files_said(version_new.data_files) }}</p>
         <p v-if="(version_new.error !== null)" class="err">{{ version_new.error }}</p>
         <pre v-if="(version_new.said.length > 0)" class="svc-note-lines">{{ version_new.said.join('\\n') }}</pre>
         <copy-progress v-if="(version_copy !== null)" :copy="version_copy"/>
         <div class="acts">
-            <button v-if="(version_new.error !== null)" type="button" class="primary" :disabled="version_busy" @click="version_replace">Try again</button>
+            <button v-if="(version_new.error !== null)" type="button" class="primary" :disabled="version_busy" @click="version_replace">Retry</button>
             <button v-if="(version_busy === false)" type="button" @click="version_new = null">Close</button>
             <span v-if="((version_copy === null) || (version_copy.state !== 'going'))" class="muted">{{ version_note }}</span>
         </div>
@@ -2239,7 +2206,7 @@ const service_page = {
     <!-- Walking between tabs keeps each pane as it stands, the way a remote's page does -->
     <!-- The overview is when it ran -->
     <keep-alive :max="10">
-    <service-overview v-if="(tab_now === 'overview')" :view="view" @settings="$emit('tab', 'settings')"/>
+    <service-overview v-if="(tab_now === 'overview')" :view="view"/>
     <!-- Its settings, changed where they stand and saved together; among its cards of one line the
          names machines' doors answer for it, its repository, and a new version from a script -->
     <service-form v-else-if="(tab_now === 'settings' && original !== null)" :key="form_key" :remotes="remotes" :names="names" :walls="walls" :wall_every="apps_wall(state)" :original="original" :defaults="state.defaults" :port="port" :redir="view.redir" :tied="tied" :forward_labels="forward_labels" :start="settings_start" :stands="stands" :runs_in="view.folder" @move="move_open" @renaming="rename_begun" @restart="$emit('restart', view)" @saved="saved" @start_taken="settings_start = ''" @walls="$emit('walls')">
@@ -2271,7 +2238,7 @@ const service_page = {
         // (app_entries_read without its own data/, with how many files that held, the service
         // it is for, done, error, and said, the lines one that failed printed); version_copy: its
         // files on their way, as every copy is shown
-        // menu_open: its ⋯; fetch_asking: Fetch again was picked, and empties its folder;
+        // menu_open: its ⋯; fetch_asking: Reinstall was picked, and empties its folder;
         // settings_start: what Settings opens at when ⋯ led there ('name', 'github' or 'remove'), ''
         // for nothing, as once they opened there; renewed: how the files taken anew here last went,
         // and of which service; move_to: the machine its Move page opens with, '' for none
@@ -2335,17 +2302,16 @@ const service_page = {
             const out = [];
             if (view.publish.hosts.length > 0) {
                 const inflight = (view.inflight > 0) ? `${view.inflight} in flight` : 'served';
-                out.push({label: 'Requests', value: count_words(view.requests), small: inflight, share: null, title: `${view.requests} served since serviceman began counting`});
+                out.push({label: 'Requests', value: count_words(view.requests), small: inflight, share: null, title: 'since serviceman started'});
             }
             if (this.driven && (view.policy.instances.max > 1)) {
-                out.push({label: 'Copies', value: `${view.instances_running} of ${view.policy.instances.max}`, small: '', share: null, title: 'running now, of the most it may have'});
+                out.push({label: 'Instances', value: `${view.instances_running} of ${view.policy.instances.max}`, small: '', share: null, title: 'running / max'});
             }
             // The machine a copy runs on, or the first it may run on while none does
             const on = view.instances.find(v => (typeof v.remote === 'string') && (v.remote !== ''));
             const name = (on !== undefined) ? on.remote : ((this.place === null) ? null : this.place.name);
             if (this.driven && (name !== null)) {
-                const title = `${name}, the whole machine`;
-                out.push(...machine_facts(this.remotes.find(v => v.name === name)).map(v => Object.assign({title}, v)));
+                out.push(...machine_facts(this.remotes.find(v => v.name === name)).map(v => Object.assign({title: name}, v)));
             }
             return out;
         },
@@ -2434,15 +2400,15 @@ const service_page = {
         },
         // Where it is then: the tags a start picks its machine by, the address it answers at, or
         // serviceman's own machine, not known to be one of these
-        machine_said: function () {
+        machines_said: function () {
             if (this.view.remotes.length > 0) {
-                return this.view.remotes.join(', ');
+                return this.view.remotes;
             }
             const answers = (this.view.type === 'external') && (this.view.socket === null);
-            return answers ? this.view.source.text : 'serviceman';
+            return [answers ? this.view.source.text : 'serviceman host'];
         },
         machine_title: function () {
-            return (this.view.remotes.length === 0) ? 'serviceman itself runs there, and keeps it there' : null;
+            return (this.view.remotes.length === 0) ? 'serviceman host' : null;
         },
         // The machine it waits for when that one is away; null for what serviceman keeps itself
         place: function () {
@@ -2525,24 +2491,23 @@ const service_page = {
         // on its card
         github_update: async function () {
             const {name, github} = this.view;
-            await this.files_renew(name, () => control_call(`/api/v1/apps/${encodeURIComponent(name)}/github`, 'PUT', {address: github}), 'as they are on GitHub now');
+            await this.files_renew(name, () => control_call(`/api/v1/apps/${encodeURIComponent(name)}/github`, 'PUT', {address: github}));
         },
-        // A page of files, its new version picked here, as New version… does it on its card
+        // A page of files, its new version picked here, as Upload… does it on its card
         page_picked: async function (event) {
             const {name} = this.view;
             const given = await app_files_pick(event.target);
             event.target.value = '';
             if (given !== null) {
-                await this.files_renew(name, () => app_page_put(name, given), 'in the place of those it had');
+                await this.files_renew(name, () => app_page_put(name, given));
             }
         },
         // `send` gives it other files, and it says under its buttons how many came, or why none did
-        files_renew: async function (name, send, how) {
+        files_renew: async function (name, send) {
             this.renewed = Object.assign({}, RENEWED_NONE, {service: name, busy: true});
             try {
                 const done = await send();
-                const files = (done.files === 1) ? 'one file' : `${done.files.toLocaleString('en-US')} files`;
-                this.renewed = Object.assign({}, RENEWED_NONE, {service: name, said: `Updated at ${clock_of(Date.now(), Date.now())}: ${files}, ${format_bytes(done.bytes)}, ${how}.`});
+                this.renewed = Object.assign({}, RENEWED_NONE, {service: name, said: `Updated: ${this.files_said(done.files)}, ${format_bytes(done.bytes)}`});
             }
             catch (error) {
                 this.renewed = Object.assign({}, RENEWED_NONE, {service: name, error: error.message});
@@ -2552,7 +2517,7 @@ const service_page = {
         move_open: function (machine) {
             this.move_to = machine;
             this.$emit('tab', 'overview');
-            page_under.open(['move'], 'Move to another machine');
+            page_under.open(['move'], 'Move');
         },
         // Settings, open at its Name card for Rename, or at Remove for Remove…
         settings_at: function (start) {
@@ -2570,7 +2535,7 @@ const service_page = {
                 // The page may have moved on while the config was coming; a late answer is nobody's
                 if (name === this.view.name) {
                     this.original = null;
-                    this.original_trouble = `Its settings could not be read: ${error.message}`;
+                    this.original_trouble = `Failed to load settings: ${error.message}`;
                 }
                 return;
             }
@@ -2584,16 +2549,8 @@ const service_page = {
         size_text: function (bytes) {
             return format_bytes(bytes);
         },
-        // What runs in a new version before it starts, as a clause: ', bin/configure and bin/build run'
-        setup_text: function (files) {
-            // A docker service's folder runs no bin/configure or bin/build: its bin/ is its own
-            const setup = (this.view.type === 'docker') ? '' : app_setup_text(files);
-            return (setup === '') ? '' : `, ${setup}`;
-        },
-        // How many files a new version's own data/ held, as a clause: ', 31 files,'
-        data_text: function (version) {
-            const files = (version.data_files === 1) ? 'one file' : `${version.data_files} files`;
-            return (version.data_files === 0) ? '' : `, ${files},`;
+        files_said: function (count) {
+            return `${count.toLocaleString('en-US')} ${plural(count, 'file', 'files')}`;
         },
         version_picked: async function (event) {
             const picked = await app_files_pick(event.target);
@@ -2611,8 +2568,8 @@ const service_page = {
             const names = apart.app.entries.map(v => v.name.slice(apart.app.top.length));
             const has = docker ? app_entries_read.COMPOSE_FILES.some(v => names.includes(v)) : apart.app.run;
             if ((read.entries.length > 0) && (apart.app.entries.some(v => v.link) === false)) {
-                const first = docker ? 'compose file, compose.yaml or docker-compose.yml,' : 'bin/run';
-                apart.app.problem = has ? null : `${apart.app.label} has no ${first} at its top or in its one folder: ${this.view.name} starts with it.`;
+                const first = docker ? 'compose.yaml' : 'bin/run';
+                apart.app.problem = has ? null : `No ${first} in ${apart.app.label}`;
             }
             this.version_note = '';
             this.version_copy = null;
@@ -2635,12 +2592,12 @@ const service_page = {
             this.version_busy = true;
             zip.error = null;
             zip.said = [];
-            this.version_copy = {title: `${zip.label} to ${machine}`, state: 'waiting', files: zip.files, files_done: 0, failed: 0, bytes: null, bytes_done: 0, samples: [], left_ms: null, now: null, note: 'reading the files…', note_bad: false};
+            this.version_copy = {title: `Uploading ${zip.label}`, state: 'waiting', files: zip.files, files_done: 0, failed: 0, bytes: null, bytes_done: 0, samples: [], left_ms: null, now: null, note: 'Loading…', note_bad: false};
             try {
                 await fetch(`/api/v1/remotes/${encodeURIComponent(machine)}/fs/delete`, {method: 'POST', body: JSON.stringify({path: `${folder}.new`})});
                 await app_files_send(zip, machine, `${folder}.new`, v => this.version_note = v, this.version_copy);
                 sent = true;
-                this.version_note = 'putting it in place, setting it up, starting it…';
+                this.version_note = 'Installing…';
                 const answer = await fetch(`/api/v1/services/${encodeURIComponent(name)}/replace`, {method: 'POST'});
                 const said = await answer.json();
                 if (answer.ok === false) {
@@ -2652,7 +2609,7 @@ const service_page = {
             catch (error) {
                 // Before the files are all there, nothing of the app was touched; after, serviceman
                 // says why the new version failed and which one is there now
-                zip.error = sent ? error.message : `${error.message} — nothing was replaced: ${name} is as it was.`;
+                zip.error = sent ? error.message : `Failed: ${error.message}. Nothing replaced`;
             }
             finally {
                 this.version_busy = false;
@@ -2772,16 +2729,16 @@ function under_from_parts(parts)
 const app = {
     template: `
 <header>
-    <button type="button" class="brand" title="Home: everything there is, by name" @click="home_show">serviceman</button>
-    <a v-if="(version !== null)" id="version" href="/docs/reference/deploy#a-newer-serviceman" :title="('serviceman ' + version + ': how to put a newer one in')">v{{ version }}</a>
-    <button type="button" id="find" title="Find anything by its words: a service, a machine, a board, a database, an address, a folder, a page" @click="find_show">
+    <button type="button" class="brand" title="Home" @click="home_show">serviceman</button>
+    <a v-if="(version !== null)" id="version" href="/docs/reference/deploy#a-newer-serviceman" title="Update guide">v{{ version }}</a>
+    <button type="button" id="find" @click="find_show">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <span>Find a service, remote, address or page</span>
+        <span>Search</span>
         <kbd>Ctrl K</kbd>
     </button>
     <span class="muted" id="summary" :title="summary">{{ summary }}</span>
     <div v-if="(skins.length > 0)" id="skin-pick">
-        <button type="button" title="How the page looks" @click="skin_menu = !skin_menu">
+        <button type="button" title="Skin" @click="skin_menu = !skin_menu">
             {{ skin_title }}
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         </button>
@@ -2799,7 +2756,7 @@ const app = {
             </button>
         </div>
     </div>
-    <button type="button" id="theme" title="Light or dark" @click="theme_toggle">
+    <button type="button" id="theme" title="Theme" @click="theme_toggle">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M19.1 4.9l-1.5 1.5M6.4 17.6l-1.5 1.5"/></svg>
     </button>
 </header>
@@ -2809,18 +2766,18 @@ const app = {
     <button type="button" class="problems-show" :title="problems.map(v => v.subject).join('\\n')" @click="health_show">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg>
         <b>{{ problems.length }} {{ (problems.length === 1) ? 'problem' : 'problems' }}</b>
-        <span class="problems-first">{{ problems_unseen[0].subject }}<span v-if="(problems.length > 1)" class="muted"> and {{ problems.length - 1 }} more</span></span>
-        <span class="problems-open">See them →</span>
+        <span class="problems-first">{{ problems_unseen[0].subject }}</span>
+        <span class="problems-open">View</span>
     </button>
-    <a v-if="(problems_unseen[0].link !== null)" class="problems-link" :href="problems_unseen[0].link.href" target="_blank" rel="noopener" :title="problems_unseen[0].fix">{{ problems_unseen[0].link.text }} ↗</a>
-    <button type="button" class="problems-close" title="Seen: hide the bar until a new problem" @click="problems_close">
+    <a v-if="(problems_unseen[0].link !== null)" class="problems-link" :href="problems_unseen[0].link.href" target="_blank" rel="noopener" :title="problems_unseen[0].fix">Fix ↗</a>
+    <button type="button" class="problems-close" title="Dismiss" @click="problems_close">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
 </div>
 <main v-if="(state !== null)">
     <section ref="room" :class="{'has-under': under_shown}">
         <crumbs-bar :category="kind_now" :trail="crumbs_trail" @go="crumb_go" @pick="category_show"/>
-        <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" :list="list_name" @back="under_leave"/>
+        <under-room :shown="under_shown" :lost="under_lost" :trouble="under_trouble" @back="under_leave"/>
         <config-editor v-if="editor_open" :theme="theme" :seek="editor_seek" @saved="poll"/>
         <home-pane v-else-if="home_open" :from="home_from" :state="state" :tallies="tallies" @create="create" @pick="category_show" @remote="remote_select_named" @remote_new="remote_new" @select="select_named"/>
         <docs-pane v-else-if="docs_open" @pick="category_show"/>
@@ -2881,7 +2838,7 @@ const app = {
             // The text the config editor puts its cursor on as it opens, '' for the top
             editor_seek: '',
             form_open: false,
-            // A new service's form as Add a machine left it, taken up again once New remote is
+            // A new service's form as Add machine left it, taken up again once New remote is
             // done; and what the form is opened with then
             form_stash: null,
             form_restore: null,
@@ -2934,7 +2891,7 @@ const app = {
             mounts_open: false,
             boards_open: false,
             remotes_open: false,
-            // Updates, the page under Remotes (/remotes/updates)
+            // Updates, the page under Machines (/remotes/updates)
             updates_open: false,
             addresses_open: false,
             map_open: false,
@@ -2983,20 +2940,20 @@ const app = {
         problems_unseen: function () {
             return this.problems.filter(v => (this.problems_seen.includes(problem_seen_key(v)) === false));
         },
-        // The Security row's word: how many checks to mend, else to look at
+        // The Security row's word: how many checks are critical, else how many are warnings
         security_tally: function () {
             const security = ((this.state === null) || (this.state.security === undefined)) ? null : this.state.security;
             if ((security === null) || security.rows.every(v => v.checks.length === 0)) {
-                return {state: 'muted', text: '', title: 'No machine looked at yet'};
+                return {state: 'muted', text: '', title: 'Not checked'};
             }
             const counts = security.counts;
             if (counts.bad > 0) {
-                return {state: 'bad', text: `${counts.bad} to mend`, title: `${counts.bad} ${(counts.bad === 1) ? 'check says' : 'checks say'} to mend something, ${counts.warn} to look at`};
+                return {state: 'bad', text: `${counts.bad} critical`, title: ''};
             }
             if (counts.warn > 0) {
-                return {state: 'warn', text: `${counts.warn} to look at`, title: `${counts.warn} ${(counts.warn === 1) ? 'check asks' : 'checks ask'} for a look`};
+                return {state: 'warn', text: plural(counts.warn, '# warning', '# warnings'), title: ''};
             }
-            return {state: 'muted', text: 'nothing found', title: 'Nothing open to harm that serviceman can see'};
+            return {state: 'muted', text: 'OK', title: ''};
         },
         // Which serviceman this is, after its name: its version
         version: function () {
@@ -3004,18 +2961,18 @@ const app = {
         },
         summary: function () {
             if (this.answering === false) {
-                return 'serviceman is not answering';
+                return 'serviceman: no response';
             }
             if (this.state === null) {
-                return 'reading…';
+                return 'Loading…';
             }
             const running = this.state.services.filter(v => service_dot(v, this.state.remotes) === 'running').length;
             const count = this.state.services.length;
             const items = [`${count} ${plural(count, 'service', 'services')}`, `${running} up`];
             if (this.state.remotes.length > 1) {
-                items.push(`${this.state.remotes.filter(v => v.phase === 'online').length}/${this.state.remotes.length} remotes online`);
+                items.push(`${this.state.remotes.filter(v => v.phase === 'online').length}/${this.state.remotes.length} machines`);
             }
-            items.push(`serviceman up ${format_ms(this.state.now - this.state.started_at)}`);
+            items.push(`uptime ${format_ms(this.state.now - this.state.started_at)}`);
             return items.join(' · ');
         },
         selected: function () {
@@ -3047,16 +3004,7 @@ const app = {
         under_trouble: function () {
             return page_under.trouble;
         },
-        // What the list is called that a thing's page goes back to: the table browsed, the last
-        // crumb before it, or the category
-        list_name: function () {
-            const browsed = this.databases_open ? this.database_place : this.sqlite_place;
-            if ((browsed !== null) && browsed.collection) {
-                return browsed.collection;
-            }
-            const names = CATEGORIES.filter(v => (v.key === this.kind_now)).map(v => v.name).concat(this.crumbs_page.map(v => v.label));
-            return (names.length === 0) ? '' : names[names.length - 1];
-        },
+
         // The page's own address. The panes are answered in the order they cover each other on
         // the page, which is the order the template asks about them in.
         route_page: function () {
@@ -3154,7 +3102,7 @@ const app = {
             return `/services${only}`;
         },
         // The category the first crumb names for what is open: a service page is under Services,
-        // a machine and its forms under Remotes, a key of categories.js or 'home'
+        // a machine and its forms under Machines, a key of categories.js or 'home'
         kind_now: function () {
             if (this.editor_open) {
                 return 'config';
@@ -3279,17 +3227,17 @@ const app = {
                 services: services_tally_of(this.state.services, this.state.remotes),
                 databases: tally(this.databases_count),
                 boards: tally(this.boards_count),
-                remotes: (offline > 0) ? {text: `${offline} offline`, state: 'bad', title: `${offline} of ${this.state.remotes.length} not linked now`} : tally(this.state.remotes.length),
+                remotes: (offline > 0) ? {text: `${offline} offline`, state: 'bad', title: ''} : tally(this.state.remotes.length),
                 storage: tally(this.volumes_count),
                 'shared-folders': tally(this.shared_count),
                 mounts: tally(this.mounts_count),
                 forwards: tally(this.forwards_count),
                 addresses: tally(this.addresses_count),
                 doors: tally(this.doors_count),
-                authwall: {text: String(this.guarded_count), state: 'muted', title: `${this.guarded_count} door names and apps behind a wall`},
+                authwall: {text: String(this.guarded_count), state: 'muted', title: `${this.guarded_count} protected`},
                 secrets: tally(this.secrets_count),
                 tokens: tally(this.tokens_count),
-                logline: {text: ((this.state.logline === null) || (this.state.logline === undefined)) ? 'not set' : `${this.logline_count} sending`, state: 'muted', title: `${this.logline_count} of ${this.state.remotes.length} remotes send their logs`},
+                logline: {text: ((this.state.logline === null) || (this.state.logline === undefined)) ? 'not set' : `${this.logline_count} sending`, state: 'muted', title: ''},
                 'load-tests': tally(load_tests),
             };
         },
@@ -3647,7 +3595,7 @@ const app = {
                 }
                 const loaded = await answer.json();
                 if (Array.isArray(loaded.services) === false) {
-                    throw new Error('the answer carries no services');
+                    throw new Error('Bad response: no services');
                 }
 
                 // When it was asked for, for a page that saved something meanwhile (boards_pane)
@@ -3821,7 +3769,7 @@ const app = {
             this.selected_name = null;
             this.remotes_open = true;
         },
-        // Updates, from the button in Remotes' head: a page of its own, Back returning to Remotes
+        // Updates, from the button in Machines' head: a page of its own, Back returning to Machines
         updates_show: function () {
             this.panes_close();
             this.remote_name = null;
@@ -3968,7 +3916,7 @@ const app = {
                 this.join_original = JSON.parse((await config_read()).text).join || null;
             }
             catch (error) {
-                this.join_trouble = `Whether machines may join could not be read: ${error.message}`;
+                this.join_trouble = `Failed to load join settings: ${error.message}`;
             }
         },
         // One page at a time: whatever is open closes before the next one opens. The service
@@ -4145,7 +4093,7 @@ const app = {
                 this.form_back(null);
             }
         },
-        // Add a machine, from the Machine step of New service or New database
+        // Add machine, from the Machine step of New service or New database
         machine_add: function (stash) {
             this.form_stash = stash;
             this.remote_new();
@@ -4356,7 +4304,7 @@ function trouble_show(text)
         box.appendChild(reload);
         document.body.prepend(box);
     }
-    box.firstChild.textContent = `The page hit an error and may not be drawing: ${text}`;
+    box.firstChild.textContent = `Page error: ${text}`;
 }
 
 // Nothing on this page is picked up and dragged: a link or a picture caught by a quick second

@@ -19,7 +19,7 @@ async function charts_read(name, range, shown)
         return {range, data: (answer.status === 502) ? shown : null, error: body.error, old: (body.old_agent === true)};
     }
     catch (error) {
-        return {range, data: shown, error: `Could not read the charts: ${error.message}`, old: false};
+        return {range, data: shown, error: `Failed to load charts: ${error.message}`, old: false};
     }
 }
 

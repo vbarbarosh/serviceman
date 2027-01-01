@@ -11,10 +11,10 @@ const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const MODULES = path.join(__dirname, '..', 'modules');
 const GB = 1024*1024*1024;
 
-// A step of a form is an object with a key, a name and the line under it
-const RE_STEP = /key: '\w+', name: [^,]+, says\b/;
-// A form that asks for one machine, in a step of its own or beside what it will run
-const RE_MACHINE_ASKED = /key: 'machine', name: 'Machine'|>Run from</;
+// A step of a form is an object with a key, a name and the answer it has, a line under it where one is
+const RE_STEP = /key: '\w+', name: [^,]+, (?:says|answer)\b/;
+// A form that asks for one machine, in a step of its own
+const RE_MACHINE_ASKED = /key: '\w+', name: 'Machine', (?:says|answer)\b/;
 
 function source_of(file)
 {
@@ -94,7 +94,7 @@ test('the button that makes or saves is off while there is nothing to', async fu
     for (const mode of ['page', 'steps']) {
         for (const more of [{}, {can_create: false}, {busy: true}]) {
             const html = await renderToString(createSSRApp(step_frame, Object.assign({mode}, props, more)));
-            drawn.push(/<button[^>]* class="primary"[^>]*>[^<]*<\/button>/.exec(html)[0].includes(' disabled'));
+            drawn.push(/<button[^>]* class="primary"[^>]*>/.exec(html)[0].includes(' disabled'));
         }
     }
     assert.deepStrictEqual(drawn, [false, true, true, false, true, true]);
@@ -146,7 +146,7 @@ test('a form that asks for a machine draws the machines as tiles', function () {
 test('a machine online says what it is, its services and its free memory, with a meter', async function () {
     const machine_card = await machine_card_of();
     const card = machine_card({name: 'laptop', title: 'this computer', phase: 'online', left_at: null, machine: {mem: {free: 6*GB, total: 16*GB}}}, 'laptop', 4);
-    assert.deepStrictEqual(card.lines, ['this computer · 4\u00a0services', '6.0 GB of 16 GB free']);
+    assert.deepStrictEqual(card.lines, ['this computer', '4 services', '6.0 GB of 16 GB free']);
     assert.strictEqual(card.dot, 'on');
     assert.strictEqual(card.away, false);
     assert.strictEqual(card.meter.low, false);
@@ -156,7 +156,7 @@ test('a machine online says what it is, its services and its free memory, with a
 test('a machine short of memory has its meter orange', async function () {
     const machine_card = await machine_card_of();
     const card = machine_card({name: 'server', title: 'at home', phase: 'online', left_at: null, machine: {mem: {free: 0.4*GB, total: 4*GB}}}, undefined, 1);
-    assert.deepStrictEqual(card.lines, ['at home · 1\u00a0service', '410 MB of 4.0 GB free']);
+    assert.deepStrictEqual(card.lines, ['at home', '1 service', '410 MB of 4.0 GB free']);
     assert.strictEqual(card.meter.low, true);
 });
 
@@ -164,7 +164,7 @@ test('a machine offline says since when, and has no meter', async function () {
     const machine_card = await machine_card_of();
     const left_at = new Date(2026, 9, 19, 8, 12).getTime();
     const card = machine_card({name: 'desktop', title: '', phase: 'offline', left_at, machine: null}, 'server', 2);
-    assert.deepStrictEqual(card.lines, ['2\u00a0services', 'offline since 19 Oct 08:12'], 'with its day, for it was not today');
+    assert.deepStrictEqual(card.lines, ['2 services', 'Offline since 19 Oct 08:12'], 'with its day, for it was not today');
     assert.strictEqual(card.dot, 'off');
     assert.strictEqual(card.away, true);
     assert.strictEqual(card.meter, null);
@@ -173,13 +173,13 @@ test('a machine offline says since when, and has no meter', async function () {
 test('a machine that keeps files says its free disk where it says its services', async function () {
     const machine_card = await machine_card_of();
     const card = machine_card({name: 'vps1', title: 'rented', phase: 'online', left_at: null, machine: {mem: {free: 3*GB, total: 8*GB}, disk: {free: 120*GB, total: 160*GB}}}, 'server', 6, true);
-    assert.deepStrictEqual(card.lines, ['rented · 120\u00a0GB\u00a0disk\u00a0free', '3.0 GB of 8.0 GB free'], 'the disk free stays one word, so the line breaks before it');
+    assert.deepStrictEqual(card.lines, ['rented', '120 GB disk free', '3.0 GB of 8.0 GB free'], 'the disk free on a line of its own');
 });
 
 test('a machine that never connected says so, its title the same as its name left out', async function () {
     const machine_card = await machine_card_of();
     const card = machine_card({name: 'vps2', title: 'vps2', phase: 'offline', left_at: null, machine: null}, undefined, 0);
-    assert.deepStrictEqual(card.lines, ['0\u00a0services', 'not connected yet']);
+    assert.deepStrictEqual(card.lines, ['0 services', 'Not connected']);
 });
 
 // Half a window wide, one page left the questions a column narrower than a phone, and they were

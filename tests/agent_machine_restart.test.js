@@ -64,7 +64,7 @@ test('a machine with no systemctl is restarted by shutdown -r now', async functi
 test('a machine with neither program is refused, and nothing is run', async function (t) {
     const machine = machine_make(t, [], 0);
     const kept = run_kept();
-    await assert.rejects(agent_machine_restart({restart_root_dir: machine.base, restart_after_ms: 10, restart_run: kept.run}, 'g'), {message: 'this machine has neither systemctl nor shutdown to restart it with'});
+    await assert.rejects(agent_machine_restart({restart_root_dir: machine.base, restart_after_ms: 10, restart_run: kept.run}, 'g'), {message: 'No systemctl or shutdown'});
     await sleep(60);
     assert.deepStrictEqual(kept.runs, []);
 });

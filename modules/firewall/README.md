@@ -89,7 +89,7 @@ addresses and the firewall:
   row says what it will be once on.
 - **Docker:** a port its proxy holds (`docker-proxy`), or one the host says Docker publishes
   (an item with `docker: {name, image}`), is let in by Docker's own rules, which come before
-  ufw's: open whatever the rules and the default say, on or off, and said "published by Docker"
+  ufw's: open whatever the rules and the default say, on or off, and said `Docker`
   where Allow or Close would be. Closing it is publishing it on another address.
 - **Close** is offered only where the rule that lets a port in is about that port alone; a range,
   a service by name or the default is changed in the rules.

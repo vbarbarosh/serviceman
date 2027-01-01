@@ -18,7 +18,7 @@ async function agent_link_create(params)
         if (there.isSymbolicLink() && (fs.readlinkSync(full) === target)) {
             return {created: false};
         }
-        throw new Error(`${path.basename(full)} is there already, and is not that link`);
+        throw new Error(`${path.basename(full)} already exists, not that symlink`);
     }
     fs.mkdirSync(path.dirname(full), {recursive: true});
     fs.symlinkSync(target, full);

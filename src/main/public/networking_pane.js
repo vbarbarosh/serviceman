@@ -29,15 +29,15 @@ const networking_pane = {
 <article id="detail" class="list doors">
     <page-head category="doors" :count="rules.length">
         <template #acts>
-            <button type="button" class="primary" @click="click_new_door_name"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New door name</button>
+            <button type="button" class="primary" @click="click_new_domain"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New domain</button>
         </template>
     </page-head>
     <!-- The names the doors answer, what needs you first -->
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="rule_columns" :rows="rules_shown" :rows_all="rules" :row_key="rule_key" :row_class="rule_class" :under="[]" :name_of="(v => v.host)" :note="note" :note_bad="bad" framed :total="rules.length" :foot="foot" :empty_icon="DOOR_ICON" empty_title="No door names yet" empty="A door name is a public name a machine answers, and the service that takes it.">
-        <template #empty_act><button type="button" class="primary" @click="click_new_door_name"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New door name</button></template>
+    <data-table :columns="rule_columns" :rows="rules_shown" :rows_all="rules" :row_key="rule_key" :row_class="rule_class" :under="[]" :name_of="(v => v.host)" :note="note" :note_bad="bad" framed :total="rules.length" :foot="foot" :empty_icon="DOOR_ICON" empty_title="No domains">
+        <template #empty_act><button type="button" class="primary" @click="click_new_domain"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New domain</button></template>
         <template #tools>
-            <input v-model.trim="filter" type="search" placeholder="Find a name" aria-label="Find a door name by its name, machine or service" spellcheck="false">
+            <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter domains" spellcheck="false">
             <span class="dt-chips">
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     <span v-if="(chip.phase !== null)" class="dot" :class="chip.phase"/>
@@ -49,25 +49,25 @@ const networking_pane = {
         <template #cell="{row, column, more}">
             <name-cell v-if="(column.key === 'host')" :icon="DOOR_ICON" :name="row.host" :line="(((more || need(row)) ? row.state.hint : ''))" :tone="({bad: 'bad', busy: 'warn'}[row.state.tone] || '')" mono/>
             <template v-else-if="(column.key === 'machine')">{{ row.title }}</template>
-            <template v-else-if="(column.key === 'service')"><span v-if="(row.service === '*')">the app whose address it is</span><template v-else>{{ row.service }}</template></template>
-            <template v-else-if="(column.key === 'behind')"><state-pill v-if="(row.auth !== null)" tone="acc" :text="row.auth"/><span v-else-if="more" class="muted">nothing — anyone may reach it</span><span v-else class="muted">nothing<span class="dt-ph-words"> in front</span></span></template>
+            <template v-else-if="(column.key === 'service')"><span v-if="(row.service === '*')">by hostname</span><template v-else>{{ row.service }}</template></template>
+            <template v-else-if="(column.key === 'behind')"><state-pill v-if="(row.auth !== null)" tone="acc" :text="row.auth"/><span v-else class="muted">public</span></template>
             <state-pill v-else-if="(column.key === 'state')" :tone="row.state.tone" :text="row.state.text" :title="row.state.hint"/>
         </template>
         <template #actions="{row, ask}">
-            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Answer again</button>
-            <button v-else type="button" title="Not answered for now, and kept for later" :disabled="busy" @click="turn(row, false)">Set aside</button>
-            <button type="button" class="danger" :disabled="busy" @click="ask('Forget ' + row.host + '? The door of ' + row.title + ' answers it no more.', 'Forget it', () => drop(row))">Forget it…</button>
+            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Enable</button>
+            <button v-else type="button" :disabled="busy" @click="turn(row, false)">Disable</button>
+            <button type="button" class="danger" :disabled="busy" @click="ask('Remove ' + row.host + '?', 'Remove', () => drop(row))">Remove…</button>
         </template>
         <template #page="{row}">
             <door-form :key="rule_key(row)" :rule="row" :state="state" @cancel="leave" @saved="saved"/>
         </template>
     </data-table>
-    <under-page :at="['new']" name="New door name">
+    <under-page :at="['new']" name="New domain">
         <door-form :state="state" @cancel="leave" @saved="made"/>
     </under-page>
     <!-- Whether each machine has a door at all, and whether it holds the latest table -->
-    <data-table framed title="Each machine's door" :columns="door_columns" :rows="machines" row_key="name" :on_row="(v => $emit('remote', v.name))" empty="No machines yet. A door is a machine's own — add a remote first.">
-        <template #head_acts><a href="/docs/doors#open-a-machines-door">How to open one</a></template>
+    <data-table framed title="Machines" :columns="door_columns" :rows="machines" row_key="name" :on_row="(v => $emit('remote', v.name))" empty="No machines">
+        <template #head_acts><a href="/docs/doors#open-a-machines-door">Docs</a></template>
         <template #cell="{row, column}">
             <span v-if="(column.key === 'name')" class="dt-state"><span class="dot" :class="((row.phase === 'online') ? 'running' : '')"/><span class="name">{{ row.title || row.name }}</span></span>
             <span v-else-if="(column.key === 'door')" :class="{muted: (door_open(row) === false)}">{{ door_said(row) }}</span>
@@ -90,19 +90,19 @@ const networking_pane = {
         rule_columns: function () {
             return [
                 {key: 'host', label: 'Name', wraps: true},
-                {key: 'machine', label: 'Remote', fold: 3},
-                {key: 'service', label: 'Answered by', fold: 4},
-                {key: 'behind', label: 'In front', fold: 2},
+                {key: 'machine', label: 'Machine', fold: 3},
+                {key: 'service', label: 'Service', fold: 4},
+                {key: 'behind', label: 'Auth', fold: 2, phone: 'row'},
                 {key: 'state', label: 'Status', phone: 'state'},
             ];
         },
         door_columns: function () {
             return [
-                {key: 'name', label: 'Remote', wraps: true},
-                {key: 'door', label: 'Door', fold: 3},
-                {key: 'routes', label: 'Routes'},
-                {key: 'streams', label: 'Riding now', fold: 2, hide: v => (v.streams === 0)},
-                {key: 'path', label: 'Where it is', fold: 1, hide: v => (this.door_path(v) === '')},
+                {key: 'name', label: 'Machine', wraps: true},
+                {key: 'door', label: 'Socket', fold: 3},
+                {key: 'routes', label: 'Routing'},
+                {key: 'streams', label: 'Streams', fold: 2, hide: v => (v.streams === 0)},
+                {key: 'path', label: 'Path', fold: 1, hide: v => (this.door_path(v) === ''), phone: 'row'},
             ];
         },
         machines: function () {
@@ -137,13 +137,13 @@ const networking_pane = {
         },
         chips: function () {
             const need = this.rules.filter(v => this.need(v)).length;
-            return [{value: 'all', label: 'All', phase: null, count: this.rules.length}, {value: 'ok', label: 'Answer', phase: 'running', count: this.rules.length - need}, {value: 'need', label: 'Needs you', phase: 'failed', count: need}];
+            return [{value: 'all', label: 'All', phase: null, count: this.rules.length}, {value: 'ok', label: 'Active', phase: 'running', count: this.rules.length - need}, {value: 'need', label: 'Issues', phase: 'failed', count: need}];
         },
         foot: function () {
             const need = this.rules.filter(v => this.need(v)).length;
-            const out = [{text: `${this.rules.length} ${(this.rules.length === 1) ? 'name' : 'names'}`, tone: ''}];
+            const out = [{text: `${this.rules.length} ${(this.rules.length === 1) ? 'domain' : 'domains'}`, tone: ''}];
             if (need > 0) {
-                out.push({text: `${need} ${(need === 1) ? 'needs' : 'need'} you`, tone: 'bad'});
+                out.push({text: `${need} ${(need === 1) ? 'issue' : 'issues'}`, tone: 'bad'});
             }
             return out;
         },
@@ -151,8 +151,8 @@ const networking_pane = {
     methods: {
         door_routes_said,
         door_said,
-        click_new_door_name: function () {
-            page_under.open(['new'], 'New door name');
+        click_new_domain: function () {
+            page_under.open(['new'], 'New domain');
         },
         leave: function () {
             page_under.leave();

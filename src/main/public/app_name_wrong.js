@@ -5,13 +5,13 @@ const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 function app_name_wrong(name, names)
 {
     if (name === '') {
-        return 'A name first';
+        return 'Name required';
     }
     if (RE_NAME.test(name) === false) {
-        return 'A name is small letters, digits, - and _, starting with a letter or a digit';
+        return 'a-z 0-9 - _, starting with a letter or a digit';
     }
     if (names.includes(name)) {
-        return `${name} is taken: pick another name`;
+        return `${name} is taken`;
     }
     return '';
 }

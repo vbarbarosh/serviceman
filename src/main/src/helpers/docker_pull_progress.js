@@ -82,7 +82,7 @@ function docker_pull_progress(image)
             if (pulled < names.length) {
                 const ratio = (is_podman && (bytes > 0)) ? download.done/bytes : part_done(layers)/names.length;
                 return {
-                    text: `Downloading ${image} — ${Math.round(ratio*100)}%`,
+                    text: `Pulling ${image}: ${Math.round(ratio*100)}%`,
                     detail: download_detail(download, names.length - pulled, names.length, ratio, time0),
                     ratio,
                     layers: names.length,
@@ -91,7 +91,7 @@ function docker_pull_progress(image)
                     bytes_done: download.done,
                 };
             }
-            return {text: `Unpacking ${image}`, detail: `${format_bytes(download.done)} in ${names.length} layers`, ratio: 1, layers: names.length, pulled, bytes, bytes_done: download.done};
+            return {text: `Extracting ${image}`, detail: `${format_bytes(download.done)} in ${names.length} layers`, ratio: 1, layers: names.length, pulled, bytes, bytes_done: download.done};
         },
     };
 }
@@ -186,9 +186,9 @@ function count(layers, download)
 // a size docker has not said — an estimate, and it says so with a `~`.
 function download_detail(download, left, total, ratio, time0)
 {
-    const said = [`${left} of ${total} layers left`];
+    const said = [`${total - left}/${total} layers`];
     if (download.done > 0) {
-        said.push(`${format_bytes(download.done)} so far`);
+        said.push(format_bytes(download.done));
     }
     if (download.rate > 0) {
         said.push(`${format_bytes(download.rate)}/s`);

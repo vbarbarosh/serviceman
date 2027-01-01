@@ -37,7 +37,7 @@ test('Services on Home counts every one that needs you, as Services does', async
     assert.deepStrictEqual(services_tally_of([git], remotes), {text: '1', state: 'muted', title: ''});
     assert.deepStrictEqual(services_tally_of([], remotes), {text: '0', state: 'muted', title: ''});
     const down = [git, service('reports', {phase: 'failed', error: 'exited'}), service('tasks', {phase: 'stopped', remotes: ['laptop']}), service('docs', {phase: 'stopped'})];
-    assert.deepStrictEqual(services_tally_of(down, remotes), {text: '2 not working', state: 'bad', title: '2 of 4 not working'});
+    assert.deepStrictEqual(services_tally_of(down, remotes), {text: '2 issues', state: 'bad', title: ''});
 });
 
 function problem(key, kind, since, level)

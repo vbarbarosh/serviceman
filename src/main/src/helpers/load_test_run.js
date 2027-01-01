@@ -102,7 +102,7 @@ async function run(app, test, test_run)
     }
     const remote = app.remote_by_name[test.remote];
     if (remote === undefined) {
-        throw new Error(`no remote named ${test.remote}`);
+        throw new Error(`No machine named ${test.remote}`);
     }
     if (test_run.phase === 'stopping') {
         throw new Error('Stopped');

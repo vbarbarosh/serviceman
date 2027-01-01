@@ -10,10 +10,10 @@ async function secret_write(body)
         if (answer.ok && Array.isArray(said.global) && Array.isArray(said.services)) {
             return said;
         }
-        return {error: said.error || `the answer was ${answer.status}, with nothing of the door's to read`};
+        return {error: said.error || `HTTP ${answer.status}`};
     }
     catch {
-        return {error: 'the answer never came back'};
+        return {error: 'No response'};
     }
 }
 

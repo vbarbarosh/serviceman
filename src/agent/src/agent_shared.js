@@ -157,7 +157,7 @@ async function mount_make(ctx, kept, item)
         if (alive) {
             const users = await ctx.system.users_of(item.path, found.source);
             if (users.length > 0) {
-                return Object.assign(item_words(item), {state: 'busy', error: `${item.path} is in use; it changes once nothing holds it`, users, now: (was === undefined) ? null : was.mode});
+                return Object.assign(item_words(item), {state: 'busy', error: `${item.path} is in use`, users, now: (was === undefined) ? null : was.mode});
             }
         }
         // A mount whose program died or stalls answers nothing, not even a close: it is cut off,
@@ -209,11 +209,11 @@ async function path_refused(ctx, item)
     }
     const found = (await ctx.system.mounts()).find(v => v.point === item.path);
     if ((found !== undefined) && (found.type !== FUSE_TYPE)) {
-        return Object.assign(item_words(item), {state: 'taken', error: `${item.path} has another file system on it (${found.type})`});
+        return Object.assign(item_words(item), {state: 'taken', error: `${item.path} is already a mount point (${found.type})`});
     }
     const inside = await ctx.system.folder_names(item.path);
     if ((found === undefined) && (inside !== null) && (inside.length > 0)) {
-        return Object.assign(item_words(item), {state: 'not_empty', error: `${item.path} has files of its own (${inside.slice(0, 3).join(', ')}); the folder mounted over them would hide them`});
+        return Object.assign(item_words(item), {state: 'not_empty', error: `${item.path} is not empty: ${inside.slice(0, 3).join(', ')}`});
     }
     return null;
 }
@@ -227,7 +227,7 @@ async function link_refused(ctx, item)
     if (found.link === null) {
         return null;
     }
-    return Object.assign(item_words(item), {state: 'error', error: `${found.link} is a link to ${found.to}; a shared folder is mounted only at a path with no link in it`});
+    return Object.assign(item_words(item), {state: 'error', error: `${found.link} is a symlink to ${found.to}`});
 }
 
 // A mount the table no longer has: unmounted, unless something holds it, and then kept as
@@ -265,10 +265,10 @@ async function mount_state(ctx, kept, item)
         return Object.assign(item_words(item), {state: 'unmounted'});
     }
     if ((await ctx.system.folder_alive(item.path)) === false) {
-        return Object.assign(item_words(item), {state: 'error', error: `${item.path} stopped answering; it is mounted again within a minute`});
+        return Object.assign(item_words(item), {state: 'error', error: `${item.path} not responding, remounting`});
     }
     if ((was.folder !== item.folder) || (was.mode !== item.mode)) {
-        return Object.assign(item_words(item), {state: 'busy', error: `${item.path} is in use; it changes once nothing holds it`, users: await ctx.system.users_of(item.path, found.source), now: was.mode});
+        return Object.assign(item_words(item), {state: 'busy', error: `${item.path} is in use`, users: await ctx.system.users_of(item.path, found.source), now: was.mode});
     }
     const room = await ctx.system.room_of(item.path);
     return Object.assign(item_words(item), {state: 'mounted', read_only: found.options.includes('ro'), used: room.used, free: room.free});
@@ -294,7 +294,7 @@ async function leaving_of(ctx, kept)
 async function home_up(ctx, home)
 {
     if ((await ctx.system.run(['docker', 'version', '--format', '{{.Server.Version}}'])).code !== 0) {
-        throw refusal(501, 'docker does not answer on this machine; the home runs Redis and Garage in it');
+        throw refusal(501, 'No response from Docker');
     }
     const secrets = home.secrets;
     const base = path.join(ctx.dir, 'home');
@@ -385,7 +385,7 @@ async function ready_wait(ctx, host, port, what)
         }
         await ctx.system.sleep(READY_EVERY_MS);
     }
-    throw refusal(504, `${what} does not answer on ${host}:${port}; docker logs ${(what === 'Redis') ? CONTAINER_REDIS : CONTAINER_GARAGE} says why`);
+    throw refusal(504, `No response from ${what} on ${host}:${port}: docker logs ${(what === 'Redis') ? CONTAINER_REDIS : CONTAINER_GARAGE}`);
 }
 
 // Made once: a volume already in Redis is the one every machine mounts, and is never made again
@@ -394,7 +394,7 @@ async function volume_format(ctx, binary, home, meta)
     const env = Object.assign(access_env(meta, home.secrets.passphrase), {ACCESS_KEY: home.secrets.access_key, SECRET_KEY: home.secrets.secret_key});
     const status = await ctx.system.run([binary, 'status', meta_url(meta)], {env});
     if (status.code === 0) {
-        ctx.say('stdout', `the volume "${VOLUME}" is there already`);
+        ctx.say('stdout', `Volume ${VOLUME} already exists`);
         return;
     }
     // The key is made here and goes into Redis locked by the passphrase; the file is gone again
@@ -465,7 +465,7 @@ async function juicefs_ensure(ctx)
     }
     const arch = await ctx.system.arch();
     if (JUICEFS_ARCHES[arch] === undefined) {
-        throw refusal(501, `juicefs has no release for this machine (${arch})`);
+        throw refusal(501, `No juicefs release for ${arch}`);
     }
     const name = `juicefs-${JUICEFS_VERSION}-linux-${JUICEFS_ARCHES[arch]}.tar.gz`;
     const archive = path.join(ctx.dir, 'bin', name);
@@ -474,7 +474,7 @@ async function juicefs_ensure(ctx)
     try {
         const sum = await ctx.system.sha256_of(archive);
         if (sum !== JUICEFS_SHA256[arch]) {
-            throw new Error(`${name} is not the one juicefs released: its sha256 is ${sum}`);
+            throw new Error(`Checksum mismatch: ${name}, ${sum}`);
         }
         await run_checked(ctx, ['tar', '-xzf', archive, '-C', path.dirname(archive), 'juicefs']);
         await run_checked(ctx, ['mv', path.join(path.dirname(archive), 'juicefs'), binary]);
@@ -578,17 +578,17 @@ function path_checked(value)
 {
     const out = String((value === undefined) ? '' : value);
     if ((path.isAbsolute(out) === false) || (path.normalize(out) !== out) || out.endsWith('/')) {
-        throw refusal(400, 'a path is a full path, like /srv/media');
+        throw refusal(400, 'Not an absolute path');
     }
     if (out === '/') {
-        throw refusal(400, 'the root of the disk is the system\'s own; a shared folder goes in a folder of its own, like /srv/shared');
+        throw refusal(400, 'Invalid path: /');
     }
     if (out.split('/').length < 3) {
-        throw refusal(400, `${out} is a folder of the system's own; a shared folder goes one level deeper, like ${out}/shared`);
+        throw refusal(400, `System folder: ${out}`);
     }
     const under = PATHS_REFUSED.find(v => (out === v) || out.startsWith(`${v}/`));
     if (under !== undefined) {
-        throw refusal(400, `${out} is under ${under}, the system's own`);
+        throw refusal(400, `System folder: ${under}`);
     }
     return out;
 }

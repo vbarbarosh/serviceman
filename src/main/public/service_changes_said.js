@@ -31,10 +31,10 @@ function service_changes_said(was, now, said)
     }
 
     // An address and a socket file are one thing said two ways: the file is the one that counts
-    out.push(...pair_changed('answers at', was.socket || was.upstream, now.socket || now.upstream));
+    out.push(...pair_changed('upstream', was.socket || was.upstream, now.socket || now.upstream));
     out.push(...pair_changed('machine', places_text(was.places, said.place), places_text(now.places, said.place)));
-    out.push(...pair_changed('pid 1', init_text(was.init), init_text(now.init)));
-    out.push(...pair_changed('fetched', prepull_text(was.prepull), prepull_text(now.prepull)));
+    out.push(...pair_changed('init', init_text(was.init), init_text(now.init)));
+    out.push(...pair_changed('pre-pull', prepull_text(was.prepull), prepull_text(now.prepull)));
     out.push(...devices_changed(was.devices, now.devices));
     for (const [name, label] of LINES.filter(v => (was[v[0]] !== now[v[0]]))) {
         out.push(`${label} ${change_word(was[name], now[name])}`);
@@ -47,26 +47,26 @@ function service_changes_said(was, now, said)
 
     out.push(...values_changed(was.env_kept.concat(was.env), now.env_kept.concat(now.env), 'variable'));
     out.push(...texts_changed('address', was.hosts.map(v => v.text), now.hosts.map(v => v.text)));
-    out.push(...pair_changed('its path', path_text(was.strip_prefix), path_text(now.strip_prefix)));
-    out.push(...pair_changed('sign-in', was.auth, now.auth), ...pair_changed('hands over to', was.redirect, now.redirect));
+    out.push(...pair_changed('strip prefix', path_text(was.strip_prefix), path_text(now.strip_prefix)));
+    out.push(...pair_changed('auth', was.auth, now.auth), ...pair_changed('redirect', was.redirect, now.redirect));
     out.push(...texts_changed('path', was.volumes.map(volume_text), now.volumes.map(volume_text)));
-    out.push(...values_changed(was.secrets, now.secrets, 'secret').map(v => (v.startsWith('a secret') ? v : `secret ${v}`)));
+    out.push(...values_changed(was.secrets, now.secrets, 'secret').map(v => ((v === 'unnamed secret') ? v : `secret ${v}`)));
 
-    out.push(...pair_changed('copies', copies_text(was), copies_text(now)));
-    out.push(...pair_changed('each takes', was.concurrency || 'any', now.concurrency || 'any'));
+    out.push(...pair_changed('instances', copies_text(was), copies_text(now)));
+    out.push(...pair_changed('concurrency', was.concurrency || 'any', now.concurrency || 'any'));
     if (POOL.some(v => (was[v] !== now[v]))) {
-        out.push('how it grows and shrinks changed');
+        out.push('autoscale changed');
     }
     out.push(...targets_changed(was.brought, now.brought, said.place));
     return out;
 }
 
-// A device by its name, and the video card in words
+// A device by its name, and the video card as GPU
 function devices_changed(was, now)
 {
     const out = texts_changed('device', was.filter(v => (v !== 'gpu')), now.filter(v => (v !== 'gpu')));
     if (was.includes('gpu') !== now.includes('gpu')) {
-        out.push(`video card ${now.includes('gpu') ? 'added' : 'removed'}`);
+        out.push(`GPU ${now.includes('gpu') ? 'added' : 'removed'}`);
     }
     return out;
 }
@@ -88,7 +88,7 @@ function values_changed(was, now, what)
             met.push(found);
         }
         if (row.name === '') {
-            out.push(...((value_of(row) === '') ? [] : [`a ${what} with no name yet`]));
+            out.push(...((value_of(row) === '') ? [] : [`unnamed ${what}`]));
         }
         else if (found === undefined) {
             out.push(`${row.name} added`);
@@ -112,14 +112,14 @@ function value_of(row)
 // Its port on other machines, each by the machine
 function targets_changed(was, now, place)
 {
-    const out = pair_changed('port on other machines', was.port, now.port);
+    const out = pair_changed('port forwards', was.port, now.port);
     for (const target of now.targets) {
         const found = was.targets.find(v => (v.key === target.key));
         if ((found === undefined) || (target_text(found) !== target_text(target))) {
-            out.push(`port on ${target_name(target, place)} ${(found === undefined) ? 'added' : 'changed'}`);
+            out.push(`forward to ${target_name(target, place)} ${(found === undefined) ? 'added' : 'changed'}`);
         }
     }
-    out.push(...was.targets.filter(v => now.targets.every(vv => (vv.key !== v.key))).map(v => `port on ${target_name(v, place)} removed`));
+    out.push(...was.targets.filter(v => now.targets.every(vv => (vv.key !== v.key))).map(v => `forward to ${target_name(v, place)} removed`));
     return out;
 }
 
@@ -131,29 +131,29 @@ function target_text(target)
 function target_name(target, place)
 {
     if (target.remote === null) {
-        return 'this host';
+        return 'serviceman host';
     }
-    return (target.remote === '') ? 'a machine not picked yet' : place(target.remote);
+    return (target.remote === '') ? 'unknown machine' : place(target.remote);
 }
 
 function places_text(places, place)
 {
-    return places.map(v => v.text).filter(v => (v !== '')).map(place).join(', then ');
+    return places.map(v => v.text).filter(v => (v !== '')).map(place).join(', ');
 }
 
 function init_text(on)
 {
-    return on ? 'docker\'s init' : 'the image itself';
+    return on ? 'Docker' : 'image';
 }
 
 function prepull_text(on)
 {
-    return on ? 'before the first visit' : 'at the first visit';
+    return on ? 'on' : 'off';
 }
 
 function path_text(is_off)
 {
-    return is_off ? 'taken off' : 'left on';
+    return is_off ? 'on' : 'off';
 }
 
 function volume_text(row)
@@ -164,7 +164,7 @@ function volume_text(row)
 function copies_text(model)
 {
     const max = model.max || '1';
-    return ((model.min === '') || (model.min === max)) ? max : `${model.min} to ${max}`;
+    return ((model.min === '') || (model.min === max)) ? max : `${model.min}–${max}`;
 }
 
 export default service_changes_said;

@@ -36,7 +36,7 @@ describe('A file browser opens a folder picked from a list | stories', function 
         // Her server, a folder of the machine: the form as she filled it so far
         const form = component_drive(await page_import('app_file_browser_add.js'), {tiles: [{value: 'server', title: 'Server', away: false, icon: ''}], names: [], suffix: 'localhost'});
         Object.assign(form, {from: 'machine', step: 1, name: 'photos'});
-        assert.deepStrictEqual(form.step_ok, {ok: false, why: 'A full path, like /srv/photos'});
+        assert.deepStrictEqual(form.step_ok, {ok: false, why: 'Absolute path: /srv/photos'});
         const {vm, emitted} = await field_open(t, {modelValue: form.path, base: form.files_base, use_row: true, full: true});
 
         // A file is no folder, and the form stays where it is
@@ -46,16 +46,16 @@ describe('A file browser opens a folder picked from a list | stories', function 
         await vm.$nextTick();
         Object.assign(form, {path: told(emitted, 'update:modelValue'), found: told(emitted, 'found')});
         assert.deepStrictEqual([form.path_says.tone, form.step_ok.ok], ['bad', false]);
-        assert.match(form.path_says.text, /2026\.txt is a file: pick a folder$/);
+        assert.match(form.path_says.text, /^Not a folder$/);
 
         // One press each: up twice, into the photos, and Use
         write(vm, `${srv}/taxes/`);
         await rig.until(() => vm.reading === false, 'the server lists her taxes again');
-        for (const name of [`Up to ${srv}`, 'photos']) {
+        for (const name of ['..', 'photos']) {
             await vm.take(vm.rows.find(v => v.name === name));
             await rig.until(() => vm.reading === false, `the server lists ${name}`);
         }
-        assert.deepStrictEqual(vm.rows.map(v => v.name), [`Use ${srv}/photos`, `Up to ${srv}`, '2025', '2026']);
+        assert.deepStrictEqual(vm.rows.map(v => v.name), [`Use ${srv}/photos`, '..', '2025', '2026']);
         await vm.take(vm.rows[0]);
         assert.strictEqual(vm.open, false);
         Object.assign(form, {path: told(emitted, 'update:modelValue'), found: told(emitted, 'found')});

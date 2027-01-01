@@ -13,7 +13,7 @@ function service_state_word(service, remotes = [])
 {
     const away = machine_away_of(service, remotes);
     if (away !== null) {
-        return machine_is_new(away) ? 'machine not connected yet' : 'machine offline';
+        return machine_is_new(away) ? 'machine not connected' : 'machine offline';
     }
     if (service.doing !== null) {
         return service.doing;
@@ -21,7 +21,7 @@ function service_state_word(service, remotes = [])
     const silent = service_silent(service).length;
     if (silent > 0) {
         const well = service.instances.filter(v => v.phase === 'running').length - silent;
-        return (well === 0) ? 'no answer' : `${well} of ${well + silent} ${(well === 1) ? 'answers' : 'answer'}`;
+        return (well === 0) ? 'no response' : `${well}/${well + silent} healthy`;
     }
     if (service.phase === 'running') {
         return {files: 'served', external: 'answers'}[service.type] || 'running';

@@ -52,7 +52,7 @@ test('Services: the find box finds by name, kind, machine, address or image, and
     assert.deepStrictEqual(['charts', 'grafana', 'app folder', 'falkenstein', 'router.local', 'metrics.example', '11.2.0', 'nothing'].map(v => found(v).join(' ')), [
         'grafana',
         'grafana',
-        'crm holiday-map',
+        'crm',
         'backup crm',
         'router',
         'grafana',
@@ -123,7 +123,7 @@ test('Settings of every app: their page at each of its names, the wall in front,
 
     // Off the tailnet their page is on this computer alone, and a name a service has is that service's
     const off = component_drive(apps_every, {state: state_of({tailnet, apps: {ports: null}})});
-    assert.deepStrictEqual([off.tailnet_on, off.page_links.map(v => v.where)], [false, ['on this computer']]);
+    assert.deepStrictEqual([off.tailnet_on, off.page_links.map(v => v.where)], [false, ['localhost']]);
     const taken = state_of({services: [{name: 'apps', type: 'files', publish: {host: 'apps.localhost'}}]});
     assert.deepStrictEqual(component_drive(apps_every, {state: taken}).page_links, []);
 });

@@ -3,7 +3,7 @@ import format_ms_short from './format_ms_short.js';
 
 // Under this a span says its seconds too
 const SECONDS_MS = 60000;
-const WHY_ENDED = 'it ended by itself';
+const WHY_ENDED = 'exited';
 
 // What was then, in the words of the box over a service's days: {when, said},
 // `10:02 – 10:24` and `ran 22m · slept: idle for 10m`. A run says how it ended, by what came
@@ -24,7 +24,7 @@ function uptime_span_said(spans, index, day, since)
     const from = `${is_cut ? 'before ' : ''}${time_said(span.since, day, has_seconds)}`;
     const to = is_now ? 'now' : time_said(span.until, day, has_seconds);
     if (span.state === 'unknown') {
-        return {when: `until ${to}`, said: 'not known: serviceman\'s log begins then'};
+        return {when: `until ${to}`, said: 'no data'};
     }
     return {when: `${from} – ${to}`, said: said_of(span, is_now ? null : spans[index + 1], `${is_cut ? 'over ' : ''}${took}`)};
 }
@@ -35,22 +35,22 @@ function said_of(span, next, took)
     const {state, why, starts} = span;
     switch (state) {
     case 'running':
-        return (next === null) ? `running for ${took}` : `ran ${took} · ${end_said(next)}`;
+        return (next === null) ? `running ${took}` : `ran ${took} · ${end_said(next)}`;
     case 'starting':
         if (next === null) {
-            return `starting for ${took}`;
+            return `starting ${took}`;
         }
-        return (next.state === 'running') ? `started in ${took}` : `was starting for ${took} · ${end_said(next)}`;
+        return (next.state === 'running') ? `started in ${took}` : `starting ${took} · ${end_said(next)}`;
     case 'asleep':
-        return joined([(next === null) ? `asleep for ${took}` : `slept ${took}`, why]);
+        return joined([`asleep ${took}`, why]);
     case 'stopped':
-        return joined((why === 'by hand') ? [`stopped by hand ${took}`] : [`stopped ${took}`, why]);
+        return joined((why === 'by hand') ? [`stopped ${took}`] : [`stopped ${took}`, why]);
     case 'failed':
         return joined([(starts === undefined) ? `failed, down ${took}` : `${starts} starts failed, down ${took}`, why]);
     case 'away':
-        return `${(why === '') ? 'its machine' : why} was away ${took}`;
+        return `${why || 'machine'} offline ${took}`;
     default:
-        return joined([`serviceman was off ${took}`, why]);
+        return joined([`serviceman down ${took}`, why]);
     }
 }
 
@@ -60,11 +60,11 @@ function end_said({state, why})
     if (why.startsWith(WHY_ENDED)) {
         return why;
     }
-    const words = {asleep: 'slept', stopped: (why === 'by hand') ? 'stopped by hand' : 'stopped', failed: 'failed'}[state];
+    const words = {asleep: 'slept', stopped: 'stopped', failed: 'failed'}[state];
     if (words !== undefined) {
         return ((why === '') || (why === 'by hand')) ? words : `${words}: ${why}`;
     }
-    return {running: 'came up', starting: 'then started anew', away: `then ${why || 'its machine'} was away`, off: 'then serviceman was off'}[state] ?? '';
+    return {running: 'started', starting: 'restarted', away: `${why || 'machine'} offline`, off: 'serviceman down'}[state] ?? '';
 }
 
 function joined(parts)

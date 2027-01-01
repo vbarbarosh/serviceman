@@ -12,15 +12,15 @@ import remote_fs_base from './remote_fs_base.js';
 const shared_mount_fields = {
     template: `
 <div class="sf-field">
-    <label for="sf-path">Its folder on {{ remote || 'the machine' }}</label>
-    <folder-field id="sf-path" :model-value="path" :base="files_base" :where="remote" none_says="it will be made" use_row empty :own="own" full class="sf-mono" placeholder="/srv/media" @update:model-value="$emit('update:path', $event)" @found="found = $event"/>
-    <p class="sf-hint" :class="says.tone">{{ says.text }}</p>
+    <label for="sf-path">Folder</label>
+    <folder-field id="sf-path" :model-value="path" :base="files_base" :where="remote" none_says="will be created" use_row empty :own="own" full class="sf-mono" placeholder="/srv/media" @update:model-value="$emit('update:path', $event)" @found="found = $event"/>
+    <p v-if="(says.text !== '')" class="sf-hint" :class="says.tone">{{ says.text }}</p>
 </div>
 <div class="sf-inline">
-    <b>On {{ remote || 'the machine' }} it is</b>
+    <b>Mode</b>
     <span class="seg" role="radiogroup" aria-label="Mode">
-        <button type="button" role="radio" :class="{on: (mode === 'rw')}" :aria-checked="(mode === 'rw')" @click="$emit('update:mode', 'rw')">read and write</button>
-        <button type="button" role="radio" :class="{on: (mode === 'ro')}" :aria-checked="(mode === 'ro')" @click="$emit('update:mode', 'ro')">read only</button>
+        <button type="button" role="radio" :class="{on: (mode === 'rw')}" :aria-checked="(mode === 'rw')" @click="$emit('update:mode', 'rw')">read-write</button>
+        <button type="button" role="radio" :class="{on: (mode === 'ro')}" :aria-checked="(mode === 'ro')" @click="$emit('update:mode', 'ro')">read-only</button>
     </span>
 </div>
 `,
@@ -41,7 +41,7 @@ const shared_mount_fields = {
             return remote_fs_base(this.remote);
         },
         says: function () {
-            return folder_found_said(this.found, this.path, '') || {text: 'a path that holds files is refused: the folder would hide them', tone: ''};
+            return folder_found_said(this.found, this.path, '') || {text: ((this.own !== '') && (this.path === this.own)) ? '' : 'Must be empty', tone: ''};
         },
     },
 };

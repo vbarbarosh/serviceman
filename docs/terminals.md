@@ -84,7 +84,7 @@ until the joiner sends a resize, so a short join (a read, a line typed) does not
 80×24 and back; a new one starts at 80×24.
 
 - A name that is not running is made. Names are letters, digits, `-` and `_`.
-- The first message is text, json: `{"type": "note", "text": "the terminal work on laptop: …", "ok": true}`.
+- The first message is text, json: `{"type": "note", "text": "Terminal work on laptop", "ok": true}`.
 - Every message after it is binary: the terminal's bytes, escapes and all, for xterm.js or a
   real tty to draw. The first of them is the screen as it stands with the lines above it, so a
   terminal joined again shows what it printed before, and scrolls back through it.
@@ -113,7 +113,7 @@ The control page answers only the machine it runs on: a program there connects; 
 machine is refused (`control.exposed` opens it, behind a wall of your own). It wants the
 owner's token, as `Authorization: Bearer <token>` (`bin/owner-token` prints it), or an agent's
 token with the `terminals` right on that machine, made on the **Tokens** tab with **Terminals** set to write: such a token joins
-and makes kept terminals of its machines and opens no other shell. One set to **Fenced**, the right
+and makes kept terminals of its machines and opens no other shell. One set to **Sandboxed**, the right
 `terminals_fenced`, does so with terminals that see its folders alone, and with no other
 ([A fenced terminal](deploy.md#a-fenced-terminal)). What it is shown and every line
 it enters is recorded, in serviceman's `data/`, out of its reach on every machine but serviceman's

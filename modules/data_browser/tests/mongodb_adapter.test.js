@@ -62,7 +62,7 @@ test('a real MongoDB: its collections, a page of documents, a filter, a sort, th
     for (const text of ['ObjectId(\'000000000000000000000000\')', '{$ne: null}', '{$gt: {}}', '/./', '"3"']) {
         assert.deepStrictEqual(await adapter.document({collection: 'items', id: adapter.id_from_text(text)}), {item: null}, text);
     }
-    await assert.rejects(adapter.document({collection: 'nothing', id: 7}), {status: 400, message: `no collection called nothing in ${DATABASE}`});
+    await assert.rejects(adapter.document({collection: 'nothing', id: 7}), {status: 400, message: `No collection nothing in ${DATABASE}`});
 
     // A pipeline: a page of what it makes, with whether a next page is there
     const grouped = await adapter.aggregate({collection: 'items', pipeline: '[{$match: {n: {$lt: 100}}}, {$group: {_id: \'$even\', n: {$sum: 1}}}, {$sort: {_id: 1}}]', skip: 0, limit: 50});
@@ -88,11 +88,11 @@ test('a real MongoDB: its collections, a page of documents, a filter, a sort, th
     await adapter.remove({collection: 'items', id: added.id});
     await assert.rejects(adapter.remove({collection: 'items', id: added.id}), {status: 400, message: 'it is not there any more: deleted since the page was read'});
     await assert.rejects(adapter.insert({collection: 'evens', document: '{n: 1}'}), {status: 400, message: /view/});
-    await assert.rejects(adapter.insert({collection: 'items', document: '[1]'}), {status: 400, message: 'the document is a document in braces, {…}'});
+    await assert.rejects(adapter.insert({collection: 'items', document: '[1]'}), {status: 400, message: 'document must be an object: {…}'});
     assert.strictEqual((await adapter.collections()).find(v => v.name === 'items').count, 121, 'as many as before');
 
     await assert.rejects(adapter.documents({collection: 'items', filter: '{n: {$foo: 1}}', sort: '', fields: '', skip: 0, limit: 50}), {status: 400, message: 'unknown operator: $foo'});
-    await assert.rejects(adapter.documents({collection: 'nothing', filter: '', sort: '', fields: '', skip: 0, limit: 50}), {status: 400, message: `no collection called nothing in ${DATABASE}`});
+    await assert.rejects(adapter.documents({collection: 'nothing', filter: '', sort: '', fields: '', skip: 0, limit: 50}), {status: 400, message: `No collection nothing in ${DATABASE}`});
     // Its own user sees its database alone
     await assert.rejects(adapter.documents({collection: 'system.users', filter: '', sort: '', fields: '', skip: 0, limit: 50}), {status: 400});
 });
@@ -148,7 +148,7 @@ test('a real MongoDB: an edit saves the fields it changes alone, and never over 
     // nothing saved; NumberDecimal('10.50') made the double 10.5 is a change
     const three = await text_read(3);
     other('d.orders.updateOne({_id: 3}, {$set: {status: \'shipped\', total: 10.5}});');
-    await assert.rejects(adapter.replace({collection: 'orders', id: 3, document: text_changed(three, [['status: "new"', 'status: "paid"'], ['NumberDecimal(\'10.50\')', 'NumberDecimal(\'11.50\')'], ['score: 7', 'score: 8']]), was: three}), {status: 409, message: 'it changed since it was read, by another hand: status is "shipped" now, total is 10.5 now', changed: ['status', 'total']});
+    await assert.rejects(adapter.replace({collection: 'orders', id: 3, document: text_changed(three, [['status: "new"', 'status: "paid"'], ['NumberDecimal(\'10.50\')', 'NumberDecimal(\'11.50\')'], ['score: 7', 'score: 8']]), was: three}), {status: 409, message: 'Changed by someone else: status is "shipped" now, total is 10.5 now', changed: ['status', 'total']});
     assert.deepStrictEqual([(await stored(3)).status, (await stored(3)).score], ['shipped', 7], 'nothing saved');
     // To a field it leaves out, or adds: refused too; to another field: kept, the edit beside it
     const four = await text_read(4);

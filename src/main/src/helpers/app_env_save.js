@@ -19,10 +19,10 @@ async function app_env_save(app, service, name, value)
         return;
     }
     if (is_there === false) {
-        throw Object.assign(new Error(`no variable ${name} is kept for ${service.name}`), {status: 404});
+        throw Object.assign(new Error(`No variable ${name}`), {status: 404});
     }
     if ((service.state.work !== null) || app.files_sending.has(service.name)) {
-        throw Object.assign(new Error(`${service.name} is busy ${service.state.work || 'taking a zip'}: try again when it is done`), {status: 409});
+        throw Object.assign(new Error(`Busy: ${service.state.work || 'upload in progress'}`), {status: 409});
     }
     const remote = remote_from_instance(app, service, service.state.instances[0]);
     const changes = app_env_read(Buffer.from(JSON.stringify({[name]: value})));

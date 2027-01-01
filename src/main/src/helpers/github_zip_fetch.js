@@ -31,7 +31,7 @@ async function github_zip_fetch(given, file, limit_bytes, signal, token)
             if (answer.status === 404) {
                 continue;
             }
-            throw failure(502, `GitHub answered ${answer.status} for ${name}: try again in a while`);
+            throw failure(502, `GitHub: HTTP ${answer.status} for ${name}`);
         }
         try {
             await body_file_write(stream.Readable.fromWeb(answer.body), file, limit_bytes);
@@ -42,7 +42,7 @@ async function github_zip_fetch(given, file, limit_bytes, signal, token)
         return words.slice(i).join('/');
     }
     const branch = (given.words.length === 0) ? '' : ` with a branch ${given.words[0]}`;
-    throw failure(404, `GitHub has no public repository ${name}${branch}: a private one needs a token`);
+    throw failure(404, `No public repository ${name}${branch}: a private one needs a token`);
 }
 
 async function zip_ask(name, words, signal, token)
@@ -59,7 +59,7 @@ async function zip_ask(name, words, signal, token)
     catch (error) {
         // fetch says "fetch failed", and what failed in its cause
         const why = (error.cause === undefined) ? error : error.cause;
-        throw failure(502, `GitHub could not be reached: ${why.message || why.code}`);
+        throw failure(502, `GitHub unreachable: ${why.message || why.code}`);
     }
 }
 

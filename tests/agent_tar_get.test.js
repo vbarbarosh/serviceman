@@ -72,9 +72,9 @@ test('a link is made as it was, a link there already is made already, any other 
     assert.deepStrictEqual(await agent_link_create({path: path.join(dir, 'a', 'lib'), target: '../src'}), {created: true});
     assert.strictEqual(fs.readlinkSync(path.join(dir, 'a', 'lib')), '../src');
     assert.deepStrictEqual(await agent_link_create({path: path.join(dir, 'a', 'lib'), target: '../src'}), {created: false});
-    await assert.rejects(agent_link_create({path: path.join(dir, 'a', 'lib'), target: '/etc'}), /lib is there already, and is not that link/);
+    await assert.rejects(agent_link_create({path: path.join(dir, 'a', 'lib'), target: '/etc'}), /^Error: lib already exists, not that symlink$/);
     fs.writeFileSync(path.join(dir, 'file.txt'), 'mine');
-    await assert.rejects(agent_link_create({path: path.join(dir, 'file.txt'), target: 'x'}), /is there already/);
+    await assert.rejects(agent_link_create({path: path.join(dir, 'file.txt'), target: 'x'}), /already exists/);
     assert.strictEqual(fs.readFileSync(path.join(dir, 'file.txt'), 'utf8'), 'mine');
     await assert.rejects(agent_link_create({path: path.join(dir, 'x'), target: ''}), /its target is empty/);
 });

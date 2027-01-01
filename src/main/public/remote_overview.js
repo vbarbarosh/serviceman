@@ -16,14 +16,14 @@ const remote_overview = {
     template: `
 <article id="detail" class="ov-pane">
     <div class="ov">
-        <p v-if="(unanswered_said !== '')" class="alert">{{ unanswered_said }}. What is below waits for it.</p>
-        <p v-if="view.error" class="alert"><strong>Last error</strong> · {{ view.error }}</p>
+        <p v-if="(unanswered_said !== '')" class="alert">{{ unanswered_said }}</p>
+        <p v-if="view.error" class="alert"><strong>Last error:</strong> {{ view.error }}</p>
         <p v-if="servermon_text" class="alert">{{ servermon_text }}</p>
-        <p v-if="(view.machine === null)" class="muted">Nothing is known about this machine yet: what it is and its history show here once its agent dials in.</p>
+        <p v-if="(view.machine === null)" class="muted">Not connected</p>
         <remote-charts v-if="(view.machine !== null)" :view="view" :charts="charts" @range="$emit('range', $event)" @tab="$emit('tab', $event)"/>
         <remote-machine v-if="(view.machine !== null)" :key="('machine-' + view.name)" :view="view" @tab="$emit('tab', $event)"/>
         <details class="card ov-raw" :open="raw_open">
-            <summary @click.prevent="raw_toggle"><svg class="fold-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b>Raw state</b><span class="muted">everything serviceman knows of it, as JSON</span><button type="button" @click.stop.prevent="raw_copy">{{ (copied ? 'Copied' : 'Copy') }}</button></summary>
+            <summary @click.prevent="raw_toggle"><svg class="fold-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b>JSON</b><button type="button" data-words="Copy Copied" @click.stop.prevent="raw_copy">{{ (copied ? 'Copied' : 'Copy') }}</button></summary>
             <pre v-if="raw_open">{{ raw }}</pre>
         </details>
     </div>
@@ -50,11 +50,11 @@ const remote_overview = {
                 return null;
             }
             if (machine.servermon.state === 'off') {
-                return 'No numbers: servermon does not run here, as the agent keeps no log folder (SERVICEMAN_LOG_DIR).';
+                return 'No metrics: SERVICEMAN_LOG_DIR is not set';
             }
             if (machine.servermon.state === 'silent') {
                 const last_at = machine.servermon.last_at;
-                return `No numbers: servermon ${(last_at === null) ? 'has written nothing yet' : `has been silent since ${clock_of(last_at)}`}. The agent starts it again within a minute.`;
+                return `No metrics: servermon ${(last_at === null) ? 'has no data' : `silent since ${clock_of(last_at)}`}`;
             }
             return null;
         },

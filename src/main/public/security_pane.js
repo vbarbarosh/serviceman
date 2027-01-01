@@ -5,18 +5,18 @@ import machine_icon_of from './machine_icon_of.js';
 import moment_of from './moment_of.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
+import plural from './plural.js';
 import remote_state_text from './remote_state_text.js';
 import state_pill from './state_pill.js';
 
 // The tone of each state, as a pill draws it
 const TONES = {ok: 'run', warn: 'busy', bad: 'bad', none: 'idle'};
-// The tab of a machine's page that mends a check, by the name its button shows
-const TAB_NAMES = {firewall: 'Firewall', docker: 'Docker', shell: 'Shell', configure: 'Configure', vulnerabilities: 'Vulnerabilities'};
+
 // A check a column, the last folding first on a narrow screen; a machine with nothing to show
 // says why across them
 const COLUMNS = [
-    {key: 'name', label: 'Remote', wraps: true},
-    {key: 'open', label: 'Open to the internet', fold: 7, phone: 'row', spread: v => (v.checks.length === 0) ? ['firewall', 'ssh', 'updates', 'auto', 'system', 'vulnerabilities'] : []},
+    {key: 'name', label: 'Machine', wraps: true},
+    {key: 'open', label: 'Open ports', fold: 7, phone: 'row', spread: v => (v.checks.length === 0) ? ['firewall', 'ssh', 'updates', 'auto', 'system', 'vulnerabilities'] : []},
     {key: 'firewall', label: 'Firewall', fold: 4, phone: 'row'},
     {key: 'ssh', label: 'SSH', fold: 5, phone: 'row'},
     {key: 'updates', label: 'Updates', fold: 3, phone: 'row'},
@@ -29,7 +29,7 @@ const COLUMNS = [
 // as the last look at it found. A click on a row opens its page, /security/<name>: what stands
 // behind each check, and what mends it, a click where the machine's root half can (ssh's
 // passwords, automatic updates), else the tab of the machine's page that does. Each machine is
-// looked at once an hour and when it connects; Check now looks at every one, as Health's does.
+// looked at once an hour and when it connects; Check looks at every one, as Health's does.
 const security_pane = {
     template: `
 <article id="detail" class="list security">
@@ -37,13 +37,13 @@ const security_pane = {
         <template #state><span v-if="(summary.text !== '')" class="page-head-count" :class="summary.state">{{ summary.text }}</span></template>
         <template #acts>
             <span class="page-head-when" :title="checked_title"><span v-if="(looking > 0)" class="spin"/>{{ checked_text }}</span>
-            <button type="button" :disabled="(asking || checking)" @click="check_again"><span v-if="(asking || checking)" class="spin"/><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>{{ ((asking || checking) ? 'Checking…' : 'Check now') }}</button>
+            <button type="button" :disabled="(asking || checking)" @click="check_again"><span v-if="(asking || checking)" class="spin"/><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg><span data-words="Check Checking…">{{ ((asking || checking) ? 'Checking…' : 'Check') }}</span></button>
         </template>
     </page-head>
     <p v-if="(error !== null)" class="alert">{{ error }}</p>
-    <data-table :columns="COLUMNS" :rows="rows_shown" :rows_all="rows" :known="(security !== null)" row_key="remote" :row_class="row_class" :under="[]" :name_of="(row => row.name)" framed :total="rows.length" :foot="foot" empty_icon="&lt;path d=&quot;M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z&quot;/&gt;" empty_title="No machines yet" empty="A machine is looked at once its agent dials in.">
+    <data-table :columns="COLUMNS" :rows="rows_shown" :rows_all="rows" :known="(security !== null)" row_key="remote" :row_class="row_class" :under="[]" :name_of="(row => row.name)" framed :total="rows.length" :foot="foot" empty_icon="&lt;path d=&quot;M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z&quot;/&gt;" empty_title="No machines">
         <template #tools>
-            <input v-model.trim="filter" type="search" placeholder="Find a machine" aria-label="Find a machine by its name" spellcheck="false">
+            <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter by its name" spellcheck="false">
             <span class="dt-chips">
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     <span v-if="(chip.phase !== null)" class="dot" :class="chip.phase"/>
@@ -61,14 +61,14 @@ const security_pane = {
                     <state-pill :tone="tone_of(check.state)" :text="check.text"/>
                     <span v-if="(more && (check.detail !== null))" class="dt-detail">{{ check.detail }}</span>
                     <span v-if="(more && (asking_mend === mend_key(row, check)))" class="dt-confirm">{{ check.mend.confirm }} <button type="button" class="danger" @click="mend(row, check)">{{ check.mend.label }}</button><button type="button" @click="asking_mend = null">Cancel</button></span>
-                    <button v-else-if="(more && (check.mend !== null) && (row.phase === 'online'))" type="button" class="security-mend primary" :disabled="(mending_of(row) !== null)" @click="mend_ask(row, check)"><span v-if="(mending_of(row) === check.mend.key)" class="spin"/>{{ ((mending_of(row) === check.mend.key) ? check.mend.doing : check.mend.label) }}</button>
-                    <button v-else-if="(more && (check.tab !== null) && (check.state !== 'ok') && (row.phase === 'online'))" type="button" class="security-mend" @click="$emit('tab', {remote: row.remote, tab: check.tab})">Open {{ TAB_NAMES[check.tab] }}</button>
+                    <button v-else-if="(more && (check.mend !== null) && (row.phase === 'online'))" type="button" class="security-mend primary" :disabled="(mending_of(row) !== null)" @click="mend_ask(row, check)"><span v-if="(mending_of(row) === check.mend.key)" class="spin"/>{{ check.mend.label }}</button>
+                    <button v-else-if="(more && (check.tab !== null) && (check.state !== 'ok') && (row.phase === 'online'))" type="button" class="security-mend" @click="$emit('tab', {remote: row.remote, tab: check.tab})">Open</button>
                     <span v-if="(more && (mend_errors[mend_key(row, check)] !== undefined))" class="dt-detail bad">{{ mend_errors[mend_key(row, check)] }}</span>
                 </div>
             </template>
         </template>
         <template #actions="{row}">
-            <button type="button" @click="$emit('remote', row.remote)">The machine's page</button>
+            <button type="button" @click="$emit('remote', row.remote)">Open machine</button>
         </template>
     </data-table>
 </article>
@@ -77,14 +77,14 @@ const security_pane = {
     props: ['state'],
     emits: ['remote', 'tab'],
     data: function () {
-        // asked: Check now was pressed and its looks have not shown in the status yet, so the
+        // asked: Check was pressed and its looks have not shown in the status yet, so the
         // button says Checking from the click on, not a second later
         // mends: the mend a click started on each machine, until a look after it shows; the
         // status says it too, for a page opened meanwhile. mend_errors: why one failed, by
         // machine and check, under that check; asking_mend: the one whose question stands in
         // its button's place, by machine and check
         // filter, show: the find box and the chip picked, all, bad or warn
-        return {COLUMNS, TAB_NAMES, asking: false, asked: false, error: null, mends: {}, mend_errors: {}, asking_mend: null, filter: '', show: 'all'};
+        return {COLUMNS, asking: false, asked: false, error: null, mends: {}, mend_errors: {}, asking_mend: null, filter: '', show: 'all'};
     },
     computed: {
         security: function () {
@@ -99,27 +99,27 @@ const security_pane = {
             return this.rows.filter(v => ((this.show === 'all') || (v.state === this.show)) && ((word === '') || v.name.toLowerCase().includes(word)));
         },
         chips: function () {
-            return [{value: 'all', label: 'All', phase: null, count: this.rows.length}, {value: 'bad', label: 'To mend', phase: 'failed', count: this.state_count('bad')}, {value: 'warn', label: 'To look at', phase: 'stopping', count: this.state_count('warn')}];
+            return [{value: 'all', label: 'All', phase: null, count: this.rows.length}, {value: 'bad', label: 'Critical', phase: 'failed', count: this.state_count('bad')}, {value: 'warn', label: 'Warnings', phase: 'stopping', count: this.state_count('warn')}];
         },
-        // The footer: how many machines, to mend, to look at, not looked at
+        // The footer: how many machines, critical, with warnings, not checked
         foot: function () {
             const unlooked = this.rows.filter(v => v.checks.length === 0).length;
-            const out = [{text: `${this.rows.length} ${(this.rows.length === 1) ? 'machine' : 'machines'}`, tone: ''}];
+            const out = [{text: plural(this.rows.length, '# machine', '# machines'), tone: ''}];
             if (this.state_count('bad') > 0) {
-                out.push({text: `${this.state_count('bad')} to mend`, tone: 'bad'});
+                out.push({text: `${this.state_count('bad')} critical`, tone: 'bad'});
             }
             if (this.state_count('warn') > 0) {
-                out.push({text: `${this.state_count('warn')} to look at`, tone: 'warn'});
+                out.push({text: plural(this.state_count('warn'), '# warning', '# warnings'), tone: 'warn'});
             }
             if (unlooked > 0) {
-                out.push({text: `${unlooked} not looked at`, tone: ''});
+                out.push({text: `${unlooked} not checked`, tone: ''});
             }
             return out;
         },
         checking: function () {
             return this.asked || ((this.security !== null) && this.security.checking);
         },
-        // What is to mend and what to look at, counted over every machine's checks
+        // What is critical and what is a warning, counted over every machine's checks
         summary: function () {
             if ((this.security === null) || this.rows.every(v => v.checks.length === 0)) {
                 return {state: 'muted', text: ''};
@@ -127,13 +127,13 @@ const security_pane = {
             const counts = this.security.counts;
             const items = [];
             if (counts.bad > 0) {
-                items.push(`${counts.bad} to mend`);
+                items.push(`${counts.bad} critical`);
             }
             if (counts.warn > 0) {
-                items.push(`${counts.warn} to look at`);
+                items.push(plural(counts.warn, '# warning', '# warnings'));
             }
             if (items.length === 0) {
-                return {state: 'run', text: 'Nothing found'};
+                return {state: 'run', text: 'OK'};
             }
             return {state: (counts.bad > 0) ? 'bad' : 'warn', text: items.join(' · ')};
         },
@@ -148,7 +148,7 @@ const security_pane = {
         },
         checked_text: function () {
             if (this.looking > 0) {
-                return `looking at ${this.looking} ${(this.looking === 1) ? 'machine' : 'machines'}`;
+                return plural(this.looking, 'checking # machine', 'checking # machines');
             }
             return (this.last_at === null) ? '' : `checked ${format_ms(Math.max(0, this.state.now - this.last_at))} ago`;
         },
@@ -184,9 +184,9 @@ const security_pane = {
         // The line under a machine's name: that it is away, or being looked at; on its page, when
         // it was looked at as well
         line_of: function (row, more) {
-            const parts = [(row.phase === 'online') ? '' : this.away_of(row), row.checking ? 'looking now' : ''];
+            const parts = [(row.phase === 'online') ? '' : this.away_of(row), row.checking ? 'checking…' : ''];
             if (more && (row.checking === false) && (row.at !== null)) {
-                parts.push(`looked at ${format_ms(Math.max(0, this.state.now - row.at))} ago`);
+                parts.push(`checked ${format_ms(Math.max(0, this.state.now - row.at))} ago`);
             }
             return parts.filter(v => v !== '').join(' · ');
         },
@@ -204,15 +204,15 @@ const security_pane = {
         // Why a machine has no checks to show
         note_of: function (row) {
             if (row.error !== null) {
-                return `Not looked at: ${row.error}`;
+                return `Check failed: ${row.error}`;
             }
             if (row.checking) {
-                return 'Looking at it now…';
+                return 'Checking…';
             }
             if (row.phase !== 'online') {
-                return 'Looked at once its agent dials in.';
+                return 'Not connected';
             }
-            return 'Not looked at yet: within a minute.';
+            return 'Pending';
         },
         // The mend going on at a machine: the one clicked here, from the click until a look
         // after it shows, else the one the status says another page started
@@ -234,8 +234,8 @@ const security_pane = {
             }
             this.asking_mend = this.mend_key(row, check);
         },
-        // A check mended by the machine's root half. The button says it is at work from the click
-        // on; the check changes with the look that follows, and a failure is said under it.
+        // A check mended by the machine's root half. The button turns its ring from the click on;
+        // the check changes with the look that follows, and a failure is said under it.
         mend: async function (row, check) {
             const at = Date.now();
             const said = this.mend_key(row, check);
@@ -250,7 +250,7 @@ const security_pane = {
                 }
             }
             catch {
-                failed = 'the answer never came back';
+                failed = 'No response';
             }
             if (failed !== null) {
                 this.mend_errors = Object.assign({}, this.mend_errors, {[said]: failed});
@@ -275,7 +275,7 @@ const security_pane = {
                 setTimeout(() => (this.asked = false), 5000);
             }
             catch {
-                this.error = 'the answer never came back';
+                this.error = 'No response';
             }
             finally {
                 this.asking = false;

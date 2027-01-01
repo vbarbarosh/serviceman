@@ -114,7 +114,7 @@ test('a disk away, a word that is no answer and a machine that is not known are 
     const {ask} = await copies_run(t, {laptop: {'/home/user/a.txt': ['a', MONDAY]}, server: null});
     const from = {disk: 'laptop', dir: '/home/user', names: ['a.txt']};
     const to = {disk: 'server', dir: '/srv'};
-    assert.deepStrictEqual(await ask('/there', {from, to}), [502, {error: 'server cannot be reached'}]);
+    assert.deepStrictEqual(await ask('/there', {from, to}), [502, {error: 'server is offline'}]);
     assert.deepStrictEqual(await ask('/there', {from, to: {disk: 'nobody', dir: '/srv'}}), [400, {error: 'a copy goes into a folder of a disk: to.disk, to.dir'}]);
     assert.deepStrictEqual(await ask('', {from: {disk: 'laptop', path: '/home/user/a.txt'}, to, there: 'ask me'}), [400, {error: 'what is there already is written over, "over", or left as it is, "keep"'}]);
     for (const names of [undefined, [], ['../a.txt'], [''], [7], 'a.txt']) {

@@ -37,10 +37,10 @@ async function image_pull(app, remote, service, loud, image = service.image)
     const is_moving = (service_moves(app).going[service.name] !== undefined);
     const own = (loud === true) && (service.state.doing === null) && (is_moving === false);
     if (own) {
-        service.state.doing = `downloading ${image}`;
+        service.state.doing = `pulling ${image}`;
     }
     if ((loud === true) && (is_moving === false)) {
-        service_said(app, {service: service.name, text: `the image ${image} is not on this machine yet — downloading it`});
+        service_said(app, {service: service.name, text: `docker pull ${image}`});
     }
     const pulled = (loud === true)
         ? await shell_progress_docker_pull(app, remote, service, image)

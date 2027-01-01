@@ -42,7 +42,7 @@ test('films that do not fit on the VPS are asked about, and those that do arrive
 
     assert.strictEqual((await rig.call('POST', `/api/v1/transfers/${first.id}/fit`, {})).status, 200);
     await rig.until(async () => (await copies()).every(v => ['ok', 'error'].includes(v.phase)), 'the copies are over');
-    assert.deepStrictEqual((await copies()).map(v => [v.name, v.phase, v.said]), [['watched', 'ok', '1 file did not fit'], ['short.mkv', 'ok', '']]);
+    assert.deepStrictEqual((await copies()).map(v => [v.name, v.phase, v.said]), [['watched', 'ok', '1 file skipped: no space'], ['short.mkv', 'ok', '']]);
     assert.deepStrictEqual((await copies())[0].left.names, [{path: 'd.mkv', said: 'no room for it'}]);
     assert.deepStrictEqual(fs.readdirSync(there, {recursive: true}).sort(), ['short.mkv', 'watched', 'watched/a.mkv', 'watched/b.mkv', 'watched/c.mkv']);
     assert.ok(fs.readFileSync(path.join(here, 'watched', 'c.mkv')).equals(fs.readFileSync(path.join(there, 'watched', 'c.mkv'))));

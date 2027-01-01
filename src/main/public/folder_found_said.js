@@ -11,16 +11,16 @@ function folder_found_said(found, path, none_says)
         return null;
     }
     if (found.is === 'file') {
-        return {text: `${path} is a file: pick a folder`, tone: 'bad'};
+        return {text: 'Not a folder', tone: 'bad'};
     }
     if (found.is === 'not_empty') {
-        return {text: `${path} has files of its own: nothing is mounted over them`, tone: 'warn'};
+        return {text: 'Not empty', tone: 'warn'};
     }
     if ((found.is === 'none') && (none_says !== '')) {
-        return {text: `${path} is not there: ${none_says}`, tone: 'warn'};
+        return {text: `Not found, ${none_says}`, tone: 'warn'};
     }
     if (found.is === 'closed') {
-        return {text: `${path} cannot be read: ${found.why}`, tone: 'warn'};
+        return {text: `Failed to read: ${found.why}`, tone: 'warn'};
     }
     return null;
 }

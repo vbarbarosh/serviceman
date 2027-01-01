@@ -43,7 +43,7 @@ const snippet = {
             else if (this.shown !== this.text) {
                 // What is on the screen holds dots where the token is: selected, it would copy
                 // the dots
-                this.said = 'Not copied';
+                this.said = 'Copy failed';
             }
             else {
                 select_text(this.$el.querySelector('pre'));

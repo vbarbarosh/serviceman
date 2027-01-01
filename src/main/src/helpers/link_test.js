@@ -106,7 +106,7 @@ async function down_run(remote, spell_ms, counted)
         stream.on('end', resolve);
         stream.on('error', reject);
         stream.on('close', function () {
-            reject(new Error(`the link to ${remote.name} went during the test`));
+            reject(new Error(`${remote.name} disconnected during the test`));
         });
     });
     // The link may go while the bytes are still being written, long before `ended` is waited
@@ -128,7 +128,7 @@ async function down_run(remote, spell_ms, counted)
     // test: one left serviceman, and a test file, waiting two minutes after every link test
     let timer = null;
     const late = new Promise(function (resolve, reject) {
-        timer = setTimeout(() => reject(new Error(`${remote.name} never said what it took`)), END_TIMEOUT_MS);
+        timer = setTimeout(() => reject(new Error(`No result from ${remote.name}`)), END_TIMEOUT_MS);
     });
     try {
         await Promise.race([ended, late]);
@@ -151,7 +151,7 @@ async function up_run(remote, spell_ms, counted)
         stream.on('end', resolve);
         stream.on('error', reject);
         stream.on('close', function () {
-            reject(new Error(`the link to ${remote.name} went during the test`));
+            reject(new Error(`${remote.name} disconnected during the test`));
         });
     });
     stream.destroy();

@@ -31,7 +31,7 @@ async function agent_machine_restart(options, group)
     const base = (options.restart_root_dir === undefined) ? '' : options.restart_root_dir;
     const found = RESTARTS.find(v => fs.existsSync(path.join(base, v.file)));
     if (found === undefined) {
-        throw new Error('this machine has neither systemctl nor shutdown to restart it with');
+        throw new Error('No systemctl or shutdown');
     }
     const file = path.join(base, found.file);
     const by = `${path.basename(found.file)} ${found.argv.join(' ')}`;

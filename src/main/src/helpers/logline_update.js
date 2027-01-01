@@ -19,40 +19,40 @@ const remote_disk = require('./remote_disk');
 async function logline_update(app, say)
 {
     const steps = 4;
-    say({step: 1, steps, name: 'Find Logline', text: 'the machine of the service logline, and its compose project there'});
+    say({step: 1, steps, name: 'Find Logline', text: 'machine and compose project'});
     const place = await logline_place(app);
     say({text: `${place.project} in ${place.dir} on ${place.remote.name}`});
 
-    say({step: 2, steps, name: 'Compare its files', text: 'every file of Logline here, against the same file there, by sha256'});
+    say({step: 2, steps, name: 'Compare files', text: 'sha256'});
     const files = await logline_compare(app, place);
     const changed = files.filter(v => v.state !== 'same');
     if (changed.length === 0) {
-        say({text: `all ${files.length} files are the same: nothing to do`});
+        say({text: `${files.length} files, no changes`});
         return {said: `Logline on ${place.remote.name} is up to date`};
     }
     for (const item of changed) {
         say({text: `${item.state}: ${item.path}`});
     }
 
-    say({step: 3, steps, name: `Put ${changed.length} ${(changed.length === 1) ? 'file' : 'files'}`, text: `into ${place.dir} on ${place.remote.name}`});
+    say({step: 3, steps, name: `Upload ${changed.length} ${(changed.length === 1) ? 'file' : 'files'}`, text: `${place.remote.name}: ${place.dir}`});
     const disk = remote_disk(app, place.remote);
     for (const item of changed) {
         const parts = item.path.split('/');
         await disk.write(path.posix.join(place.dir, ...parts.slice(0, -1)), parts[parts.length - 1], fs.createReadStream(item.abs));
-        say({text: `put ${item.path}`});
+        say({text: `uploaded ${item.path}`});
     }
     log_event(app, 'logline_update_put', {remote: place.remote.name, files: changed.length});
 
     const compose = ['compose', '-p', place.project].concat(place.files.flatMap(v => ['-f', v]));
     const again = services_to_restart(changed);
-    say({step: 4, steps, name: 'Start it again', text: `$ docker ${compose.concat(['up', '-d', '--build']).join(' ')}`});
+    say({step: 4, steps, name: 'Restart', text: `$ docker ${compose.concat(['up', '-d', '--build']).join(' ')}`});
     await run(app, place.remote, compose.concat(['up', '-d', '--build']), say);
     if (again.length > 0) {
         say({text: `$ docker ${compose.concat(['restart'], again).join(' ')}`});
         await run(app, place.remote, compose.concat(['restart'], again), say);
     }
     log_event(app, 'logline_update_ok', {remote: place.remote.name, files: changed.length, restarted: again.join(',')});
-    return {said: `Logline on ${place.remote.name}: ${changed.length} ${(changed.length === 1) ? 'file' : 'files'} put, started again`};
+    return {said: `Logline on ${place.remote.name} updated: ${changed.length} ${(changed.length === 1) ? 'file' : 'files'}`};
 }
 
 // The services that mount a file that changed: the compose file says which mounts which

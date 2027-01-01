@@ -139,7 +139,7 @@ async function dir_add(watch, rel, tell)
         return;
     }
     if (watch.dirs.size >= TREE_MAX_DIRS) {
-        throw new Error(`more than ${TREE_MAX_DIRS} folders to watch; skip some of them`);
+        throw new Error(`Too many folders: over ${TREE_MAX_DIRS}`);
     }
     const abs = path.join(watch.root, rel);
     let watcher;
@@ -154,7 +154,7 @@ async function dir_add(watch, rel, tell)
     }
     catch (error) {
         if (error.code === 'ENOSPC') {
-            throw new Error('this machine has no inotify watches left (fs.inotify.max_user_watches)');
+            throw new Error('No inotify watches left (fs.inotify.max_user_watches)');
         }
         throw error;
     }

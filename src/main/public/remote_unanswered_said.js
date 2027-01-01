@@ -16,8 +16,8 @@ function remote_unanswered_said(remote)
     if ((remote.phase !== 'online') || (waiting === null) || (waiting === undefined)) {
         return '';
     }
-    const heard = ((waiting.heard_ms !== null) && (waiting.heard_ms < HEARD_WITHIN_MS)) ? 'its link is up and its beats still come' : `nothing came from it for ${format_ms(waiting.heard_ms)}`;
-    return `Not answering for ${format_ms(waiting.ms)}: serviceman asked it ${waiting.method} and waits for the answer; ${heard}${carrying_said(waiting.carrying)}`;
+    const heard = ((waiting.heard_ms !== null) && (waiting.heard_ms < HEARD_WITHIN_MS)) ? 'link up' : `silent for ${format_ms(waiting.heard_ms)}`;
+    return `No response for ${format_ms(waiting.ms)}: ${waiting.method}; ${heard}${carrying_said(waiting.carrying)}`;
 }
 
 // "; the link carries big.tar to it meanwhile, 12.4MB sent and 8.4MB written there, nothing more
@@ -28,12 +28,12 @@ function carrying_said(carrying)
         return '';
     }
     const first = carrying.files[0];
-    const which = (carrying.count === 1) ? first.name : `${carrying.count} files, the furthest along ${first.name}`;
-    const moved = (first.still_ms < MOVING_MS) ? 'and growing' : `nothing more for ${format_ms(first.still_ms)}`;
+    const which = (carrying.count === 1) ? first.name : `${carrying.count} files, now ${first.name}`;
+    const moved = (first.still_ms < MOVING_MS) ? 'in progress' : `stalled for ${format_ms(first.still_ms)}`;
     if (first.way === 'to') {
-        return `; the link carries ${which} to it meanwhile, ${format_bytes(first.bytes)} sent and ${format_bytes(first.taken)} written there, ${moved}`;
+        return `; uploading ${which}: ${format_bytes(first.bytes)} sent, ${format_bytes(first.taken)} written, ${moved}`;
     }
-    return `; the link carries ${which} from it meanwhile, ${format_bytes(first.bytes)} come, ${moved}`;
+    return `; downloading ${which}: ${format_bytes(first.bytes)}, ${moved}`;
 }
 
 export default remote_unanswered_said;

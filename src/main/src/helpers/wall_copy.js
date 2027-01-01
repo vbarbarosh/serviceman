@@ -23,7 +23,7 @@ const OWN = ['AUTHWALL_SECRET', 'AUTHWALL_DB', 'AUTHWALL_SEED'];
 function wall_copy(entry, fresh, domain)
 {
     if (entry.type !== 'docker') {
-        throw failure(400, `${entry.name} is not a docker image serviceman runs, so there is nothing to copy: a wall for another team is added as a service of its own`);
+        throw failure(400, `Not a docker image: ${entry.name}`);
     }
     const label_old = entry.name.replace(/_/g, '-');
     const label_new = fresh.name.replace(/_/g, '-');

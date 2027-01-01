@@ -729,7 +729,7 @@ img {
 <li><a href="../config.html">Config</a></li>
 <li><a href="../how-it-works.html">How it works</a></li>
 <li><a href="../logs.html">The log</a></li>
-<li><a href="../remotes.html">Remotes</a></li>
+<li><a href="../remotes.html">Machines</a></li>
 <li><a href="../shared-folders.html">Shared folders</a></li>
 <li><a href="../databases.html">Databases</a></li>
 <li><a href="../mounts.html">Mounts</a></li>
@@ -767,7 +767,7 @@ that talks to an HTTP API under one base URL. The server half is that API, as on
 handler that asks the host to <strong>read</strong> the list. The host gives the read, mounts the handler at
 the base, and decides who may ask.</p>
 <p>serviceman is the first host: its Disks tab of a machine is this component, and the read is <code>df</code>
-run over there by the machine&#39;s agent. <strong>What takes the space</strong>, on the list or on a disk&#39;s row,
+run over there by the machine&#39;s agent. <strong>Disk usage</strong>, on the list, and <strong>Usage</strong>, on a disk&#39;s row,
 counts that disk&#39;s folders and shows them biggest first, each with its share; a click on a folder
 opens the folders inside it, from the same count: the machine keeps what its one walk found in
 every folder, for an hour after it was last asked for, and <strong>Refresh</strong> walks the disk anew. Above them it says what the count cannot see: the

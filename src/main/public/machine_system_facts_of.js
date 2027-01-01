@@ -12,16 +12,14 @@ function machine_system_facts_of(view, now)
     const machine = view.machine;
     const out = [{label: 'System', value: (machine.os || machine.platform), more: []}];
     if (machine.os) {
-        out.push({label: 'Kernel', value: `${machine.platform} · ${machine.arch}`, more: []});
+        out.push({label: 'Kernel', value: machine.platform, more: []});
     }
-    else {
-        out.push({label: 'Arch', value: machine.arch, more: []});
-    }
+    out.push({label: 'Arch', value: machine.arch, more: []});
 
     // What moves is said of a machine that is here: one away is up no more
     if (view.phase === 'online') {
         if (machine.uptime_ms !== null) {
-            out.push({label: 'Up', value: `${format_ms(machine.uptime_ms)}, since ${day_of(now - machine.uptime_ms)}`, more: []});
+            out.push({label: 'Uptime', value: format_ms(machine.uptime_ms), more: [`since ${day_of(now - machine.uptime_ms)}`]});
         }
         if (machine.temperature) {
             out.push({label: 'Temperature', value: `${machine.temperature.c}°C`, more: [machine.temperature.of]});
@@ -31,15 +29,8 @@ function machine_system_facts_of(view, now)
         }
     }
 
-    const tailnet = machine.tailnet ? [machine.tailnet.name, machine.tailnet.ip].filter(v => v) : [];
-    if (tailnet.length > 0) {
-        out.push({label: 'Tailnet', value: tailnet[0], more: tailnet.slice(1), is_code: true});
-    }
-    if (Array.isArray(machine.addresses) && (machine.addresses.length > 0)) {
-        out.push({label: 'Addresses', value: machine.addresses[0], more: machine.addresses.slice(1), is_code: true});
-    }
     if (machine.docker === null) {
-        out.push({label: 'Docker', value: 'none — a service on it cannot start', more: [], is_bad: true});
+        out.push({label: 'Docker', value: 'none', more: [], is_bad: true});
     }
     else {
         out.push({label: 'Docker', value: machine.docker, more: []});

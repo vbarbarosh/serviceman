@@ -84,10 +84,10 @@ test('each CVE says what it hits and what mends it, what can be mended first, th
         ['CVE-2026-0003', 'no_fix', 'kernel', false],
     ]);
     const by = Object.fromEntries(items.map(v => [v.id, v]));
-    assert.strictEqual(by['CVE-2026-0001'].fix, 'fixed in 8.3.6-0ubuntu0.24.04.13: install the updates (php8.3-cli has 8.3.6-0ubuntu0.24.04.12)');
-    assert.strictEqual(by['CVE-2026-0004'].fix, 'fixed in kernel 6.8.0-149: install the updates, then restart (6.8.0-147-generic runs)');
-    assert.strictEqual(by['CVE-2026-0005'].fix, 'fixed only in Ubuntu Pro: 1.24.2-1ubuntu4+esm1');
-    assert.deepStrictEqual([by['CVE-2026-0003'].fix, by['CVE-2026-0003'].stopgap, by['CVE-2026-0003'].pending], ['no fix yet: 6.8.0-149.149 is on its way', 'Drop IPv4 packets with IP options.', '6.8.0-149.149']);
+    assert.strictEqual(by['CVE-2026-0001'].fix, 'fixed in php8.3-cli 8.3.6-0ubuntu0.24.04.13, installed 8.3.6-0ubuntu0.24.04.12');
+    assert.strictEqual(by['CVE-2026-0004'].fix, 'fixed in kernel 6.8.0-149, running 6.8.0-147-generic');
+    assert.strictEqual(by['CVE-2026-0005'].fix, 'fixed in Ubuntu Pro only: 1.24.2-1ubuntu4+esm1');
+    assert.deepStrictEqual([by['CVE-2026-0003'].fix, by['CVE-2026-0003'].stopgap, by['CVE-2026-0003'].pending], ['no fix yet, 6.8.0-149.149 pending', 'Drop IPv4 packets with IP options.', '6.8.0-149.149']);
     assert.strictEqual(by['CVE-2026-0002'].fix, 'no fix yet');
     assert.strictEqual(by['CVE-2026-0004'].found_at, null, 'a CVE the host keeps nothing of was found when, it does not say');
     const never = vulnerabilities_items(matched, {codename: 'noble', found, seen_at: null, notes: () => null});
@@ -129,13 +129,13 @@ test('Ubuntu\'s file is read once an hour if it changed, kept as it was when a r
 
         answer = {status: 200, body: 'not an oval file\n', modified: null};
         const wrong = await vulnerabilities_feed({dir, codename: 'noble', now: 1000 + 200*60*1000, fetch, unpack});
-        assert.match(wrong.error, /not an OVAL file/);
+        assert.match(wrong.error, /^Failed to load Ubuntu's CVE file of noble: Invalid OVAL file: /);
         assert.strictEqual(wrong.cves.length, 5);
 
         answer = {status: 404, body: '', modified: null};
         const missing = await vulnerabilities_feed({dir, codename: 'focal', now: 1000, fetch, unpack});
         assert.deepStrictEqual([missing.error, missing.cves], ['Ubuntu publishes no CVE file for focal', null]);
-        await assert.rejects(vulnerabilities_feed({dir, codename: '../etc', fetch, unpack}), /no such Ubuntu release/);
+        await assert.rejects(vulnerabilities_feed({dir, codename: '../etc', fetch, unpack}), /^Error: Unknown Ubuntu release: \.\.\/etc$/);
     }
     finally {
         fs.rmSync(dir, {recursive: true, force: true});
@@ -150,7 +150,7 @@ test('bunzip2 that is not here is said, not thrown past', async function () {
         const answer = await vulnerabilities_feed({dir, codename: 'noble', now: 1000, fetch: async function () {
             return new Response('BZh9', {status: 200});
         }});
-        assert.match(answer.error, /nothing here unpacks bzip2: bunzip2, bzip2 or busybox/);
+        assert.match(answer.error, /: bzip2 not installed$/);
     }
     finally {
         process.env.PATH = was;

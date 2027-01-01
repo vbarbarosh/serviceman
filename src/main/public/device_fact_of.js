@@ -1,7 +1,7 @@
 import device_said from './device_said.js';
 import nvidia_said from './nvidia_said.js';
 
-const LABELS = {'/dev/kvm': 'Virtualization', gpu: 'Video card'};
+const LABELS = {'/dev/kvm': 'Virtualization', gpu: 'GPU'};
 
 // What AMD's ROCm computes through, beside a card
 const KFD = '/dev/kfd';
@@ -21,7 +21,7 @@ function device_fact_of(machine, device)
         return null;
     }
     if (stands === 'none') {
-        return {label: LABELS[device], value: (device === 'gpu') ? 'none here to give an app' : `no ${device} here to give an app`, more: [], closed: [], parts: [], nvidia: null};
+        return {label: LABELS[device], value: 'none', more: [], closed: [], parts: [], nvidia: null};
     }
 
     // The nodes it is made of, and how each stands: {'/dev/dri/renderD128': 'open'}
@@ -34,8 +34,8 @@ function device_fact_of(machine, device)
     const open = names.filter(v => (nodes[v] === 'open'));
     const is_rocm = closed.every(v => (v === KFD));
     const parts = [
-        {nodes: open.some(v => (v !== KFD)) ? open : [], said: 'open to apps'},
-        {nodes: closed, said: is_rocm ? 'for ROCm, closed to apps' : 'closed to apps'},
+        {nodes: open.some(v => (v !== KFD)) ? open : [], said: 'enabled'},
+        {nodes: closed, said: is_rocm ? 'ROCm, disabled' : 'disabled'},
     ].filter(v => (v.nodes.length > 0));
     const nvidia = (device === 'gpu') ? nvidia_said(machine) : null;
     const said = parts.map(v => `${v.nodes.join(', ')} ${v.said}`).join(' · ');

@@ -33,7 +33,7 @@ test('env keeps what is not serviceman\'s byte for byte, and a value as compose 
 test('a compose.override.yaml of the person\'s own refuses a database, serviceman\'s does not', function () {
     assert.strictEqual(docker_folder_override_refusal(null, '/srv/shop', 'vps1'), null, 'none there');
     assert.strictEqual(docker_folder_override_refusal('# Written by serviceman at every start, for the databases picked in its Data tab\nservices: {}\n', '/srv/shop', 'vps1'), null, 'serviceman\'s');
-    assert.match(docker_folder_override_refusal('services:\n  web:\n    volumes: [./x:/x]\n', '/srv/shop', 'vps1'), /^\/srv\/shop on vps1 has a compose\.override\.yaml of its own: serviceman writes a picked database into one of that name and does not write over yours\./);
+    assert.match(docker_folder_override_refusal('services:\n  web:\n    volumes: [./x:/x]\n', '/srv/shop', 'vps1'), /^compose\.override\.yaml already exists in \/srv\/shop on vps1: /);
 });
 
 // The Data tab of a compose folder picks a database as an image's does; a folder stays its
@@ -48,11 +48,11 @@ test('the Data tab of a compose folder offers Database and New database, and gre
     assert.strictEqual(vm.pick_free.key, 'mysql-1/shop');
     assert.strictEqual(vm.url_of({server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}), 'mysql://shop:••••••••@serviceman-db-mysql-1:3306/shop', 'by the server\'s name on the databases\' network');
     assert.strictEqual(vm.started, false, 'Folder stays greyed');
-    assert.strictEqual(vm.folder_none, 'its compose.yaml gives it its volumes: a folder goes in there');
-    assert.strictEqual(vm.how, 'A database is written into its env, and it joins the databases\' network, at every start; picked while it runs, it starts again. A folder goes into its compose.yaml, as a volume.');
+    assert.strictEqual(vm.folder_none, 'Add volumes in compose.yaml');
+    assert.strictEqual(vm.how, 'A change restarts the app');
     const outside = vm_of(tab, {app: Object.assign({}, app, {type: 'external'}), host: 'shop.localhost'}, {servers});
     assert.strictEqual(outside.takes_databases, false);
-    assert.strictEqual(outside.pick_title, 'serviceman does not start it, so it hands it no database');
+    assert.strictEqual(outside.pick_title, 'Not started by serviceman');
 });
 
 // A component read through its own data, computed parts and methods, `this` the props and data;

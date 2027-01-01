@@ -35,7 +35,7 @@ test('a SQL row is written as JSON with its numbers whole, and its cells as the 
         {text: '[1, 2]', kind: 'array', title: '2 items'},
         {text: '{"a": 1.10}', kind: 'object', title: '1 key'},
         {text: '{"$date": "2026-01-01"}', kind: 'object', title: '1 key'},
-        {text: '', kind: 'none', title: 'not in this row'},
+        {text: '', kind: 'none', title: 'missing'},
     ]);
 });
 

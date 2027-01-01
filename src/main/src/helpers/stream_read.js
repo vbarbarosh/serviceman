@@ -4,7 +4,7 @@ function stream_read(stream, res)
 {
     res.writeHead(200, {'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-accel-buffering': 'no'});
     if (stream.dropped > 0) {
-        res.write(`${JSON.stringify({text: `… the first ${stream.dropped} lines are not kept`})}\n`);
+        res.write(`${JSON.stringify({text: `… ${stream.dropped} earlier lines dropped`})}\n`);
     }
     for (const line of stream.lines) {
         res.write(line);

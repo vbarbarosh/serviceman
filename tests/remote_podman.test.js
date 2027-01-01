@@ -7,7 +7,7 @@ const PODMAN = {name: 'podman', rootless: true, init: true};
 
 test('a machine whose podman has no init is asked again, and only then refuses a program in an image', async function () {
     const without = remote_make({engine: Object.assign({}, PODMAN, {init: false})}, () => ({engine: Object.assign({}, PODMAN, {init: false})}));
-    await assert.rejects(assert_remote_has_init({}, without), {message: 'podman on vps1 has no catatonit, which it runs a program under so that a stop reaches it. Install it there, sudo apt install catatonit, and start the service again'});
+    await assert.rejects(assert_remote_has_init({}, without), {message: 'catatonit missing on vps1: sudo apt install catatonit'});
     assert.deepStrictEqual(without.asked, ['resources']);
 
     // Installed since the hello

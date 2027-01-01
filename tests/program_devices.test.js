@@ -36,7 +36,7 @@ test('a program that is given none has the line it always had, whatever the mach
 
 test('a machine that lost the device since is said in words, not in the system\'s', function (t) {
     fs.rmSync(kvm_make(t, 0o660));
-    assert.throws(() => program_devices(['/dev/kvm'], DOCKER), {message: 'this machine has no /dev/kvm'});
+    assert.throws(() => program_devices(['/dev/kvm'], DOCKER), {message: 'No /dev/kvm'});
 });
 
 // Under docker the group is given to the program, so what it may is enough; under a rootless podman

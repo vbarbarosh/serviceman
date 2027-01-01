@@ -17,7 +17,7 @@ button { padding: .3rem .7rem; border: 1px solid GrayText; border-radius: 7px; b
 </style>
 <main>
 <h1>Terminal</h1>
-<p>Paste the token to open a terminal here. It is <code>WEB_TERMINAL_TOKEN</code> where the terminal runs, or the one its log printed when it started.</p>
+<p>Token: <code>WEB_TERMINAL_TOKEN</code>, or the one in the log</p>
 <form id="form"><input id="token" type="password" autocomplete="current-password" placeholder="wt_…" aria-label="The token" spellcheck="false"><button type="submit">Open</button></form>
 <p id="said" class="error" role="alert"></p>
 </main>
@@ -32,7 +32,7 @@ form_el.addEventListener('submit', async function (event) {
     event.preventDefault();
     const token = token_el.value.trim();
     if (token === '') {
-        said_el.textContent = 'Paste the token first';
+        said_el.textContent = 'Token required';
         token_el.focus();
         return;
     }
@@ -41,7 +41,7 @@ form_el.addEventListener('submit', async function (event) {
         answer = await fetch('/_/session', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token})});
     }
     catch {
-        said_el.textContent = 'The terminal is not answering: try again once it is back';
+        said_el.textContent = 'No response from the terminal';
         return;
     }
     if (answer.ok) {
@@ -51,7 +51,7 @@ form_el.addEventListener('submit', async function (event) {
 
     // Not JSON: a proxy in front of it answered in its place
     const loaded = await answer.json().catch(() => null);
-    said_el.textContent = ((loaded === null) ? '' : loaded.error) || ('The terminal answered ' + answer.status);
+    said_el.textContent = ((loaded === null) ? '' : loaded.error) || ('HTTP ' + answer.status);
 });
 </script>
 `;

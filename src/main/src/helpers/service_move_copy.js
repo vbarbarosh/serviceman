@@ -34,7 +34,7 @@ async function service_move_copy(app, move, service)
             const item = (thing.copy === undefined) ? undefined : queue.items.find(v => v.id === thing.copy);
             if ((thing.done !== true) && (item === undefined)) {
                 if ((thing.copy === undefined) && (await service_move_taken(app, app.remote_by_name[move.to], thing))) {
-                    throw new Error(`something came to stand at ${thing.to} on ${move.to} since the move began`);
+                    throw new Error(`${thing.to} appeared on ${move.to} during the move`);
                 }
                 await place_make(app, move, thing);
                 thing.copy = thing_add(queue, move, thing).id;
@@ -124,14 +124,14 @@ async function thing_wait(move, copy, item, is_alone)
         copy.files_done = files + item.files_done;
         copy.files = is_alone ? item.files : null;
         copy.now = item.now;
-        move.said = (item.phase === 'retrying') ? `${item.said}; tried again in ${item.wait_s} s` : '';
+        move.said = (item.phase === 'retrying') ? `${item.said}, retry in ${item.wait_s}s` : '';
         await timers.setTimeout(LOOK_MS);
     }
     copy.bytes_done = bytes;
     copy.files_done = files + item.files_done;
     move.said = '';
     if (item.phase !== 'ok') {
-        throw new Error((item.phase === 'cancelled') ? 'the copy was stopped' : item.said);
+        throw new Error((item.phase === 'cancelled') ? 'Copy stopped' : item.said);
     }
 }
 

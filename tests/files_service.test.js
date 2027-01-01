@@ -113,7 +113,7 @@ test('a folder of files is served as it is, and nothing is started for it', asyn
     for (const action of ['start', 'stop', 'restart']) {
         const answer = await fetch_host({port: control, host: '127.0.0.1', path: `/api/v1/services/notes/${action}`, method: 'POST'});
         assert.strictEqual(answer.status, 400, action);
-        assert.match(JSON.parse(answer.body).error, /a folder of files serviceman serves itself; nothing runs to start or stop/);
+        assert.match(JSON.parse(answer.body).error, /^Static files: nothing to start or stop$/);
     }
     assert.deepStrictEqual(view_from_service(notes).source, {label: 'Files', text: 'apps/notes', kept: true});
     assert.deepStrictEqual(view_from_service(app.service_by_name.docs).source, {label: 'Files', text: docs, kept: false});
@@ -207,15 +207,15 @@ test('an app sent as a zip is made, served, and replaced whole by the next one',
 
     const no_page = await put('notes', [{name: 'readme.txt', bytes: Buffer.from('hello')}]);
     assert.strictEqual(no_page.status, 400);
-    assert.match(JSON.parse(no_page.body).error, /notes\.zip has no index\.html, at its top or in its one folder/);
+    assert.match(JSON.parse(no_page.body).error, /^notes\.zip has no index\.html$/);
     const linked = await put('notes', [{name: 'index.html', bytes: Buffer.from('x')}, {name: 'up', bytes: Buffer.from('/etc'), link: true}]);
     assert.strictEqual(linked.status, 400);
-    assert.match(JSON.parse(linked.body).error, /holds links/);
+    assert.match(JSON.parse(linked.body).error, / contains symlinks$/);
     assert.strictEqual((await fetch_host({port, host: 'notes.localhost', path: '/'})).body, '<title>Notes 2</title>', 'a refused zip changes nothing');
 
     const taken = await put('far', [{name: 'index.html', bytes: Buffer.from('x')}]);
     assert.strictEqual(taken.status, 409);
-    assert.strictEqual(JSON.parse(taken.body).error, 'far is something already running, not a folder of files');
+    assert.strictEqual(JSON.parse(taken.body).error, 'far is external, not static files');
     assert.strictEqual((await put('Notes', [{name: 'index.html', bytes: Buffer.from('x')}])).status, 400);
     assert.strictEqual((await fetch_host({port: control, host: '127.0.0.1', path: '/api/v1/apps/notes'})).status, 405);
 });
@@ -333,7 +333,7 @@ test('the apps domain is a page of a cell for each app under it', async function
     assert.ok(page.body.indexOf('Notes') < page.body.indexOf('Planner'), 'by name');
     assert.strictEqual(page.body.includes('other.test'), false, 'a service elsewhere is not on it');
     assert.strictEqual((await fetch_host({port, host: 'apps.test', path: '/more'})).status, 404);
-    assert.match(render_apps_page({services: []}, {way: 'domain', domain: 'apps.test'}, 'apps.test'), /No app here yet: one sent to serviceman under apps\.test lands here/);
+    assert.match(render_apps_page({services: []}, {way: 'domain', domain: 'apps.test'}, 'apps.test'), /<p class="none">No apps<\/p>/);
 });
 
 // With an apps domain, an app sent has both names: the one under the domain, for outside, and the
@@ -421,11 +421,11 @@ test('an app renamed on its page takes its folder and its addresses with it', as
 
     const taken = await save('pad', {name: 'far', type: 'files', publish: {host: 'pad.localhost'}});
     assert.strictEqual(taken.status, 409, taken.body);
-    assert.strictEqual(JSON.parse(taken.body).error, 'a service named "far" already exists');
+    assert.strictEqual(JSON.parse(taken.body).error, 'Service "far" already exists');
     fs.mkdirSync(path.join(apps_dir, 'old'));
     const left = await save('pad', {name: 'old', type: 'files', publish: {host: 'pad.localhost'}});
     assert.strictEqual(left.status, 409, left.body);
-    assert.strictEqual(JSON.parse(left.body).error, 'apps/old is there already, left by an app of that name before: send old a zip to take it back, or pick another name');
+    assert.strictEqual(JSON.parse(left.body).error, 'Folder in use: apps/old');
     assert.strictEqual(services()[1].name, 'pad', 'a refused name changes nothing');
     assert.strictEqual((await fetch_host({port, host: 'pad.localhost', path: '/'})).body, '<title>Board</title>');
 
@@ -515,9 +515,9 @@ test('an app folder given to the drop card is refused with where an app folder i
         {name: 'notes-app/bin/run', bytes: Buffer.from('#!/bin/sh\n'), mode: 0o755},
         {name: 'notes-app/server.js', bytes: Buffer.from('x')},
     ]);
-    await assert.rejects(files_zip_items('notes-app.zip', app), /^Error: notes-app\.zip has no index\.html, at its top or in its one folder: a page starts with it\. With its bin\/run it is an app folder, made with \+ Add service\.$/);
+    await assert.rejects(files_zip_items('notes-app.zip', app), /^Error: notes-app\.zip has no index\.html, but bin\/run: create a service$/);
     const neither = zip_bytes([{name: 'site/server.js', bytes: Buffer.from('x')}]);
-    await assert.rejects(files_zip_items('site.zip', neither), /^Error: site\.zip has no index\.html, at its top or in its one folder: a page starts with it\.$/);
+    await assert.rejects(files_zip_items('site.zip', neither), /^Error: site\.zip has no index\.html$/);
 });
 
 // What is given to the drop card goes as serviceman takes it: a page, 2.html, as an app of its
@@ -553,11 +553,11 @@ test('the drop card sends a page as an app of its own, a zip as it is, and says 
         assert.ok(sent[1].body.equals(zip), 'a zip goes as it is');
 
         const refused = [
-            [{file: new File([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], 'photo.png')}, 'photo.png: it is a PNG picture, not a zip.'],
-            [{file: new File(['<!doctype html><title>Two</title>'], '2.zip')}, '2.zip: it is an HTML page, not a zip.'],
-            [{file: new File([zip.subarray(0, 50)], 'cut.zip')}, 'cut.zip: it is a zip cut short: the list of its files, kept at its end, is missing.'],
-            [{file: new File([], 'empty.zip')}, 'empty.zip: it is empty, not a zip.'],
-            [{several: 3}, '3 things were dropped at once: drop one, a .zip, a folder or an .html page. Files that go together go as their folder.'],
+            [{file: new File([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], 'photo.png')}, 'photo.png: Not a zip: PNG'],
+            [{file: new File(['<!doctype html><title>Two</title>'], '2.zip')}, '2.zip: Not a zip: HTML'],
+            [{file: new File([zip.subarray(0, 50)], 'cut.zip')}, 'cut.zip: Incomplete zip'],
+            [{file: new File([], 'empty.zip')}, 'empty.zip: Empty file'],
+            [{several: 3}, 'One item at a time'],
         ];
         for (const [given, said] of refused) {
             await card.give(given, null);
@@ -585,7 +585,7 @@ test('the drop card sends a page as an app of its own, a zip as it is, and says 
         assert.strictEqual(card.sent.error, '');
         assert.deepStrictEqual(zip_entries(sent[5].body).filter(v => v.dir === false).map(v => v.name), ['hi/bin/run'], 'its data/ stays on its machine');
         await card.give({file: new File(['<p>x</p>'], 'page.html')}, 'hi');
-        assert.strictEqual(card.sent.error, 'page.html: hi runs from its own folder, so its new version is a .zip of that folder, or the folder itself.');
+        assert.strictEqual(card.sent.error, 'hi: zip or folder only');
         assert.strictEqual(sent.length, 6);
 
         // The picker sits outside the card that takes a new app: a click on it bubbles, and the

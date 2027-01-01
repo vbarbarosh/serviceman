@@ -39,7 +39,7 @@ test('the containers grouped by their labels; a container started, stopped, rest
     assert.strictEqual((await call(running, 'POST', `/docker/containers/${'b'.repeat(64)}/start`)).status, 200);
     assert.deepStrictEqual(engine.asked, [`POST /containers/${'a'.repeat(64)}/stop`, `POST /containers/${'b'.repeat(64)}/start`]);
     const refused = await call(running, 'POST', `/docker/containers/${'c'.repeat(64)}/restart`);
-    assert.deepStrictEqual([refused.status, JSON.parse(refused.body).error], [502, 'docker answered 404: No such container']);
+    assert.deepStrictEqual([refused.status, JSON.parse(refused.body).error], [502, 'Docker: HTTP 404, No such container']);
     assert.strictEqual((await call(running, 'POST', '/docker/containers/../stop')).status, 404);
     // A stopped container is removed by the engine's DELETE; its image and volumes stay
     assert.strictEqual((await call(running, 'POST', `/docker/containers/${'b'.repeat(64)}/remove`)).status, 200);
@@ -93,7 +93,7 @@ test('images, volumes and networks with the containers that use each; removed, p
     assert.strictEqual((await call(running, 'POST', `/docker/images/${'2'.repeat(64)}/remove`)).status, 200);
     assert.strictEqual((await call(running, 'POST', '/docker/volumes/loose/remove')).status, 200);
     const busy = await call(running, 'POST', `/docker/networks/${'6'.repeat(64)}/remove`);
-    assert.deepStrictEqual([busy.status, JSON.parse(busy.body).error], [409, 'docker answered 409: network is in use']);
+    assert.deepStrictEqual([busy.status, JSON.parse(busy.body).error], [409, 'Docker: HTTP 409, network is in use']);
     assert.deepStrictEqual(engine.asked.filter(v => v.startsWith('DELETE')), [`DELETE /images/${'2'.repeat(64)}`, 'DELETE /volumes/loose', `DELETE /networks/${'6'.repeat(64)}`]);
 
     // A prune takes one thing at a time and says how far it is: images with no container (one
@@ -113,7 +113,7 @@ test('images, volumes and networks with the containers that use each; removed, p
     assert.deepStrictEqual(volumes_pruned.filter(v => v.text !== undefined), [{text: 'removed loose'}]);
     // Nothing left to take: said as that, with no progress at all
     const nothing = said((await call(running, 'POST', '/docker/networks/prune')).body);
-    assert.deepStrictEqual(nothing, [{end: 'done', said: 'nothing to remove: every network has a container on it, or is built in'}]);
+    assert.deepStrictEqual(nothing, [{end: 'done', said: 'No unused networks'}]);
 
     // A pull again under the image's first name: a line when a layer says something new
     // A pull again under the image's first name: a line when a layer says something new, and its
@@ -189,12 +189,12 @@ test('the disk each project takes: docker\'s count, its containers\' logs and it
         },
     });
     const refused = JSON.parse((await call(refusing, 'GET', '/docker/disk')).body);
-    assert.deepStrictEqual(refused.missing, {logs: 'only root may read /var/lib/docker/containers', folders: 'only root may read /srv/shop'});
+    assert.deepStrictEqual(refused.missing, {logs: 'Root only: /var/lib/docker/containers', folders: 'Root only: /srv/shop'});
     assert.deepStrictEqual(refused.projects.find(v => v.project === 'shop').parts, {image: 1000, old: 0, written: 300, volumes: 5000, logs: null, folder: null});
 
     // A host with no counts of its own: docker's count alone
     const bare = await serve(t, {connect: () => net.connect(engine.socket), run: async () => ({ok: true})});
-    assert.strictEqual(JSON.parse((await call(bare, 'GET', '/docker/disk')).body).missing.logs, 'this host does not count folders');
+    assert.strictEqual(JSON.parse((await call(bare, 'GET', '/docker/disk')).body).missing.logs, 'Disk usage not supported');
 });
 
 // Free space: down, the project's old images taken away, up from the images it runs; each line
@@ -238,12 +238,12 @@ test('an engine that cannot be reached is a 502 with the reason, in words', asyn
     const running = await serve(t, {connect: () => net.connect(socket), run: async () => ({ok: true})});
     for (const at of ['containers', 'disk']) {
         const answer = await call(running, 'GET', `/docker/${at}`);
-        assert.deepStrictEqual([answer.status, JSON.parse(answer.body).error], [502, `this machine has no docker, ${socket} is not there`]);
+        assert.deepStrictEqual([answer.status, JSON.parse(answer.body).error], [502, `Docker not installed: no ${socket}`]);
     }
     const cases = [
-        ['connect ECONNREFUSED /var/run/docker.sock', 'docker does not run on this machine, nothing answers at /var/run/docker.sock'],
-        ['connect EACCES /var/run/docker.sock', 'the agent may not use docker on this machine: its user may not open /var/run/docker.sock'],
-        ['laptop is not connected', 'laptop is not connected'],
+        ['connect ECONNREFUSED /var/run/docker.sock', 'Docker is not running: /var/run/docker.sock'],
+        ['connect EACCES /var/run/docker.sock', 'No access to Docker: /var/run/docker.sock'],
+        ['laptop is offline', 'laptop is offline'],
     ];
     for (const [why, said] of cases) {
         const refused = await serve(t, {connect: () => broken_stream(why), run: async () => ({ok: true})});

@@ -73,7 +73,6 @@ function render_waiting_page(app, service, res, status)
 {
     const title = html_escape(service.title || service.name);
     const body = `<h1>Starting ${title}</h1>
-<p>The service was asleep. It is starting now — this page opens it as soon as it answers.</p>
 <div class="bar"><i></i></div>
 <p><span id="phase">${html_escape(service_phase(service))}</span> · <span id="elapsed">0s</span></p>
 <p class="numbers" id="numbers"></p>

@@ -22,15 +22,15 @@ test('Public addresses: every name of the service, the wall in front, and how it
         ],
     });
     assert.deepStrictEqual(page.rows.map(v => [page.door_key(v), v.host, v.auth, v.state.text, v.url, page.row_class(v)]), [
-        ['echo.example.com@vps1', 'echo.example.com', 'authwall', 'answers', 'https://echo.example.com', ''],
-        ['*.example.com@vps1', 'notes.example.com', null, 'answers', 'https://notes.example.com', ''],
-        ['old.example.com@vps1', 'old.example.com', null, 'set aside', null, 'off'],
+        ['echo.example.com@vps1', 'echo.example.com', 'authwall', 'active', 'https://echo.example.com', ''],
+        ['*.example.com@vps1', 'notes.example.com', null, 'active', 'https://notes.example.com', ''],
+        ['old.example.com@vps1', 'old.example.com', null, 'disabled', null, 'off'],
         ['*.other.com@laptop', '*.other.com', null, 'machine offline', null, 'dt-bad'],
-        ['a.example.com@server', 'a.example.com', null, 'no door yet', 'https://a.example.com', 'dt-warn'],
-        ['b.example.com@desktop', 'b.example.com', null, 'door not open', 'https://b.example.com', 'dt-warn'],
+        ['a.example.com@server', 'a.example.com', null, 'not set up', 'https://a.example.com', 'dt-warn'],
+        ['b.example.com@desktop', 'b.example.com', null, 'no access', 'https://b.example.com', 'dt-warn'],
     ]);
-    assert.strictEqual(page.line_of(page.rows[1]), 'by the one rule for every app under *.example.com');
-    assert.deepStrictEqual(page.foot.map(v => v.text), ['6 addresses', '3 need you']);
+    assert.strictEqual(page.line_of(page.rows[1]), 'wildcard *.example.com');
+    assert.deepStrictEqual(page.foot.map(v => v.text), ['6 addresses', '3 issues']);
 
     // A name of its own is answered by one rule: its own there, or the first pattern it is under,
     // and one another service took is not this one's
@@ -58,16 +58,16 @@ test('New address: the service is known, and its wall is the one there is unless
         said.push(form.step_ok.why);
     }
     assert.deepStrictEqual(said, [
-        'The name first',
-        'The machine whose door answers it first',
-        'The door of vps1 has it already, answered by shop',
-        'The door of vps1 has it already, answered by the app whose address it is',
-        'The door of vps1 has it already, answered by team',
+        'Name required',
+        'Machine required',
+        'Taken on vps1: shop',
+        'Taken on vps1: by hostname',
+        'Taken on vps1: team',
         '',
     ]);
     Object.assign(form, {host: 'shop.example.com', machine: 'vps1'});
     await form.save();
-    assert.deepStrictEqual([form.note, writes], ['The door of vps1 has it already, answered by shop', []]);
+    assert.deepStrictEqual([form.note, writes], ['Taken on vps1: shop', []]);
 
     form.host = 'Echo.example.com';
     form.keydown_enter();
@@ -87,7 +87,7 @@ test('Public addresses: a new one is asked for from where there are none too', a
     const none = await drawn_of([remote('vps1')]);
     assert.match(none, /^<div class="svc-doors"[^>]*>.*<section class="card svc-set-card"[^>]*>.*<button type="button" class="add">.*address<\/button>/);
     assert.doesNotMatch(none, /<table/);
-    assert.match(await drawn_of([remote('vps1', {inbound: {'echo.example.com': 'notes'}})]), /^<div class="svc-doors wide"[^>]*>.*New address<\/button>/s);
+    assert.match(await drawn_of([remote('vps1', {inbound: {'echo.example.com': 'notes'}})]), /^<div class="svc-doors wide"[^>]*>.*<\/svg>Address<\/button>/s);
     assert.strictEqual(service_doors.template.match(/@click="click_new_address"/g).length, 2);
 });
 

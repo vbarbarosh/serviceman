@@ -68,7 +68,7 @@ ${WRITTEN_BY}
     const items = pages.map(v => `<li><a href="${href_of(v)}"><b>${html_escape(name_of(v))}</b><span>${html_escape(v)}</span></a></li>`);
     const body = `${WRITTEN_BY}
 <h1>${html_escape(title)}</h1>
-<p>${pages.length} pages, as they are on <a href="${html_escape(github.address)}">GitHub</a></p>
+<p>${pages.length} pages · <a href="${html_escape(github.address)}">GitHub</a></p>
 <ul class="pages">
 ${items.join('\n')}
 </ul>`;

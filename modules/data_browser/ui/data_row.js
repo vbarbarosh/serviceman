@@ -37,17 +37,17 @@ const data_row = {
             </h1>
             <span class="item-acts">
                 <span v-if="(deleting !== null)" class="dt-confirm" role="alert">
-                    <span>Delete this {{ words.item }} from {{ collection }}? It goes for good.</span>
+                    <span>Delete from {{ collection }}? Cannot be undone</span>
                     <span v-if="(deleting.error !== '')" class="bad">{{ deleting.error }}</span>
                     <button type="button" class="danger" :disabled="(deleting.busy || offline)" :title="away_said" @click="click_delete_yes">Delete</button>
                     <button ref="cancel" type="button" :disabled="deleting.busy" @click="click_delete_no">Cancel</button>
                 </span>
                 <template v-else>
                     <template v-if="(beside !== null)">
-                        <button type="button" :disabled="(beside.before === false)" :title="('The ' + words.item + ' before')" :aria-label="('The ' + words.item + ' before')" @click="$emit('go', -1)">‹</button>
-                        <button type="button" :disabled="(beside.after === false)" :title="('The next ' + words.item)" :aria-label="('The next ' + words.item)" @click="$emit('go', 1)">›</button>
+                        <button type="button" :disabled="(beside.before === false)" title="Previous" aria-label="Previous" @click="$emit('go', -1)">‹</button>
+                        <button type="button" :disabled="(beside.after === false)" title="Next" aria-label="Next" @click="$emit('go', 1)">›</button>
                     </template>
-                    <button type="button" @click="click_copy">{{ copied ? 'Copied' : 'Copy' }}</button>
+                    <button type="button" @click="click_copy"><span data-words="Copy Copied">{{ copied ? 'Copied' : 'Copy' }}</span></button>
                     <template v-if="changeable">
                         <button type="button" :disabled="offline" :title="away_said" @click="$emit('edit')">Edit</button>
                         <button ref="delete" type="button" :disabled="offline" :title="away_said" @click="click_delete">Delete</button>
@@ -88,7 +88,7 @@ const data_row = {
             return this.words.sql ? sql_text_of(new Map(columns.map(v => [v, item[v]])), true) : mongo_text_of(item, true);
         },
         away_said: function () {
-            return this.offline ? 'Its machine is offline' : null;
+            return this.offline ? 'Machine offline' : null;
         },
     },
     watch: {

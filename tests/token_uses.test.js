@@ -47,11 +47,11 @@ test('a token\'s history has every use of it, the newest first: the command in w
     const {counts, kept, rows} = await uses_read(running, made);
     assert.deepStrictEqual(rows.map(v => [v.method, v.path, v.did, v.what, v.remote, v.status, v.outcome]), [
         ['GET', '/api/v1/secrets?word=***', null, '', null, 403, 'refused'],
-        ['GET', '/api/v1/remotes/vps2/fs?path=%2Fetc', 'list the folder', '/etc', 'vps2', 403, 'refused'],
-        ['POST', '/api/v1/remotes/vps1/fs/mkdir', 'make the folder', '~/notes', 'vps1', 409, 'failed'],
-        ['GET', '/api/v1/status', 'read the status', '', null, 200, 'ok'],
+        ['GET', '/api/v1/remotes/vps2/fs?path=%2Fetc', 'list folder', '/etc', 'vps2', 403, 'refused'],
+        ['POST', '/api/v1/remotes/vps1/fs/mkdir', 'create folder', '~/notes', 'vps1', 409, 'failed'],
+        ['GET', '/api/v1/status', 'read status', '', null, 200, 'ok'],
     ]);
-    assert.deepStrictEqual(rows.map(v => v.error), ['the token "the notes agent" has no right to this', 'the token "the notes agent" may not see vps2', 'vps1 is not connected', null]);
+    assert.deepStrictEqual(rows.map(v => v.error), ['the token "the notes agent" has no right to this', 'the token "the notes agent" may not see vps2', 'vps1 is offline', null]);
     assert.deepStrictEqual(rows[2].asked, {path: '~/notes'}, 'what the route takes, and no other field');
     assert.deepStrictEqual(rows.map(v => v.agent), [null, 'notes-agent/2.1', 'notes-agent/2.1', 'notes-agent/2.1']);
     for (const row of rows) {
@@ -76,7 +76,7 @@ test('a token\'s history has every use of it, the newest first: the command in w
     // One of them, by its id, and the file of serviceman's own log its lines are in, once it writes one
     const at_one = `/api/v1/tokens/${made.item.id}/uses/${rows[2].id}`;
     const one = JSON.parse((await call(running, 'GET', at_one, null, running.owner)).body);
-    assert.deepStrictEqual([one.use.id, one.use.did, one.use.what, one.use.right, one.use.error, one.log], [rows[2].id, 'make the folder', '~/notes', 'files', 'vps1 is not connected', null]);
+    assert.deepStrictEqual([one.use.id, one.use.did, one.use.what, one.use.right, one.use.error, one.log], [rows[2].id, 'create folder', '~/notes', 'files', 'vps1 is offline', null]);
     const at = new Date(rows[2].at);
     const day = [at.getFullYear(), at.getMonth() + 1, at.getDate()].map(v => String(v).padStart(2, '0')).join('');
     for (const [dir, log] of [[path.join(running.app.state_dir, 'logs'), `${path.basename(running.app.state_dir)}/logs/${day}.log`], ['/var/log/serviceman', `/var/log/serviceman/${day}.log`]]) {
@@ -112,7 +112,7 @@ test('nothing secret is in a history: no token, no value of an env, no password,
     await call(running, 'POST', '/api/v1/remotes/vps1/fs/upload?dir=~%2Fnotes&name=a.txt&access_token=hunter2', 'the text hunter2', made.token);
     const [upload, terminal] = (await uses_read(running, made)).rows;
     assert.deepStrictEqual(terminal.asked, {name: 'work', env: ['API_KEY'], cwd: '~/notes'});
-    assert.deepStrictEqual([upload.path, upload.did, upload.what, upload.asked], ['/api/v1/remotes/vps1/fs/upload?dir=~%2Fnotes&name=a.txt&access_token=***', 'write the file', '~/notes/a.txt', null]);
+    assert.deepStrictEqual([upload.path, upload.did, upload.what, upload.asked], ['/api/v1/remotes/vps1/fs/upload?dir=~%2Fnotes&name=a.txt&access_token=***', 'write file', '~/notes/a.txt', null]);
 
     await token_uses_flush(running.app, made.item.id, true);
     const dir = token_uses_dir(running.app, made.item.id);
@@ -152,7 +152,7 @@ test('the same command again and again is one row with how many times; each can 
         }
     }
     const folded = await uses_read(running, made);
-    assert.deepStrictEqual(folded.rows.map(v => [v.did, v.what, v.times]), [['list the apps', '', 6], ['read the status', '', 6], ['make the folder', '~/b', 1], ['make the folder', '~/a', 1]]);
+    assert.deepStrictEqual(folded.rows.map(v => [v.did, v.what, v.times]), [['list apps', '', 6], ['read status', '', 6], ['create folder', '~/b', 1], ['create folder', '~/a', 1]]);
     const each = await uses_read(running, made, 'each=1');
     assert.deepStrictEqual([each.rows.length, each.rows.every(v => v.times === 1)], [14, true]);
     assert.deepStrictEqual([folded.rows[1].at, folded.rows[1].since], [each.rows[1].at, each.rows[13].at], 'from the first of them to the last');
@@ -232,7 +232,7 @@ test('what a token holds open is in its history while it lasts, and says why it 
     const held = await body_held(running, made.token);
     await wait_until(async () => (await uses_read(running, made)).rows.length === 1);
     const [open] = (await uses_read(running, made)).rows;
-    assert.deepStrictEqual([open.did, open.outcome, open.open, open.status], ['write the forwards', 'open', true, null]);
+    assert.deepStrictEqual([open.did, open.outcome, open.open, open.status], ['write forwards', 'open', true, null]);
     assert.ok(open.ms >= 1000, 'it is a use that lasts');
 
     // Two answers may come within one millisecond: the second is asked for once the clock moved on
@@ -244,7 +244,7 @@ test('what a token holds open is in its history while it lasts, and says why it 
     await held.closed;
     await wait_until(async () => (await uses_read(running, made)).rows[0].outcome !== 'open');
     const {rows} = await uses_read(running, made);
-    assert.deepStrictEqual(rows.map(v => [v.id, v.outcome, v.cut, v.open]), [[open.id, 'failed', 'the token was revoked', null]]);
+    assert.deepStrictEqual(rows.map(v => [v.id, v.outcome, v.cut, v.open]), [[open.id, 'failed', 'token revoked', null]]);
 
     // The list has it apart, as it was, for as long as its history is kept
     const listed = JSON.parse((await call(running, 'GET', '/api/v1/tokens', null, running.owner)).body);
@@ -283,12 +283,12 @@ test('a terminal joined with a token is in its history with how long it was held
     await wait_until(async () => (await uses_read(running, made)).rows.length === 3);
     const {counts, rows} = await uses_read(running, made);
     assert.deepStrictEqual(rows.map(v => [v.did, v.what, v.remote, v.upgrade, v.status, v.outcome]), [
-        ['join the terminal', '', null, 'websocket', null, 'refused'],
-        ['join the terminal', 'work', 'vps2', 'websocket', null, 'refused'],
+        ['join terminal', '', null, 'websocket', null, 'refused'],
+        ['join terminal', 'work', 'vps2', 'websocket', null, 'refused'],
         // vps1 is away here, so the terminal says so and is over
-        ['join the terminal', 'work', 'vps1', 'websocket', 101, 'failed'],
+        ['join terminal', 'work', 'vps1', 'websocket', 101, 'failed'],
     ]);
-    assert.deepStrictEqual(rows.map(v => v.error), ['no such stream: joined already, or gone a minute after it was made', 'the token "the notes agent" may not see vps2', 'vps1 is not connected']);
+    assert.deepStrictEqual(rows.map(v => v.error), ['no such stream: joined already, or gone a minute after it was made', 'the token "the notes agent" may not see vps2', 'vps1 is offline']);
     assert.ok(rows[2].out > 0, 'what it was shown is counted');
     assert.strictEqual(Object.values(counts.hours).reduce((sum, v) => sum + v.changes, 0), 3, 'a shell is no read');
 });
@@ -305,12 +305,12 @@ test('a token\'s history and when it was last used outlive serviceman; what was 
     const down = await serviceman_start(t, running.app.state_dir);
     const listed = JSON.parse((await call(down, 'GET', '/api/v1/tokens', null, down.owner)).body);
     assert.strictEqual(listed.tokens[0].used_at.slice(0, 16), used_at.slice(0, 16), 'the page goes on saying when');
-    assert.deepStrictEqual((await uses_read(down, made)).rows.map(v => [v.did, v.outcome, v.cut]), [['write the forwards', 'failed', 'serviceman went down before it ended'], ['read the status', 'ok', null]]);
+    assert.deepStrictEqual((await uses_read(down, made)).rows.map(v => [v.did, v.outcome, v.cut]), [['write forwards', 'failed', 'serviceman stopped'], ['read status', 'ok', null]]);
 
     // Stopped as it should be: what was going on is ended first
     await token_uses_close(running.app);
     const next = await serviceman_start(t, running.app.state_dir);
-    assert.deepStrictEqual((await uses_read(next, made)).rows.map(v => [v.did, v.outcome, v.cut]), [['write the forwards', 'failed', 'serviceman stopped'], ['read the status', 'ok', null]]);
+    assert.deepStrictEqual((await uses_read(next, made)).rows.map(v => [v.did, v.outcome, v.cut]), [['write forwards', 'failed', 'serviceman stopped'], ['read status', 'ok', null]]);
     assert.strictEqual(JSON.parse((await call(next, 'GET', '/api/v1/tokens', null, next.owner)).body).tokens[0].used_at, used_at);
     held.leave();
 
@@ -458,7 +458,7 @@ test('how a use went: a path outside the token\'s folders is a refusal, though a
         agent_fs_path('/etc/shadow', ['~/notes']);
     }
     catch (error) {
-        outside = `remote vps1: ${error.message}`;
+        outside = `vps1: ${error.message}`;
     }
     assert.match(outside, /EACCES/);
     assert.deepStrictEqual([
@@ -466,8 +466,8 @@ test('how a use went: a path outside the token\'s folders is a refusal, though a
         {status: 403, error: 'the token "a" may not see vps2'},
         {refused: true, error: 'no such stream'},
         {status: 502, error: 'remote vps1: EACCES: permission denied, open \'/srv/a\''},
-        {status: 409, error: 'vps1 is not connected'},
-        {status: 101, error: 'vps1 is not connected'},
+        {status: 409, error: 'vps1 is offline'},
+        {status: 101, error: 'vps1 is offline'},
         {cut: 'the caller left'},
         {status: 200, open: true},
         {status: 200, cut: 'the caller left'},
@@ -543,25 +543,25 @@ test('every request a token may be given has words of its own in the history', f
         {method: 'GET', path: '/api/v1/config'},
     ].map(token_use_said);
     assert.deepStrictEqual(said.map(v => [v.did, v.what].join(' ').trim()), [
-        'list the folder ~',
-        'list the whole tree /srv',
-        'read the file /srv/a b.txt',
-        'read as a tar ~/notes: a.txt, b.txt',
+        'list folder ~',
+        'list tree /srv',
+        'read file /srv/a b.txt',
+        'download tar ~/notes: a.txt, b.txt',
         'rename ~/a → ~/b',
-        'write a part ~/notes/film.mp4',
-        'count what takes the space /var',
-        'make a terminal work',
-        'make a terminal',
-        'send a signal to the terminal work, SIGINT',
-        'write the forwards db, web',
-        'write the forwards none',
-        'write the forwards',
-        'send the app notes',
-        'put the app on a machine notes on vps1',
-        'put the app on a machine notes',
-        'remove the app notes',
-        'stop the app notes',
-        'read the file /%E0%A4%A',
+        'write part ~/notes/film.mp4',
+        'disk usage /var',
+        'create terminal work',
+        'create terminal',
+        'signal terminal work, SIGINT',
+        'write forwards db, web',
+        'write forwards none',
+        'write forwards',
+        'upload app notes',
+        'deploy app notes on vps1',
+        'deploy app notes',
+        'remove app notes',
+        'stop app notes',
+        'read file /%E0%A4%A',
         '',
     ]);
 });

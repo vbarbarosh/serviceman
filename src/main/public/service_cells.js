@@ -23,8 +23,9 @@ const service_cells = {
         <a class="app-cell" :href="(row.url || row.path)" :target="((row.url === '') ? null : '_blank')" rel="noopener" :title="((row.host === '') ? row.title : (row.title + ' · ' + row.host))" @click.exact="cell_click($event, row)">
             <span class="app-tile" :style="{'--hue': hue_of(row.name)}">{{ letter_of(row) }}</span>
             <b>{{ row.title }}</b>
-            <span v-if="(row.host !== '')" class="muted app-host"><svg v-if="(row.service.auth !== null)" class="app-lock" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" role="img" :aria-label="('behind ' + row.service.auth)"><title>{{ ('Behind ' + row.service.auth + ': every visitor signs in first') }}</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.host }}</span>
-            <span v-else class="muted">{{ ((row.brought === '') ? 'no address' : ('→ ' + row.brought)) }}</span>
+            <span v-if="(row.host !== '')" class="muted app-host"><svg v-if="(row.service.auth !== null)" class="app-lock" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" role="img" :aria-label="('Auth: ' + row.service.auth)"><title>{{ ('Auth: ' + row.service.auth) }}</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.host }}</span>
+            <span v-else-if="(row.brought.length === 0)" class="muted">no address</span>
+            <span v-else class="muted"><span v-for="title of row.brought" :key="title" class="value-line">→ {{ title }}</span></span>
             <span class="muted app-stands">
                 <span :title="((row.tone === 'bad') ? row.line : null)"><span class="dot" :class="row.dot"></span>{{ update_of(row.name).said || row.state }}</span>
                 <span v-if="(row.on !== '—')" class="app-on" :title="row.machine"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>{{ row.on }}</span>
@@ -33,10 +34,10 @@ const service_cells = {
         </a>
         <tailnet-link :state="state" :name="row.name"/>
         <div class="app-acts">
-            <button v-if="(row.service.socket !== null)" type="button" :title="('Copy ' + row.service.socket_said + ', the file its app listens on')" @click="copy(row.service.socket_said)">{{ (copied === row.service.socket_said ? 'Copied' : 'Copy socket') }}</button>
-            <button v-else-if="(row.service.github !== null)" type="button" :disabled="(update_of(row.name).busy || (service_version_waits(row.service, state.remotes) !== ''))" :title="update_title(row.service)" @click="$emit('update', row.service)">Update</button>
-            <button v-else-if="takes_version(row.service)" type="button" :disabled="sending" :title="version_title(row.service)" @click="$emit('version', row.name)">New version…</button>
-            <button type="button" :title="('How ' + row.name + ' stands, its logs, its settings, its files and its data')" @click="$emit('select', row.name)">Details</button>
+            <button v-if="(row.service.socket !== null)" type="button" data-words="Copy&nbsp;socket Copied" @click="copy(row.service.socket_said)">{{ (copied === row.service.socket_said ? 'Copied' : 'Copy socket') }}</button>
+            <button v-else-if="(row.service.github !== null)" type="button" :disabled="(update_of(row.name).busy || (service_version_waits(row.service, state.remotes) !== ''))" :title="service_version_waits(row.service, state.remotes)" @click="$emit('update', row.service)">Update</button>
+            <button v-else-if="takes_version(row.service)" type="button" :disabled="sending" :title="version_title(row.service)" @click="$emit('version', row.name)">Upload…</button>
+            <button type="button" @click="$emit('select', row.name)">Details</button>
         </div>
         <p v-if="(update_of(row.name).error !== '')" class="bad app-update-error">{{ update_of(row.name).error }}</p>
     </li>
@@ -87,18 +88,7 @@ const service_cells = {
             return (service.type === 'files') || (service.app_folder !== null);
         },
         version_title: function (service) {
-            if (service.app_folder !== null) {
-                return `A new version of ${service.name}: pick its .zip, or drop its zip or its folder on this card; its data/ stays as it is`;
-            }
-            return `A new version of ${service.name}: pick its .zip or its .html page, or drop a zip, a folder or a page on this card`;
-        },
-        update_title: function (service) {
-            const what = `What is at ${service.github} now, in place of what ${service.name} has`;
-            const waits = service_version_waits(service, this.state.remotes);
-            if (waits !== '') {
-                return waits;
-            }
-            return (service.type === 'files') ? what : `${what}: its data/ stays as it is`;
+            return (service.app_folder === null) ? 'zip, folder or .html' : 'zip or folder, data/ kept';
         },
         dragged_over: function (event, service) {
             if (this.takes_version(service)) {

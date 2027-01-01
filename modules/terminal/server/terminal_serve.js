@@ -46,7 +46,7 @@ async function terminal_serve(req, res, options)
         if ((door !== null) && (req.method === 'POST')) {
             const name = decodeURIComponent(door[1]);
             if ((door[2] === 'join') && (options.join === undefined)) {
-                send_json(res, 501, {error: 'terminals are not joined from here'});
+                send_json(res, 501, {error: 'Joining not supported'});
                 return;
             }
             if (door[2] === 'join') {
@@ -61,7 +61,7 @@ async function terminal_serve(req, res, options)
             send_json(res, 200, await options.call('term_signal', {name, signal: body.signal, to: body.to}));
             return;
         }
-        send_json(res, 404, {error: `no such door: ${tail}`});
+        send_json(res, 404, {error: `Not found: ${tail}`});
     }
     catch (error) {
         send_json(res, (error.status === undefined) ? 502 : error.status, {error: error.message});
@@ -93,7 +93,7 @@ function body_json(req)
         req.on('data', function (chunk) {
             bytes += chunk.length;
             if (bytes > BODY_LIMIT_BYTES) {
-                reject(status_error(413, 'the body is too big'));
+                reject(status_error(413, 'Body too large'));
                 req.destroy();
                 return;
             }
@@ -105,7 +105,7 @@ function body_json(req)
                 resolve(((parsed === null) || (typeof parsed !== 'object')) ? {} : parsed);
             }
             catch {
-                reject(status_error(400, 'the body is not JSON'));
+                reject(status_error(400, 'Invalid JSON'));
             }
         });
         req.on('error', reject);

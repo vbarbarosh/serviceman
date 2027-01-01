@@ -14,7 +14,7 @@ function app_kind_of(app)
     if ((app.type === 'docker') && (app.image === null)) {
         return 'compose folder';
     }
-    return {docker: 'docker image', shell: 'program', external: 'already running'}[app.type] || app.type;
+    return {docker: 'docker image', shell: 'program', external: 'external'}[app.type] || app.type;
 }
 
 export default app_kind_of;

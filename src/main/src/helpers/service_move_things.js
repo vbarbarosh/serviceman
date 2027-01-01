@@ -74,13 +74,13 @@ async function program_folder_add(out, disk, remote, service, way)
 {
     const services = services_dir_of(remote);
     if (service.cwd === null) {
-        out.stays.push(`it names no folder of its own: what it wrote in ${services}, where all such programs run, stays`);
+        out.stays.push(`Not moved: files in ${services}`);
         return;
     }
     const folder = path.posix.resolve(services, service.cwd);
     const home = (await disk.list('~')).path;
     if ([home, services, remote.state.resources.dir].some(v => (v === folder) || v.startsWith(`${folder.replace(/\/$/, '')}/`))) {
-        out.stays.push(`it runs in ${folder}, which holds more than itself: nothing of that folder goes, and it runs in ${(folder === home) ? 'the home' : 'the same folder'} there`);
+        out.stays.push(`Not moved: shared folder ${folder}`);
         return;
     }
     if (await disk_look(disk, folder) !== null) {
@@ -158,7 +158,7 @@ async function volume_add(app, remote, out, name)
         throw error;
     }
     if ((found.Driver !== 'local') || (Object.keys(found.Options || {}).length > 0)) {
-        out.stays.push(`the docker volume ${name} is made with options of its own, not kept by docker on ${remote.name}: nothing of it is copied`);
+        out.stays.push(`Not moved: volume ${name}, driver options`);
         return;
     }
     out.things.push({kind: 'volume', way: 'box', volume: name, labels: found.Labels || {}});
@@ -181,7 +181,7 @@ async function containers_say(app, remote, out, names)
             throw error;
         }
         for (const mount of (mounts || []).filter(v => (v.Type === 'volume') && RE_NAMELESS.test(v.Name))) {
-            out.stays.push(`what it writes to ${mount.Destination} is in a docker volume with no name, which goes with its container: it does not go along`);
+            out.stays.push(`Not moved: anonymous volume at ${mount.Destination}`);
         }
     }
 }

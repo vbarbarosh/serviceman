@@ -72,10 +72,10 @@ test('an address of a row that is not there says so, and one not read says why',
     await settled();
     assert.deepStrictEqual([page_under.lost, asks], [true, []], 'a step that is no key is asked of nobody');
 
-    gone['id=99'] = [502, {error: 'vps1 is not connected'}];
+    gone['id=99'] = [502, {error: 'vps1 is offline'}];
     page_under.back_to(['id=99']);
     await settled();
-    assert.deepStrictEqual([page_under.lost, page_under.trouble], [false, 'vps1 is not connected']);
+    assert.deepStrictEqual([page_under.lost, page_under.trouble], [false, 'vps1 is offline']);
 });
 
 // A view's rows, a query's, a keyless table's: no key finds one again, so its address is its
@@ -104,7 +104,7 @@ test('a row with no key is at its place, for Back and Forward, and not after a r
 
     close();
     const reloaded = await browser_live(t, {collection: 'paid'});
-    assert.deepStrictEqual([reloaded.vm.row, page_under.trouble], [null, 'This row has no key to be found by again after a reload: open it from the list.']);
+    assert.deepStrictEqual([reloaded.vm.row, page_under.trouble], [null, 'No key: open from the list']);
 });
 
 // The list may show some of its columns alone: the page is of the whole row, but for one shown
@@ -126,7 +126,7 @@ test('a row the list shows in part is read whole, when its key is there', async 
     await settled();
     vm.click_row(0);
     await settled();
-    assert.deepStrictEqual([page_under.at, vm.row_changeable, vm.row_note], [['row-1'], false, 'Edit and Delete find a row by its key, id: show it among the columns to change this one.']);
+    assert.deepStrictEqual([page_under.at, vm.row_changeable, vm.row_note], [['row-1'], false, 'Read-only: id not shown']);
 });
 
 test('a row deleted or added leaves the list in its place, read again, saying so', async function (t) {
@@ -206,18 +206,18 @@ test('a form of a row that is only read says why in its place', async function (
     api_mocked(t, {});
     page_under.back_to(['new']);
     const view = await browser_live(t, {collection: 'paid'});
-    assert.strictEqual(page_under.trouble, 'A view\'s rows are found by its query: they are changed in the tables it reads.');
+    assert.strictEqual(page_under.trouble, 'paid: view, read-only');
     view.close();
     assert.strictEqual(page_under.trouble, '', 'gone with its page');
 
     page_under.back_to(['row-3', 'edit']);
     const keyless = await browser_live(t, {collection: 'log_lines'});
-    assert.match(page_under.trouble, /^This row has no key to be found by again/);
+    assert.strictEqual(page_under.trouble, 'No key: open from the list');
     keyless.close();
 
     page_under.back_to(['new']);
     const none = await browser_live(t, {collection: 'gone'});
-    assert.strictEqual(page_under.trouble, 'There is no table "gone" here.');
+    assert.strictEqual(page_under.trouble, 'No table "gone"');
     none.props.collection = 'orders';
     await settled();
     assert.strictEqual(page_under.trouble, '', 'a table with a key has the form');
@@ -228,7 +228,7 @@ test('its machine away, a row by its address waits for it, and is read when it i
     page_under.back_to(['id=2']);
     const asks = api_mocked(t, {});
     const {vm, props} = await browser_live(t, {collection: 'orders', offline: true});
-    assert.deepStrictEqual([asks, page_under.trouble], [[], 'Its machine is offline: the data is read again when it is back.']);
+    assert.deepStrictEqual([asks, page_under.trouble], [[], 'Machine offline']);
     props.offline = false;
     await settled();
     assert.deepStrictEqual([page_under.trouble, vm.row.name], ['', 'id = 2']);

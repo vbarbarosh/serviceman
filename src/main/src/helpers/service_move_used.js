@@ -14,25 +14,25 @@ const services_using = require('./services_using');
 async function service_move_used(app, service, remote, left, things)
 {
     if (remote_candidates(app, service).includes(remote)) {
-        return `${service.name} runs on ${remote.name}, from what is there`;
+        return `In use: ${service.name} runs on ${remote.name}`;
     }
     const paths = things.map(v => v.path).filter(v => v !== undefined);
     const [other] = services_using(app, service, remote, {paths, volumes: things.map(v => v.volume).filter(v => v !== undefined)});
     if (other !== undefined) {
-        return `${other.name} runs in ${other.at} on ${remote.name}: move it, or remove it, before that is deleted`;
+        return `In use by ${other.name}: ${other.at}`;
     }
     const shown = app.config.mounts.find(v => (v.from.remote === remote.name) && paths.some(vv => (v.from.path === vv) || v.from.path.startsWith(`${vv}/`)));
     if (shown !== undefined) {
-        return `the mount ${shown.label} shows ${shown.from.path}: take that mount off before it is deleted`;
+        return `In use by mount ${shown.label}: ${shown.from.path}`;
     }
     const elsewhere = ((left.compose === null) || (left.project === undefined)) ? '' : await compose_project_elsewhere(app, remote, left.project, left.compose);
     if (elsewhere !== '') {
-        return `another compose project named ${left.project} is on ${remote.name}, in ${elsewhere}, and docker compose down would end it too: delete what ${service.name} left there by hand`;
+        return `Compose project ${left.project} also runs from ${elsewhere}: delete by hand`;
     }
     for (const full of paths) {
         const [mounted] = await remote_disk(app, remote).mounts(full);
         if (mounted !== undefined) {
-            return `${mounted.path} on ${remote.name} has something mounted on it (${mounted.type}), and a delete would go into that: take it off first`;
+            return `Mounted at ${mounted.path} (${mounted.type}): unmount it first`;
         }
     }
     return '';

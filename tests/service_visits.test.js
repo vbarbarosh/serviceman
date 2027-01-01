@@ -110,7 +110,7 @@ test('the route: the owner\'s alone, 404 for no service, 400 for a label that is
     assert.strictEqual(stranger.body.includes('/a'), false);
     here.app.file_log = null;
     const none = await here.ask('site', '');
-    assert.deepStrictEqual([none.status, JSON.parse(none.body)], [409, {error: 'serviceman writes no log file (SERVICEMAN_LOG_DIR=none), and that is where these lines come from'}]);
+    assert.deepStrictEqual([none.status, JSON.parse(none.body)], [409, {error: 'No log files: SERVICEMAN_LOG_DIR=none'}]);
 });
 
 // The log of two days, more visits than the tab shows, and what is older than a day

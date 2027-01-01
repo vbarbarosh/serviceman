@@ -51,7 +51,7 @@ of its own, and a change to how serviceman works is weighed against them.
   opens a box on the shop alone, with a Claude sign-in apart from his own; one on his keys is refused in
   words, and the box ends with the terminal →
   `fenced_agent_opens_a_coding_box_on_its_project.md`, `fenced_agent_opens_a_coding_box_on_its_project.test.js`
-- Ida's VPS is nearly full: **What takes the space** names the file that fills it, a log among the
+- Ida's VPS is nearly full: **Disk usage** names the file that fills it, a log among the
   folders, a click opens Files on it, and once she deleted it the tree says so, and Refresh has
   the room back →
   `nearly_full_disk_names_the_file_that_fills_it_and_leads_to_it.md`, `nearly_full_disk_names_the_file_that_fills_it_and_leads_to_it.test.js`
@@ -59,7 +59,7 @@ of its own, and a change to how serviceman works is weighed against them.
   up on her VPS, which has none, and on her desktop, which keeps its card closed, one press there opens
   it, the app draws on it from its next start, and with the card taken out it starts all the same →
   `drawing_app_uses_the_video_card_where_its_machine_has_one.md`, `drawing_app_uses_the_video_card_where_its_machine_has_one.test.js`
-- Ivy adds Grafana from New service as a Docker image on her VPS: Create writes it as a folder
+- Ivy adds Grafana from New service as an image on her VPS: Create writes it as a folder
   there, `compose.yaml`, `env` and `data/`, serviceman.json keeps only the folder, and her first
   visit runs `docker compose up -d` in it →
   `docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.md`, `docker_image_from_the_form_is_kept_as_a_folder_on_its_machine.test.js`
@@ -67,7 +67,7 @@ of its own, and a change to how serviceman works is weighed against them.
   word: `berlin` typed into **Find** is looked for in every column, `berlin ann` leaves hers, and
   a condition typed in the same box is still one →
   `order_is_found_in_an_apps_file_by_a_word_of_it.md`, `order_is_found_in_an_apps_file_by_a_word_of_it.test.js`
-- Juno picks Pull its images again for her wiki, a docker folder on her VPS whose tag was pushed
+- Juno picks Pull for her wiki, a docker folder on her VPS whose tag was pushed
   over: `docker compose pull` runs there, the wiki is made again from the new image with
   `docker compose up -d`, and a pull that brings nothing newer stops nothing →
   `docker_folder_pulls_its_images_again_and_runs_the_new_one.md`, `docker_folder_pulls_its_images_again_and_runs_the_new_one.test.js`
@@ -88,7 +88,7 @@ of its own, and a change to how serviceman works is weighed against them.
   use, in words and as it was asked, what was refused with the reason, and it is all still there
   once the token is revoked, on the page and in files `zcat` reads →
   `token_tells_what_an_agent_did_with_it_even_once_revoked.md`, `token_tells_what_an_agent_did_with_it_even_once_revoked.test.js`
-- Ned asks on a forum why a game runs on the slow video card of his notebook: **Copy to clipboard** on
+- Ned asks on a forum why a game runs on the slow video card of his notebook: **Copy** on
   the notebook's page gives him all its hardware as text, its second card named and asleep, with no serial
   number in it, and it is still there to copy once the notebook is closed →
   `notebooks_hardware_is_copied_to_ask_about_it_elsewhere.md`, `notebooks_hardware_is_copied_to_ask_about_it_elsewhere.test.js`
@@ -97,20 +97,20 @@ of its own, and a change to how serviceman works is weighed against them.
   characters, and a press on a line plays the terminal from there; a file `asciinema` plays and
   one `grep` reads have the same →
   `terminal_of_an_agent_is_played_the_next_morning.md`, `terminal_of_an_agent_is_played_the_next_morning.test.js`
-- Nora pastes the address of her public repository of games into **From GitHub** on Services: it is
+- Nora pastes the address of her public repository of games into **GitHub** on Services: it is
   an app at `games.localhost`, opened on a list of the games, each a page served as it is there;
   a week later **Update** on its card brings the one she pushed since →
   `github_repository_of_games_is_an_app_by_its_address.md`, `github_repository_of_games_is_an_app_by_its_address.test.js`
-- Olga copies her films and her photos from an old server to a new one with **Copy to…** in
+- Olga copies her films and her photos from an old server to a new one with **Copy…** in
   Files: the two servers' agents carry the bytes between them, straight, both folders arrive
   whole, and serviceman, on her laptop, reads next to nothing of them →
   `folders_copied_between_two_servers_go_straight_from_one_to_the_other.md`, `folders_copied_between_two_servers_go_straight_from_one_to_the_other.test.js`
 - Oren copies the folder of his trip to his server once more: the page says 2 of its 12 files are
-  there already and that the plan, mended there since, is newer; **Copy the other 10** brings the
+  there already and that the plan, mended there since, is newer; **Skip existing** brings the
   new photos and leaves the plan as he mended it →
   `folder_copied_again_leaves_what_was_mended_there.md`, `folder_copied_again_leaves_what_was_mended_there.test.js`
 - Otto lets his coding agent work on his home server without showing it his taxes: its token's
-  **Terminals** are **Fenced** in `~/notes`, the form says at once that the server is ready for it, the
+  **Terminals** are **Sandboxed** in `~/notes`, the form says at once that the server is ready for it, the
   agent's terminal has its notes and the programs of the server and no other file or process of it, and
   in the morning it is in the server's list, marked, and every line of it in the token's history →
   `agent_has_a_terminal_that_sees_its_own_folder_alone.md`, `agent_has_a_terminal_that_sees_its_own_folder_alone.test.js`
@@ -119,7 +119,7 @@ of its own, and a change to how serviceman works is weighed against them.
   takes it off by hand, and its next version leaves it off →
   `new_app_of_an_agent_is_on_the_laptops_board_by_itself.md`, `new_app_of_an_agent_is_on_the_laptops_board_by_itself.test.js`
 - Pia copies the photos of her holiday to her server without knowing how its folders are called:
-  **Copy to…** shows them under the field, a press goes into one and Enter finishes a name begun,
+  **Copy…** shows them under the field, a press goes into one and Enter finishes a name begun,
   a name with a slip in it is said not to be there, and the photos land beside those of the other
   years →
   `folder_of_a_copy_is_picked_on_the_machine_it_goes_to.md`, `folder_of_a_copy_is_picked_on_the_machine_it_goes_to.test.js`
@@ -143,8 +143,7 @@ of its own, and a change to how serviceman works is weighed against them.
   who came: each visit is a line, one with an amber edge is a link of hers that leads nowhere, with
   the page it is on, and with serviceman restarted they are all still there →
   `page_of_files_says_who_came_and_which_link_leads_nowhere.md`, `page_of_files_says_who_came_and_which_link_leads_nowhere.test.js`
-- Theo waits a moment for his plants app in the morning and asks its page what it did: **When it
-  ran** has a row a day, and pointed at, a band says when it ran and that it slept `idle for 4s`,
+- Theo waits a moment for his plants app in the morning and asks its page what it did: **Uptime** has a row a day, and pointed at, a band says when it ran and that it slept `idle for 4s`,
   the next that it was stopped by hand; with serviceman restarted it is all still there, from the
   log a `grep` reads →
   `sleeping_app_says_when_it_slept_and_what_put_it_to_sleep.md`, `sleeping_app_says_when_it_slept_and_what_put_it_to_sleep.test.js`

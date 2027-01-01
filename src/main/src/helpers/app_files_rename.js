@@ -24,13 +24,13 @@ function app_files_rename(app, before, after)
         return null;
     }
     if (files && app.files_sending.has(before.name)) {
-        throw failure(409, `${before.name} is taking a zip now: rename it once that is in`);
+        throw failure(409, `Busy: upload in progress`);
     }
     const kept = files && (folder_given(before) === false) && (folder_given(after) === false);
     const from = path.resolve(app.state_dir, 'apps', before.name);
     const to = path.resolve(app.state_dir, 'apps', after.name);
     if (kept && fs.existsSync(to)) {
-        throw failure(409, `apps/${after.name} is there already, left by an app of that name before: send ${after.name} a zip to take it back, or pick another name`);
+        throw failure(409, `Folder in use: apps/${after.name}`);
     }
     const old_names = app_files_put.hosts(app, before.name);
     const new_names = app_files_put.hosts(app, after.name);

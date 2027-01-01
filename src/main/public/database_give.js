@@ -5,9 +5,11 @@ import step_frame from './step_frame.js';
 const DATABASE_ICON = '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>';
 const VARIABLE_ICON = '<path d="M8 4c-3 0-1 8-5 8 4 0 2 8 5 8M16 4c3 0 1 8 5 8-4 0-2 8-5 8"/>';
 const LOCK_ICON = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
-const STEPS = [{key: 'apps', name: 'Apps', says: '', answer: ''}];
+const SERVER_ICON = '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>';
+const USER_ICON = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>';
+const STEPS = [{key: 'apps', name: 'Apps', answer: ''}];
 
-// Give it to an app, a level under a database's page: every app, those that reach the database to
+// Add app, a level under a database's page: every app, those that reach the database to
 // tick (on its machine, or a program on a machine its port is brought to, as the Data tab offers
 // them), then those that have it already, ticked and fixed, then the others, each saying why not.
 // One ticked is given it as its Data tab gives one, and finds it from its next start.
@@ -23,11 +25,11 @@ const STEPS = [{key: 'apps', name: 'Apps', says: '', answer: ''}];
 // cancel
 const database_give = {
     template: `
-<step-frame :title="('Give ' + database.name + ' to an app')" :steps="STEPS" :step="0" mode="page" :switchable="false" :can_create="can_give" :busy="busy" busy_label="Giving…" :create_label="give_label" summary_title="What it does" @cancel="$emit('cancel')" @create="click_give">
+<step-frame title="Add app" :steps="STEPS" :step="0" mode="page" :switchable="false" :can_create="can_give" :busy="busy" busy_label="Adding…" create_label="Add" @cancel="$emit('cancel')" @create="click_give">
     <template #apps>
-        <p v-if="(cards.length === 0)" class="sf-hint">No app yet. One made later picks this database in its Data tab.</p>
-        <div v-else class="db-give-list" role="group" aria-label="The apps">
-            <label v-for="card of cards" :key="card.name" class="db-give" :class="{on: (card.ticked && (card.has === false)), off: card.disabled}" :title="card.why">
+        <p v-if="(cards.length === 0)" class="sf-hint">No apps</p>
+        <div v-else class="db-give-list" role="group" aria-label="Apps">
+            <label v-for="card of cards" :key="card.name" class="db-give" :class="{on: (card.ticked && (card.has === false)), off: card.disabled}">
                 <input type="checkbox" :checked="card.ticked" :disabled="(card.disabled || busy)" @change="change_app(card.name)">
                 <b>{{ card.name }}</b>
                 <span class="muted">{{ card.line }}</span>
@@ -37,7 +39,7 @@ const database_give = {
         </div>
     </template>
     <template #summary>
-        <p v-for="line of lines" :key="line.icon" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="line.icon"/><span>{{ line.text }}</span></p>
+        <p v-for="row of sum_rows" :key="row.name" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="row.icon"/><span class="sum-name">{{ row.name }}</span><span>{{ row.value }}</span></p>
     </template>
     <template #note>
         <span v-if="(error !== '')" class="bad" role="alert">{{ error }}</span>
@@ -73,37 +75,35 @@ const database_give = {
         // Its server is not there to be given now, or ''
         away_said: function () {
             if (this.server.online === false) {
-                return `${this.server.title} is offline: it can be given once it is back`;
+                return 'Machine offline';
             }
-            return (this.server.phase === 'up') ? '' : `${this.server.name} is not up: it can be given once it is`;
-        },
-        give_label: function () {
-            if (this.picked.length === 0) {
-                return 'Give it';
-            }
-            return (this.picked.length === 1) ? `Give it to ${this.picked[0]}` : `Give it to ${this.picked.length} apps`;
+            return (this.server.phase === 'up') ? '' : 'Not running';
         },
         said: function () {
             if (this.away_said !== '') {
                 return this.away_said;
             }
             if (this.picked.length > 0) {
-                return `${this.picked.join(', ')} ${(this.picked.length === 1) ? 'has it from its' : 'have it from their'} next start`;
+                return 'Restart to apply';
             }
             if (this.cards.some(v => (v.disabled === false))) {
-                return 'Tick the apps to give it to';
+                return 'Pick an app';
             }
             if (this.cards.length === 0) {
                 return '';
             }
-            return this.cards.some(v => v.has) ? 'Every app that reaches it has it already' : 'No app reaches it now: each one says why';
+            return this.cards.some(v => v.has) ? 'Already used by every app' : 'No app can connect';
         },
-        lines: function () {
-            const couch = (this.server.engine === 'couchdb');
+        // What an app added is given, a value a line: [{name, icon, value}]
+        sum_rows: function () {
             return [
-                {icon: DATABASE_ICON, text: `${this.engine} in ${this.server.name} on ${this.server.title}`},
-                {icon: VARIABLE_ICON, text: `Each app finds it in its variable at every start, signed in as ${this.database.user}`},
-                {icon: LOCK_ICON, text: couch ? 'The password and the secret stay with serviceman' : 'The password stays with serviceman'},
+                {name: 'Database', icon: DATABASE_ICON, value: this.database.name},
+                {name: 'Engine', icon: DATABASE_ICON, value: this.engine},
+                {name: 'Server', icon: SERVER_ICON, value: this.server.name},
+                {name: 'Machine', icon: SERVER_ICON, value: this.server.title},
+                {name: 'Env', icon: VARIABLE_ICON, value: this.env},
+                {name: 'User', icon: USER_ICON, value: this.database.user},
+                {name: 'Password', icon: LOCK_ICON, value: 'set by serviceman'},
             ];
         },
     },
@@ -113,7 +113,7 @@ const database_give = {
             const machine = machine_of(service);
             const env = this.database.envs[service.name];
             const has = (env !== undefined);
-            const why = has ? 'has it already' : this.why_not(service, machine);
+            const why = has ? 'already added' : this.why_not(service, machine);
             return {
                 name: service.name,
                 line: `${kind.word} · ${machine || 'serviceman'}`,
@@ -127,22 +127,22 @@ const database_give = {
         // Why this app cannot be given it, or ''
         why_not: function (service, machine) {
             if (service.type === 'files') {
-                return 'a page: nothing serviceman starts';
+                return 'static files';
             }
             if (service.runs_in === null) {
-                return 'already running elsewhere: nothing serviceman starts';
+                return 'external';
             }
             if (machine === this.server.remote) {
                 return '';
             }
             const forward = this.server.forwards.find(v => ((v.to.host === null) && (v.to.remote === machine) && (v.to.port !== null)));
             if (forward === undefined) {
-                return `on ${machine}: its port is not brought there; + a machine under Reached from brings it`;
+                return 'no port forward';
             }
             if (service.runs_in === 'container') {
-                return `on ${machine}, in a container: a forward there is out of its reach`;
+                return 'unreachable from a container';
             }
-            return forward.off ? `on ${machine}: its forward there is set aside` : '';
+            return forward.off ? 'forward disabled' : '';
         },
         change_app: function (name) {
             this.ticked = this.ticked.includes(name) ? this.ticked.filter(v => (v !== name)) : this.ticked.concat([name]);
@@ -159,14 +159,14 @@ const database_give = {
             const done = [];
             try {
                 for (const app of this.picked) {
-                    const env = await app_database_give(app, this.server.name, this.database.name, this.env);
+                    await app_database_give(app, this.server.name, this.database.name, this.env);
                     this.ticked = this.ticked.filter(v => (v !== app));
-                    done.push(`${app} finds it in ${env}`);
+                    done.push(app);
                 }
-                this.$emit('given', `${done.join('; ')}, from ${(done.length === 1) ? 'its' : 'their'} next start.`);
+                this.$emit('given', `Added: ${done.join(', ')}. Restart to apply`);
             }
             catch (error) {
-                this.error = (done.length === 0) ? error.message : `${done.join('; ')}; then: ${error.message}`;
+                this.error = (done.length === 0) ? error.message : `Added: ${done.join(', ')}. Failed: ${error.message}`;
                 this.$emit('changed');
             }
             finally {

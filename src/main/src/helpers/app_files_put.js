@@ -18,7 +18,7 @@ const stream = require('stream');
 const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 
 // What a service of another kind is, in the New service form's words
-const KIND_WORDS = {docker: 'a docker image', shell: 'a program', external: 'something already running'};
+const KIND_WORDS = {docker: 'a docker image', shell: 'a program', external: 'external'};
 
 // An app of files sent to serviceman as a zip: its files written beside its folder, then swapped
 // in whole, so a visitor meets the old version or the new one and never half of each. A name
@@ -42,7 +42,7 @@ const KIND_WORDS = {docker: 'a docker image', shell: 'a program', external: 'som
 async function app_files_put(app, name, zip, token, signal, github)
 {
     if (RE_NAME.test(name) === false) {
-        throw failure(400, `${name}: an app's name is lowercase letters, digits, - and _`);
+        throw failure(400, `Invalid name ${name}: only a-z, 0-9, - and _`);
     }
     // Asked at the moment the name is taken, with nothing awaited before files_sending holds it:
     // what another made while this zip was on its way is theirs
@@ -52,14 +52,14 @@ async function app_files_put(app, name, zip, token, signal, github)
     }
     const before = app.service_by_name[name];
     if ((before !== undefined) && (before.type !== 'files')) {
-        const way = (before.type === 'shell') ? `: a new version of an app folder goes to /api/v1/services/${name}/zip` : '';
-        throw failure(409, `${name} is ${KIND_WORDS[before.type] || before.type}, not a folder of files${way}`);
+        const way = (before.type === 'shell') ? `: use /api/v1/services/${name}/zip` : '';
+        throw failure(409, `${name} is ${KIND_WORDS[before.type] || before.type}, not static files${way}`);
     }
     if ((before === undefined) && (app.config.path === undefined)) {
-        throw failure(409, 'serviceman runs without a config file, so a new app cannot be written into it');
+        throw failure(409, 'No config file');
     }
     if (app.files_sending.has(name)) {
-        throw failure(409, `${name} is taking another zip now: one goes at a time`);
+        throw failure(409, `Busy: upload in progress`);
     }
     app.files_sending.add(name);
     try {

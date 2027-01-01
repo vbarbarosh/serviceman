@@ -14,7 +14,7 @@ const CELL_MOST = 500;
 function sql_cell_of(value)
 {
     if (value === undefined) {
-        return {text: '', kind: 'none', title: 'not in this row'};
+        return {text: '', kind: 'none', title: 'missing'};
     }
     if ((value === null) || (typeof value !== 'object')) {
         return mongo_cell_of(value);

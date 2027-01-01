@@ -9,7 +9,7 @@ test('the line that sends a new version is copied by a press, and stands with it
     const asked = [];
     t.mock.method(globalThis, 'fetch', async function (address, options) {
         asked.push([(options.method || 'GET'), address, options.body && JSON.parse(options.body)]);
-        const item = {label: 'notes: new versions', services: ['notes'], used_at: null};
+        const item = {label: 'notes: deploy', services: ['notes'], used_at: null};
         return Response.json((options.method === 'POST') ? {item, token: 'made-once'} : {tokens: [item, {label: 'other', services: ['shop'], used_at: null}]});
     });
     globalThis.window = {location: {origin: 'http://serviceman.localhost:3001'}};
@@ -25,7 +25,7 @@ test('the line that sends a new version is copied by a press, and stands with it
     await card.click_copy();
     assert.deepStrictEqual([card.open, copied], [true, [['line', 'curl -T notes.zip -H "Authorization: Bearer $TOKEN" http://serviceman.localhost:3001/api/v1/services/notes/zip'], ['in sight', 'nearest']]]);
     await card.make();
-    assert.deepStrictEqual(asked[0], ['POST', '/api/v1/tokens', {label: 'notes: new versions', remotes: ['vps1'], rights: ['versions'], services: ['notes']}]);
+    assert.deepStrictEqual(asked[0], ['POST', '/api/v1/tokens', {label: 'notes: deploy', remotes: ['vps1'], rights: ['versions'], services: ['notes']}]);
     assert.match(card.made_line, /Bearer made-once"/);
-    assert.deepStrictEqual([card.tokens.map(v => v.label), card.note], [['notes: new versions'], '']);
+    assert.deepStrictEqual([card.tokens.map(v => v.label), card.note], [['notes: deploy'], '']);
 });

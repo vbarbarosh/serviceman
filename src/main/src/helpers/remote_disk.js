@@ -147,12 +147,12 @@ function file_send(remote, target, source, taken)
         stream.on('end', function () {
             const text = Buffer.concat(said).toString('utf8').trim();
             if (text === '') {
-                reject(new Error('the machine said nothing about the file'));
+                reject(new Error('No response from the machine'));
                 return;
             }
             const answer = object_from_line(text);
             if (answer === null) {
-                reject(new Error('the machine said of the file what is no JSON object'));
+                reject(new Error('Invalid response from the machine'));
                 return;
             }
             resolve(answer);
@@ -164,7 +164,7 @@ function file_send(remote, target, source, taken)
         // try of it.
         source.on('aborted', function () {
             stream.destroy();
-            reject(new Error('the copy was given up before the file was in'));
+            reject(new Error('Copy interrupted'));
         });
         source.on('error', function (error) {
             stream.destroy(error);
@@ -191,7 +191,7 @@ function copy_fetch(remote, target, heard)
             const lines = (rest + chunk.toString('utf8')).split('\n');
             rest = lines.pop();
             if (rest.length > SAID_LINE_BYTES) {
-                stream.destroy(new Error('the machine said of the copy a line without an end'));
+                stream.destroy(new Error('Invalid response from the machine'));
                 return;
             }
             for (const text of lines) {
@@ -207,7 +207,7 @@ function copy_fetch(remote, target, heard)
         stream.on('error', reject);
         stream.on('end', function () {
             if ((last === null) || (last.said === null) || (typeof last.said !== 'object')) {
-                reject(new Error('the machine said nothing about the copy'));
+                reject(new Error('No response from the machine'));
                 return;
             }
             resolve(last);
@@ -216,7 +216,7 @@ function copy_fetch(remote, target, heard)
         // Closed with no error and no end, it is over all the same: a step nobody answers for
         // would hold up every copy behind it
         stream.on('close', function () {
-            reject(new Error('the copy\'s stream was closed before the machine answered'));
+            reject(new Error('Copy interrupted'));
         });
     });
     return {answer, destroy: v => stream.destroy(v)};

@@ -58,16 +58,16 @@ describe('Phone emulator gets the virtualization of a VPS | stories', function (
         await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes.every(v => v.phase === 'online'), 'both dial in');
 
         const nowhere = await zip_sent(rig, 'phone', app_of('Pixel'), 'vps2', '&devices=/dev/kvm');
-        assert.deepStrictEqual([nowhere.status, nowhere.body.step, nowhere.body.error], [409, 'check', 'vps2 has no /dev/kvm']);
+        assert.deepStrictEqual([nowhere.status, nowhere.body.step, nowhere.body.error], [409, 'check', 'No /dev/kvm on vps2']);
         const closed = await zip_sent(rig, 'phone', app_of('Pixel'), 'vps1', '&devices=/dev/kvm');
-        assert.deepStrictEqual([closed.status, closed.body.error], [409, `vps1 keeps /dev/kvm closed to ${USER}, who runs its agent: the page of vps1 opens it, or says how`]);
+        assert.deepStrictEqual([closed.status, closed.body.error], [409, `/dev/kvm disabled on vps1`]);
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(rig.config_path, 'utf8')).services, [], 'neither left anything');
 
         // The press on the machine's page, and the page and the status after it
-        assert.strictEqual(await page_said(rig), 'Virtualization /dev/kvm closed to apps · Open it · By hand');
+        assert.strictEqual(await page_said(rig), 'Virtualization /dev/kvm disabled Enable Manual');
         const opened = await rig.call('POST', '/api/v1/remotes/vps1/devices/open', {device: '/dev/kvm'});
         assert.deepStrictEqual([opened.status, opened.body], [200, {remote: 'vps1', devices: {'/dev/kvm': 'open', gpu: 'none'}}]);
-        assert.strictEqual(await page_said(rig), 'Virtualization /dev/kvm open to apps');
+        assert.strictEqual(await page_said(rig), 'Virtualization /dev/kvm enabled');
 
         const up = await zip_sent(rig, 'phone', app_of('Pixel'), 'vps1', '&devices=/dev/kvm');
         assert.deepStrictEqual([up.status, up.body.devices], [201, ['/dev/kvm']], JSON.stringify(up.body));
@@ -79,7 +79,7 @@ describe('Phone emulator gets the virtualization of a VPS | stories', function (
         const recipes = await zip_sent(rig, 'recipes', app_of('Recipes'), 'vps1', '');
         assert.deepStrictEqual([recipes.status, recipes.body.devices, (await rig.visit('recipes.localhost', '/')).body], [201, [], 'Recipes: ENOENT']);
         const moved = await rig.call('POST', '/api/v1/services/phone/move', {to: 'vps2'});
-        assert.deepStrictEqual([moved.status, moved.body.error], [409, 'phone is given /dev/kvm, and vps2 has no /dev/kvm'], JSON.stringify(moved.body));
+        assert.deepStrictEqual([moved.status, moved.body.error], [409, 'No /dev/kvm on vps2'], JSON.stringify(moved.body));
         assert.strictEqual((await rig.visit('phone.localhost', '/')).body, 'Pixel 2: virtualized');
     });
 

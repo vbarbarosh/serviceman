@@ -69,7 +69,7 @@ function ask(host, peer, kind, name)
             },
         });
         const timer = setTimeout(function () {
-            req.destroy(new Error(`no answer within ${ANSWER_MS/1000} s`));
+            req.destroy(new Error(`timeout after ${ANSWER_MS/1000}s`));
         }, ANSWER_MS);
         req.on('upgrade', function (res, socket, head) {
             clearTimeout(timer);

@@ -8,6 +8,11 @@
     white-space: nowrap;
 }
 
+/* Its state, apart from the name or the version before it */
+.package-tag {
+    margin-left: 6px;
+}
+
 .package-security {
     color: var(--bad);
 }

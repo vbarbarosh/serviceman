@@ -45,11 +45,11 @@ describe('Terminal of an agent is played the next morning | stories', function (
         await rig.until(() => (history.vm.known && (history.vm.rows.length === 5)), 'every line is in the history');
         const {rows} = history.vm;
         assert.deepStrictEqual(rows.map(v => `${history.vm.command_of(v).name} · ${history.vm.line_of(v).replace(/^WebSocket .*/, 'the request')}`), [
-            'exit · in the terminal work on vps1',
-            `${PASSWORD.length} characters typed, not shown, at "Password:" · in the terminal work on vps1`,
-            'read -s -p "Password: " word · in the terminal work on vps1',
-            'cat notes.txt · in the terminal work on vps1',
-            'Join the terminal · the request',
+            'exit · work on vps1',
+            `${PASSWORD.length} characters typed, not shown, at "Password:" · work on vps1`,
+            'read -s -p "Password: " word · work on vps1',
+            'cat notes.txt · work on vps1',
+            'Join terminal · the request',
         ]);
 
         // A line's page: the terminal as it was when the line was entered, and what came of it

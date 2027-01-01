@@ -12,7 +12,7 @@ function door_name_taken(remotes, machine, host)
         return '';
     }
     const service = (typeof rule === 'string') ? rule : rule.service;
-    return `The door of ${machine} has it already, answered by ${(service === '*') ? 'the app whose address it is' : service}`;
+    return `Taken on ${machine}: ${(service === '*') ? 'by hostname' : service}`;
 }
 
 export default door_name_taken;

@@ -135,12 +135,12 @@ test('a Logline that is away is said once, and the machine is told when it is ba
 
     // No admin token in the Secrets library yet
     await wait_until(() => remote.state.logline_error !== null);
-    assert.match(remote.state.logline_error, /the Secrets library has no "logline"/);
+    assert.match(remote.state.logline_error, /^No secret "logline": /);
     fs.writeFileSync(path.join(dir, 'state', 'secrets.json'), JSON.stringify({global: {logline: ADMIN_TOKEN}}));
     await logline_sweep(running.app);
-    assert.match(remote.state.logline_error, /^Logline at http:\/\/127\.0\.0\.1:9 did not answer/);
+    assert.match(remote.state.logline_error, /^No response from Logline at http:\/\/127\.0\.0\.1:9: /);
     await logline_sweep(running.app);
-    assert.strictEqual(running.app.log_lines.filter(v => /\[logline_tell_error\] remote=vps1 reason="Logline at/.test(v)).length, 1, 'the same reason is said once');
+    assert.strictEqual(running.app.log_lines.filter(v => /\[logline_tell_error\] remote=vps1 reason="No response from Logline at/.test(v)).length, 1, 'the same reason is said once');
     assert.strictEqual(fs.existsSync(path.join(agent_dir, 'logline', 'settings.json')), false, 'nothing is told that is not so');
 
     // Logline comes up where the config says it is
@@ -274,7 +274,7 @@ test('Logline\'s days are told and the old ones dropped through serviceman, with
     // No admin token kept yet: Logline is not asked, and the page is told why
     const unkept = await call('GET', '/api/v1/logline/days');
     assert.strictEqual(unkept.status, 409);
-    assert.match(unkept.body.error, /the Secrets library has no "logline"/);
+    assert.match(unkept.body.error, /^No secret "logline": /);
     fs.writeFileSync(path.join(dir, 'state', 'secrets.json'), JSON.stringify({global: {logline: ADMIN_TOKEN}}));
 
     const days = await call('GET', '/api/v1/logline/days');

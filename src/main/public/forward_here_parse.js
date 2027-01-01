@@ -1,6 +1,6 @@
 // Where a forward shows up on serviceman itself, as a person types it: `3100` is a port on its
 // loopback, `sockets/loki.sock` a socket file inside its state dir. Answers with the end as the
-// config holds it, or with a sentence saying what is wrong — the server says the same.
+// config holds it, or with what is wrong in a few words — the server refuses the same.
 function forward_here_parse(text)
 {
     const said = text.trim();
@@ -8,13 +8,16 @@ function forward_here_parse(text)
         return {here: true, port: Number(said)};
     }
     if (/^[A-Za-z0-9._-]+:\d+$/.test(said)) {
-        return 'a port or a socket here: it listens on its loopback, not on an address';
+        return 'Loopback only';
     }
     if (said.startsWith('/') || said.startsWith('~')) {
-        return 'a path inside serviceman\'s state dir, written from it: sockets/loki.sock';
+        return 'Relative path: sockets/loki.sock';
     }
-    if ((said.length > 100) || (said.split('/').every(v => (v !== '') && (v !== '.') && (v !== '..')) === false)) {
-        return 'a path that stays inside serviceman\'s state dir, with no .. in it, of at most 100 characters';
+    if (said.length > 100) {
+        return 'Max 100 characters';
+    }
+    if (said.split('/').every(v => (v !== '') && (v !== '.') && (v !== '..')) === false) {
+        return 'Relative path, no ..';
     }
     return {here: true, socket: said};
 }

@@ -96,11 +96,11 @@ test('a desktop says its disks, its network card, its sound, its USB and its PCI
         '0000:00:14.0 USB controller: Intel Raptor Lake USB 3.2 Gen 2x2 (20 Gb/s) XHCI Host Controller',
         '0000:00:1f.0 ISA bridge: Intel Z790 Chipset LPC/eSPI Controller',
         '0000:00:1f.3 Audio device: Intel Raptor Lake High Definition Audio Controller',
-        '0000:01:00.0 Video card: NVIDIA AD104 [GeForce RTX 4070]',
+        '0000:01:00.0 GPU: NVIDIA AD104 [GeForce RTX 4070]',
         '0000:02:00.0 NVMe controller: Samsung Electronics NVMe SSD Controller S4LV008[Pascal]',
         '0000:05:00.0 Ethernet controller: Realtek Semiconductor RTL8125 2.5GbE Controller',
     ]);
-    assert.deepStrictEqual(said.pci[4], {slot: '0000:01:00.0', id: '10de:2786', kind: 'Video card', name: 'NVIDIA AD104 [GeForce RTX 4070]', driver: 'nvidia'});
+    assert.deepStrictEqual(said.pci[4], {slot: '0000:01:00.0', id: '10de:2786', kind: 'GPU', name: 'NVIDIA AD104 [GeForce RTX 4070]', driver: 'nvidia'});
 });
 
 test('a notebook\'s second card that sleeps is told without being woken', async function (t) {

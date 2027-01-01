@@ -111,18 +111,18 @@ async function volume_create(ctx, params)
     const key = key_checked(params.key);
     const files = paths_of(ctx, name);
     if ((await ctx.system.meta_names(ctx.dir)).includes(name) || (await ctx.system.file_stat(files.image)) !== null) {
-        throw refusal(409, `there is a volume called "${name}" already`);
+        throw refusal(409, `Volume ${name} already exists`);
     }
     const taken = (await volume_list(ctx)).items.find(v => v.target === target);
     if (taken !== undefined) {
-        throw refusal(409, `${target} is the folder of the volume "${taken.name}" already`);
+        throw refusal(409, `Folder in use by volume ${taken.name}: ${target}`);
     }
     if ((await ctx.system.run(['cryptsetup', '--version'])).code !== 0) {
-        throw refusal(501, 'cryptsetup is not on this machine: sudo apt-get install cryptsetup-bin');
+        throw refusal(501, 'cryptsetup not installed: sudo apt-get install cryptsetup-bin');
     }
     const disk_free = await ctx.system.free_of(ctx.dir);
     if (size > disk_free) {
-        throw refusal(409, `${size_text(size)} is more than the ${size_text(disk_free)} free on this machine's disk`);
+        throw refusal(409, `Not enough space: ${size_text(size)} needed, ${size_text(disk_free)} free`);
     }
     const real = await target_real(ctx, target, owner);
     const plain = await plain_move(ctx, real, owner);
@@ -168,7 +168,7 @@ async function volume_open(ctx, meta, key)
 {
     const files = paths_of(ctx, meta.name);
     if ((await ctx.system.file_stat(files.image)) === null) {
-        throw refusal(409, `the file of "${meta.name}" is gone: ${files.image}`);
+        throw refusal(409, `Volume file missing: ${files.image}`);
     }
     if (await ctx.system.mounted(meta.target, files.device)) {
         await key_test(ctx, files, key);
@@ -178,7 +178,7 @@ async function volume_open(ctx, meta, key)
     const real = await target_real(ctx, meta.target, owner);
     const inside = await ctx.system.folder_names(real);
     if ((inside !== null) && (inside.length > 0)) {
-        throw refusal(409, `${meta.target} has files of its own (${inside.slice(0, 3).join(', ')}); the volume opened over them would hide them`);
+        throw refusal(409, `${meta.target} is not empty: ${inside.slice(0, 3).join(', ')}`);
     }
     if (await ctx.system.exists(files.device)) {
         await key_test(ctx, files, key);
@@ -219,7 +219,7 @@ async function volume_delete(ctx, meta)
 {
     const files = paths_of(ctx, meta.name);
     if ((await ctx.system.mounted(meta.target, files.device)) || (await ctx.system.exists(files.device))) {
-        throw refusal(409, `"${meta.name}" is open; close it first`);
+        throw refusal(409, `Volume ${meta.name} is open: close it first`);
     }
     ctx.say('stdout', `deleting ${files.image}`);
     await ctx.system.file_remove(files.image);
@@ -239,20 +239,20 @@ async function volume_grow(ctx, meta, size)
 {
     const files = paths_of(ctx, meta.name);
     if ((await ctx.system.mounted(meta.target, files.device)) === false) {
-        throw refusal(409, `"${meta.name}" grows only while it is open`);
+        throw refusal(409, `Volume ${meta.name} is closed: open it first`);
     }
     const file = await ctx.system.file_stat(files.image);
     if (size <= file.size) {
-        throw refusal(400, `"${meta.name}" is ${size_text(file.size)} already; a volume only grows`);
+        throw refusal(400, `Shrink not supported: volume is ${size_text(file.size)}`);
     }
     const disk_free = await ctx.system.free_of(ctx.dir);
     if ((size - file.size) > disk_free) {
-        throw refusal(409, `${size_text(size - file.size)} more is more than the ${size_text(disk_free)} free on this machine's disk`);
+        throw refusal(409, `Not enough space: ${size_text(size - file.size)} needed, ${size_text(disk_free)} free`);
     }
     const status = await run_checked(ctx, ['cryptsetup', 'status', files.mapper]);
     const loop = /^\s*device:\s+(\/dev\/loop\d+)\s*$/m.exec(status.stdout);
     if (loop === null) {
-        throw new Error(`cryptsetup did not say which loop device holds "${meta.name}"`);
+        throw new Error(`No loop device for volume ${meta.name}`);
     }
     ctx.say('stdout', `growing ${files.image} to ${size_text(size)}`);
     await ctx.system.image_grow(files.image, size);
@@ -268,7 +268,7 @@ async function mapper_open(ctx, files, key)
     ctx.say('stdout', `opening it as ${files.device}`);
     const answer = await ctx.system.run(['cryptsetup', 'open', '--type', 'luks2', '--disable-keyring', '--allow-discards', '--key-file=-', files.image, files.mapper], key);
     if (answer.code === 2) {
-        throw refusal(403, `the key does not open "${path.basename(files.image, '.img')}"`, {code: 'wrong_key'});
+        throw refusal(403, `Wrong key`, {code: 'wrong_key'});
     }
     command_throw(['cryptsetup', 'open'], answer);
 }
@@ -278,7 +278,7 @@ async function key_test(ctx, files, key)
 {
     const answer = await ctx.system.run(['cryptsetup', 'open', '--type', 'luks2', '--test-passphrase', '--key-file=-', files.image], key);
     if (answer.code === 2) {
-        throw refusal(403, `the key does not open "${path.basename(files.image, '.img')}"`, {code: 'wrong_key'});
+        throw refusal(403, `Wrong key`, {code: 'wrong_key'});
     }
     command_throw(['cryptsetup', 'open', '--test-passphrase'], answer);
 }
@@ -326,7 +326,7 @@ async function meta_read(ctx, name)
 {
     const out = await ctx.system.meta_read(paths_of(ctx, name).meta);
     if (out === null) {
-        throw refusal(404, `there is no volume called "${name}"`);
+        throw refusal(404, `No volume named ${name}`);
     }
     return out;
 }
@@ -346,7 +346,7 @@ function name_checked(value)
 {
     const out = String((value === undefined) ? '' : value);
     if (RE_NAME.test(out) === false) {
-        throw refusal(400, 'a volume\'s name is up to 40 small letters, digits and hyphens');
+        throw refusal(400, 'Invalid name: a-z, 0-9 and -, up to 40');
     }
     return out;
 }
@@ -355,11 +355,11 @@ async function owner_checked(ctx, value)
 {
     const name = String((value === undefined) ? '' : value);
     if (RE_OWNER.test(name) === false) {
-        throw refusal(400, 'an owner is a user of this machine, by name');
+        throw refusal(400, 'Owner required');
     }
     const out = await ctx.system.user_of(name);
     if (out === null) {
-        throw refusal(400, `this machine has no user called "${name}"`);
+        throw refusal(400, `No user ${name}`);
     }
     return out;
 }
@@ -369,10 +369,10 @@ function target_checked(value, owner)
 {
     const out = String((value === undefined) ? '' : value);
     if ((path.isAbsolute(out) === false) || (path.normalize(out) !== out) || out.endsWith('/')) {
-        throw refusal(400, 'a target is a full path, like /home/user/projects');
+        throw refusal(400, 'Not an absolute path');
     }
     if (out.startsWith(`${owner.home}/`) === false) {
-        throw refusal(400, `a target is a folder inside ${owner.home}, the home of ${owner.name}`);
+        throw refusal(400, `Folder must be inside ${owner.home}`);
     }
     return out;
 }
@@ -386,10 +386,10 @@ async function target_real(ctx, value, owner)
     const target = target_checked(value, owner);
     const found = await ctx.system.path_real(target, owner.home);
     if (found.link !== null) {
-        throw refusal(409, `${found.link} is a link to ${found.to}; a volume opens only at a folder with no link on the way to it`);
+        throw refusal(409, `${found.link} is a symlink to ${found.to}`);
     }
     if (found.path === null) {
-        throw refusal(409, `${owner.home}, the home of ${owner.name}, is not there`);
+        throw refusal(409, `No home folder: ${owner.home}`);
     }
     return found.path;
 }
@@ -414,7 +414,7 @@ function size_checked(value)
     const found = RE_SIZE.exec(String((value === undefined) ? '' : value).trim());
     const out = (found === null) ? NaN : parseInt(found[1], 10)*SIZE_UNITS[found[2].toUpperCase()];
     if ((Number.isSafeInteger(out) === false) || (out < SIZE_MIN)) {
-        throw refusal(400, `a size is bytes, or a number with K, M, G or T, of at least ${size_text(SIZE_MIN)}`);
+        throw refusal(400, `Invalid size: at least ${size_text(SIZE_MIN)}`);
     }
     return out;
 }
@@ -422,7 +422,7 @@ function size_checked(value)
 function key_checked(value)
 {
     if ((typeof value !== 'string') || (value.length < KEY_MIN) || (value.length > KEY_MAX)) {
-        throw refusal(400, `a key is a string of ${KEY_MIN} to ${KEY_MAX} characters`);
+        throw refusal(400, `Invalid key: ${KEY_MIN} to ${KEY_MAX} characters`);
     }
     return value;
 }

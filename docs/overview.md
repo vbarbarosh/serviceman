@@ -28,7 +28,7 @@ the agent's business.
 | `files`    | A folder of files: a page, an app     | Served by serviceman itself; nothing runs                      |
 
 A `docker` and a `shell` service name the machine they run on — one, a list, or a `#tag` —
-and that machine runs the agent. See [Remotes](remotes.md).
+and that machine runs the agent. See [Machines](remotes.md).
 
 The control door also serves `/navplace`: every service that has an address, as a NavPlace
 collection, for the desktop app or a page of your own to draw.
@@ -87,8 +87,8 @@ A name is looked up as this computer's DNS answers it, every 30 seconds while th
 ✗ is what was measured not to work (no DNS answer, another program on the port, `apps.dns` not
 set), said under it; ? is a DNS answer that leads elsewhere, said with both addresses: a cloud
 machine's public address is often on none of its own interfaces, so serviceman does not call it
-broken. **Set in** opens where the name is written: the service's **Settings**, the settings of
-every app on **Services**, the config at its `apps` domain, or **Doors**.
+broken. **Settings** opens where the name is written: the service's **Settings**, the settings of
+every app on **Services**, the config at its `apps` domain, or **Domains**.
 
 ## Policy
 
@@ -118,9 +118,9 @@ service, its state, its addresses, its policy and its instances, and it does the
 - **New service** — one step a screen, or all of them on one page: what it is, where it
   comes from, the machine, its address and who may open it, then Review. The name and the port
   come from the image when left empty, and an address with a path strips its prefix. The rest
-  — storage, policy, copies — stays on serviceman's defaults until changed on Review.
-- **The service page** — its state on top. Its **Settings** have every field in its place: what
-  runs and when, variables, addresses, name, storage and secrets, copies. **Save** writes all
+  — storage, lifecycle, instances — stays on serviceman's defaults until changed on Review.
+- **The service page** — its state on top. Its **Settings** have every field in its place: its
+  runtime, lifecycle, env, addresses, name, storage and secrets, instances. **Save** writes all
   that was changed at once; **Cancel** takes it back.
 - **Start**, **Stop** — by hand, whatever the policy says.
 - **Logs** — what the service writes, from Logline; the visits to it, for a folder of files or
@@ -131,16 +131,16 @@ service, its state, its addresses, its policy and its instances, and it does the
   service's are inside its running container, `docker exec` in a pane, one container at a time.
   `control.shell: false` takes the shells away.
 - **Home** — the first page, at `/`: everything there is, by name. On the left every page in one
-  list, with its count or the word of how it stands (`2 not working`, `2 to look at`), red or orange
+  list, with its count or the word of how it stands (`2 failed`, `2 warnings`), red or orange
   when it wants a look, and the page you came from marked. On the right every service and every
   machine, a cell each: a service is its letter in a colour of its own with the light of its
   state, its name and its address; a machine is drawn as what it is, a server, a laptop or a home
-  computer, as its Settings' **Drawn as** says, with one light: green when all is well, amber
+  computer, as its Settings' **Icon** says, with one light: green when all is well, amber
   while it does not answer, red when something is wrong with it, dark while it is away. A blue
   dashed ring turns around the light while work goes on there: a service starting, stopping or
   pulling, apt installing, a Docker long action, a mend. Three thin levels stand at the end of its
   cell: how much of its CPU, memory and disk is taken, orange from 80% and red from 92%, as on
-  **Remotes**. A high one is said in words beside them (`Memory 81%`), and the pointer
+  **Machines**. A high one is said in words beside them (`Memory 81%`), and the pointer
   on the levels says all three numbers. A name opens its page here, an address opens the app in a
   tab of its own. What does not work is red, with the reason in place of its address, and comes
   first in its card as Home opens; what breaks while it is open turns red where it stands, and
@@ -152,8 +152,8 @@ service, its state, its addresses, its policy and its instances, and it does the
   It is at `/services`.
 - **Every list** — a table in a card: the find box and the chips on top, a row for each thing
   with a red or orange edge when it needs you, **⋯** at its end, a menu of what can be done to
-  it, the counts at its foot, fifty rows and **Show 50 more**. A click on a row goes a level in,
-  to the thing's own page at an address of its own, `/tokens/<id>` say; **New …** opens a form
+  it, the counts at its foot, fifty rows and **Show all 120**, or **Show 50 more** in a list longer
+  than 500. A click on a row goes a level in, to the thing's own page at an address of its own, `/tokens/<id>` say; **New …** opens a form
   the same way. The crumbs and the browser's Back lead out again, to the list as it was left:
   its words typed, its chips, where it was scrolled. On a phone each row is a card. **Addresses** lists every name that reaches a service, with who opens it and
   whether it does.
@@ -165,7 +165,7 @@ service, its state, its addresses, its policy and its instances, and it does the
   read on the page. The list stands on the left, the open one marked, and a topic's button opens
   its section. It is at `/docs`, a topic at `/docs/tokens` say, a longer doc at
   `/docs/reference/config`, and a part of either at its own `#…`.
-- **The crumbs** — on top of every page, where you are: `Home › Remotes › vps1 › Settings`. The
+- **The crumbs** — on top of every page, where you are: `Home › Machines › vps1 › Settings`. The
   first two are buttons, with no menu: the category opens its list, and **Home** the first page
   (its icon alone on a phone). Every other crumb goes back up to it; the address follows them,
   so a reload or a link lands on the same place.
@@ -175,7 +175,7 @@ service, its state, its addresses, its policy and its instances, and it does the
   where it sends its logs. Pointing at anything lights up what it is joined to; clicking opens
   it. On a phone the columns stand one under the other, without the lines. It is at `/map`.
 - **Ctrl K** — finds anything by the words it carries, in any order: a service, a board, a
-  remote, a database, an address, a folder. An address pasted whole finds what answers it. It
+  machine, a database, an address, a folder. An address pasted whole finds what answers it. It
   finds pages too: `firewall laptop` is the Firewall of `laptop`, `new token` the form of one.
   A machine or a service opens on its **Overview**; found from the page of another, it opens on
   the tab that was open there, so the two can be compared.

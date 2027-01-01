@@ -24,7 +24,7 @@ function json_from_ejson(value)
     }
     // A number past a double's most, 1e999, is none JSON writes: JSON.stringify would write null
     if ((typeof value === 'number') && (Number.isFinite(value) === false)) {
-        throw Object.assign(new Error(`${value} is no number JSON holds: write it as text, "${value}"`), {status: 400});
+        throw Object.assign(new Error(`${value} is not a JSON number: use "${value}"`), {status: 400});
     }
     return JSON.stringify(value);
 }

@@ -50,7 +50,7 @@ function machine()
 test('each compose project\'s disk: image, written, volumes, logs and folder, the shared ones said', function () {
     const {df, containers} = machine();
     const logs = {sizes: new Map([['a'.repeat(64), 5*MB], ['b'.repeat(64), 1*MB], ['d'.repeat(64), 2*MB]])};
-    const folders = new Map([['/srv/shop', {size: 40*MB, unread: 1}], ['/srv/shop-staging', {size: 1*MB, unread: 0}], ['/srv/blog', {error: 'only root may read /srv/blog'}]]);
+    const folders = new Map([['/srv/shop', {size: 40*MB, unread: 1}], ['/srv/shop-staging', {size: 1*MB, unread: 0}], ['/srv/blog', {error: 'Root only: /srv/blog'}]]);
     const disk = docker_disk(df, containers, logs, folders);
 
     assert.deepStrictEqual(disk.projects.map(v => v.project), ['blog', 'shop', 'shop-staging', null]);
@@ -75,7 +75,7 @@ test('each compose project\'s disk: image, written, volumes, logs and folder, th
     // The machine's: images each layer once, as docker says it; unused as docker system df
     // reclaims it; the build cache without what it shares with images
     assert.deepStrictEqual(disk.totals, {images: 1500*MB, images_unused: (1500 - 820 - 320 - 4)*MB, written: 152*MB, volumes: 750*MB, logs: 8*MB, folders: 41*MB, build_cache: 200*MB});
-    assert.deepStrictEqual(disk.missing, {logs: null, folders: 'only root may read /srv/blog'});
+    assert.deepStrictEqual(disk.missing, {logs: null, folders: 'Root only: /srv/blog'});
 });
 
 // An image a project shares with containers in none says so; logs not counted are no number
@@ -83,11 +83,11 @@ test('each compose project\'s disk: image, written, volumes, logs and folder, th
 test('logs not counted are null, and why; an image shared with containers in no project', function () {
     const {df, containers} = machine();
     containers[4].ImageID = containers[3].ImageID;
-    const disk = docker_disk(df, containers, {error: 'only root may read /var/lib/docker/containers'}, new Map());
+    const disk = docker_disk(df, containers, {error: 'Root only: /var/lib/docker/containers'}, new Map());
     const blog = disk.projects.find(v => v.project === 'blog');
     assert.deepStrictEqual(blog.images[0].shared, [null]);
     assert.deepStrictEqual([blog.parts.logs, disk.totals.logs, disk.totals.folders, disk.containers['d'.repeat(64)].log], [null, null, null, null]);
-    assert.deepStrictEqual(disk.missing, {logs: 'only root may read /var/lib/docker/containers', folders: null});
+    assert.deepStrictEqual(disk.missing, {logs: 'Root only: /var/lib/docker/containers', folders: null});
 });
 
 // podman: ids without sha256:, no LayersSize, its build cache as one number, its containers'

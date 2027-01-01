@@ -24,14 +24,13 @@ globalThis.addEventListener = function () {};
 
 const PLAN = {path: 'trip/plan.md', kind: 'file', size: 35, mtime_ms: Date.UTC(2026, 11, 24), from: {size: 17, mtime_ms: Date.UTC(2026, 11, 20)}, standing: 'newer'};
 const NOTES = {path: 'notes.txt', kind: 'file', size: 11, mtime_ms: Date.UTC(2026, 11, 20), from: {size: 11, mtime_ms: Date.UTC(2026, 11, 20)}, standing: 'same'};
-const DONT = 'Don&#39;t copy';
 const TWO_THERE = {files: 6, there: 2, newer: 1, same: 1, taken: ['notes.txt'], names: [PLAN, NOTES]};
 
 test('a copy asks before it writes over what is there, and nothing goes until it is answered', async function (t) {
     const {page, asked} = await page_open(t, {there: TWO_THERE});
     const done = copy_press(page, ['notes.txt', 'trip']);
     await settled();
-    assert.deepStrictEqual([page.there_ask.title, page.there_words.text], ['Copy 2 items to Server', '2 of the 6 files are there already, 1 of them newer than the copy.']);
+    assert.deepStrictEqual([page.there_ask.title, page.there_words.text], ['Copy 2 items to Server', '2 of 6 files exist, 1 newer']);
     assert.deepStrictEqual(asked, [{ask: '/there', from: {disk: 'laptop', dir: '/home/user', names: ['notes.txt', 'trip']}, to: {disk: 'server', dir: '/srv'}}]);
     page.there_answer('');
     await done;
@@ -63,7 +62,7 @@ test('with nothing of it there the copy goes with no question, and a machine tha
     const away = await page_open(t, {there: null});
     await copy_press(away.page, ['trip']);
     assert.deepStrictEqual(away.asked.map(v => v.ask), ['/there'], 'nothing goes unasked');
-    assert.deepStrictEqual([away.page.act_note, away.page.act_bad, away.page.mode, away.page.acting], ['server cannot be reached', true, 'copy', false]);
+    assert.deepStrictEqual([away.page.act_note, away.page.act_bad, away.page.mode, away.page.acting], ['server is offline', true, 'copy', false]);
 });
 
 // The question opens on the folder shown, on the machine shown
@@ -99,11 +98,11 @@ test('an upload asks the same, one drop after the other, and brings only what is
     const second = page.take([upload('', 'notes.txt', 40)], []);
     await settled();
     assert.strictEqual(page.there_asks.length, 2);
-    assert.deepStrictEqual([page.there_ask.title, page.there_words.text, page.there_words.rest], ['Upload to user', '2 of the 3 files are there already, 1 of them newer than the copy.', 'Copy the other one']);
+    assert.deepStrictEqual([page.there_ask.title, page.there_words.text, page.there_words.rest], ['Upload to user', '2 of 3 files exist, 1 newer', 'Skip existing']);
     page.there_answer('keep');
     await first;
     assert.deepStrictEqual(went, [['trip/photo.jpg']]);
-    assert.strictEqual(page.there_words.text, 'notes.txt is there already.', 'the second drop is asked about next');
+    assert.strictEqual(page.there_words.text, 'notes.txt exists', 'the second drop is asked about next');
     page.there_answer('over');
     await second;
     assert.deepStrictEqual(went.slice(1), [['notes.txt']]);
@@ -116,10 +115,10 @@ test('the question stands in the bar with the files under it, each as it is ther
     t.mock.timers.enable({apis: ['Date'], now: Date.UTC(2026, 11, 28)});
     const drawn = await bar_draw({there_asks: [Object.assign({}, TWO_THERE, {id: 1, title: 'Copy 2 items to Server', files: 1300, there: 1282})]});
     assert.ok(drawn.text.includes('Copy 2 items to Server — '), drawn.text);
-    assert.deepStrictEqual(drawn.acts, ['Copy the other 18', 'Write over the 1,282 too', DONT]);
-    assert.ok(/trip\/plan\.md There now 35B · 24 Dec \d\d:\d\d newer The copy 17B · 20 Dec \d\d:\d\d/.test(drawn.text), drawn.text);
-    assert.ok(/notes\.txt There now 11B · 20 Dec \d\d:\d\d The copy 11B · 20 Dec \d\d:\d\d/.test(drawn.text), 'the older one is not called newer');
-    assert.ok(drawn.text.includes('the first 2 of 1,282'));
+    assert.deepStrictEqual(drawn.acts, ['Skip existing', 'Overwrite', 'Cancel']);
+    assert.ok(/trip\/plan\.md Existing 35B · 24 Dec \d\d:\d\d newer New 17B · 20 Dec \d\d:\d\d/.test(drawn.text), drawn.text);
+    assert.ok(/notes\.txt Existing 11B · 20 Dec \d\d:\d\d New 11B · 20 Dec \d\d:\d\d/.test(drawn.text), 'the older one is not called newer');
+    assert.ok(drawn.text.includes(' 2 of 1,282 '));
     assert.deepStrictEqual((await bar_draw({})).acts, [], 'with nothing asked the bar is as it was');
 });
 
@@ -130,12 +129,12 @@ test('Delete says what goes with what is ticked: a folder takes all it holds', a
     const page = component_drive(file_manager, {base: '/fs', start: '', offline: false, transfers: '/api/v1/transfers', disk: 'laptop', targets: []});
     page.items = [['photos', 'dir'], ['music', 'dir'], ['notes.txt', 'file'], ['plan.md', 'file'], ['latest', 'link']].map(v => ({name: v[0], kind: v[1], size: null, mtime_ms: 1}));
     const asked = {
-        'notes.txt': ['notes.txt', 'Nothing brings it back.'],
-        latest: ['latest', 'Nothing brings it back.'],
-        photos: ['photos', 'It goes with everything in it, and nothing brings it back.'],
-        'notes.txt plan.md': ['2 items', 'Nothing brings them back.'],
-        'photos notes.txt': ['2 items', 'A folder goes with everything in it, and nothing brings them back.'],
-        'photos music': ['2 items', 'A folder goes with everything in it, and nothing brings them back.'],
+        'notes.txt': ['notes.txt', 'Cannot be undone'],
+        latest: ['latest', 'Cannot be undone'],
+        photos: ['photos', 'Everything inside is deleted. Cannot be undone'],
+        'notes.txt plan.md': ['2 items', 'Cannot be undone'],
+        'photos notes.txt': ['2 items', 'Everything inside is deleted. Cannot be undone'],
+        'photos music': ['2 items', 'Everything inside is deleted. Cannot be undone'],
     };
     for (const [names, said] of Object.entries(asked)) {
         page.chosen = Object.fromEntries(names.split(' ').map(v => [v, true]));
@@ -150,12 +149,12 @@ test('Delete says where what is ticked goes, while the host names a place', asyn
     const page = component_drive(file_manager, {base: '/fs', start: '', offline: false, deletes_to: 'the trash of this computer'});
     page.items = [['photos', 'dir'], ['music', 'dir'], ['notes.txt', 'file'], ['plan.md', 'file'], ['latest', 'link']].map(v => ({name: v[0], kind: v[1], size: null, mtime_ms: 1}));
     const asked = {
-        'notes.txt': 'It goes to the trash of this computer.',
-        latest: 'It goes to the trash of this computer.',
-        photos: 'It goes with everything in it, to the trash of this computer.',
-        'notes.txt plan.md': 'They go to the trash of this computer.',
-        'photos notes.txt': 'A folder goes with everything in it, to the trash of this computer.',
-        'photos music': 'A folder goes with everything in it, to the trash of this computer.',
+        'notes.txt': 'Moves to the trash of this computer',
+        latest: 'Moves to the trash of this computer',
+        photos: 'Moves to the trash of this computer',
+        'notes.txt plan.md': 'Moves to the trash of this computer',
+        'photos notes.txt': 'Moves to the trash of this computer',
+        'photos music': 'Moves to the trash of this computer',
     };
     for (const [names, said] of Object.entries(asked)) {
         page.chosen = Object.fromEntries(names.split(' ').map(v => [v, true]));
@@ -163,14 +162,14 @@ test('Delete says where what is ticked goes, while the host names a place', asyn
     }
     for (const none of ['', null, undefined]) {
         page.deletes_to = none;
-        assert.strictEqual(page.delete_says, 'A folder goes with everything in it, and nothing brings them back.');
+        assert.strictEqual(page.delete_says, 'Everything inside is deleted. Cannot be undone');
     }
 
     const ticked = {mode: 'delete', items: page.items, chosen: {'notes.txt': true}};
     const here = await bar_draw(ticked, {title: 'Laptop', deletes_to: 'the trash of this computer'});
-    assert.ok(here.text.includes('Delete notes.txt from Laptop? It goes to the trash of this computer. Delete Cancel'), here.text);
+    assert.ok(here.text.includes('Delete notes.txt? Moves to the trash of this computer Delete Cancel'), here.text);
     const there = await bar_draw(ticked, {title: 'Server'});
-    assert.ok(there.text.includes('Delete notes.txt from Server? Nothing brings it back. Delete Cancel'), there.text);
+    assert.ok(there.text.includes('Delete notes.txt? Cannot be undone Delete Cancel'), there.text);
 });
 
 // The list of the laptop's /home/user, and what it asked of the copies: {page, asked}
@@ -193,7 +192,7 @@ async function page_open(t, {there, folders})
         if (ask !== '/there') {
             return answer_of({id: 'c0ffee'});
         }
-        return (there === null) ? {ok: false, status: 502, json: async () => ({error: 'server cannot be reached'})} : answer_of(there);
+        return (there === null) ? {ok: false, status: 502, json: async () => ({error: 'server is offline'})} : answer_of(there);
     });
     const page = component_drive(file_manager, {base: '/fs', start: '', offline: false, transfers: '/api/v1/transfers', disk: 'laptop', targets: [{value: 'laptop', label: 'Laptop (this machine)'}, {value: 'server', label: 'Server'}]});
     page.path = '/home/user';
@@ -238,7 +237,7 @@ async function bar_draw(data, props = {})
     const html = await renderToString(createSSRApp(page, Object.assign({base: '/fs', start: '', offline: false}, props)));
     return {
         text: words_of(html),
-        acts: Array.from(html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)).map(v => words_of(v[1])).filter(v => /^(Copy the|Write over|Don)/.test(v)),
+        acts: Array.from(html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)).map(v => words_of(v[1])).filter(v => /^(Skip existing|Overwrite|Cancel)$/.test(v)),
     };
 }
 

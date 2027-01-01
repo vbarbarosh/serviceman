@@ -119,7 +119,7 @@ test('a name that is not UTF-8 is said to be one, and not passed over', {skip: (
     fs.writeFileSync(path.join(dir, 'old', 'so named \uFFFD.txt'), 'o');
     const said = await tree_read({path: dir});
     assert.deepStrictEqual(said.filter(v => ['error', 'file'].includes(v.type)).map(v => [v.type, v.path, v.error]), [
-        ['error', 'old/caf\uFFFD', 'its name is not UTF-8: rename it'],
+        ['error', 'old/caf\uFFFD', 'name is not UTF-8'],
         ['file', 'old/so named \uFFFD.txt', undefined],
     ]);
 });

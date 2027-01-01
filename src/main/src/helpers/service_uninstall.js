@@ -18,7 +18,7 @@ async function service_uninstall(app, service)
     // A program that ended by itself and waits to be started again is stopped and up all the
     // same: left alone, its timer would start it once more, as a service nobody has any more
     if ((service_phase(service) !== 'stopped') || service.state.instances.some(v => v.restart_timer !== null)) {
-        await service_stop(app, service, 'the service was removed from the config');
+        await service_stop(app, service, 'removed');
         done.push('stopped');
     }
     const remote = machine_of(app, service);
@@ -28,10 +28,10 @@ async function service_uninstall(app, service)
     }
     const answer = await program_step(app, remote, service, 'uninstall', {SERVICEMAN_REASON: 'removed'});
     if (answer.ran) {
-        done.push('its uninstall line ran');
+        done.push('uninstall command ran');
     }
     if (await program_folder_remove(app, remote, service)) {
-        done.push('the folder serviceman made for it is gone');
+        done.push('folder deleted');
     }
     return done.join(', ');
 }

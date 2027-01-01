@@ -98,7 +98,7 @@ function handle_request(app, req, res)
     if ((door === null) && is_localhost_name(host) && (localhost_name_allowed(app, req) === false)) {
         return log_group_from(req.socket.log_group, async function () {
             log_event(app, 'localhost_refused', {host, ip: client_address(req)});
-            render_error_page(res, 404, 'No service answers on this address', `${host}${pathname_of(req)}`);
+            render_error_page(res, 404, 'Unknown address', `${host}${pathname_of(req)}`);
         });
     }
     return answer_grouped(app, req, res, host, door);
@@ -227,7 +227,7 @@ async function request_answer(app, req, res, host, quiet, door)
         return;
     }
     if (route === null) {
-        render_error_page(res, 404, 'No service answers on this address', `${host || 'the request carries no Host header'}${pathname}`);
+        render_error_page(res, 404, 'Unknown address', `${host || 'no Host header'}${pathname}`);
         return;
     }
     const service = route.service;
@@ -274,7 +274,7 @@ async function request_answer(app, req, res, host, quiet, door)
         instance = await pool_acquire(app, awake, deadline, res);
     }
     catch (error) {
-        render_error_page(res, error.status || 502, 'The service did not answer in time', error_detail(app, req, error.message), {retry: wants_html(req)});
+        render_error_page(res, error.status || 502, 'Timeout', error_detail(app, req, error.message), {retry: wants_html(req)});
         return;
     }
     if (instance === null) {
@@ -303,7 +303,7 @@ function redir_answer(app, req, res, pathname, query)
     const uid = asked.split('/')[0];
     const service = app.services.find(v => service_redir(v) === `${service_redir.prefix}${uid}`);
     if ((service === undefined) || (service.hosts.length === 0)) {
-        render_error_page(res, 404, 'Nothing is kept at this address', pathname);
+        render_error_page(res, 404, 'Not found', pathname);
         return null;
     }
     const rest = asked.slice(uid.length);
@@ -348,13 +348,13 @@ function said_of(app, req, service)
 async function wake_or_answer(app, service, req, res, status)
 {
     if (is_held_off(app, service)) {
-        render_error_page(res, 503, `${service.title} is stopped`, 'It was stopped by hand, and stays so until Start is pressed on its page in serviceman.', {retry: wants_html(req)});
+        render_error_page(res, 503, `${service.title} is stopped`, 'Stopped by the owner', {retry: wants_html(req)});
         return false;
     }
     const ready = service_ensure_running(app, service);
     const outcome = await Promise.race([promise_outcome(ready), timers.setTimeout(QUICK_START_MS, 'slow', {ref: false})]);
     if (outcome === 'failed') {
-        render_error_page(res, 502, `${service.title} did not start`, error_detail(app, req, service.state.last_error), {retry: wants_html(req), said: said_of(app, req, service)});
+        render_error_page(res, 502, `${service.title} failed to start`, error_detail(app, req, service.state.last_error), {retry: wants_html(req), said: said_of(app, req, service)});
         return false;
     }
     if (outcome === 'ready') {
@@ -366,7 +366,7 @@ async function wake_or_answer(app, service, req, res, status)
         return false;
     }
     if (await promise_outcome(ready) === 'failed') {
-        render_error_page(res, 502, `${service.title} did not start`, error_detail(app, req, service.state.last_error), {retry: wants_html(req), said: said_of(app, req, service)});
+        render_error_page(res, 502, `${service.title} failed to start`, error_detail(app, req, service.state.last_error), {retry: wants_html(req), said: said_of(app, req, service)});
         return false;
     }
     return true;

@@ -62,7 +62,7 @@ test('a tab no tab bar has is left out, the item its last crumb', async function
 test('a form is one crumb after its category', async function () {
     const page_crumbs = await page_crumbs_of();
     assert.deepStrictEqual(page_crumbs({page: 'new-service', name: '', title: '', tab: ''}), [{label: 'New service', to: null}]);
-    assert.deepStrictEqual(page_crumbs({page: 'new-remote', name: '', title: '', tab: ''}), [{label: 'New remote', to: null}]);
+    assert.deepStrictEqual(page_crumbs({page: 'new-remote', name: '', title: '', tab: ''}), [{label: 'New machine', to: null}]);
     assert.deepStrictEqual(page_crumbs({page: 'new-database', name: '', title: '', tab: ''}), [{label: 'New database', to: null}]);
 });
 
@@ -78,7 +78,7 @@ test('a database is one crumb, its name, or its server\'s when it has none', asy
 test('the categories: seven in the menu, each with its name, words, icon and group', async function () {
     const {default: categories, HOME} = await categories_of();
     const menu = categories.filter(v => v.menu > 0).sort((a, b) => a.menu - b.menu).map(v => v.name);
-    assert.deepStrictEqual(menu, ['Services', 'Databases', 'Remotes', 'Addresses', 'Shared folders', 'Secrets', 'Tokens']);
+    assert.deepStrictEqual(menu, ['Services', 'Databases', 'Machines', 'Addresses', 'Shared folders', 'Secrets', 'Tokens']);
     assert.strictEqual(new Set(categories.map(v => v.key)).size, categories.length, 'no key twice');
     for (const item of [...categories, HOME]) {
         assert.match(item.key, /^[a-z-]+$/);
@@ -96,7 +96,7 @@ test('a thing open under a category\'s list is a crumb of its own, where you are
     assert.deepStrictEqual(under_crumbs([], under_of({}, [])), [], 'and none on the list itself');
 });
 
-// Home › Remotes › vps1 › Docker › web › Files: each step leads back to where it says, and the
+// Home › Machines › vps1 › Docker › web › Files: each step leads back to where it says, and the
 // word of a list in the address (containers) is no crumb
 test('a page under a thing leads back to it, to its list and to its machine', async function () {
     const under_crumbs = await under_crumbs_of();

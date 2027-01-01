@@ -21,7 +21,7 @@ const menu_pop = {
 </span>
 `,
     props: {
-        label: {type: String, default: 'What it can do'},
+        label: {type: String, default: 'Actions'},
         asking: {type: Boolean, default: false},
     },
     emits: ['closed'],

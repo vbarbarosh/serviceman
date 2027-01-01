@@ -3,6 +3,9 @@ import format_ms from './format_ms.js';
 import page_under from './page_under.js';
 import under_page from './under_page.js';
 
+// How many containers of a kind are named, the rest counted
+const NAMES_SHOWN = 5;
+
 // The page that asks before a machine is restarted, a step under the page it is asked from: why,
 // what comes back by itself and what does not, what ends, whether serviceman itself goes with
 // it, and what happens after. What it says is what serviceman reads of the machine as the page
@@ -18,30 +21,30 @@ const restart_page = {
 <under-page :at="at" :name="title" :lost="(why === null)" :trouble="none_said" @open="load">
     <div class="item-card dt-page">
         <div class="item-top">
-            <h1 class="item-what dt-page-name">{{ title }}?</h1>
+            <h1 class="item-what dt-page-name">Restart {{ remote }}</h1>
             <span class="item-acts">
-                <button type="button" class="danger" :disabled="((facts === null) || (refused !== null) || asking)" @click="click_restart_now"><span v-if="asking" class="spin"/>{{ (asking ? 'Asking…' : 'Restart now') }}</button>
+                <button type="button" class="danger" :disabled="((facts === null) || (refused !== null) || asking)" @click="click_restart_now"><span data-words="Restart Restarting…">{{ (asking ? 'Restarting…' : 'Restart') }}</span></button>
                 <button type="button" @click="click_cancel">Cancel</button>
             </span>
         </div>
-        <p v-if="(refused !== null)" class="ask-note"><span class="bad">{{ refused }}</span> <button type="button" class="link" @click="click_look_again">Look again</button></p>
-        <p v-else-if="(facts === null)" class="ask-note muted"><span class="spin"/>looking at what runs there…</p>
+        <p v-if="(refused !== null)" class="ask-note"><span class="bad value-line">{{ refused }}</span><button type="button" class="link" @click="click_look_again">Retry</button></p>
+        <p v-else-if="(facts === null)" class="ask-note muted"><span class="spin"/>Loading…</p>
         <dl class="ask-rows">
-            <dt>Why</dt>
+            <dt>Reason</dt>
             <dd>{{ why }}</dd>
             <template v-if="(facts !== null)">
-                <dt>Away for</dt>
+                <dt>Downtime</dt>
                 <dd>{{ away_text }}</dd>
-                <dt>Comes back</dt>
-                <dd>{{ back_text }}</dd>
-                <dt>Ends</dt>
-                <dd><span v-for="(item, index) of ends" :key="item.text"><span v-if="(index > 0)"> · </span><span :class="item.tone">{{ item.text }}</span></span></dd>
+                <dt>Restarts</dt>
+                <dd><div v-for="item of back" :key="item.text">{{ item.text }} <span v-if="(item.small !== '')" class="muted">{{ item.small }}</span></div></dd>
+                <dt>Stops</dt>
+                <dd><div v-for="item of ends" :key="item.text"><span :class="item.tone">{{ item.text }}</span> <span v-if="(item.small !== '')" class="muted">{{ item.small }}</span></div></dd>
                 <template v-if="facts.serviceman_here">
                     <dt>serviceman</dt>
-                    <dd class="warn">runs on this machine too: this page goes away until it is back, and the restart is not followed</dd>
+                    <dd class="warn">Down during the restart</dd>
                 </template>
-                <dt>After</dt>
-                <dd>a Security look as soon as its agent dials in again: a problem the restart mends goes then</dd>
+                <dt>Then</dt>
+                <dd>Security check</dd>
             </template>
         </dl>
     </div>
@@ -64,49 +67,37 @@ const restart_page = {
             return `Restart ${this.remote}`;
         },
         none_said: function () {
-            return (this.why === null) ? `${this.remote} wants no restart now.` : '';
+            return (this.why === null) ? 'No restart required' : '';
         },
         away_text: function () {
             const last = this.facts.last;
             if (last === null) {
-                return 'about a minute, as a machine usually is; no restart of it was counted yet';
+                return '~1 min';
             }
-            return `about ${format_ms(last.down_ms)}: its last restart, ${format_ms(Math.max(0, this.now - last.at))} ago, back at ${clock_of(last.at)}`;
+            return `~${format_ms(last.down_ms)}, last ${clock_of(last.at)}`;
         },
-        back_text: function () {
-            const parts = ['its agent, as systemd starts it'];
+        // What comes back by itself, a name a line: the agent, then the containers
+        back: function () {
             const containers = this.facts.containers;
-            if (containers !== null) {
-                if (containers.back.length > 0) {
-                    parts.push(`${this.listed(containers.back)}, by their restart policy`);
-                }
-                if (containers.serviceman.length > 0) {
-                    parts.push(`${this.listed(containers.serviceman)}, as serviceman starts its services`);
-                }
-            }
-            return parts.join(' · ');
+            const agent = [{text: 'agent', small: ''}];
+            return (containers === null) ? agent : agent.concat(this.listed(containers.back, '', ''), this.listed(containers.serviceman, 'service', ''));
         },
         ends: function () {
             const out = [];
             const containers = this.facts.containers;
             if (containers === null) {
-                out.push({text: `its containers are not known: ${this.facts.errors.containers}`, tone: 'muted'});
+                out.push({text: `Failed to load containers: ${this.facts.errors.containers}`, small: '', tone: 'muted'});
             }
             else {
-                if (containers.stay.length > 0) {
-                    out.push({text: `${this.listed(containers.stay)}, with no restart policy`, tone: 'bad'});
-                }
-                if (containers.maybe.length > 0) {
-                    out.push({text: `${this.listed(containers.maybe)}, on-failure: back only if it ended with an error`, tone: 'warn'});
-                }
+                out.push(...this.listed(containers.stay, 'no restart policy', 'bad'), ...this.listed(containers.maybe, 'on-failure', 'warn'));
             }
             if (this.facts.terminals === null) {
-                out.push({text: `its kept terminals are not known: ${this.facts.errors.terminals}`, tone: 'muted'});
+                out.push({text: `Failed to load terminals: ${this.facts.errors.terminals}`, small: '', tone: 'muted'});
             }
             else if (this.facts.terminals > 0) {
-                out.push({text: `${this.facts.terminals} kept ${(this.facts.terminals === 1) ? 'terminal' : 'terminals'}`, tone: 'bad'});
+                out.push({text: `${this.facts.terminals} ${(this.facts.terminals === 1) ? 'terminal' : 'terminals'}`, small: '', tone: 'bad'});
             }
-            out.push({text: 'whatever else runs there that nothing starts at boot', tone: ''});
+            out.push({text: 'processes without autostart', small: '', tone: ''});
             return out;
         },
     },
@@ -125,7 +116,7 @@ const restart_page = {
                 this.refused = body.refused;
             }
             catch (error) {
-                this.refused = `serviceman did not answer: ${error.message}`;
+                this.refused = `serviceman: ${error.message}`;
             }
         },
         click_look_again: function () {
@@ -143,7 +134,7 @@ const restart_page = {
                 this.leave();
             }
             catch (error) {
-                this.refused = `serviceman did not answer: ${error.message}`;
+                this.refused = `serviceman: ${error.message}`;
             }
             finally {
                 this.asking = false;
@@ -158,12 +149,11 @@ const restart_page = {
                 page_under.leave();
             }
         },
-        // Three by name, the rest counted: web, db and 4 more
-        listed: function (names) {
-            const said = names.slice(0, 3);
+        // A line a name, the first ones, then how many more: what each is, or why it stops, small after it
+        listed: function (names, small, tone) {
+            const said = names.slice(0, NAMES_SHOWN).map(v => ({text: v, small, tone}));
             const rest = names.length - said.length;
-            const head = (rest > 0) ? `${said.join(', ')} and ${rest} more` : ((said.length === 1) ? said[0] : `${said.slice(0, -1).join(', ')} and ${said[said.length - 1]}`);
-            return `${head} (${names.length} ${(names.length === 1) ? 'container' : 'containers'})`;
+            return (rest > 0) ? said.concat([{text: `+${rest}`, small, tone}]) : said;
         },
     },
 };

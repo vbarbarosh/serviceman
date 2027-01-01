@@ -105,17 +105,26 @@
 }
 
 .vol-users {
-    margin: .4rem 0 0;
-    padding-left: 1.2rem;
+    margin-top: .4rem;
+    overflow-x: auto;
 }
 
-.vol-users li,
+.vol-users th,
+.vol-users td {
+    padding: .2rem 1.2rem .2rem 0;
+    border: 0;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.vol-users th {
+    color: var(--muted);
+    font-weight: 400;
+}
+
 .vol-note {
+    flex-basis: 100%;
     overflow-wrap: anywhere;
-}
-
-.vol-users code {
-    margin-right: .45rem;
 }
 
 /* A deleted row's line above the list: Undo while it waits, then what was kept */

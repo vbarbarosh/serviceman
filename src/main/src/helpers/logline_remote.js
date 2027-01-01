@@ -5,18 +5,18 @@ function logline_remote(app)
 {
     const service = app.service_by_name.logline;
     if (service === undefined) {
-        throw new Error('no service is named logline: add Logline\'s viewer as an external service named logline, on the machine that runs it');
+        throw new Error('No service named logline');
     }
     const name = (Array.isArray(service.remotes) && (service.remotes.length > 0)) ? service.remotes[0] : null;
     if (name === null) {
-        throw new Error('the service logline names no machine: Logline runs on one, and the service says which');
+        throw new Error('Service logline has no machine');
     }
     if (name.startsWith('#')) {
-        throw new Error(`the service logline names a tag, ${name}: Logline runs on one machine, and the service names it`);
+        throw new Error(`Service logline runs on a tag: ${name}`);
     }
     const remote = app.remote_by_name[name];
     if ((remote === undefined) || (remote.state.phase !== 'online')) {
-        throw new Error(`${name}, where Logline runs, is not connected`);
+        throw new Error(`${name} is offline`);
     }
     return remote;
 }

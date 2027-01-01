@@ -66,7 +66,7 @@ async function publisher_of(app, remote, service)
         config = JSON.parse(answer.stdout);
     }
     catch {
-        throw new Error(`docker compose config in ${service.cwd} printed what is no JSON`);
+        throw new Error(`docker compose config in ${service.cwd}: invalid output`);
     }
     const services = ((config === null) || (typeof config.services !== 'object') || (config.services === null)) ? {} : config.services;
     for (const name of Object.keys(services)) {
@@ -75,7 +75,7 @@ async function publisher_of(app, remote, service)
             return name;
         }
     }
-    throw new Error(`docker compose in ${service.cwd} has no service that publishes port ${service.port}, to give its databases to`);
+    throw new Error(`No compose service publishes port ${service.port} in ${service.cwd}`);
 }
 
 // What compose reads over compose.yaml: the env serviceman wrote, and the databases' network

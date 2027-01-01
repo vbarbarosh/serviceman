@@ -165,5 +165,5 @@ test('an app that never starts leaves every board it is on by then, and what a p
     fs.writeFileSync(path.join(rig.folder_of('shop'), 'go'), '');
     await rig.until(() => (rig.app.files_sending.size === 0), 'it is over');
     assert.deepStrictEqual([rig.config_kept().boards, rig.config_kept().services], [[{name: 'home', apps: ['crm']}], [CRM]]);
-    assert.ok(rig.app.log_lines.some(v => /\[control_error\] service=shop step=start reason="the sender hung up before shop was started"/.test(v)));
+    assert.ok(rig.app.log_lines.some(v => /\[control_error\] service=shop step=start reason="Upload interrupted"/.test(v)));
 });

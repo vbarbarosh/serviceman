@@ -25,7 +25,7 @@ async function logline_place(app)
         connect = docker_exec_connect(app, remote);
     }
     catch {
-        throw new Error(`docker on ${name} has no socket its agent can reach`);
+        throw new Error(`No Docker socket on ${name}`);
     }
     for (const item of await engine_json(connect, 'GET', '/containers/json?all=1')) {
         const labels = ((item.Labels === null) || (item.Labels === undefined)) ? {} : item.Labels;
@@ -34,7 +34,7 @@ async function logline_place(app)
             return {remote, project, dir: labels[LABEL_DIR], files: files.map(v => path.posix.resolve(labels[LABEL_DIR], v))};
         }
     }
-    throw new Error(`no container on ${name} is of compose project ${project}: start Logline there once, by hand, with docker compose up -d in its folder`);
+    throw new Error(`No Logline container on ${name}: docker compose up -d in its folder`);
 }
 
 // The project's name, as Logline's compose file gives it

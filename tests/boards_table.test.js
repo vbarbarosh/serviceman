@@ -13,15 +13,16 @@ test('Boards: a row per board, published, a draft, or on a machine away', async 
     const self = Object.assign({state}, pane.methods);
     self.apps = pane.computed.apps.call(self);
     const home = board_row(pane, self, {name: 'home', machines: ['vps1'], apps: ['site', 'grafana', 'shop', 'notes']});
-    assert.deepStrictEqual([home.line, home.kind, home.pill.text, home.apps_said], ['site, grafana, Shop and 1 more', 'published', 'published', '4 apps']);
+    assert.deepStrictEqual([home.line, home.kind, home.pill.text, home.apps_said], ['site, grafana, Shop +1', 'published', 'published', '4 apps']);
     const draft = board_row(pane, self, {name: 'new', machines: [], apps: ['site']});
-    assert.deepStrictEqual([draft.line, draft.kind, draft.pill.text, draft.apps_said], ['not published yet', 'draft', 'draft', '1 app']);
+    assert.deepStrictEqual([draft.line, draft.kind, draft.pill.text, draft.apps_said], ['site', 'draft', 'draft', '1 app']);
     const away = board_row(pane, self, {name: 'family', machines: ['desktop'], apps: []});
-    assert.deepStrictEqual([away.line, away.tone, away.kind, away.pill.text], ['desktop not linked', 'bad', 'needs', 'machine offline']);
+    assert.deepStrictEqual([away.line, away.tone, away.kind, away.pill.text], ['desktop offline', 'bad', 'needs', 'machine offline']);
 });
 
 // A board opens in a browser on a machine it is published on and nowhere else: its address is a
-// link to it, and so is Open, in its row's menu and on its page, which names the machines
+// link to it, and so is Open, in its row's menu and on its page: what a click on either opens is
+// told by the machines beside it, a line each, and in both links' titles
 test('Boards: a board\'s address and Open lead to it, and say on which machines it opens', async function () {
     const pane = (await import(path.join(PUBLIC, 'boards_pane.js'))).default;
     const page_under = (await import(path.join(PUBLIC, 'page_under.js'))).default;
@@ -48,11 +49,14 @@ test('Boards: a board\'s address and Open lead to it, and say on which machines 
     }
     page_under.back_to([]);
     assert.deepStrictEqual(opens, [
-        'Open on laptop↗: http://home.localhost:3000/, http://home.localhost:3000/: http://home.localhost:3000/',
-        'Open on desktop or vps1↗: http://office.localhost:8080/, http://office.localhost:8080/: http://office.localhost:8080/',
-        'Open on laptop or 2 more↗: http://all.localhost:3000/, http://all.localhost:3000/: http://all.localhost:3000/',
+        'Open ↗: http://home.localhost:3000/, http://home.localhost:3000/: http://home.localhost:3000/',
+        'Open ↗: http://office.localhost:8080/, http://office.localhost:8080/: http://office.localhost:8080/',
+        'Open ↗: http://all.localhost:3000/, http://all.localhost:3000/: http://all.localhost:3000/',
         '',
     ]);
+    const html = await renderToString(createSSRApp(pane, {state}));
+    assert.ok(html.includes('<span class="value-line">laptop</span><span class="value-line">desktop</span><span class="value-line">vps1</span>'), 'each machine on a line of its own');
+    assert.ok(html.includes('title="Only on desktop, vps1"'));
 });
 
 // A board's row as the Boards page makes it

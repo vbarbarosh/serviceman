@@ -18,7 +18,7 @@ test('the page of an app from GitHub names its repository and updates from it', 
     await going;
     assert.deepStrictEqual(asked, [{url: '/api/v1/apps/games/github', method: 'PUT', body: {address: GAMES.github}}]);
     assert.strictEqual(page.renewed_now.busy, false);
-    assert.match(page.renewed_now.said, /^Updated at \d\d:\d\d: 1,204 files, 3\.1MB, as they are on GitHub now\.$/);
+    assert.match(page.renewed_now.said, /^Updated: 1,204 files, 3\.1MB$/);
 
     const {template} = await component_from_file('serviceman.js', 'service_page');
     assert.match(template, /<button v-if="\(\(view\.type === 'files'\) && \(github_at !== ''\)\)" type="button" :disabled="renewed_now\.busy"[^>]*@click="github_update">/);
@@ -45,7 +45,7 @@ test('the page of an app sent as files takes its new version, picked there', asy
     const picker = {files: [new File(['<title>Two</title>'], 'draft.html')], value: 'draft.html'};
     await page.page_picked({target: picker});
     assert.deepStrictEqual(asked, [['PUT', '/api/v1/apps/my-site', true]], 'as itself, whatever the file is called');
-    assert.match(page.renewed_now.said, /^Updated at \d\d:\d\d: one file, 2\.0KB, in the place of those it had\.$/);
+    assert.match(page.renewed_now.said, /^Updated: 1 file, 2\.0KB$/);
     assert.strictEqual(picker.value, '', 'the same file can be picked again');
 
     picker.files = [];
@@ -67,7 +67,7 @@ test('a Save of its Settings leaves it its repository, and a clone may be given 
     assert.deepStrictEqual(notes.problems, {});
     assert.strictEqual(notes.entry_of(notes.draft).github, 'https://github.com/you/notes', 'as the config keeps it');
     notes.draft = Object.assign({}, notes.model, {github: 'https://gitlab.com/you/notes'});
-    assert.match(notes.problems.github, /^A repository as the browser shows it, https:\/\/github\.com\/you\/games/);
+    assert.match(notes.problems.github, /^GitHub URL of a repository or a folder$/);
 
     // A folder of the owner's own takes nothing from GitHub: Update would put a repository in its place
     notes.draft = Object.assign({}, notes.model, {github: 'github.com/you/notes', folder: 'sites/notes'});
@@ -84,7 +84,7 @@ test('the page of a program from GitHub says what is newer there, and one press 
     });
     assert.strictEqual(page.note, null, 'nothing is said before GitHub answers');
     await page.news_again();
-    assert.deepStrictEqual([page.note.title, page.note.label], ['2 newer commits on GitHub', 'Update']);
+    assert.deepStrictEqual([page.note.title, page.note.label], ['2 commits behind', 'Update']);
 
     const going = page.act('update');
     assert.strictEqual(page.is_updating, true);
@@ -112,9 +112,9 @@ test('a press that was refused says why, beside what is still there to take', as
         'PUT /api/v1/apps/notes/github': [[409, {error: 'notes is busy moving'}]],
     });
     await page.act('update');
-    assert.deepStrictEqual([page.note.title, page.note.error, page.note.label], ['1 newer commit on GitHub', 'notes is busy moving', 'Update']);
+    assert.deepStrictEqual([page.note.title, page.note.error, page.note.label], ['1 commit behind', 'notes is busy moving', 'Update']);
     await page.look();
-    assert.deepStrictEqual([page.note.title, page.note.error, page.is_looking], ['1 newer commit on GitHub', '', false], 'gone once GitHub is asked anew');
+    assert.deepStrictEqual([page.note.title, page.note.error, page.is_looking], ['1 commit behind', '', false], 'gone once GitHub is asked anew');
     page.act('token');
     assert.deepStrictEqual(page.emitted, [['changed'], ['token']]);
 });
@@ -236,7 +236,7 @@ test('its card stands among those of Settings, the page can lead to it, and what
     const saved = [];
     let refusal = 'GitHub does not take this token';
     const change = {
-        changes: ['token for GitHub changed'],
+        changes: ['token changed'],
         problem: '',
         save: async function (name) {
             saved.push(name);
@@ -248,7 +248,7 @@ test('its card stands among those of Settings, the page can lead to it, and what
         cancel: () => saved.push('cancelled'),
     };
     form.beside_take(change);
-    assert.deepStrictEqual([form.foot_changes, form.save_way.says, form.save_way.restart], [change.changes, 'notes takes it at once.', false]);
+    assert.deepStrictEqual([form.foot_changes, form.save_way.says, form.save_way.restart], [change.changes, 'No restart', false]);
     t.mock.timers.enable({apis: ['setTimeout']});
     await form.save(false);
     assert.deepStrictEqual([saved, form.note, form.bad, form.saved_says], [['notes'], refusal, true, '']);

@@ -54,7 +54,7 @@ const SAID_LINES = 40;
 const INSIDE = '/app';
 
 // What a service of another kind is, in the New service form's words
-const KIND_WORDS = {docker: 'a docker service', external: 'something already running', files: 'an app of files'};
+const KIND_WORDS = {docker: 'a docker service', external: 'external', files: 'static files'};
 
 // A small web app put on a machine by one call, and each new version of it: the zip of an app
 // folder, as the page takes one. bin/run serves it on PORT, bin/configure and bin/build make it
@@ -123,14 +123,14 @@ app_folder_put.failure = failure;
 function call_check(app, name, given, token)
 {
     if (RE_NAME.test(name) === false) {
-        throw failure(400, 'check', `${name}: an app's name is lowercase letters, digits, - and _`);
+        throw failure(400, 'check', `Invalid name ${name}: only a-z, 0-9, - and _`);
     }
     const refused = app_token_refusal(app, token, name);
     if (refused !== null) {
         throw failure(403, 'check', `the token ${JSON.stringify(token.label)} ${refused}`);
     }
     if (app.files_sending.has(name)) {
-        throw failure(409, 'check', `${name} is taking another zip now: one goes at a time`);
+        throw failure(409, 'check', `Busy: upload in progress`);
     }
     if (app.service_by_name[name] !== undefined) {
         version_check(app, app.service_by_name[name], given, token);
@@ -160,7 +160,7 @@ async function app_make(app, name, given, zip, token, signal)
     catch (error) {
         const left = await app_unmake(app, made);
         if (left.length > 0) {
-            error.message = `${error.message} — left behind, since it could not be taken away: ${left.join(', ')}`;
+            error.message = `${error.message}. Not cleaned up: ${left.join(', ')}`;
         }
         throw error;
     }
@@ -179,20 +179,20 @@ async function place_of(app, name, given, token)
 {
     const remote = remote_checked(app, given.remote, token);
     if (STARTS.concat(['']).includes(given.start) === false) {
-        throw failure(400, 'check', `start is ${STARTS.join(' or ')}, not ${JSON.stringify(given.start)}`);
+        throw failure(400, 'check', `start: ${STARTS.join(' or ')} (got ${JSON.stringify(given.start)})`);
     }
     if (given.image === '') {
-        throw failure(400, 'check', 'a new app says the image it runs in: ?remote=<machine>&image=node:26-alpine');
+        throw failure(400, 'check', 'image required: ?remote=<machine>&image=node:26-alpine');
     }
     if (RE_IMAGE.test(given.image) === false) {
-        throw failure(400, 'check', `the image is the name of a docker image, node:26-alpine say, not ${JSON.stringify(given.image)}`);
+        throw failure(400, 'check', `image: a docker image like node:26-alpine (got ${JSON.stringify(given.image)})`);
     }
     const odd = given.devices.find(v => (program_devices.DEVICES.includes(v) === false));
     if (odd !== undefined) {
-        throw failure(400, 'check', `an app is given ${program_devices.DEVICES.join(' or ')} of its machine and no other device, not ${JSON.stringify(odd)}`);
+        throw failure(400, 'check', `devices: ${program_devices.DEVICES.join(' or ')} (got ${JSON.stringify(odd)})`);
     }
     if (app.config.path === undefined) {
-        throw failure(409, 'check', 'serviceman runs without a config file, so a new app cannot be written into it');
+        throw failure(409, 'check', 'No config file');
     }
     await devices_check(app, remote, given.devices);
     const folder = path.posix.join(remote.state.resources.services, name);
@@ -200,14 +200,14 @@ async function place_of(app, name, given, token)
     const item = (await config_locked(app, () => config_with(app, entry))).config.services.find(v => v.name === name);
     const service = Object.assign({}, item, {state: state_from_service(item)});
     if (token_finds_secrets(app, token, name)) {
-        throw failure(409, 'check', `${name} has secrets here already, left by a service that was there: give this one another name, or take them away on the Secrets page first`);
+        throw failure(409, 'check', `Secrets of ${name} already exist: delete them in Secrets`);
     }
     if ((await folder_read(app, remote, folder)).length > 0) {
-        throw failure(409, 'check', `${folder} on ${remote.name} holds files already, left by an app that was there: give this one another name, or take them away first`);
+        throw failure(409, 'check', `Folder in use: ${folder} on ${remote.name}`);
     }
     const container = docker_container_name(service, 1);
     if (await container_foreign(app, remote, container, folder)) {
-        throw failure(409, 'check', `a container named ${container} is on ${remote.name} already, left by an app that was there: give this one another name, or take it away first`);
+        throw failure(409, 'check', `Container ${container} already exists on ${remote.name}`);
     }
     app_env_check(app, remote, service, given.env);
     return {remote, folder, entry, service, in_config: false};
@@ -307,10 +307,10 @@ function version_check(app, service, given, token)
         throw failure(409, 'check', `${service.name} is ${KIND_WORDS[service.type] || 'a program'}, not an app folder`);
     }
     if (service.image === null) {
-        throw failure(409, 'check', `${service.name} runs on its machine itself, in no image: its new version goes to /api/v1/services/${service.name}/zip`);
+        throw failure(409, 'check', `${service.name} runs in no image: use /api/v1/services/${service.name}/zip`);
     }
     if ((given.remote !== '') && (service.remotes.includes(given.remote) === false)) {
-        throw failure(409, 'check', `${service.name} runs on ${service.remotes.join(', ')}, not on ${given.remote}: a new version goes where it is`);
+        throw failure(409, 'check', `${service.name} runs on ${service.remotes.join(', ')}, not on ${given.remote}`);
     }
     const remote = remote_from_instance(app, service, service.state.instances[0]);
     if (remote.state.phase !== 'online') {
@@ -323,23 +323,23 @@ function version_check(app, service, given, token)
 function remote_checked(app, name, token)
 {
     if (name === '') {
-        throw failure(400, 'check', 'a new app says its machine: ?remote=<machine>&image=<image>');
+        throw failure(400, 'check', 'remote required: ?remote=<machine>&image=<image>');
     }
     if ((token !== undefined) && (token.remotes.includes('*') === false) && (token.remotes.includes(name) === false)) {
         throw failure(403, 'check', `the token ${JSON.stringify(token.label)} may not see ${name}`);
     }
     const out = app.remote_by_name[name];
     if (out === undefined) {
-        throw failure(400, 'check', `no machine named ${JSON.stringify(name)} is in the config`);
+        throw failure(400, 'check', `No machine named ${JSON.stringify(name)}`);
     }
     if (out.state.phase !== 'online') {
         throw failure(409, 'check', `${name} is offline`);
     }
     if ((out.state.resources === null) || (out.state.resources.docker === null)) {
-        throw failure(409, 'check', `${name} has no docker its agent can run: the app runs in a container`);
+        throw failure(409, 'check', `No Docker on ${name}`);
     }
     if ((remote_can(out, 'tar_put') === false) || (typeof out.state.resources.services !== 'string')) {
-        throw failure(409, 'check', `${name} has an agent from before files come in one tar: its page says how it updates`);
+        throw failure(409, 'check', `Agent on ${name} is outdated`);
     }
     return out;
 }
@@ -376,7 +376,7 @@ async function line_run(app, remote, service, step)
     const laid = service_with_env_kept(app, remote, service);
     const answer = await remote_call(app, remote, 'program_step', {service: service.name, cwd: service.cwd, line: `bin/${step}`, env: program_env(laid), env_kept: laid.env_kept, image: service.image, user: service.user}, STEP_TIMEOUT_MS);
     if (answer.ok === false) {
-        throw new Error(`${service.name}: bin/${step} failed — ${answer.stderr || `code ${answer.code}`}`);
+        throw new Error(`${service.name}: bin/${step} failed: ${answer.stderr || `code ${answer.code}`}`);
     }
 }
 
@@ -401,7 +401,7 @@ async function step_run(service, step, signal, work)
 function hung_up_check(service, step, signal)
 {
     if (signal.aborted) {
-        throw failure(499, step, `the sender hung up before ${service.name} was started`);
+        throw failure(499, step, `Upload interrupted`);
     }
 }
 
@@ -411,7 +411,7 @@ async function config_with(app, entry)
 {
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
     if ((json.services || []).some(v => (v.name === entry.name))) {
-        throw failure(409, 'check', `${entry.name} is taken: pick another name for the app`);
+        throw failure(409, 'check', `Name ${entry.name} is taken`);
     }
     json.services = (json.services || []).concat([entry]);
     try {
@@ -498,7 +498,7 @@ function service_there(app, name)
 {
     const out = app.service_by_name[name];
     if (out === undefined) {
-        throw failure(409, 'start', `${name} was removed while it was on its way`);
+        throw failure(409, 'start', `${name} removed during the upload`);
     }
     return out;
 }
@@ -516,11 +516,11 @@ function failure(status, step, text, said)
 function line_of(text)
 {
     const lines = text.split('\n').filter(v => (v.trim() !== ''));
-    const head = (lines.length > 1) ? /^.*? failed(?: —|:) /.exec(lines[0]) : null;
+    const head = (lines.length > 1) ? /^.*? failed: /.exec(lines[0]) : null;
     const line = (head === null) ? String(lines[0]) : `${head[0]}${lines[lines.length - 1]}`;
 
     // A command that failed without a word on stderr
-    return line.replace(/ —\s*$/, '');
+    return line.replace(/:\s*$/, '');
 }
 
 module.exports = app_folder_put;

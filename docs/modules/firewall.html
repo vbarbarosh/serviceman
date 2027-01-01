@@ -729,7 +729,7 @@ img {
 <li><a href="../config.html">Config</a></li>
 <li><a href="../how-it-works.html">How it works</a></li>
 <li><a href="../logs.html">The log</a></li>
-<li><a href="../remotes.html">Remotes</a></li>
+<li><a href="../remotes.html">Machines</a></li>
 <li><a href="../shared-folders.html">Shared folders</a></li>
 <li><a href="../databases.html">Databases</a></li>
 <li><a href="../mounts.html">Mounts</a></li>
@@ -867,7 +867,7 @@ default (deny while ufw is off, since its status does not say). While the firewa
 row says what it will be once on.</li>
 <li><strong>Docker:</strong> a port its proxy holds (<code>docker-proxy</code>), or one the host says Docker publishes
 (an item with <code>docker: {name, image}</code>), is let in by Docker&#39;s own rules, which come before
-ufw&#39;s: open whatever the rules and the default say, on or off, and said &quot;published by Docker&quot;
+ufw&#39;s: open whatever the rules and the default say, on or off, and said <code>Docker</code>
 where Allow or Close would be. Closing it is publishing it on another address.</li>
 <li><strong>Close</strong> is offered only where the rule that lets a port in is about that port alone; a range,
 a service by name or the default is changed in the rules.</li>

@@ -23,7 +23,7 @@ async function body_of(given)
 {
     if (given.folder !== undefined) {
         if (given.folder.length === 0) {
-            throw new Error('The folder is empty.');
+            throw new Error('Empty folder');
         }
         return zip_blob(given.folder);
     }
@@ -34,7 +34,7 @@ async function body_of(given)
         await zip_entries(given.file);
     }
     catch (error) {
-        throw new Error(`${given.file.name}: ${error.message}.`);
+        throw new Error(`${given.file.name}: ${error.message}`);
     }
     return given.file;
 }

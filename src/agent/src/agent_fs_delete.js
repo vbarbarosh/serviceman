@@ -8,7 +8,7 @@ async function agent_fs_delete(params)
 {
     const full = agent_fs_path(params.path, params.root, {itself: true});
     if ((full === '/') || (full === os.homedir())) {
-        throw new Error(`${full} is not a thing the File Manager deletes`);
+        throw new Error(`Cannot delete ${full}`);
     }
     await fs.promises.rm(full, {recursive: true});
     return {};

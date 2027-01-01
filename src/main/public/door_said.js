@@ -5,12 +5,12 @@ function door_said(remote)
 {
     const door = door_of(remote);
     if (remote.phase !== 'online') {
-        return 'the link is down';
+        return 'offline';
     }
     if (door === null) {
-        return 'none — nothing was asked for';
+        return 'none';
     }
-    return (door.mode === '0600') ? `${door.mode} · its own user only` : `${door.mode} · open`;
+    return (door.mode === '0600') ? `${door.mode}, agent only` : `${door.mode}, open`;
 }
 
 export default door_said;

@@ -22,14 +22,14 @@ test('what is changed stands in the bar by its label, and Cancel takes all of it
     vm.sleep_set('never');
     vm.cmd_text('bin/run --quiet');
     vm.row_add(vm.m.hosts, {text: 'notes.example.com'});
-    assert.deepStrictEqual(vm.foot_changes, ['bin/run → bin/run --quiet', 'port 8080 → 8090', 'sleeps after 10m → never', 'restarts when it fails → always', 'MODE changed', 'address notes.example.com added']);
+    assert.deepStrictEqual(vm.foot_changes, ['bin/run → bin/run --quiet', 'port 8080 → 8090', 'sleep after 10m → never', 'restart on failure → always', 'MODE changed', 'address notes.example.com added']);
     vm.cancel();
     assert.deepStrictEqual([vm.foot_changes, vm.m.port, vm.m.env[0].value, vm.cmd.text, vm.m.hosts.length], [[], '8080', 'plain', 'bin/run', 1]);
     assert.strictEqual(vm.more.policy, true, 'a card whose More was pressed stays so');
 
     // The time every service is given, pressed again, is no time of its own
     vm.sleep_set('1h');
-    assert.deepStrictEqual(vm.foot_changes, ['sleeps after 10m → 1h']);
+    assert.deepStrictEqual(vm.foot_changes, ['sleep after 10m → 1h']);
     vm.sleep_set('10m');
     assert.deepStrictEqual([vm.foot_changes, vm.m.stop_after_idle], [[], '']);
 });
@@ -103,7 +103,7 @@ test('a secret that serviceman does not take is the one change left', async func
     vm.row_add(vm.m.secrets, {name: 'smtp', value: 'x', copy_from: '', kept: false, length: 0});
     door.refused.secret = 'notes is busy taking its new version';
     await vm.save(false);
-    assert.deepStrictEqual([vm.foot_changes, vm.foot_says], [['secret smtp added'], 'the secret smtp: notes is busy taking its new version — the rest is saved']);
+    assert.deepStrictEqual([vm.foot_changes, vm.foot_says], [['secret smtp added'], 'Failed to save smtp: notes is busy taking its new version — rest saved']);
     assert.deepStrictEqual(page.emitted, [], 'read again now, the row would be gone');
 
     // The next one is not taken at all: nothing of it is saved
@@ -185,7 +185,7 @@ test('with no folder of its own, a program says the one it is in', async functio
     const {cwd: _, ...entry} = NOTES;
     assert.strictEqual((await page_of(t, entry)).vm.folder_own, '/home/user/services', 'the one of all that name none');
     const page = await page_of(t, Object.assign({}, entry, {lifecycle: {install: 'npm ci'}}));
-    assert.strictEqual(page.vm.folder_own, 'a folder serviceman makes for it');
+    assert.strictEqual(page.vm.folder_own, 'new folder');
     page.props.runs_in = 'notes';
     await settled();
     assert.strictEqual(page.vm.folder_own, '/home/user/services/notes');
@@ -203,7 +203,7 @@ test('Docker pressed asks for its image, and the machine pressed again puts it b
     vm.way_set('image', true);
     assert.deepStrictEqual([vm.way_on('image'), focused, vm.foot_changes], [true, ['#set-image'], []]);
     vm.tried = true;
-    assert.strictEqual(vm.problems.image, 'Which docker image does it run in?');
+    assert.strictEqual(vm.problems.image, 'Image required');
     vm.m.image = 'node:26-alpine';
     assert.deepStrictEqual([vm.foot_changes, vm.problems.image], [['image none → node:26-alpine'], undefined]);
     vm.way_set('image', false);
@@ -283,16 +283,16 @@ test('the row typed into goes above the bar that comes over it, and stays where 
 test('what starts with serviceman never sleeps, and its Settings say so where the others say when', async function (t) {
     door_as(t);
     const {vm} = await page_of(t, Object.assign({}, NOTES, {policy: {start: 'always', stop_after_idle: '30m'}}));
-    const why = 'It starts with serviceman, and stays up';
+    const why = 'Always on';
     function shown() {
         return [vm.sleeps_now, vm.sleep_options.map(v => [v.label, v.disabled, v.title])];
     }
-    assert.deepStrictEqual(shown(), ['never', [['5m', true, why], ['10m', true, why], ['30m', true, why], ['1h', true, why], ['never', undefined, undefined]]]);
+    assert.deepStrictEqual(shown(), ['never', [['5m', true, why], ['10m', true, why], ['30m', true, why], ['1h', true, why], ['Never', undefined, undefined]]]);
     vm.sleep_set('never');
     assert.deepStrictEqual(vm.foot_changes, [], 'it is never already');
 
     vm.m.start = 'on_demand';
-    assert.deepStrictEqual(shown(), ['30m', [['5m', undefined, undefined], ['10m', undefined, 'The default'], ['30m', undefined, undefined], ['1h', undefined, undefined], ['never', undefined, undefined]]]);
+    assert.deepStrictEqual(shown(), ['30m', [['5m', undefined, undefined], ['10m', undefined, 'Default'], ['30m', undefined, undefined], ['1h', undefined, undefined], ['Never', undefined, undefined]]]);
 });
 
 // An example of a command stood there as one that is set would
@@ -328,7 +328,7 @@ test('Settings at rest say nothing in sentences, whatever the service is', async
     };
     for (const [kind, entry] of Object.entries(kinds)) {
         const drawn = await page_drawn(await page_of(t, entry));
-        assert.ok(drawn.includes('id="svc-runs"') && drawn.includes(`Remove ${entry.name}`), kind);
+        assert.ok(drawn.includes('id="svc-runs"') && drawn.includes('>Remove…</button>'), kind);
         assert.deepStrictEqual(drawn.match(/<p\b[^>]*>[^]*?<\/p>/g) || [], [], kind);
         assert.strictEqual(drawn.includes('svc-set-bar'), false, `${kind}: the bar comes with the first change`);
     }
@@ -340,11 +340,11 @@ test('what is wrong is said under its field alone, and the bar says it only wher
     const {vm} = page;
     vm.m.name = 'My notes';
     const drawn = await page_drawn(page);
-    assert.strictEqual(drawn.split('Lowercase letters, digits, - and _ only').length, 2);
+    assert.strictEqual(drawn.split('a-z 0-9 - _, starting with').length, 2);
     assert.match(drawn, /<input id="set-name"[^>]*class="[^"]*\bwrong\b/);
     assert.match(drawn, /1 change:<\/b>[^]*<code>name notes → My notes<\/code>/);
     await vm.save(false);
-    assert.deepStrictEqual([door.asked, vm.foot_says], [[], 'Lowercase letters, digits, - and _ only, starting with a letter or a digit.'], 'nothing is drawn here to say it');
+    assert.deepStrictEqual([door.asked, vm.foot_says], [[], 'a-z 0-9 - _, starting with a letter or a digit'], 'nothing is drawn here to say it');
 });
 
 // serviceman's answers for one test. asked: what was written of the service, [method, address, service];

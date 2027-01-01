@@ -9,16 +9,16 @@ async function control_call(url, method, body)
     }
     catch {
         // Asked to change something, it may have done it and gone before it could say so
-        throw new Error((method === 'GET') ? 'serviceman is not answering' : 'the answer never came back');
+        throw new Error((method === 'GET') ? 'serviceman: no response' : 'No response');
     }
 
     // Not JSON: a proxy in front of serviceman answered in its place
     const loaded = await answer.json().catch(() => null);
     if (answer.ok === false) {
-        throw new Error(((loaded === null) ? '' : loaded.error) || `serviceman answered ${answer.status}`);
+        throw new Error(((loaded === null) ? '' : loaded.error) || `HTTP ${answer.status}`);
     }
     if (loaded === null) {
-        throw new Error('what answered is not serviceman');
+        throw new Error('Bad response: not serviceman');
     }
     return loaded;
 }

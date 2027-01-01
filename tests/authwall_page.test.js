@@ -19,14 +19,14 @@ test('Authwall: a row per wall, what it guards, where it runs, how it stands', a
         ],
         remotes: [{name: 'vps1', title: 'vps1', phase: 'online', inbound: {'grafana.example.com': {service: 'grafana', auth: 'authwall'}, 'shop.example.com': {service: 'shop', auth: 'authwall'}, 'old.example.com': {service: 'docs', auth: 'authwall-old'}, 'docs.example.com': 'docs'}}],
     });
-    assert.deepStrictEqual(page.rows.map(v => [v.name, v.line, v.tone, v.guards, v.machine, v.machine_title, v.pill, v.pill_tone, v.service]), [
-        ['authwall', 'the wall a fleet starts with', '', 'every app · 2 names', 'vps1', 'vps1', 'running', 'run', true],
-        ['authwall-family', 'the family', '', 'nothing yet', 'vps1', 'vps1', 'asleep', 'idle', true],
-        ['authwall-old', 'a name asks it; no service is called so', 'bad', '1 name', null, '—', 'no service', 'bad', false],
+    assert.deepStrictEqual(page.rows.map(v => [v.name, v.line, v.tone, v.guards, v.machines.map(vv => vv.title), v.pill, v.pill_tone, v.service]), [
+        ['authwall', 'default', '', 'all apps, 2 domains', ['vps1'], 'running', 'run', true],
+        ['authwall-family', 'the family', '', 'none', ['vps1'], 'asleep', 'idle', true],
+        ['authwall-old', '', '', '1 domain', ['—'], 'service not found', 'bad', false],
     ]);
     assert.deepStrictEqual(page.rows.map(v => v.edge), ['', '', 'bad']);
-    assert.deepStrictEqual(page.foot.map(v => v.text), ['3 walls', 'a service picks its wall in its Settings; a name, in its row on Addresses']);
-    assert.deepStrictEqual(page.columns.map(v => v.label), ['Wall', 'Guards', 'Runs on', 'Status']);
+    assert.deepStrictEqual(page.foot.map(v => v.text), ['3 authwalls']);
+    assert.deepStrictEqual(page.columns.map(v => v.label), ['Authwall', 'Used by', 'Machine', 'Status']);
     assert.strictEqual(page.base, 'authwall', 'a wall for another team is a copy of authwall');
 });
 
@@ -43,12 +43,12 @@ test('Authwall: a failed wall, one starting, one on two machines, one asked by a
         ],
         remotes: [{name: 'laptop', title: 'Laptop', phase: 'online', inbound: {}}, {name: 'vps1', title: '', phase: 'online', inbound: {}}],
     });
-    assert.deepStrictEqual(page.rows.map(v => [v.name, v.line, v.tone, v.guards, v.machine, v.machine_title, v.pill, v.pill_tone]), [
-        ['authwall-here', '', '', 'nothing yet', null, '—', 'answers', 'run'],
-        ['authwall-photos', 'photos', '', 'nothing yet', 'laptop', 'Laptop +1', 'running', 'run'],
-        ['authwall-team-b', 'team B', '', '1 service', 'laptop', 'Laptop', 'failed', 'bad'],
-        ['authwall-x', 'x', '', 'nothing yet', 'vps1', 'vps1', 'starting', 'busy'],
-        ['gone', 'an app asks it; no service is called so', 'bad', '1 service', null, '—', 'no service', 'bad'],
+    assert.deepStrictEqual(page.rows.map(v => [v.name, v.line, v.tone, v.guards, v.machines.map(vv => vv.title), v.pill, v.pill_tone]), [
+        ['authwall-here', '', '', 'none', ['—'], 'answers', 'run'],
+        ['authwall-photos', 'photos', '', 'none', ['Laptop', 'vps1'], 'running', 'run'],
+        ['authwall-team-b', 'team B', '', '1 service', ['Laptop'], 'failed', 'bad'],
+        ['authwall-x', 'x', '', 'none', ['vps1'], 'starting', 'busy'],
+        ['gone', '', '', '1 service', ['—'], 'service not found', 'bad'],
     ]);
     assert.deepStrictEqual(page.rows.map(v => v.edge), ['', '', 'bad', '', 'bad'], 'a failed wall and one with no service, a red edge');
     assert.strictEqual(page.base, 'authwall-photos', 'with no authwall, the first wall serviceman runs as a docker image');
@@ -57,13 +57,13 @@ test('Authwall: a failed wall, one starting, one on two machines, one asked by a
 test('Authwall with no wall: no rows, and nothing to copy', async function () {
     const page = await page_of({apps: null, services: [service('notes', {type: 'files'})], remotes: []});
     assert.deepStrictEqual(page.rows, []);
-    assert.deepStrictEqual(page.foot.map(v => v.text), ['0 walls', 'a service picks its wall in its Settings; a name, in its row on Addresses']);
+    assert.deepStrictEqual(page.foot.map(v => v.text), ['0 authwalls']);
     assert.strictEqual(page.base, null);
 });
 
 test('New wall: its name follows the team until it is typed, and no service has it', async function (t) {
     const {vm: form} = await form_live(t);
-    assert.deepStrictEqual([form.name, form.step_ok], ['authwall-', {ok: false, why: 'A team or a name first'}]);
+    assert.deepStrictEqual([form.name, form.step_ok], ['authwall-', {ok: false, why: 'Name required'}]);
     const named = [];
     for (const team of ['Team A', '  the family! ', 'Ünï', '2', '---', 'a'.repeat(60), '']) {
         form.team = team;
@@ -85,7 +85,7 @@ test('New wall: its name follows the team until it is typed, and no service has 
     form.team = 'team B';
     await nextTick();
     assert.strictEqual(form.name, 'authwall-ops');
-    for (const [name, why] of [['authwall', 'A service is called authwall already'], ['Authwall', /^Small letters/], ['authwall-', 'A team or a name first'], ['team b', /^Small letters/], ['-team', /^Small letters/], ['', 'A team or a name first']]) {
+    for (const [name, why] of [['authwall', 'authwall is taken'], ['Authwall', /^a-z 0-9/], ['authwall-', 'Name required'], ['team b', /^a-z 0-9/], ['-team', /^a-z 0-9/], ['', 'Name required']]) {
         form.name = name;
         assert.strictEqual(form.step_ok.ok, false, name);
         assert.match(form.step_ok.why, (typeof why === 'string') ? new RegExp(`^${why}$`) : why);
@@ -111,10 +111,10 @@ test('New wall: a first user has a name or an email and a password, or there is 
         said.push([form.step_ok.why, form.steps[1].answer]);
     }
     assert.deepStrictEqual(said, [
-        ['A password for ann first', ''],
-        ['An email as ann@example.com', ''],
-        ['A name or an email for that password first', ''],
-        ['A password for ann@example.com first', ''],
+        ['Password required', ''],
+        ['Invalid email', ''],
+        ['Name or email required', ''],
+        ['Password required', ''],
         ['', 'ann'],
         ['', ''],
     ]);
@@ -122,7 +122,7 @@ test('New wall: a first user has a name or an email and a password, or there is 
     // Nothing goes out while something is missing; what serviceman refuses is said, and stays typed
     form.username = 'ann';
     await form.save();
-    assert.deepStrictEqual([form.note, asks.length], ['A password for ann first', 0]);
+    assert.deepStrictEqual([form.note, asks.length], ['Password required', 0]);
     form.password = 'secret';
     await form.save();
     assert.deepStrictEqual([form.note, form.busy, emitted], ['a service named "authwall-team-a" already exists', false, []]);

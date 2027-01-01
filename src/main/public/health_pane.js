@@ -9,6 +9,7 @@ import name_cell from './name_cell.js';
 import overview_tile from './overview_tile.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
+import plural from './plural.js';
 import restart_page from './restart_page.js';
 import restart_said from './restart_said.js';
 import service_kind from './service_kind.js';
@@ -16,19 +17,16 @@ import state_pill from './state_pill.js';
 
 // The columns a table card shows of each kind, as drawn; a machine's other checks are on its
 // row's page, and a kind not named here shows every check it has
-const SHOWN = {machines: ['Link', 'Agent', 'Disk'], services: ['State', 'Answers']};
+const SHOWN = {machines: ['Link', 'Agent', 'Disk'], services: ['State', 'Response']};
 
 // How a column is headed when its check's own label is not the drawn one
-const HEADS = {Disk: 'Room', Link: 'Status', State: 'Status'};
+const HEADS = {Link: 'Status', State: 'Status'};
 
 // The columns a state pill says, not a word: how a machine is linked, how a service stands
 const PILLS = ['Link', 'State', 'Status'];
 
 // What a table's foot counts, one of it and more; Lines per machine counts its machines
-const COUNTED = {machines: ['remote', 'remotes'], services: ['service', 'services'], lines: ['machine', 'machines'], forwards: ['forward', 'forwards']};
-
-// The tabs of a machine's page a problem is mended on, as that page calls them
-const TAB_NAMES = {configure: 'Configure', docker: 'Docker', logs: 'Logs', vulnerabilities: 'Vulnerabilities'};
+const COUNTED = {machines: ['# machine', '# machines'], services: ['# service', '# services'], lines: ['# machine', '# machines'], forwards: ['# forward', '# forwards']};
 
 // The tone of each state, as a pill draws it
 const TONES = {ok: 'run', warn: 'busy', bad: 'bad', none: 'idle'};
@@ -44,7 +42,7 @@ const health_pane = {
         <template #state><span v-if="(summary.text !== '')" class="page-head-count" :class="summary.state">{{ summary.text }}</span></template>
         <template #acts>
             <span class="page-head-when" :title="checked_title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ checked_text }}</span>
-            <button type="button" :disabled="checking" @click="check_now"><span v-if="checking" class="spin"/><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg>{{ checking ? 'Checking…' : 'Check now' }}</button>
+            <button type="button" :disabled="checking" @click="check_now"><span v-if="checking" class="spin"/><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg><span data-words="Check Checking…">{{ checking ? 'Checking…' : 'Check' }}</span></button>
         </template>
     </page-head>
     <p v-if="(refused !== '')" class="alert">{{ refused }}</p>
@@ -58,17 +56,18 @@ const health_pane = {
         <div class="problem-body">
             <div class="problem-head">
                 <b class="problem-subject">{{ item.subject }}</b>
-                <button v-if="(item.remote !== null)" type="button" class="st-pill bad problem-where" :title="('The page of ' + item.remote)" @click="$emit('remote', item.remote)"><i aria-hidden="true"/><span>{{ item.remote }}</span></button>
-                <button v-if="(item.service !== null)" type="button" class="st-pill bad problem-where" :title="('The page of ' + item.service)" @click="$emit('select', item.service)"><i aria-hidden="true"/><span>{{ item.service }}</span></button>
+                <button v-if="(item.remote !== null)" type="button" class="st-pill bad problem-where" @click="$emit('remote', item.remote)"><i aria-hidden="true"/><span>{{ item.remote }}</span></button>
+                <button v-if="(item.service !== null)" type="button" class="st-pill bad problem-where" @click="$emit('select', item.service)"><i aria-hidden="true"/><span>{{ item.service }}</span></button>
                 <span class="muted problem-since" :title="when(item.since)">for {{ format_ms(Math.max(0, state.now - item.since)) }}</span>
             </div>
             <p class="problem-cause">{{ item.cause }}</p>
-            <p class="problem-fix">
+            <p v-if="((item.fix !== '') || opens(item) || restart_underway(item))" class="problem-fix">
                 <span v-if="restart_underway(item)" class="problem-restart"><span class="spin"/><b>{{ restart_line(item).text }}</b></span>
-                <template v-else>{{ item.fix }}{{ ' ' }}</template>
+                <template v-else-if="(item.fix !== '')">{{ item.fix }}{{ ' ' }}</template>
                 <!-- A restart mends it: the button opens the page that says first what goes down -->
-                <button v-if="((item.mend === 'restart') && (restart_underway(item) === false))" type="button" class="primary problem-act" :disabled="(restart_busy !== null)" :title="((restart_busy === null) ? '' : (restart_busy + ' is restarting: one machine at a time'))" @click="click_restart(item.remote)">Restart {{ item.remote }}…</button>
-                <button v-if="(open_text(item) !== null)" type="button" class="link" @click="click_open(item)">Open {{ open_text(item) }} →</button>
+                <button v-if="((item.mend === 'restart') && (restart_underway(item) === false))" type="button" class="primary problem-act" :disabled="(restart_busy !== null)" :title="((restart_busy === null) ? '' : (restart_busy + ' is restarting'))" @click="click_restart(item.remote)">Restart…</button>
+                <button v-if="(item.mend === 'upgrade')" type="button" class="primary problem-act" @click="click_open(item)">Upgrade…</button>
+                <button v-else-if="opens(item)" type="button" class="link" @click="click_open(item)">Open →</button>
             </p>
             <p v-if="((item.mend === 'restart') && (restart_line(item) !== null) && (restart_underway(item) === false))" class="problem-link"><span :class="restart_line(item).tone">{{ restart_line(item).text }}</span></p>
             <p v-if="(item.link !== null)" class="problem-link"><a :href="item.link.href" target="_blank" rel="noopener">{{ item.link.text }} ↗</a></p>
@@ -82,10 +81,10 @@ const health_pane = {
                 <template #cell="{row, column, more}">
                     <name-cell v-if="(column.key === 'name')" :icon="icon_of(area.key, row)" :name="row.name" :line="(more ? line_said(area.key, row) : line_of(area.key, row))" :tone="((row.state === 'bad') ? 'bad' : '')"/>
                     <template v-else>
-                        <span v-if="(checks_in(row, column.key).length === 0)" class="muted">—</span>
+                        <span v-if="(checks_in(row, column.key).length === 0)" class="muted dt-none">—</span>
                         <div v-for="check of checks_in(row, column.key)" :key="check.key" class="health-check" :title="((more || (check.detail === null)) ? '' : check.detail)">
                             <state-pill v-if="pill_of(column.key)" :tone="tone_of(check.state)" :text="check.text"/>
-                            <button v-else-if="(check.key === 'security')" type="button" class="link" :class="check.state" title="The Security page" @click="$emit('security')">{{ check.text }}</button>
+                            <button v-else-if="(check.key === 'security')" type="button" class="link" :class="check.state" @click="$emit('security')">{{ check.text }}</button>
                             <span v-else :class="check.state">{{ check.text }}</span>
                             <span v-if="(more && (check.detail !== null) && (pill_of(column.key) === false))" class="dt-detail">{{ check.detail }}</span>
                         </div>
@@ -98,8 +97,8 @@ const health_pane = {
                     </div>
                 </template>
                 <template #actions="{row}">
-                    <button v-if="(row.service !== null)" type="button" @click="$emit('select', row.service)">The service's page</button>
-                    <button v-else type="button" @click="$emit('remote', row.remote)">The machine's page</button>
+                    <button v-if="(row.service !== null)" type="button" @click="$emit('select', row.service)">Open service</button>
+                    <button v-else type="button" @click="$emit('remote', row.remote)">Open machine</button>
                 </template>
             </data-table>
         </div>
@@ -111,7 +110,7 @@ const health_pane = {
     props: ['state', 'tally'],
     emits: ['remote', 'security', 'select', 'tab'],
     data: function () {
-        // refused: why Check now was not done, or ''
+        // refused: why Check was not done, or ''
         return {checking: false, refused: ''};
     },
     computed: {
@@ -156,9 +155,9 @@ const health_pane = {
             const away = machines.filter(v => (this.is_new(v) === false) && v.checks.some(vv => (vv.key === 'link') && (vv.state !== 'ok')));
             const sending = lines.filter(v => v.state === 'ok');
             const logline_on = this.rows_in('logline').some(v => v.checks.some(vv => (vv.key === 'store') && (vv.state !== 'none')));
-            const linked = {icon: 'monitor', label: 'Remotes', well: machines.length - away.length - fresh.length, all: machines.length, note: (machines.length === 0) ? 'none yet' : 'all linked', wrong: '', leads: null};
+            const linked = {icon: 'monitor', label: 'Machines', well: machines.length - away.length - fresh.length, all: machines.length, note: (machines.length === 0) ? 'none' : 'all connected', wrong: '', leads: null};
             if (fresh.length > 0) {
-                linked.note = `${(fresh.length === 1) ? fresh[0].name : fresh.length} not connected yet`;
+                linked.note = `${(fresh.length === 1) ? fresh[0].name : fresh.length} not connected`;
             }
             if (away.length === 1) {
                 Object.assign(linked, {note: '', wrong: `${away[0].name} offline`, leads: {remote: away[0].remote}});
@@ -168,9 +167,9 @@ const health_pane = {
             }
             return [
                 linked,
-                Object.assign({icon: 'layers', label: 'Services'}, tile_of('services', services, (services.length === 0) ? 'none yet' : 'all answer')),
-                {icon: 'file', label: 'Logs', well: sending.length, all: machines.length, note: logline_on ? 'machines send to Logline' : 'Logline is not set up', wrong: '', leads: null},
-                Object.assign({icon: 'arrow', label: 'Forwards'}, tile_of('forwards', forwards, (forwards.length === 0) ? 'none set up' : 'all listen')),
+                Object.assign({icon: 'layers', label: 'Services'}, tile_of('services', services, (services.length === 0) ? 'none' : 'all respond')),
+                {icon: 'file', label: 'Logs', well: sending.length, all: machines.length, note: logline_on ? 'machines sending' : 'not set up', wrong: '', leads: null},
+                Object.assign({icon: 'arrow', label: 'Forwards'}, tile_of('forwards', forwards, (forwards.length === 0) ? 'none' : 'all listening')),
             ];
         },
         // How many are wrong, in the word Home says beside Health and the red bar over every page.
@@ -181,13 +180,13 @@ const health_pane = {
             }
             // Nothing set up: no machine, service or forward; Logline alone may say it is not
             if (this.health.areas.every(v => (v.key === 'logline') || (v.rows.length === 0))) {
-                return {state: 'muted', text: 'Nothing set up yet'};
+                return {state: 'muted', text: 'Nothing to check'};
             }
-            return {state: 'run', text: 'all well'};
+            return {state: 'run', text: 'OK'};
         },
         checked_text: function () {
             if ((this.health === null) || (this.health.checked_at === null)) {
-                return 'first look in a few seconds';
+                return 'checking…';
             }
             return `checked ${format_ms(Math.max(0, this.state.now - this.health.checked_at))} ago`;
         },
@@ -213,17 +212,11 @@ const health_pane = {
         click_restart: function (remote) {
             page_under.open(['restart', remote], `Restart ${remote}`);
         },
-        // What the page a problem is mended on is called: its service, the container it is about, a
-        // tab of its machine, the machine; null where there is none to open
-        open_text: function (item) {
-            if (item.service !== null) {
-                return item.service;
-            }
-            if (item.tab === null) {
-                return item.remote;
-            }
-            return (item.container === null) ? TAB_NAMES[item.tab] : item.container;
+        // Whether a problem has a page it is mended on
+        opens: function (item) {
+            return (item.service !== null) || (item.remote !== null);
         },
+        // To its service, the container it is about, a tab of its machine, or the machine
         click_open: function (item) {
             if (item.service !== null) {
                 this.$emit('select', item.service);
@@ -235,7 +228,7 @@ const health_pane = {
                 this.$emit('remote', item.remote);
             }
         },
-        // Check now: the look of each minute, at once; the status the page polls shows it
+        // Check: the look of each minute, at once; the status the page polls shows it
         check_now: async function () {
             this.checking = true;
             this.refused = '';
@@ -244,7 +237,7 @@ const health_pane = {
             }
             catch (error) {
                 // The next minute's look comes all the same
-                this.refused = `Check now: ${error.message}`;
+                this.refused = `Check failed: ${error.message}`;
             }
             finally {
                 this.checking = false;
@@ -277,13 +270,13 @@ const health_pane = {
         foot_of: function (area) {
             const bad = area.rows.filter(v => v.state === 'bad').length;
             const warn = area.rows.filter(v => v.state === 'warn').length;
-            const [one, many] = COUNTED[area.key] || [area.title.toLowerCase(), area.title.toLowerCase()];
-            const counts = [{text: `${area.rows.length} ${(area.rows.length === 1) ? one : many}`, tone: ''}];
+            const [one, many] = COUNTED[area.key] || [`# ${area.title.toLowerCase()}`, `# ${area.title.toLowerCase()}`];
+            const counts = [{text: plural(area.rows.length, one, many), tone: ''}];
             if (bad > 0) {
-                counts.push({text: `${bad} not working`, tone: 'bad'});
+                counts.push({text: `${bad} failed`, tone: 'bad'});
             }
             if (warn > 0) {
-                counts.push({text: `${warn} to look at`, tone: 'warn'});
+                counts.push({text: plural(warn, '# warning', '# warnings'), tone: 'warn'});
             }
             // One Logline, or none at all: nothing to count
             return ((area.rows.length === 0) || (area.key === 'logline')) ? null : counts;
@@ -327,7 +320,7 @@ const health_pane = {
             }
             // The row's name is the machine's title already: the line is for a machine away alone
             if ((row.state === 'bad') && (found.phase !== 'online') && (found.left_at !== null) && (found.left_at !== undefined)) {
-                return `not linked since ${clock_of(found.left_at)}`;
+                return `offline since ${clock_of(found.left_at)}`;
             }
             return '';
         },
@@ -344,21 +337,21 @@ const health_pane = {
         },
         empty_text: function (key) {
             if (key === 'machines') {
-                return 'No machines yet: a machine shows here once its agent dials in.';
+                return 'No machines';
             }
             if (key === 'services') {
-                return 'No services set up.';
+                return 'No services';
             }
             if (key === 'forwards') {
-                return 'No forwards set up.';
+                return 'No forwards';
             }
             if (key === 'lines') {
-                return 'No machine sends its lines to Logline.';
+                return 'No machine sends logs';
             }
-            return 'Nothing to look at.';
+            return 'No issues';
         },
         name_head: function (key) {
-            return {machines: 'Remote', services: 'Service', logline: 'Logline', lines: 'Remote', forwards: 'Forward'}[key] || '';
+            return {machines: 'Machine', services: 'Service', logline: 'Logline', lines: 'Machine', forwards: 'Forward'}[key] || '';
         },
         // The area's columns: the thing's name, then every check's label in the order the rows
         // first name them; the last folds first on a narrow screen
@@ -372,7 +365,7 @@ const health_pane = {
                 }
             }
             const shown = (SHOWN[area.key] === undefined) ? labels : SHOWN[area.key].filter(v => labels.includes(v));
-            return [{key: 'name', label: this.name_head(area.key), wraps: true}].concat(shown.map((v, index) => ({key: v, label: (HEADS[v] === undefined) ? v : HEADS[v], fold: (PILLS.includes(v) ? null : (shown.length - index)), phone: (PILLS.includes(v) ? 'state' : 'line')})));
+            return [{key: 'name', label: this.name_head(area.key), wraps: true}].concat(shown.map((v, index) => ({key: v, label: (HEADS[v] === undefined) ? v : HEADS[v], fold: (PILLS.includes(v) ? null : (shown.length - index)), phone: (PILLS.includes(v) ? 'state' : 'row')})));
         },
         checks_in: function (row, label) {
             return row.checks.filter(v => v.label === label);
@@ -386,7 +379,7 @@ function tile_of(table, rows, well_said)
     const bad = rows.filter(v => v.state === 'bad').length;
     const out = {well: rows.length - bad, all: rows.length, note: well_said, wrong: '', leads: null};
     if (bad > 0) {
-        Object.assign(out, {note: '', wrong: `${bad} not working`, leads: {table}});
+        Object.assign(out, {note: '', wrong: `${bad} failed`, leads: {table}});
     }
     return out;
 }

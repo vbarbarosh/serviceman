@@ -8,7 +8,7 @@ import refusal_said from './refusal_said.js';
 const SITE = 'https://github.com/';
 
 // A service's repository on GitHub, a card of its Settings (service_form): its address and its token
-// in fields, and in a few words how what runs here stands with it, Look again asking anew; what to
+// in fields, and in a few words how what runs here stands with it, Check asking anew; what to
 // do about it is the note's under the head (service_github_note_said). With none it is one line,
 // and Connect gives it the fields. What is typed is saved with the rest of the page, by the same
 // Save: GitHub is asked before any of it is kept, and no version comes in by it. An address taken
@@ -30,16 +30,16 @@ const service_github_card = {
     <div class="svc-set-head">
         <b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>GitHub</b>
         <span class="svc-set-acts">
-            <button v-if="can_look" type="button" title="Ask GitHub now whether there is a newer version" @click="$emit('look')">Look again</button>
-            <button v-if="(is_open === false)" type="button" title="Its new versions come from a repository, each once you press for it" @click="open">Connect</button>
+            <button v-if="can_look" type="button" @click="$emit('look')">Check</button>
+            <button v-if="(is_open === false)" type="button" @click="open">Connect</button>
         </span>
     </div>
     <div v-if="is_open" class="svc-set-grid">
-        <label for="svc-github-address" title="As the browser shows it; the address of a folder in it takes that folder alone">Repository</label>
+        <label for="svc-github-address">Repository</label>
         <div>
             <div class="line">
                 <input id="svc-github-address" ref="address" v-model.trim="address" :class="{changed: (address !== address_now), wrong: (trouble !== '')}" inputmode="url" placeholder="https://github.com/you/notes" spellcheck="false" autocomplete="off" autocapitalize="none" :aria-invalid="String(trouble !== '')">
-                <button type="button" class="x" title="Take this repository away: it goes on as it is, and no new version comes from there" aria-label="Take this repository away" @click="click_away">×</button>
+                <button type="button" class="x" title="Disconnect" aria-label="Disconnect" @click="click_away">×</button>
             </div>
             <p v-if="(trouble !== '')" class="bad">{{ trouble }}</p>
         </div>
@@ -88,9 +88,9 @@ const service_github_card = {
         // Why what is typed cannot be saved, or ''
         problem: function () {
             if (this.address === '') {
-                return (this.token === '') ? '' : 'Which repository is the token for?';
+                return (this.token === '') ? '' : 'Repository required';
             }
-            return (this.given === null) ? 'An address on GitHub, like https://github.com/you/notes' : '';
+            return (this.given === null) ? 'Bad GitHub URL' : '';
         },
         trouble: function () {
             return this.tried ? this.problem : '';
@@ -99,7 +99,7 @@ const service_github_card = {
         change: function () {
             const changes = (this.address === this.address_now) ? [] : [`repository ${name_of(this.address_now)} → ${name_of(this.address)}`];
             if (this.token !== '') {
-                changes.push('token for GitHub changed');
+                changes.push('token changed');
             }
             return (changes.length === 0) ? null : {changes, problem: this.problem, save: this.save, cancel: this.cancel};
         },
@@ -110,12 +110,12 @@ const service_github_card = {
         // Left empty, the one kept stays; one that GitHub does not take is asked for anew
         token_says: function () {
             if (this.address !== this.address_now) {
-                return 'only for a private repository';
+                return 'private repositories only';
             }
             if (this.has_token_refused) {
                 return 'github_pat_…';
             }
-            return ((this.news !== null) && this.news.has_token) ? 'kept in Secrets' : 'only for a private repository';
+            return ((this.news !== null) && this.news.has_token) ? 'in Secrets' : 'private repositories only';
         },
         // Why GitHub does not say how it stands: the note under the head says it, but for files, which
         // have none
@@ -126,7 +126,7 @@ const service_github_card = {
             return this.is_connected && (this.looking === false) && (this.news !== null);
         },
         says: function () {
-            return (this.looking || (this.news === null)) ? 'asking GitHub…' : stands_said(this.news, Date.now());
+            return (this.looking || (this.news === null)) ? 'Checking…' : stands_said(this.news, Date.now());
         },
     },
     watch: {
@@ -214,12 +214,12 @@ function stands_said({trouble, state, last, newer}, now)
     }
     if (state === 'same') {
         const {title, made} = github_commit_said(last, now);
-        return `the last commit there: ${title}, ${made}`;
+        return `latest: ${title}, ${made}`;
     }
     if (['newer', 'apart'].includes(state)) {
-        return (newer === null) ? 'newer commits there' : plural(newer, '1 newer commit there', '# newer commits there');
+        return (newer === null) ? 'newer commits' : plural(newer, '# commit behind', '# commits behind');
     }
-    return {absent: 'what runs here is not there', older: 'what runs here is ahead of it', unknown: 'which commit runs here is not known'}[state];
+    return {absent: 'commit not found', older: 'ahead of GitHub', unknown: 'commit unknown'}[state];
 }
 
 export default service_github_card;

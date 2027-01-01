@@ -27,9 +27,9 @@ const OVER = ['starting', 'failed'];
 // where that fails.
 const service_uptime = {
     template: `
-<section class="card uptime" aria-label="When it ran">
+<section class="card uptime" aria-label="Uptime">
     <div class="card-head">
-        <h2><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>When it ran</h2>
+        <h2><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Uptime</h2>
         <span v-if="(data !== null)" class="uptime-sum muted" :title="summary">{{ summary }}</span>
     </div>
     <p v-if="is_unwritten" class="muted svc-none">{{ trouble }}</p>
@@ -46,7 +46,7 @@ const service_uptime = {
         <div class="uptime-day uptime-axis muted" aria-hidden="true"><span class="uptime-hours"><span v-for="hour of [0, 6, 12, 18, 24]" :style="{left: (hour/24*100 + '%')}">{{ hour }}</span></span></div>
         <div class="uptime-over" :style="{'--at': box.row}" aria-hidden="true">
             <i class="uptime-on" :class="{open: (shown !== null)}" :style="box.on_style"/>
-            <div class="ov-uptime-tip" :class="{open: (shown !== null)}" :style="box.tip_style"><b>{{ box.when }}</b> · {{ box.said }}</div>
+            <div class="ov-uptime-tip" :class="{open: (shown !== null)}" :style="box.tip_style"><b>{{ box.when }}</b><span v-for="line of box.said.split(' · ')" :key="line">{{ line }}</span></div>
         </div>
     </div>
 </section>
@@ -188,7 +188,7 @@ const service_uptime = {
                 }
             }
             catch (error) {
-                trouble = `Could not read when it ran: ${error.message}`;
+                trouble = `Failed to load uptime: ${error.message}`;
             }
             if (asked !== this.asked) {
                 return;

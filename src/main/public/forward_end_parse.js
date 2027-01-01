@@ -1,6 +1,6 @@
 // One end of a forward as a person types it: `3100` is a port on that machine's loopback,
 // `/run/app.sock` or `~/app.sock` a socket file, and `10.0.0.5:3100` an address that machine
-// reaches. Answers with the end as the config holds it, or with a sentence saying what is wrong.
+// reaches. Answers with the end as the config holds it, or with what one looks like.
 function forward_end_parse(remote, text)
 {
     const said = text.trim();
@@ -14,7 +14,7 @@ function forward_end_parse(remote, text)
     if (found !== null) {
         return {remote, host: found[1], port: Number(found[2])};
     }
-    return 'a port (3100), a socket file (~/app.sock), or an address and a port (10.0.0.5:3100)';
+    return '3100, ~/app.sock or 10.0.0.5:3100';
 }
 
 export default forward_end_parse;

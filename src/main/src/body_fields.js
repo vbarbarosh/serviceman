@@ -16,12 +16,12 @@ async function body_fields(req, limit_bytes)
         value = JSON.parse(text);
     }
     catch (error) {
-        const refusal = new Error(`the body is not JSON: ${error.message}`);
+        const refusal = new Error(`Invalid JSON: ${error.message}`);
         refusal.status = 400;
         throw refusal;
     }
     if ((value === null) || (typeof value !== 'object') || Array.isArray(value)) {
-        const refusal = new Error('the body is not a JSON object: its fields are what is read');
+        const refusal = new Error('Body is not a JSON object');
         refusal.status = 400;
         throw refusal;
     }

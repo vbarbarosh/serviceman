@@ -9,8 +9,7 @@ function load_run_live_said(run, now)
     if (run.live === null) {
         return 'Starting k6';
     }
-    const rate = (run.live.ms === 0) ? 0 : Math.round(run.live.done/(run.live.ms/1000));
-    return `${format_ms(run.live.ms)} of ${run.duration} · ${run.live.vus} users · ${run.live.done.toLocaleString()} requests · ${rate.toLocaleString()} req/s`;
+    return `${format_ms(run.live.ms)} of ${run.duration}`;
 }
 
 export default load_run_live_said;

@@ -62,7 +62,7 @@ function end_take(app, remote, message)
         // It failed on its way up: nothing is going to answer, so the start fails now, with
         // this as its reason (wait_http_answer), as a start that failed; the restart policy
         // follows as for any program that stopped by itself (restart_now)
-        instance.ended_starting = (instance.exit === null) ? 'no exit code' : instance.exit;
+        instance.ended_starting = (instance.exit === null) ? 'an unknown code' : instance.exit;
     }
     else if ((code === 0) || (signal !== null)) {
         instance_stopped(instance);

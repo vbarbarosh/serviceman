@@ -14,7 +14,7 @@ async function agent_package_list(options)
     const argvs = [['dpkg-query', '-W', '-f', FORMAT], ['apt-mark', 'showmanual'], ['apt-mark', 'showhold'], [agent_apt_binary(options), '-s', 'full-upgrade']];
     const status = await agent_shell(argvs[0]);
     if (status.ok === false) {
-        throw new Error(/ENOENT/.test(status.stderr) ? 'this machine has no dpkg: it is not a Debian or an Ubuntu' : `dpkg-query: ${status.stderr}`);
+        throw new Error(/ENOENT/.test(status.stderr) ? 'dpkg not installed' : `dpkg-query: ${status.stderr}`);
     }
     const all = await Promise.all(argvs.slice(1).map(v => agent_shell(v)));
     const items = package_list_from_dpkg(status.stdout, all[0].stdout, all[1].stdout, all[2].ok ? all[2].stdout : '');

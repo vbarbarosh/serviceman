@@ -41,7 +41,7 @@ async function machine_restart(app, remote)
     log_event(app, 'machine_restart_going', {remote: remote.name, by: restart.by});
     timer_set(remote, machine_restart.go_down_ms, function () {
         if (restart.phase === 'going') {
-            ended(app, remote, `${remote.name} is still up on the same boot ${Math.round(machine_restart.go_down_ms/60000)} minutes after it was asked to restart: its agent's log there says why (machine_restart_error)`);
+            ended(app, remote, `Restart failed: still up after ${Math.round(machine_restart.go_down_ms/60000)} min, see the agent's log`);
         }
     });
     return machine_restart.view(remote);
@@ -58,7 +58,7 @@ machine_restart.offline = function (app, remote) {
     log_event(app, 'machine_restart_down', {remote: remote.name});
     timer_set(remote, machine_restart.come_back_ms, function () {
         if (restart.phase === 'down') {
-            ended(app, remote, `${remote.name} went down to restart and has not dialled in for ${Math.round(machine_restart.come_back_ms/60000)} minutes: its console says why, or its provider's page`);
+            ended(app, remote, `Restart failed: offline for ${Math.round(machine_restart.come_back_ms/60000)} min, see its console`);
         }
     });
 };

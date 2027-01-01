@@ -4,7 +4,7 @@
 const sqlite_file_act = {
     act: 'browse',
     label: 'Browse',
-    title: 'Its tables and rows, in the Data browser: read only',
+    title: '',
     names: /\.(sqlite3?|db)$/i,
     head: 'SQLite format 3\u0000',
 };

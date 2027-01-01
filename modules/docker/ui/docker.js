@@ -42,20 +42,20 @@ const docker = {
             <span class="dt-chips">
                 <button v-for="item of TABS" :key="item.value" type="button" class="chip" :class="{on: (tab === item.value)}" @click="tab_open(item.value)">{{ item.label }} <span class="muted">{{ count_of(item.value) }}</span></button>
             </span>
-            <button v-if="(run !== null)" type="button" class="chip dk-run-chip" :class="{bad: (run.phase === 'failed')}" title="Its steps and what it printed" @click="run_open"><span v-if="(run.phase === 'running')" class="spin"/>{{ run.title }}: {{ (run.phase === 'running' ? 'running' : run.phase) }}</button>
+            <button v-if="(run !== null)" type="button" class="chip dk-run-chip" :class="{bad: (run.phase === 'failed')}" :title="(run.title + ': ' + run.phase)" @click="run_open"><span v-if="(run.phase === 'running')" class="spin"/><i v-else aria-hidden="true"/>{{ run_word }}</button>
             <span v-if="((note !== '') && (listed !== null))" :class="(bad ? 'bad' : 'muted')"><span v-if="(bad === false)" class="spin"/>{{ note }}</span>
             <span v-else-if="(tab === 'containers' && containers !== null)" class="muted">{{ summary }}</span>
             <div class="list-acts">
                 <template v-if="(pruning !== '')">
                     <span class="bad">{{ PRUNE_ASKS[pruning] }}</span>
-                    <button type="button" class="danger" @click="prune(pruning)">Remove</button>
+                    <button type="button" class="danger" data-words="Delete Remove" @click="prune(pruning)">{{ ((pruning === 'volumes') ? 'Delete' : 'Remove') }}</button>
                     <button type="button" @click="pruning = ''">Cancel</button>
                 </template>
                 <template v-else>
-                    <button v-if="(tab === 'images')" type="button" :disabled="(busy || running_now || offline)" title="Images with no name left, which a newer pull replaced" @click="pruning = 'images'">Prune dangling…</button>
-                    <button v-if="(tab === 'images')" type="button" :disabled="(busy || running_now || offline)" title="Every image no container was made from" @click="pruning = 'images-all'">Prune unused…</button>
-                    <button v-if="(tab === 'volumes')" type="button" :disabled="(busy || running_now || offline)" title="Every volume no container mounts, and what is in it" @click="pruning = 'volumes'">Prune unused…</button>
-                    <button v-if="(tab === 'networks')" type="button" :disabled="(busy || running_now || offline)" title="Every network no container is on" @click="pruning = 'networks'">Prune unused…</button>
+                    <button v-if="(tab === 'images')" type="button" :disabled="(busy || running_now || offline)" title="Untagged images" @click="pruning = 'images'">Prune dangling…</button>
+                    <button v-if="(tab === 'images')" type="button" :disabled="(busy || running_now || offline)" title="Images without containers" @click="pruning = 'images-all'">Prune unused…</button>
+                    <button v-if="(tab === 'volumes')" type="button" :disabled="(busy || running_now || offline)" title="Volumes without containers, with their data" @click="pruning = 'volumes'">Prune unused…</button>
+                    <button v-if="(tab === 'networks')" type="button" :disabled="(busy || running_now || offline)" title="Networks without containers" @click="pruning = 'networks'">Prune unused…</button>
                     <button type="button" class="icon-button" title="Refresh" aria-label="Refresh" :disabled="(busy || running_now || offline)" @click="tab_read"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg></button>
                 </template>
             </div>
@@ -63,9 +63,9 @@ const docker = {
         <div v-if="((tab === 'containers') && (containers !== null) && ((disk !== null) || disk_reading || (disk_error !== '')))" class="dk-disk-sum">
             <div class="dk-disk-line">
                 <span class="dk-disk-head"><span v-if="disk_reading" class="spin"/>{{ disk_head }}</span>
-                <button v-if="((disk !== null) && (disk.totals.images_unused > 0))" type="button" class="link" title="The Images tab, where Prune unused takes them away; a project's own old images go with its Free space" @click="tab_open('images')">{{ format_bytes(disk.totals.images_unused) }} of images no container uses</button>
+                <button v-if="((disk !== null) && (disk.totals.images_unused > 0))" type="button" class="link" title="Open Images" @click="tab_open('images')">{{ format_bytes(disk.totals.images_unused) }} unused images</button>
                 <span v-if="(disk_missing !== '')" class="muted">{{ disk_missing }}</span>
-                <span v-if="(disk_error !== '')" class="bad">the disk was not counted: {{ disk_error }}</span>
+                <span v-if="(disk_error !== '')" class="bad">Disk usage failed: {{ disk_error }}</span>
             </div>
             <span v-if="(disk !== null)" class="dk-bar dk-bar-wide" aria-hidden="true"><i v-for="part of disk_segments(disk_totals, disk_all)" :key="part.key" :class="('dk-' + part.key)" :style="{width: (part.share + '%')}"/></span>
             <div v-if="(disk !== null)" class="dk-disk-keys">
@@ -74,12 +74,12 @@ const docker = {
         </div>
     </div>
     <!-- The tab's list, till it is there -->
-    <unread-note v-if="(listed === null)" card :trouble="(bad ? ('The ' + tab + ' could not be read: ' + note) : '')" :under="[tab]" @again="tab_read"/>
+    <unread-note v-if="(listed === null)" card :trouble="(bad ? ('Failed to load ' + tab + ': ' + note) : '')" :under="[tab]" @again="tab_read"/>
     <!-- Containers as a tree: each compose project a branch that folds, its row its name, the
-         disk it takes (a click says of what) and Update or Down and up for the whole
+         disk it takes (a click says of what) and Update or Recreate for the whole
          project; a container of none a root. A row's buttons show where the pointer or the
          focus is, and always on a touch screen. A status is the kit's pill -->
-    <items-view v-if="(tab === 'containers')" v-show="(containers !== null)" class="dk-table dk-quiet" :items="container_rows" :known="(containers !== null)" module="docker" kind="containers" :under="['containers']" :name_of="(item => item.name)" :step="(item => item.name)" state="status" :said="note" :said_bad="bad" :columns_added="DISK_COLUMNS" :group_cells="['disk', 'actions']" actions_label="Change" empty="No containers on this machine, running or not.">
+    <items-view v-if="(tab === 'containers')" v-show="(containers !== null)" class="dk-table dk-quiet" :items="container_rows" :known="(containers !== null)" module="docker" kind="containers" :under="['containers']" :name_of="(item => item.name)" :step="(item => item.name)" state="status" :said="note" :said_bad="bad" :columns_added="DISK_COLUMNS" :group_cells="['disk', 'actions']" actions_label="Change" empty="No containers">
         <template #group_head="{group}">
             <div class="dk-group-head">
                 <b :title="(group_of(group).dir || '')">{{ group_of(group).title }}</b>
@@ -89,7 +89,7 @@ const docker = {
             <div v-if="((parts_open[group] === true) && (disk_of(group) !== null))" class="dk-parts">
                 <template v-for="part of parts_of(group)" :key="part.key">
                     <span class="dk-part-name"><i :class="('dk-' + part.key)"/>{{ part.label }}</span>
-                    <span><b>{{ (part.size === null ? 'not counted' : format_bytes(part.size)) }}</b> <span class="muted">{{ part.said }}</span></span>
+                    <span><b>{{ (part.size === null ? 'unknown' : format_bytes(part.size)) }}</b><span v-for="line of part.lines" :key="line" class="muted">{{ line }}</span></span>
                 </template>
             </div>
         </template>
@@ -98,13 +98,13 @@ const docker = {
                 <span class="dk-bar" aria-hidden="true"><i v-for="part of disk_segments(parts_of(group), disk_max)" :key="part.key" :class="('dk-' + part.key)" :style="{width: (part.share + '%')}"/></span>
                 <b>{{ format_bytes(disk_of(group).total) }}</b>
             </button>
-            <span v-else-if="disk_reading" class="spin" aria-label="counting"/>
+            <span v-else-if="disk_reading" class="spin" aria-label="Calculating"/>
         </template>
         <template #group_actions="{group, ask}">
             <template v-if="(group_of(group).dir !== null)">
-                <button type="button" :disabled="(acting !== '' || running_now || offline)" title="docker compose pull, then up -d: only what changed is made again" @click="project_act(group, 'update')">Update</button>
-                <button type="button" :disabled="(acting !== '' || running_now || offline)" title="docker compose pull, down, up -d: every container is made again" @click="ask('Every container down and up?', 'Down and up', () => project_act(group, 'recreate'))">Down and up…</button>
-                <button type="button" :disabled="(acting !== '' || running_now || offline)" title="down, its old images removed, up -d: what it no longer needs, taken off the disk" @click="click_free_space(group)">Free space…</button>
+                <button type="button" :disabled="(acting !== '' || running_now || offline)" title="docker compose pull, up -d" @click="project_act(group, 'update')">Update</button>
+                <button type="button" :disabled="(acting !== '' || running_now || offline)" title="docker compose pull, down, up -d" @click="ask('Recreate all containers?', 'Recreate', () => project_act(group, 'recreate'))">Recreate…</button>
+                <button type="button" :disabled="(acting !== '' || running_now || offline)" title="docker compose down, remove old images, up -d" @click="click_free_space(group)">Free space…</button>
             </template>
         </template>
         <template #cell-name="{item, more}">
@@ -118,17 +118,18 @@ const docker = {
             <code v-if="more">{{ item.image }}</code>
             <span v-else class="muted dk-cut" :title="item.image">{{ image_short(item.image) }}</span>
         </template>
-        <template #cell-ports="{item, more}"><span :class="{muted: (more === false)}">{{ item.ports.join(', ') }}</span></template>
+        <template #cell-ports="{item, more}"><div v-for="port of item.ports" :key="port" :class="{muted: (more === false)}">{{ port }}</div></template>
         <template #cell-status="{item}"><span class="st-pill" :class="tone_of(item)"><i aria-hidden="true"/><span>{{ item.status }}</span></span></template>
         <template #cell-disk="{item, more}">
-            <template v-if="(more && (item.disk.size !== null))">{{ item.disk.said }}</template>
-            <span v-else-if="(item.disk.size !== null)" class="muted" :title="item.disk.said">{{ format_bytes(item.disk.size) }}</span>
-            <span v-else-if="disk_reading" class="spin" aria-label="counting"/>
+            <template v-if="(more && (item.disk.size !== null))"><div v-for="line of item.disk.lines" :key="line">{{ line }}</div></template>
+            <span v-else-if="(item.disk.size !== null)" class="muted" :title="item.disk.lines.join(', ')">{{ format_bytes(item.disk.size) }}</span>
+            <span v-else-if="disk_reading" class="spin" aria-label="Calculating"/>
             <span v-else/>
         </template>
         <template #details="{item}">
-            <div v-if="(item.project !== null)"><dt>Compose project</dt><dd>{{ item.project }} <span v-if="(item.service !== null)" class="muted">its service {{ item.service }}</span></dd></div>
-            <div v-if="(item.dir !== null)"><dt>Its folder</dt><dd><code>{{ item.dir }}</code></dd></div>
+            <div v-if="(item.project !== null)"><dt>Compose project</dt><dd>{{ item.project }}</dd></div>
+            <div v-if="(item.service !== null)"><dt>Compose service</dt><dd>{{ item.service }}</dd></div>
+            <div v-if="(item.dir !== null)"><dt>Folder</dt><dd><code>{{ item.dir }}</code></dd></div>
             <div v-if="(used_from('volumes', item).length > 0)"><dt>Volumes</dt><dd class="dk-links"><button v-for="volume of used_from('volumes', item)" :key="volume.name" type="button" class="link" @click="thing_open('volumes', volume)">{{ volume_label(volume.name) }}</button></dd></div>
             <div v-if="(used_from('networks', item).length > 0)"><dt>Networks</dt><dd class="dk-links"><button v-for="network of used_from('networks', item)" :key="network.id" type="button" class="link" @click="thing_open('networks', network)">{{ network.name }}</button></dd></div>
             <div><dt>Created</dt><dd :title="new Date(item.created_ms).toLocaleString('en-GB', {dateStyle: 'long', timeStyle: 'medium'})">{{ ago(item.created_ms) }}</dd></div>
@@ -139,10 +140,10 @@ const docker = {
                 <button v-if="files_able" type="button" :disabled="running_now" @click="container_open(item, 'files')">Files</button>
                 <button v-if="shell_able" type="button" :disabled="running_now" @click="container_open(item, 'shell')">Shell</button>
             </template>
-            <span v-if="item.own" class="muted" title="Started and stopped by its service">run by its service</span>
+            <span v-if="item.own" class="muted">managed</span>
             <template v-else-if="(item.state !== 'running')">
                 <button type="button" :disabled="(acting !== '' || running_now || offline)" @click="container_act(item, 'start')">Start</button>
-                <button type="button" class="danger" :disabled="(acting !== '' || running_now || offline)" title="Take the container away; its image and volumes stay" @click="ask('Remove it?', 'Remove', () => container_act(item, 'remove'))">Remove…</button>
+                <button type="button" class="danger" :disabled="(acting !== '' || running_now || offline)" title="Image and volumes stay" @click="ask('Remove the container?', 'Remove', () => container_act(item, 'remove'))">Remove…</button>
             </template>
             <template v-else>
                 <button type="button" :disabled="(acting !== '' || running_now || offline)" @click="container_act(item, 'restart')">Restart</button>
@@ -151,48 +152,48 @@ const docker = {
         </template>
     </items-view>
     <!-- Images: what each is called, how big, how old, which containers were made from it -->
-    <items-view v-else-if="(tab === 'images')" v-show="(images !== null)" class="dk-table dk-quiet" :items="images_sorted" :known="(images !== null)" module="docker" kind="images" :under="['images']" :name_of="image_name" :step="(item => short_id(item.id))" :said="note" :said_bad="bad" actions_label="Change" empty="No images on this machine.">
+    <items-view v-else-if="(tab === 'images')" v-show="(images !== null)" class="dk-table dk-quiet" :items="images_sorted" :known="(images !== null)" module="docker" kind="images" :under="['images']" :name_of="image_name" :step="(item => short_id(item.id))" :said="note" :said_bad="bad" actions_label="Change" empty="No images">
         <template #cell-tags="{item, more}">
             <template v-if="more">{{ image_name(item) }}</template>
-            <b v-else class="dk-cut" :title="item.tags.join(', ')">{{ (item.tags.length === 0 ? image_name(item) : item.tags.join(', ')) }}</b>
+            <template v-else><div v-for="tag of (item.tags.length === 0 ? [image_name(item)] : item.tags)" :key="tag"><b class="dk-cut" :title="tag">{{ tag }}</b></div></template>
         </template>
         <template #cell-id="{item, more}">
             <code v-if="more">{{ bare_id(item.id) }}</code>
             <span v-else class="muted">{{ short_id(item.id) }}</span>
         </template>
-        <template #cell-used_by="{item, more}"><docker-users :names="item.used_by" :whole="more" @open="container_show"/><span v-if="item.read_only" class="muted"> · read-only</span></template>
+        <template #cell-used_by="{item, more}"><docker-users :names="item.used_by" :whole="more" @open="container_show"/><div v-if="item.read_only" class="muted">read-only</div></template>
         <template #details="{item}">
-            <div v-if="(item.tags.length > 1)"><dt>Its other names</dt><dd>{{ item.tags.slice(1).join(', ') }}</dd></div>
+            <div v-if="(item.tags.length > 1)"><dt>Tags</dt><dd><div v-for="tag of item.tags.slice(1)" :key="tag">{{ tag }}</div></dd></div>
         </template>
         <template #actions="{item, ask}">
             <button v-if="(item.tags.length > 0)" type="button" :disabled="(acting !== '' || running_now || offline)" :title="('docker pull ' + item.tags[0])" @click="pull(item)">Pull</button>
-            <button type="button" class="danger" :disabled="(item.used_by.length > 0 || item.read_only || acting !== '' || running_now || offline)" :title="(item.read_only ? 'In a store this engine may only read' : (item.used_by.length > 0 ? 'A container was made from it' : 'Take it off the machine'))" @click="ask('Remove it?', 'Remove', () => remove('images', bare_id(item.id)))">Remove…</button>
+            <button type="button" class="danger" :disabled="(item.used_by.length > 0 || item.read_only || acting !== '' || running_now || offline)" :title="(item.read_only ? 'Read-only store' : (item.used_by.length > 0 ? 'In use' : undefined))" @click="ask('Remove the image?', 'Remove', () => remove('images', bare_id(item.id)))">Remove…</button>
         </template>
     </items-view>
     <!-- Volumes: whose they are, how big, and which containers mount them -->
-    <items-view v-else-if="(tab === 'volumes')" v-show="(volumes !== null)" class="dk-table dk-quiet" :items="volumes_sorted" :known="(volumes !== null)" module="docker" kind="volumes" :under="['volumes']" :name_of="(item => volume_label(item.name))" :said="note" :said_bad="bad" :columns_added="SIZE_COLUMNS" actions_label="Change" empty="No volumes on this machine.">
+    <items-view v-else-if="(tab === 'volumes')" v-show="(volumes !== null)" class="dk-table dk-quiet" :items="volumes_sorted" :known="(volumes !== null)" module="docker" kind="volumes" :under="['volumes']" :name_of="(item => volume_label(item.name))" :said="note" :said_bad="bad" :columns_added="SIZE_COLUMNS" actions_label="Change" empty="No volumes">
         <template #cell-name="{item, more}">
             <template v-if="more">{{ item.name }}</template>
             <b v-else class="dk-cut" :title="item.name">{{ volume_label(item.name) }}</b>
         </template>
         <template #cell-size="{item, more}">
             <span v-if="(typeof item.size === 'number')" :class="{muted: (more === false)}">{{ format_bytes(item.size) }}</span>
-            <span v-else-if="(item.size === 'counting')" class="spin" aria-label="counting"/>
+            <span v-else-if="(item.size === 'counting')" class="spin" aria-label="Calculating"/>
             <span v-else/>
         </template>
         <template #cell-project="{item, more}"><span :class="{'muted dk-cut': (more === false)}" :title="item.project">{{ item.project }}</span></template>
         <template #cell-used_by="{item, more}"><docker-users :names="item.used_by" :whole="more" @open="container_show"/></template>
         <template #details="{item}">
-            <div v-if="(item.mounts.length > 0)"><dt>Where they see it</dt><dd><div v-for="mount of item.mounts" :key="(mount.id + mount.destination)"><code>{{ mount.destination }}</code> <span class="muted">in {{ mount.name }}</span></div></dd></div>
-            <div v-if="(item.mountpoint !== null)" class="wide"><dt>Its files on the machine</dt><dd><code>{{ item.mountpoint }}</code></dd></div>
+            <div v-if="(item.mounts.length > 0)"><dt>Mounted at</dt><dd><div v-for="mount of item.mounts" :key="(mount.id + mount.destination)"><code>{{ mount.destination }}</code> <span class="muted">in {{ mount.name }}</span></div></dd></div>
+            <div v-if="(item.mountpoint !== null)" class="wide"><dt>Path</dt><dd><code>{{ item.mountpoint }}</code></dd></div>
         </template>
         <template #actions="{item, ask}">
-            <button v-if="(volume_way(item) !== null)" type="button" :disabled="(opening !== '' || running_now || offline)" :title="volume_way(item).subtitle" @click="volume_open(item, 'files')"><span v-if="(opening === item.name)" class="spin"/>{{ (opening === item.name ? 'opening…' : 'Files') }}</button>
-            <button type="button" class="danger" :disabled="(item.used_by.length > 0 || acting !== '' || running_now || offline)" :title="(item.used_by.length > 0 ? 'A container mounts it' : 'Take it off the machine, with what is in it')" @click="ask('Remove it, and what is in it?', 'Remove', () => remove('volumes', item.name))">Remove…</button>
+            <button v-if="(volume_way(item) !== null)" type="button" :disabled="(opening !== '' || running_now || offline)" :title="volume_way(item).subtitle" data-words="Files Opening…" @click="volume_open(item, 'files')"><span v-if="(opening === item.name)" class="spin"/>{{ (opening === item.name ? 'Opening…' : 'Files') }}</button>
+            <button type="button" class="danger" :disabled="(item.used_by.length > 0 || acting !== '' || running_now || offline)" :title="(item.used_by.length > 0 ? 'In use' : 'Deletes the data')" @click="ask('Delete the volume and its data?', 'Delete', () => remove('volumes', item.name))">Delete…</button>
         </template>
     </items-view>
     <!-- Networks: whose they are, their addresses, and which containers are on them -->
-    <items-view v-else v-show="(networks !== null)" class="dk-table dk-quiet" :items="networks_sorted" :known="(networks !== null)" module="docker" kind="networks" :under="['networks']" :name_of="(item => item.name)" :step="(item => item.name)" :said="note" :said_bad="bad" actions_label="Change" empty="No networks on this machine.">
+    <items-view v-else v-show="(networks !== null)" class="dk-table dk-quiet" :items="networks_sorted" :known="(networks !== null)" module="docker" kind="networks" :under="['networks']" :name_of="(item => item.name)" :step="(item => item.name)" :said="note" :said_bad="bad" actions_label="Change" empty="No networks">
         <template #cell-name="{item, more}">
             <template v-if="more">{{ item.name }}</template>
             <b v-else class="dk-cut" :title="item.name">{{ item.name }}</b>
@@ -203,7 +204,7 @@ const docker = {
         <template #details="{item}"><div><dt>Id</dt><dd><code>{{ short_id(item.id) }}</code></dd></div></template>
         <template #actions="{item, ask}">
             <span v-if="item.builtin" class="muted">built in</span>
-            <button v-else type="button" class="danger" :disabled="(item.used_by.length > 0 || acting !== '' || running_now || offline)" :title="(item.used_by.length > 0 ? 'A container is on it' : 'Take it off the machine')" @click="ask('Remove it?', 'Remove', () => remove('networks', item.id))">Remove…</button>
+            <button v-else type="button" class="danger" :disabled="(item.used_by.length > 0 || acting !== '' || running_now || offline)" :title="(item.used_by.length > 0 ? 'In use' : undefined)" @click="ask('Remove the network?', 'Remove', () => remove('networks', item.id))">Remove…</button>
         </template>
     </items-view>
     <!-- A long action, on a page of its own: that it runs and for how long, which step, how far,
@@ -214,10 +215,10 @@ const docker = {
             <div class="item-top">
                 <div class="item-what">
                     <h1 class="dt-page-name"><span v-if="running_now" class="spin" aria-label="running"/>{{ run.title }}</h1>
-                    <div class="item-line"><span :class="{bad: (run.phase === 'failed')}">{{ run_said }}</span><span v-if="running_now">it goes on when this page is left</span></div>
+                    <div class="item-line"><span :class="{bad: (run.phase === 'failed')}">{{ run_said }}</span><span v-if="running_now">Continues in the background</span></div>
                 </div>
                 <span v-if="(running_now === false)" class="st-pill" :class="((run.phase === 'failed') ? 'bad' : 'run')"><i aria-hidden="true"/><span>{{ run.phase }}</span></span>
-                <span class="item-acts"><button type="button" @click="click_back_to_docker">Back to Docker</button></span>
+                <span class="item-acts"><button type="button" @click="click_back_to_docker">Back</button></span>
             </div>
             <div v-if="((run.progress !== null) && (run.progress.total > 0))" class="dk-progress">
                 <span class="meter"><i :style="{width: (Math.max(1, Math.round(run_ratio * 100)) + '%')}"/></span>
@@ -241,11 +242,11 @@ const docker = {
             <ol class="dk-free-steps">
                 <li>
                     <code>down</code>
-                    <span>its containers stop and go, and what they wrote and logged with them</span>
+                    <span>Removes containers, their written data and logs</span>
                     <b>{{ freeing_size('containers') }}</b>
                 </li>
                 <li>
-                    <code>remove its old images</code>
+                    <code>remove old images</code>
                     <span>{{ free_old_said }}</span>
                     <b>{{ freeing_size('old') }}</b>
                     <ul v-if="(freeing.old.length > 0)" class="dk-free-images">
@@ -254,10 +255,12 @@ const docker = {
                 </li>
                 <li>
                     <code>up -d</code>
-                    <span>from the images it runs now: nothing is pulled</span>
+                    <span>No pull</span>
                 </li>
             </ol>
-            <p class="dk-free-sum"><template v-if="freeing.counted">Frees about <b>{{ freeing_size('all') }}</b>.</template><template v-else>{{ (disk_reading ? 'What it frees is being counted.' : 'What it frees could not be counted.') }}</template> Its volumes and its folder stay; it is down for the seconds between.</p>
+            <p v-if="freeing.counted" class="dk-free-sum">Frees ~<b>{{ freeing_size('all') }}</b></p>
+            <p v-else class="dk-free-sum">{{ (disk_reading ? 'Calculating…' : 'Size unknown') }}</p>
+            <p class="dk-free-sum">Down for a few seconds. Volumes and folder stay</p>
         </div>
     </under-page>
 </article>
@@ -348,8 +351,14 @@ const docker = {
         run_title: function () {
             return (this.run === null) ? 'Run' : this.run.title;
         },
+        // What it does, for its chip: Update of "planner · update", Pull of "pull nginx"
+        run_word: function () {
+            const title = this.run.title;
+            const word = title.includes(' · ') ? title.split(' · ').pop() : title.split(' ')[0];
+            return word.slice(0, 1).toUpperCase() + word.slice(1);
+        },
         run_none_said: function () {
-            return (this.run === null) ? 'Nothing is under way here now.' : '';
+            return (this.run === null) ? 'Nothing running' : '';
         },
         // What is said under its title: the step it is on and the time so far while it runs,
         // then how it ended
@@ -411,16 +420,16 @@ const docker = {
         free_old_said: function () {
             const count = this.freeing.old.length;
             if (this.freeing.counted === false) {
-                return 'the versions of its images no container runs';
+                return 'Unused versions';
             }
-            return (count === 0) ? 'none: every image of its repositories is one a container runs' : `${count} ${plural(count, 'version', 'versions')} of its images no container runs`;
+            return (count === 0) ? 'None' : `${count} unused ${plural(count, 'version', 'versions')}`;
         },
         // Why it cannot run now, '' when it can
         free_waits: function () {
             if (this.running_now) {
-                return `${this.run.title} is running: this can once it is over.`;
+                return `Waiting for ${this.run.title}`;
             }
-            return this.offline ? 'The machine is offline: this can once it is back.' : '';
+            return this.offline ? 'Offline' : '';
         },
         // The list of what is open under the tab, '' with nothing open
         tab_under: function () {
@@ -456,10 +465,10 @@ const docker = {
             return this.groups.flatMap(v => v.containers).map(function (item) {
                 const own = ((disk === null) || (disk.containers[item.id] === undefined)) ? null : disk.containers[item.id];
                 if (own === null) {
-                    return Object.assign({}, item, {disk: {size: null, said: ''}});
+                    return Object.assign({}, item, {disk: {size: null, lines: []}});
                 }
-                const said = [`${format_bytes(own.written)} written over its image`].concat((own.log === null) ? [] : [`${format_bytes(own.log)} of log and settings`]);
-                return Object.assign({}, item, {disk: {size: (own.written || 0) + (own.log || 0), said: said.join(', ')}});
+                const lines = [`${format_bytes(own.written)} written`].concat((own.log === null) ? [] : [`${format_bytes(own.log)} logs and settings`]);
+                return Object.assign({}, item, {disk: {size: (own.written || 0) + (own.log || 0), lines}});
             });
         },
         // Each project's count by its name
@@ -491,9 +500,9 @@ const docker = {
         },
         disk_head: function () {
             if (this.disk === null) {
-                return this.disk_reading ? 'Counting what docker holds on the disk…' : 'Disk';
+                return this.disk_reading ? 'Calculating disk usage…' : 'Disk';
             }
-            return `${this.disk_reading ? 'Counting again · docker' : 'Docker'} holds ${format_bytes(this.disk_all)}`;
+            return `Docker: ${format_bytes(this.disk_all)}`;
         },
         // What was left out of the count, and why, said once
         disk_missing: function () {
@@ -503,10 +512,10 @@ const docker = {
             const missing = this.disk.missing;
             const said = [];
             if (missing.logs !== null) {
-                said.push(`logs not counted: ${missing.logs}`);
+                said.push(`Logs not counted: ${missing.logs}`);
             }
             if (missing.folders !== null) {
-                said.push(`a folder not counted: ${missing.folders}`);
+                said.push(`Folders not counted: ${missing.folders}`);
             }
             return said.join('; ');
         },
@@ -528,7 +537,7 @@ const docker = {
             }
             out.sort((a, b) => a.title.localeCompare(b.title));
             if (alone.length > 0) {
-                out.push({key: 'alone', project: null, title: 'Not in a compose project', dir: null, containers: alone});
+                out.push({key: 'alone', project: null, title: 'No Compose project', dir: null, containers: alone});
             }
             for (const group of out) {
                 group.containers.sort((a, b) => ((a.state === 'running') === (b.state === 'running')) ? a.name.localeCompare(b.name) : ((a.state === 'running') ? -1 : 1));
@@ -582,7 +591,7 @@ const docker = {
                 this.report('', false);
             }
             catch {
-                this.report('the answer never came back', true);
+                this.report('No response', true);
             }
             finally {
                 this.busy = false;
@@ -600,7 +609,7 @@ const docker = {
                 this.report('', false);
             }
             catch {
-                this.report('the answer never came back', true);
+                this.report('No response', true);
             }
             finally {
                 this.acting = '';
@@ -635,7 +644,7 @@ const docker = {
             }
             catch {
                 run.phase = 'failed';
-                run.said = 'the answer never came back';
+                run.said = 'No response';
             }
             finally {
                 await this.run_over(run, Date.now());
@@ -656,7 +665,7 @@ const docker = {
             }
             catch {
                 run.phase = 'failed';
-                run.said = 'the answer never came back';
+                run.said = 'No response';
             }
             finally {
                 await this.run_over(run, (found.ended_at === null) ? Date.now() : found.ended_at);
@@ -719,7 +728,7 @@ const docker = {
             this.run_line(run, held);
             if (run.phase === 'running') {
                 run.phase = 'failed';
-                run.said = 'the answer stopped before the end';
+                run.said = 'Connection lost';
             }
         },
         run_over: async function (run, ended_at) {
@@ -814,7 +823,7 @@ const docker = {
                 this[tab] = outcome.items;
             }
             catch {
-                this.report('the answer never came back', true);
+                this.report('No response', true);
             }
             finally {
                 this.busy = false;
@@ -822,13 +831,13 @@ const docker = {
         },
         remove: async function (kind, key) {
             this.acting = key;
-            this.report(`removing ${(kind === 'images') ? key.slice(0, 12) : key}…`, false);
+            this.report(`Removing ${(kind === 'images') ? key.slice(0, 12) : key}…`, false);
             try {
                 const answer = await fetch(`${this.base}/${kind}/${encodeURIComponent(key)}/remove`, {method: 'POST'});
                 this.report(answer.ok ? '' : (await answer.json()).error, (answer.ok === false));
             }
             catch {
-                this.report('the answer never came back', true);
+                this.report('No response', true);
             }
             finally {
                 this.acting = '';
@@ -932,7 +941,7 @@ const docker = {
                 subtitle: item.image,
                 files: this.files_able ? this.files_base(item) : null,
                 start: '',
-                home_title: 'The container\'s working folder',
+                home_title: 'Workdir',
                 shell: this.shell_able ? this.shell_url(item) : null,
                 helper: null,
                 views: this.views_able,
@@ -948,9 +957,9 @@ const docker = {
             }
             const mount = Array.isArray(item.mounts) ? item.mounts.find(v => v.running) : undefined;
             if (mount === undefined) {
-                return {helper: true, subtitle: `through a helper container, at ${HELPER_PATH}`, mount: null};
+                return {helper: true, subtitle: `helper container, ${HELPER_PATH}`, mount: null};
             }
-            return {helper: false, subtitle: `through ${mount.name}, at ${mount.destination}`, mount};
+            return {helper: false, subtitle: `${mount.name}:${mount.destination}`, mount};
         },
         volume_open: async function (item, what) {
             const way = this.volume_way(item);
@@ -961,7 +970,7 @@ const docker = {
             let start = (way.mount === null) ? HELPER_PATH : way.mount.destination;
             if (way.helper) {
                 this.opening = item.name;
-                this.report('starting a helper container that mounts the volume…', false);
+                this.report('Starting helper container…', false);
                 try {
                     const answer = await fetch(`${this.base}/volumes/${encodeURIComponent(item.name)}/open`, {method: 'POST'});
                     const outcome = await answer.json();
@@ -974,7 +983,7 @@ const docker = {
                     this.report('', false);
                 }
                 catch {
-                    this.report('the answer never came back', true);
+                    this.report('No response', true);
                     return;
                 }
                 finally {
@@ -994,7 +1003,7 @@ const docker = {
                 subtitle: way.subtitle,
                 files: this.files_base({id}),
                 start,
-                home_title: way.helper ? 'The helper container\'s root' : `${way.mount.name}'s working folder`,
+                home_title: way.helper ? 'Root' : 'Workdir',
                 shell: this.shell_able ? this.shell_url({id}) : null,
                 helper: way.helper ? item.name : null,
                 views: this.views_able,
@@ -1005,18 +1014,18 @@ const docker = {
         // Whether the folder can be read at all, asked before the File Manager is shown: a folder
         // that refuses says so where its button is, and the page stays
         files_check: async function (files, start) {
-            this.report('looking in…', false);
+            this.report('Opening…', false);
             try {
                 const answer = await fetch(`${files}?path=${encodeURIComponent(start)}`, {cache: 'no-store'});
                 if (answer.ok === false) {
-                    this.report(`no way in: ${(await answer.json()).error}`, true);
+                    this.report(`Failed to open: ${(await answer.json()).error}`, true);
                     return false;
                 }
                 this.report('', false);
                 return true;
             }
             catch {
-                this.report('the answer never came back', true);
+                this.report('No response', true);
                 return false;
             }
         },
@@ -1048,11 +1057,11 @@ const docker = {
         freeing_size: function (part) {
             const freeing = this.freeing;
             if (freeing.counted === false) {
-                return this.disk_reading ? 'counting…' : 'not counted';
+                return this.disk_reading ? 'Calculating…' : 'unknown';
             }
             const old = freeing.old.reduce((total, v) => total + v.size, 0);
             const sizes = {containers: freeing.containers, old, all: old + (freeing.containers || 0)};
-            return (typeof sizes[part] === 'number') ? format_bytes(sizes[part]) : 'not counted';
+            return (typeof sizes[part] === 'number') ? format_bytes(sizes[part]) : 'unknown';
         },
         shared_said,
         plural,
@@ -1075,7 +1084,7 @@ const docker = {
                 this.disk = outcome;
             }
             catch {
-                this.disk_error = 'the answer never came back';
+                this.disk_error = 'No response';
             }
             finally {
                 this.disk_reading = false;
@@ -1090,21 +1099,21 @@ const docker = {
         parts_of: function (project) {
             const disk = this.disk_of(project);
             const out = [
-                {key: 'image', label: 'image', size: disk.parts.image, said: disk.images.map(v => `${image_short(v.name)}${shared_said(v.shared)}`).join(', ')},
-                {key: 'old', label: 'old images', size: disk.parts.old, said: (disk.old.length === 0) ? 'none: no other version of its images is left' : `${disk.old.map(v => `${image_short(v.name)} ${format_bytes(v.size)}${shared_said(v.shared)}`).join(', ')}; no container runs them, and Free space removes them`},
-                {key: 'written', label: 'written', size: disk.parts.written, said: 'what its containers wrote over the image: each one\'s own overlay layer'},
+                {key: 'image', label: 'image', size: disk.parts.image, lines: disk.images.map(v => `${image_short(v.name)}${shared_said(v.shared)}`)},
+                {key: 'old', label: 'old images', size: disk.parts.old, lines: (disk.old.length === 0) ? ['none'] : disk.old.map(v => `${image_short(v.name)} ${format_bytes(v.size)}${shared_said(v.shared)}`).concat(['Removed by Free space'])},
+                {key: 'written', label: 'written', size: disk.parts.written, lines: ['container layers']},
             ];
             if (disk.volumes.length > 0) {
-                out.push({key: 'volumes', label: 'volumes', size: disk.parts.volumes, said: disk.volumes.map(v => `${this.volume_label(v.name)}${shared_said(v.shared)}`).join(', ')});
+                out.push({key: 'volumes', label: 'volumes', size: disk.parts.volumes, lines: disk.volumes.map(v => `${this.volume_label(v.name)}${shared_said(v.shared)}`)});
             }
-            out.push({key: 'logs', label: 'logs', size: disk.parts.logs, said: 'its containers\' logs and settings, in docker\'s own folder'});
+            out.push({key: 'logs', label: 'logs', size: disk.parts.logs, lines: ['logs and settings']});
             if (disk.dir !== null) {
-                out.push({key: 'folder', label: 'folder', size: disk.parts.folder, said: `${disk.dir}${(disk.unread > 0) ? ` (and ${disk.unread} ${plural(disk.unread, 'folder', 'folders')} in it only root may read)` : ''}`});
+                out.push({key: 'folder', label: 'folder', size: disk.parts.folder, lines: [disk.dir].concat((disk.unread > 0) ? [`${disk.unread} ${plural(disk.unread, 'folder', 'folders')} root only, not counted`] : [])});
             }
             return out;
         },
         parts_title: function (project) {
-            return this.parts_of(project).map(v => `${v.label} ${(v.size === null) ? 'not counted' : format_bytes(v.size)}`).join('\n');
+            return this.parts_of(project).map(v => `${v.label} ${(v.size === null) ? 'unknown' : format_bytes(v.size)}`).join('\n');
         },
         parts_toggle: function (project) {
             this.parts_open[project] = (this.parts_open[project] !== true);
@@ -1164,7 +1173,7 @@ const TAB_KEY = 'docker.tab';
 let tab_last = null;
 
 // What each project action is called on the screen
-const ACTION_LABELS = {update: 'update', recreate: 'down and up', free: 'free space'};
+const ACTION_LABELS = {update: 'update', recreate: 'recreate', free: 'free space'};
 
 // What opens of a container, or of a volume through one, by its word in the address
 const VIEWS = {files: 'Files', shell: 'Shell'};
@@ -1186,22 +1195,22 @@ const DISK_COLUMNS = [{at: 4, key: 'disk', label: 'Disk', align: 'right'}];
 const SIZE_COLUMNS = [{at: 1, key: 'size', label: 'Size', align: 'right', sort: true}];
 
 // What the bar says while a container's action is under way
-const CONTAINER_DOING = {start: 'starting', stop: 'stopping', restart: 'restarting', remove: 'removing'};
+const CONTAINER_DOING = {start: 'Starting', stop: 'Stopping', restart: 'Restarting', remove: 'Removing'};
 
 // What each prune is called on its page while it runs
 const PRUNE_TITLES = {
-    'images': 'Removing dangling images',
-    'images-all': 'Removing unused images',
-    'volumes': 'Removing unused volumes',
-    'networks': 'Removing unused networks',
+    'images': 'Prune dangling images',
+    'images-all': 'Prune unused images',
+    'volumes': 'Prune unused volumes',
+    'networks': 'Prune unused networks',
 };
 
 // What each prune asks before it removes anything
 const PRUNE_ASKS = {
-    'images': 'Remove every image with no name left?',
-    'images-all': 'Remove every image no container was made from?',
-    'volumes': 'Remove every volume no container mounts, with what is in it?',
-    'networks': 'Remove every network no container is on?',
+    'images': 'Remove all untagged images?',
+    'images-all': 'Remove all unused images?',
+    'volumes': 'Delete all unused volumes and their data?',
+    'networks': 'Remove all unused networks?',
 };
 
 // The list the address names a thing of; '' when it names none. A project's Free space is asked
@@ -1261,7 +1270,7 @@ function shared_said(shared)
     if (shared.length === 0) {
         return '';
     }
-    return ` (also ${shared.map(v => ((v === null) ? 'containers in no project' : v)).join(' and ')})`;
+    return ` (also ${shared.map(v => ((v === null) ? 'other containers' : v)).join(' and ')})`;
 }
 
 // An image's id without its "sha256:", the way the engine takes it in an address too

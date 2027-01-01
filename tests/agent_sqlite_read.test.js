@@ -24,7 +24,7 @@ setTimeout(() => db.close(), 60000);
 test('node:sqlite is whole from Node 22.16 and 23.11, and in every Node from 24', function () {
     const said = ['v20.11.0', 'v22.12.0', 'v22.15.1', 'v22.16.0', 'v23.4.0', 'v23.11.0', 'v24.0.0', 'v26.13.1', 'what'].map(v => [v, node_sqlite_refusal_of(v) === null]);
     assert.deepStrictEqual(said, [['v20.11.0', false], ['v22.12.0', false], ['v22.15.1', false], ['v22.16.0', true], ['v23.4.0', false], ['v23.11.0', true], ['v24.0.0', true], ['v26.13.1', true], ['what', false]]);
-    assert.strictEqual(node_sqlite_refusal_of('v20.11.0'), 'Node v20.11.0 has no node:sqlite whole, which SQLite files are read with: Node 22.16 and later have it');
+    assert.strictEqual(node_sqlite_refusal_of('v20.11.0'), 'Node v20.11.0 has no SQLite, 22.16 required');
 });
 
 // What a SQLite file holds comes back as JSON with every integer whole, by its digits: the
@@ -67,9 +67,9 @@ test('nothing is written: a write, what gives no rows and a second statement are
     ]});
     assert.deepStrictEqual(read.answers.map(v => (v.error === undefined) ? v.rows : `${v.code}: ${v.error}`), [
         '8: attempt to write a readonly database',
-        'no_rows: it gives no rows',
-        'no_rows: it gives no rows',
-        'statements: it is more than one statement',
+        'no_rows: Statement returns no rows',
+        'no_rows: Statement returns no rows',
+        'statements: More than one statement',
         '[[1]]',
         '1: no such column: nope',
         '[[3]]',
@@ -88,8 +88,8 @@ test('a file that is gone, a folder, a file that is no SQLite and one locked say
         said.push(await agent_sqlite_read({path: asked, ms: 10000, steps}));
     }
     assert.deepStrictEqual(said, [
-        {error: `there is no file at ${path.join(dir, 'gone.db')}`, code: 'ENOENT'},
-        {error: `${dir} is a folder: a SQLite database is a file`, code: 'EISDIR'},
+        {error: `No file at ${path.join(dir, 'gone.db')}`, code: 'ENOENT'},
+        {error: `${dir} is a folder`, code: 'EISDIR'},
         {error: 'file is not a database', code: 26},
     ]);
     // Another program writes it, and holds it locked meanwhile: SQLite waits a moment, then
@@ -120,12 +120,12 @@ test('a statement past its time is stopped, and the agent\'s loop is free while 
     ]});
     clearInterval(clock);
     const took = Date.now() - time0;
-    assert.deepStrictEqual(read.answers.map(v => (v.error === undefined) ? v.rows : `${v.code} ${v.ms}: ${v.error}`), ['[[3]]', 'timeout 1500: it took longer than 1.5 s, and the agent stopped it']);
+    assert.deepStrictEqual(read.answers.map(v => (v.error === undefined) ? v.rows : `${v.code} ${v.ms}: ${v.error}`), ['[[3]]', 'timeout 1500: Timeout after 1.5s']);
     assert.ok((took >= 1500) && (took < 4000), `${took} ms`);
     assert.ok(ticks >= 20, `the loop ticked ${ticks} times in ${took} ms`);
     // The whole ask has a time of its own too
     const whole = await agent_sqlite_read({path: file, ms: 1000, steps: [{sql: ENDLESS, ms: 60000}]});
-    assert.deepStrictEqual(whole.answers, [{error: 'it took longer than 1 s, and the agent stopped it', code: 'timeout', ms: 1000}]);
+    assert.deepStrictEqual(whole.answers, [{error: 'Timeout after 1s', code: 'timeout', ms: 1000}]);
 });
 
 // The reader is the agent's alone: an agent killed, as a restart kills it, takes its reader with

@@ -11,17 +11,18 @@ import machine_icon_of from './machine_icon_of.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
+import plural from './plural.js';
 import remote_dot from './remote_dot.js';
 import remote_state_text from './remote_state_text.js';
 import state_pill from './state_pill.js';
 
 const PORT_DEFAULT = 3000;
-// How many app names a board's row gives before "and N more"
+// How many app names a board's row gives before "+N"
 const NAMED_MAX = 3;
 // What a machine's cell says beside its name, by its dot (remote_dot): nothing while it answers
 const SAYS_BY_DOT = {
     failed: {says: 'offline', tone: 'bad'},
-    starting: {says: 'not answering', tone: 'warn'},
+    starting: {says: 'no response', tone: 'warn'},
     running: {says: '', tone: ''},
 };
 
@@ -43,9 +44,9 @@ export default {
     </page-head>
     <div class="boards-layout">
         <board-palette :apps="apps" :lifted="((ghost === null) ? null : ghost.name)" @press="press"/>
-        <data-table class="boards-table" :columns="columns" :rows="rows" :rows_all="rows_all" row_key="name" :row_class="row_class_of" :under="[]" opens_text="Edit" :page_facts="false" :note="(bad ? note : '')" :note_bad="bad" framed :total="boards.length" :foot="foot" :empty_icon="BOARDS_ICON" empty_title="No boards yet" empty="A board is a page of apps you put together: make one, drag apps onto its row from Every app, and pick the machine it is published on.">
+        <data-table class="boards-table" :columns="columns" :rows="rows" :rows_all="rows_all" row_key="name" :row_class="row_class_of" :under="[]" opens_text="Edit" :page_facts="false" :note="(bad ? note : '')" :note_bad="bad" framed :total="boards.length" :foot="foot" :empty_icon="BOARDS_ICON" empty_title="No boards">
             <template #tools>
-                <input v-model.trim="filter" type="search" placeholder="Find a board" aria-label="Find a board by its name or an app on it" spellcheck="false">
+                <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter" spellcheck="false">
                 <span class="dt-chips">
                     <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                         <span v-if="(chip.dot !== '')" class="dot" :class="chip.dot"/>
@@ -58,7 +59,8 @@ export default {
             <template #cell="{row, column}">
                 <span v-if="(column.key === 'name')" class="board-row-mark" :data-board="row.name"><name-cell :icon="BOARDS_ICON" :name="row.name" :line="row.line" :tone="row.tone"/></span>
                 <template v-else-if="(column.key === 'apps')">{{ row.apps_said }}</template>
-                <span v-else-if="(column.key === 'machines')" :class="{'muted dt-none': (row.board.machines.length === 0)}">{{ (row.board.machines.length === 0) ? '—' : row.board.machines.join(', ') }}</span>
+                <span v-else-if="((column.key === 'machines') && (row.board.machines.length === 0))" class="muted dt-none">—</span>
+                <template v-else-if="(column.key === 'machines')"><span v-for="name of row.board.machines" :key="name" class="value-line">{{ name }}</span></template>
                 <span v-else-if="((column.key === 'address') && (row.url === null))" class="muted dt-none">—</span>
                 <a v-else-if="(column.key === 'address')" class="dt-address" :href="row.url" :title="row.address_title" target="_blank" rel="noopener">{{ row.name }}.localhost</a>
                 <state-pill v-else-if="(column.key === 'state')" :tone="row.pill.tone" :text="row.pill.text"/>
@@ -67,8 +69,8 @@ export default {
                 <board-page :key="row.name" :board="row.board" :boards="boards" :apps="apps" :machines="machines" :said="(((said !== null) && (said.board === row.name)) ? said : null)" :busy="busy" @change="(part, names) => board_change(row.name, part, names)" @rename="rename(row.board, $event)"/>
             </template>
             <template #actions="{row, ask}">
-                <a v-if="(row.url !== null)" class="button board-opens" :href="row.url" :title="row.address_title" target="_blank" rel="noopener"><span>{{ row.opens_said }}</span>↗</a>
-                <button type="button" class="danger" :disabled="busy" @click="ask(('Take ' + row.name + ' away, from every machine it is on?'), 'Remove it', () => board_remove(row.board))">Remove…</button>
+                <a v-if="(row.url !== null)" class="button board-opens" :href="row.url" :title="row.address_title" target="_blank" rel="noopener">Open ↗</a>
+                <button type="button" class="danger" :disabled="busy" @click="ask(('Remove ' + row.name + ' from all machines?'), 'Remove', () => board_remove(row.board))">Remove…</button>
             </template>
         </data-table>
     </div>
@@ -100,7 +102,7 @@ export default {
             return [
                 {key: 'name', label: 'Board', wraps: true},
                 {key: 'apps', label: 'Apps', fold: 2},
-                {key: 'machines', label: 'Published on', fold: 3},
+                {key: 'machines', label: 'Machines', fold: 3, phone: 'row'},
                 {key: 'address', label: 'Address', fold: 1, phone: 'row'},
                 {key: 'state', label: 'Status', phone: 'state'},
             ];
@@ -120,17 +122,17 @@ export default {
                 {value: 'all', label: 'All', dot: '', count: rows.length},
                 {value: 'published', label: 'Published', dot: 'running', count: rows.filter(v => v.kind === 'published').length},
                 {value: 'draft', label: 'Drafts', dot: 'stopped', count: rows.filter(v => v.kind === 'draft').length},
-                {value: 'needs', label: 'Needs you', dot: 'failed', count: rows.filter(v => v.kind === 'needs').length},
+                {value: 'needs', label: 'Issues', dot: 'failed', count: rows.filter(v => v.kind === 'needs').length},
             ];
         },
         // The footer: how many boards, apps on them, and on a machine that is away
         foot: function () {
             const rows = this.rows_all;
             const apps = rows.reduce((sum, v) => sum + v.board.apps.length, 0);
-            const out = [{text: `${rows.length} ${(rows.length === 1) ? 'board' : 'boards'}`, tone: ''}, {text: `${apps} ${(apps === 1) ? 'app' : 'apps'} on them`, tone: ''}];
+            const out = [{text: plural(rows.length, '# board', '# boards'), tone: ''}, {text: plural(apps, '# app', '# apps'), tone: ''}];
             const away = rows.filter(v => v.kind === 'needs').length;
             if (away > 0) {
-                out.push({text: `${away} on a machine offline`, tone: 'bad'});
+                out.push({text: `${away} offline`, tone: 'bad'});
             }
             return out;
         },
@@ -159,30 +161,28 @@ export default {
         row_of: function (board) {
             const away = board.machines.map(v => this.state.remotes.find(vv => vv.name === v)).filter(v => (v !== undefined) && (v.phase !== 'online'));
             const names = board.apps.map(v => this.title_of(v));
-            let line = (names.length === 0) ? 'no app yet' : `${names.slice(0, NAMED_MAX).join(', ')}${(names.length > NAMED_MAX) ? ` and ${names.length - NAMED_MAX} more` : ''}`;
+            let line = (names.length === 0) ? 'no apps' : `${names.slice(0, NAMED_MAX).join(', ')}${(names.length > NAMED_MAX) ? ` +${names.length - NAMED_MAX}` : ''}`;
             let tone = '';
             let kind = 'published';
             let pill = {tone: 'run', text: 'published'};
             if (board.machines.length === 0) {
-                line = 'not published yet';
                 kind = 'draft';
                 pill = {tone: 'idle', text: 'draft'};
             }
             else if (away.length > 0) {
                 const left = away.map(v => v.left_at).filter(v => typeof v === 'number').sort((a, b) => b - a);
-                line = (left.length === 0) ? `${away[0].name} not linked` : `not linked since ${clock_of(left[0])}`;
+                line = (left.length === 0) ? `${away[0].name} offline` : `offline since ${clock_of(left[0])}`;
                 tone = 'bad';
                 kind = 'needs';
                 pill = {tone: 'bad', text: 'machine offline'};
             }
-            const apps_said = `${board.apps.length} ${(board.apps.length === 1) ? 'app' : 'apps'}`;
+            const apps_said = plural(board.apps.length, '# app', '# apps');
 
             // A browser elsewhere is told where its address opens before it is pressed: nothing
             // answers there but the agents of these machines, each on its own 127.0.0.1
             const url = (board.machines.length === 0) ? null : `http://${board_host(board, board.name)}/`;
-            const address_title = `On ${board.machines.join(', ')}, ${url} answers it there, and nowhere else`;
-            const where = (board.machines.length < 3) ? board.machines.join(' or ') : `${board.machines[0]} or ${board.machines.length - 1} more`;
-            return {name: board.name, board, line, tone, kind, pill, apps_said, url, address_title, opens_said: `Open on ${where}`};
+            const address_title = `Only on ${board.machines.join(', ')}`;
+            return {name: board.name, board, line, tone, kind, pill, apps_said, url, address_title};
         },
         // A row an app is dragged over is lit
         row_class_of: function (row) {
@@ -227,7 +227,7 @@ export default {
                     const has_page = (asked !== null) && kept.some(v => v.name === asked.board);
                     this.boards = kept;
                     this.busy = false;
-                    this.say(has_page ? asked : null, 'Not saved', why);
+                    this.say(has_page ? asked : null, 'Save failed', why);
                     return;
                 }
                 kept = writing;
@@ -240,7 +240,7 @@ export default {
             try {
                 const answer = await fetch('/api/v1/boards', {method: 'PUT', body: JSON.stringify({boards: next.map(written_of)})});
                 if (answer.ok === false) {
-                    const said = await answer.json().catch(() => ({error: `serviceman answered ${answer.status}`}));
+                    const said = await answer.json().catch(() => ({error: `HTTP ${answer.status}`}));
                     return said.error;
                 }
                 this.saved_at = performance.now();
@@ -248,7 +248,7 @@ export default {
                 return '';
             }
             catch {
-                return 'the answer never came back';
+                return 'No response';
             }
         },
         // What a change came to, said where it was made: on a board's page beside what it was of,
@@ -272,14 +272,14 @@ export default {
                 name = `apps-${n}`;
             }
             page_under.open([name], name);
-            await this.save(this.boards.concat([{name, machines: [], apps: [], port: PORT_DEFAULT}]), null, `${name} made`);
+            await this.save(this.boards.concat([{name, machines: [], apps: [], port: PORT_DEFAULT}]), null, `${name} created`);
             if (this.bad && page_under.is_open([name])) {
                 page_under.leave();
             }
         },
         // By its name: the boards are read anew each second, while the question is thought over
         board_remove: function (board) {
-            this.save(this.boards.filter(v => v.name !== board.name), null, `${board.name} taken away`);
+            this.save(this.boards.filter(v => v.name !== board.name), null, `${board.name} removed`);
         },
         // A board's apps or its machines, in the order its page has them now
         board_change: function (name, part, names) {
@@ -293,7 +293,7 @@ export default {
             const why = await this.write(next);
             this.busy = false;
             if (why !== '') {
-                this.say({board: board.name, part: 'name'}, 'Not saved', why);
+                this.say({board: board.name, part: 'name'}, 'Save failed', why);
                 return;
             }
             page_under.rename(name);
@@ -302,13 +302,12 @@ export default {
         },
         // On a board's row: last on that board, or where it is on it already
         app_put: function (name, board) {
-            const title = this.title_of(name);
             if (board.apps.includes(name)) {
-                this.say(null, `${title} is on ${board.name} already`, '');
+                this.say(null, `Already on ${board.name}`, '');
                 return;
             }
             const apps = board.apps.concat([name]);
-            this.save(this.boards.map(v => (v.name === board.name) ? Object.assign({}, v, {apps}) : v), null, `${title} is on ${board.name}`);
+            this.save(this.boards.map(v => (v.name === board.name) ? Object.assign({}, v, {apps}) : v), null, `Added to ${board.name}`);
         },
         press: function (event, name) {
             this.drag_end();

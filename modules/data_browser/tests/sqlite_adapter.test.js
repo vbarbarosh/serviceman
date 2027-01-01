@@ -92,12 +92,12 @@ test('a SQLite file: its tables, a page of rows, a condition, an order, the colu
     refused.push(await adapter.documents({collection: 'orders', filter: 'nope = 1', sort: '', fields: '', skip: 0, limit: 50}).catch(e => `${e.status} ${e.message}`));
     refused.push(await adapter.documents({collection: 'nope', filter: '', sort: '', fields: '', skip: 0, limit: 50}).catch(e => `${e.status} ${e.message}`));
     assert.deepStrictEqual(refused, [
-        '400 only what one SELECT gives is read here, and an app\'s file is read alone: that statement gives no rows',
-        '400 only what one SELECT gives is read here, and an app\'s file is read alone: that statement gives no rows',
-        '400 only one statement at a time is read here, and this is more than one: none of it was run',
-        '400 it writes, and an app\'s file is read alone here: attempt to write a readonly database',
-        '400 only what one SELECT gives is read here, and an app\'s file is read alone: that statement gives no rows',
-        '400 only what one SELECT gives is read here, and an app\'s file is read alone: that statement gives no rows',
+        '400 SELECT only: statement returns no rows',
+        '400 SELECT only: statement returns no rows',
+        '400 One statement at a time, nothing executed',
+        '400 Read-only: attempt to write a readonly database',
+        '400 SELECT only: statement returns no rows',
+        '400 SELECT only: statement returns no rows',
         '400 near "SELEC": syntax error',
         '400 near "DELETE": syntax error',
         '400 no such column: nope',
@@ -168,15 +168,15 @@ test('a row is read whole by its table\'s key, and a table with none says so', {
         refused.push(await adapter.document({collection, id}).then(JSON.stringify, e => `${e.status} ${e.message}`));
     }
     assert.deepStrictEqual(refused, [
-        '400 a row of two is named by its key: order id, line',
-        '400 a row of one is named by its key: id',
-        '400 a row of one is named by its key: id',
-        '400 id is a number or a text in a key: a row is found by its key as a page read it',
-        '400 id is a number or a text in a key: a row is found by its key as a page read it',
+        '400 Key required: order id, line',
+        '400 Key required: id',
+        '400 Key required: id',
+        '400 id: number or text required',
+        '400 id: number or text required',
         '400 id names the row by its key, as the page read it: {"id": 7}',
         '400 id names the row by its key, as the page read it: {"id": 7}',
-        '400 part has no primary key, nor a unique key of NOT NULL columns, to find one row by',
-        '400 ones has no primary key, nor a unique key of NOT NULL columns, to find one row by',
+        '400 No primary or unique key in part',
+        '400 No primary or unique key in ones',
         '400 no such table: nope',
     ]);
 });
@@ -205,26 +205,26 @@ test('a file that is gone, a folder, a file that is no SQLite and one locked are
         said.push(await adapter_of(asked).collections().catch(e => `${e.status} ${e.message}`));
     }
     assert.deepStrictEqual(said, [
-        `404 there is no file at ${path.join(dir, 'gone.db')}`,
-        `400 ${dir} is a folder: a SQLite database is a file`,
-        '400 this file is no SQLite database: file is not a database',
+        `404 No file at ${path.join(dir, 'gone.db')}`,
+        `400 ${dir} is a folder`,
+        '400 Not a SQLite database: file is not a database',
     ]);
     // The head reads the file as SQLite and nothing more: its size and time, or why it is none
     assert.deepStrictEqual(await adapter_of(file).file(), {size: fs.statSync(file).size, mtime_ms: Math.round(fs.statSync(file).mtimeMs)});
-    assert.strictEqual(await adapter_of(path.join(dir, 'notes.db')).file().catch(e => `${e.status} ${e.message}`), '400 this file is no SQLite database: file is not a database');
+    assert.strictEqual(await adapter_of(path.join(dir, 'notes.db')).file().catch(e => `${e.status} ${e.message}`), '400 Not a SQLite database: file is not a database');
     const holder = child_process.spawn(process.execPath, ['-e', HOLDER, file], {stdio: ['ignore', 'pipe', 'ignore']});
     t.after(() => holder.kill('SIGKILL'));
     await new Promise(v => holder.stdout.once('data', v));
     const locked = await adapter_of(file).documents({collection: 'orders', filter: '', sort: '', fields: '', skip: 0, limit: 50}).catch(e => `${e.status} ${e.message}`);
-    assert.strictEqual(locked, '409 another program holds the file locked while it writes to it: read it again in a moment (database is locked)');
+    assert.strictEqual(locked, '409 File locked: database is locked');
 });
 
 // What stops a read, said in words and answered with its status, whatever the reader is
 test('a statement stopped, a reader too busy and a Node without node:sqlite are said as such', async function () {
     const answers = [
-        {answers: [{error: 'it took longer than 20 s, and the agent stopped it', code: 'timeout', ms: 20000}]},
-        {error: '8 SQLite files are being read on this machine already: read it again when one of them is done', code: 'readers'},
-        {error: 'Node v20.11.0 has no node:sqlite whole, which SQLite files are read with: Node 22.16 and later have it', code: 'node'},
+        {answers: [{error: 'Timeout after 20s', code: 'timeout', ms: 20000}]},
+        {error: 'Busy: 8 SQLite files are open', code: 'readers'},
+        {error: 'Node v20.11.0 has no SQLite, 22.16 required', code: 'node'},
         {error: 'database disk image is malformed', code: 11},
     ];
     const said = [];
@@ -232,13 +232,13 @@ test('a statement stopped, a reader too busy and a Node without node:sqlite are 
         said.push(await sqlite_adapter(() => answer).aggregate({collection: 'a', pipeline: 'SELECT 1', skip: 0, limit: 50}).catch(e => `${e.status} ${e.message}`));
     }
     assert.deepStrictEqual(said, [
-        '400 it took longer than 20 s, and the agent stopped it: a condition on a column with an index makes it quick',
-        '503 8 SQLite files are being read on this machine already: read it again when one of them is done',
-        '501 Node v20.11.0 has no node:sqlite whole, which SQLite files are read with: Node 22.16 and later have it',
-        '400 the file is damaged: database disk image is malformed',
+        '400 Timeout after 20s: filter by an indexed column',
+        '503 Busy: 8 SQLite files are open',
+        '501 Node v20.11.0 has no SQLite, 22.16 required',
+        '400 File damaged: database disk image is malformed',
     ]);
     // A page whose count was stopped is said without it
-    const page = await sqlite_adapter(() => ({answers: [{names: ['n'], rows: '[[1]]', more: false, cut: false, took_ms: 3}, {error: 'it took longer than 5 s, and the agent stopped it', code: 'timeout', ms: 5000}]})).documents({collection: 'a', filter: '', sort: '', fields: '', skip: 0, limit: 50});
+    const page = await sqlite_adapter(() => ({answers: [{names: ['n'], rows: '[[1]]', more: false, cut: false, took_ms: 3}, {error: 'Timeout after 5s', code: 'timeout', ms: 5000}]})).documents({collection: 'a', filter: '', sort: '', fields: '', skip: 0, limit: 50});
     assert.deepStrictEqual(page, {items: [{n: 1}], columns: ['n'], count: null, more: false, took_ms: 3, cut: false});
 });
 

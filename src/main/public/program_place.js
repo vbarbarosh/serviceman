@@ -6,18 +6,18 @@ function program_place(view, remotes)
     const running = view.instances.find(v => (v.phase === 'running') && (v.remote !== null));
     const name = (running !== undefined) ? running.remote : view.remotes.find(v => v.startsWith('#') === false);
     if (name === undefined) {
-        return {remote: null, folder: null, why: `It runs on a machine of ${view.remotes.join(', ')}, picked when it starts: once it runs, its files and its shell are here.`};
+        return {remote: null, folder: null, why: 'Not running'};
     }
     const remote = remotes.find(v => v.name === name);
     if (remote === undefined) {
-        return {remote: null, folder: null, why: `${name} is not one of serviceman's machines.`};
+        return {remote: null, folder: null, why: `Unknown machine: ${name}`};
     }
     if ((view.folder !== null) && view.folder.startsWith('/')) {
         return {remote, folder: view.folder, why: null};
     }
     const services = (remote.machine === null) ? null : remote.machine.services;
     if (services === null) {
-        return {remote: null, folder: null, why: `${name} has not connected since serviceman last started, so where its programs live is not known yet.`};
+        return {remote: null, folder: null, why: 'Machine not connected'};
     }
     const root = services.replace(/\/+$/, '');
     const under = (view.folder === null) ? '' : view.folder.replace(/^(\.\/)+|\/+$/g, '');

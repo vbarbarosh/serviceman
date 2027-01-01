@@ -352,7 +352,7 @@ async function method_run(state, options, job, say, group)
         // by a name of its own: a root half from before it knows nothing of that name, and is updated
         const user = user_from_options(options);
         if (user === '') {
-            throw new Error('the root agent here was not told whose agent it serves: sudo bin/install-root in the agent\'s folder tells it');
+            throw new Error('Root agent without a user: sudo bin/install-root');
         }
         return await agent_device_open(options, user, job.params);
     }

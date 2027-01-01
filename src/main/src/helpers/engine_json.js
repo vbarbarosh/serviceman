@@ -16,7 +16,7 @@ function engine_json(connect, method, path)
             answer.on('end', function () {
                 const text = Buffer.concat(chunks).toString('utf8');
                 if (answer.statusCode >= 400) {
-                    reject(new Error(`docker answered ${answer.statusCode}: ${message_of(text)}`));
+                    reject(new Error(`Docker: HTTP ${answer.statusCode}, ${message_of(text)}`));
                     return;
                 }
                 try {
@@ -29,7 +29,7 @@ function engine_json(connect, method, path)
             answer.on('error', reject);
         });
         request.on('timeout', function () {
-            request.destroy(new Error(`docker did not answer in ${TIMEOUT_MS/1000}s`));
+            request.destroy(new Error(`No response from Docker in ${TIMEOUT_MS/1000}s`));
         });
         request.on('error', reject);
         request.end();

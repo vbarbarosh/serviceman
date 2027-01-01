@@ -95,6 +95,23 @@
     margin-right: .35rem;
 }
 
+/* Over, it has a dot in the ring's place, as wide, so the chip keeps its width */
+.dk-run-chip > i {
+    display: inline-block;
+    box-sizing: border-box;
+    width: .85em;
+    height: .85em;
+    margin-right: .35rem;
+    border: .15em solid transparent;
+    border-radius: 50%;
+    background: var(--run) padding-box;
+    vertical-align: -.12em;
+}
+
+.dk-run-chip.bad > i {
+    background-color: var(--bad);
+}
+
 /* Free space, before it runs: the three steps, what each takes away, the old images by name */
 .dk-free-steps {
     display: flex;
@@ -130,6 +147,10 @@
     padding: 14px 24px 18px;
 }
 
+.dk-free-sum + .dk-free-sum {
+    padding-top: 0;
+}
+
 /* A container's files or its shell: its name, where it is seen, and the switch between the two,
    on one line whatever the names: a long one is cut, whole in its tooltip */
 .dk-open-head {
@@ -159,8 +180,9 @@
 /* The containers a thing names on its page, or the things of a container, each a way there */
 .dk-links {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
 }
 
 /* The Terminal lays itself out in the height it is given; here that is most of a screen */
@@ -442,6 +464,11 @@
 
 .dk-parts b {
     font-weight: 600;
+}
+
+.dk-parts > span > .muted {
+    display: block;
+    margin-left: 0;
 }
 
 /* On a phone a project's size is its figure alone, so its name keeps the width; its parts open

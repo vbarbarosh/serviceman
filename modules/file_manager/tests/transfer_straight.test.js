@@ -38,11 +38,11 @@ test('a copy whose straight way stands still goes on through its host, and does 
     });
     const item = rig.queue.add({disk: 'nas', path: '/a/film.bin'}, {disk: 'laptop', dir: '/b'});
     await until(() => item.phase === 'retrying');
-    assert.match(item.said, /^nothing moved for /);
+    assert.match(item.said, /^Stalled for /);
     await until(() => item.phase === 'ok');
     assert.deepStrictEqual(rig.landed, [rig.film]);
     assert.deepStrictEqual([rig.fetches.length, item.way], [1, 'serviceman']);
-    assert.match(item.way_why, /^nothing moved for \d+s on the way from nas to laptop$/);
+    assert.match(item.way_why, /^Stalled for \d+s on the way from nas to laptop$/);
     assert.deepStrictEqual(rig.log.filter(v => v.event === 'transfer_stalled').map(v => v.fields.way), ['straight']);
 });
 
@@ -106,7 +106,7 @@ test('a disk that does not answer the other is asked again after more and more p
     assert.deepStrictEqual(rig.landed, [rig.film]);
     assert.deepStrictEqual(rig.fetches.map(v => v.read.start), [0, 6, 18, 42], 'after one part, three, seven');
     assert.strictEqual(phases.has('retrying'), false);
-    assert.deepStrictEqual([item.way, item.way_why], ['serviceman', 'laptop does not reach nas at 192.0.2.7:7303: no answer within 3 s']);
+    assert.deepStrictEqual([item.way, item.way_why], ['serviceman', 'No route from laptop to nas at 192.0.2.7:7303: no answer within 3 s']);
     assert.strictEqual(rig.log.filter(v => v.event === 'transfer_way').length, 1);
 });
 
@@ -138,11 +138,11 @@ test('a copy opens the disk it comes from once a try, with a secret nothing show
 });
 
 test('a copy that may not go straight says why and opens nothing; without a word of its host of straight ways it says none', async function () {
-    const refused = rig_make(never, {straight: {peer: null, why: 'nas\'s agent is older than straight copies: update it'}});
+    const refused = rig_make(never, {straight: {peer: null, why: 'Agent on nas is outdated'}});
     const item = refused.queue.add({disk: 'nas', path: '/a/film.bin'}, {disk: 'laptop', dir: '/b'});
     assert.deepStrictEqual([item.way, item.way_why], [null, '']);
     await until(() => item.phase === 'ok');
-    assert.deepStrictEqual([item.way, item.way_why, refused.grants, refused.fetches], ['serviceman', 'nas\'s agent is older than straight copies: update it', [], []]);
+    assert.deepStrictEqual([item.way, item.way_why, refused.grants, refused.fetches], ['serviceman', 'Agent on nas is outdated', [], []]);
     assert.strictEqual(refused.log.filter(v => v.event === 'transfer_way').length, 1, 'said once, not at every part');
 
     const plain = rig_make(never, {straight: null});
@@ -170,11 +170,11 @@ test('a copy cancelled while the disk opens it fetches nothing, and what was ope
 });
 
 test('the page says which way a copy goes, and why not straight; of a copy within one machine it says nothing', async function () {
-    assert.deepStrictEqual(await facts_read({way: 'straight', way_why: ''}), ['Time left about 10s', 'Files left 1 (2.0KB)', 'Route straight, machine to machine']);
-    assert.strictEqual((await facts_read({way: 'serviceman', way_why: 'laptop does not reach server at 192.0.2.7:7303: no answer within 3 s'}))[2], 'Route through serviceman: laptop does not reach server at 192.0.2.7:7303: no answer within 3 s');
-    assert.strictEqual((await facts_read({way: 'serviceman', way_why: ''}))[2], 'Route through serviceman');
-    assert.strictEqual((await facts_read({way: null, way_why: ''}))[2], 'Route …');
-    assert.strictEqual((await facts_read({way: 'straight', way_why: '', to: {disk: 'server', dir: '/srv/b'}})).length, 2);
+    assert.deepStrictEqual(await facts_read({way: 'straight', way_why: ''}), ['Time left ~10s', 'Files 1 of 2', 'Size 2.0KB of 4.0KB', 'Route direct']);
+    assert.strictEqual((await facts_read({way: 'serviceman', way_why: 'No route from laptop to server at 192.0.2.7:7303: no answer within 3 s'}))[3], 'Route via serviceman: No route from laptop to server at 192.0.2.7:7303: no answer within 3 s');
+    assert.strictEqual((await facts_read({way: 'serviceman', way_why: ''}))[3], 'Route via serviceman');
+    assert.strictEqual((await facts_read({way: null, way_why: ''}))[3], 'Route …');
+    assert.strictEqual((await facts_read({way: 'straight', way_why: '', to: {disk: 'server', dir: '/srv/b'}})).length, 3);
 });
 
 // Two disks, a file of 45 bytes on the one, and a queue that may send it straight. fetched(source,

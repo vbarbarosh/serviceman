@@ -10,7 +10,7 @@ const database_samples = {
     mysql: {
         sakila: {
             label: 'Sakila',
-            about: 'a DVD rental shop, 16 tables and 47 thousand rows, from jOOQ on GitHub, BSD',
+            about: 'DVD rental shop, 16 tables, 47K rows, BSD',
             database: 'sakila',
             files: [
                 {url: `${SAKILA}/mysql-sakila-db/mysql-sakila-schema.sql`, sha256: 'f2c41c3bf6d6c239941b4f98fb37afad21f6be12b82bf586202529a793ccc2ee'},
@@ -19,7 +19,7 @@ const database_samples = {
         },
         chinook: {
             label: 'Chinook',
-            about: 'a music store, 11 tables and 15 thousand rows, from GitHub, MIT',
+            about: 'Music store, 11 tables, 15K rows, MIT',
             database: 'Chinook',
             files: [
                 {url: `${CHINOOK}/Chinook_MySql.sql`, sha256: '02a1835417c3ea19bff64e1d1f22be738ce51b3f88b0473c24eebff9a3ccde4b'},
@@ -29,7 +29,7 @@ const database_samples = {
     postgresql: {
         sakila: {
             label: 'Sakila',
-            about: 'a DVD rental shop, 21 tables and 47 thousand rows, from jOOQ on GitHub, BSD',
+            about: 'DVD rental shop, 21 tables, 47K rows, BSD',
             database: 'sakila',
             into: 'sakila',
             files: [
@@ -39,7 +39,7 @@ const database_samples = {
         },
         chinook: {
             label: 'Chinook',
-            about: 'a music store, 11 tables and 15 thousand rows, from GitHub, MIT',
+            about: 'Music store, 11 tables, 15K rows, MIT',
             database: 'chinook',
             into: null,
             files: [

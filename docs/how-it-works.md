@@ -57,7 +57,7 @@ came up — is kept in `data/counters.json`, written every few seconds when it m
 more on the way out. A restart and an edit of the service carry on from those numbers, and a
 container found still running keeps its age. `SERVICEMAN_STATE_DIR` moves `data/`.
 
-Files and folders on their way from one machine to another (**Copy to…** in Files) are kept in
+Files and folders on their way from one machine to another (**Copy…** in Files) are kept in
 `data/transfers/`, written after every step, so a restart carries them on: the one under way from
 the part it had reached, the ones in line after it, a paused list still paused
 ([Over a restart of the server](../modules/file_manager/README.md#over-a-restart-of-the-server)).
@@ -70,8 +70,8 @@ Every decision carries its reason: why a service started, why it was stopped, wh
 instance was warmed. A container that accepts connections and drops them is named too —
 `[upstream_error] service=deaf hint="nothing inside answers on port 5000, check publish.port"`
 — the sign of a wrong `publish.port` in the config. A port that answers nothing at all is
-caught earlier, at the start, with the one the service does listen on: `nothing answered on
-127.0.0.1:41719 — it listens on 3001 inside, not on 5000`
+caught earlier, at the start, with the one the service does listen on: `No response on
+127.0.0.1:41719: listening on 3001 inside, not on 5000`
 ([When a service counts as ready](config.md#when-a-service-counts-as-ready)).
 
 ## The sleep

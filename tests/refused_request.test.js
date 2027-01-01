@@ -47,24 +47,24 @@ const CONFIG = {services: [{name: 'notes', image: 'notes:1'}], remotes: [{name: 
 // it says of a list that is empty, which it never says of one it could not read; at: the address
 // of a thing on it, under the page's own, where things on it have pages
 const LISTS = [
-    {file: 'secrets_form', url: '/api/v1/secrets', says: 'The secrets could not be read', none: 'No secrets yet', at: ['smtp'], answer: {global: [], services: [], env: []}},
-    {file: 'tokens_form', url: '/api/v1/tokens', says: 'The tokens could not be read', none: 'No tokens yet', at: ['a1b2'], answer: {tokens: [], revoked: [], remotes: [], services: [], socket: null, port: 3001, owner_token_file: null}},
-    {file: 'volumes_pane', url: '/api/v1/volumes', says: 'The folders kept could not be read', none: 'Nothing is kept yet', at: ['folders', 'notes'], answer: {volumes: []}, props: {state: STATE, remote: null}},
-    {file: 'databases_pane', url: '/api/v1/databases', says: 'The databases could not be read', none: 'No databases yet', answer: {servers: [], engines: []}, props: {state: STATE, place: null}},
-    {file: 'remote_databases', url: '/api/v1/databases', says: 'Its databases could not be read', none: 'No database here yet', answer: {servers: [], engines: []}, props: {view: {name: 'vps1', phase: 'online'}}},
-    {file: 'shared_folders_pane', url: '/api/v1/shared-folders', says: 'The shared folders could not be read', none: 'Shared folders need a home first', at: ['photos'], answer: {home: null, folders: [], machines: []}, props: {state: STATE}},
-    {file: 'tailscale_pane', url: '/api/v1/tailscale', says: 'Tailscale could not be read', none: 'No tailscale here', at: ['1'], answer: {here: false, login_link: null, calls: [], state: 'NoState', error: null, addresses: [], magic_dns: null, version: null, proxy: null, name: null, apps_dns: null, certificate: {wanted: false, held: false}}, props: {state: STATE}},
+    {file: 'secrets_form', url: '/api/v1/secrets', says: 'Failed to load secrets', none: 'No secrets', at: ['smtp'], answer: {global: [], services: [], env: []}},
+    {file: 'tokens_form', url: '/api/v1/tokens', says: 'Failed to load tokens', none: 'No tokens', at: ['a1b2'], answer: {tokens: [], revoked: [], remotes: [], services: [], socket: null, port: 3001, owner_token_file: null}},
+    {file: 'volumes_pane', url: '/api/v1/volumes', says: 'Failed to load volumes', none: 'No volumes', at: ['folders', 'notes'], answer: {volumes: []}, props: {state: STATE, remote: null}},
+    {file: 'databases_pane', url: '/api/v1/databases', says: 'Failed to load databases', none: 'No databases', answer: {servers: [], engines: []}, props: {state: STATE, place: null}},
+    {file: 'remote_databases', url: '/api/v1/databases', says: 'Failed to load databases', none: 'No databases', answer: {servers: [], engines: []}, props: {view: {name: 'vps1', phase: 'online'}}},
+    {file: 'shared_folders_pane', url: '/api/v1/shared-folders', says: 'Failed to load shared folders', none: 'Set up storage', at: ['photos'], answer: {home: null, folders: [], machines: []}, props: {state: STATE}},
+    {file: 'tailscale_pane', url: '/api/v1/tailscale', says: 'Failed to load Tailscale', none: 'Not installed', at: ['1'], answer: {here: false, login_link: null, calls: [], state: 'NoState', error: null, addresses: [], magic_dns: null, version: null, proxy: null, name: null, apps_dns: null, certificate: {wanted: false, held: false}}, props: {state: STATE}},
 ];
 
 test('a request that was refused, or got no answer, is said in words a person can act on', async function (t) {
     const control_call = await public_of('control_call');
     const cases = [
         [refusal(400, {error: 'no machine named vps9'}), 'GET', 'no machine named vps9'],
-        [refusal(500, {}), 'GET', 'serviceman answered 500'],
-        [proxy_page(502), 'GET', 'serviceman answered 502'],
-        [proxy_page(200), 'GET', 'what answered is not serviceman'],
-        [GONE, 'GET', 'serviceman is not answering'],
-        [GONE, 'PUT', 'the answer never came back'],
+        [refusal(500, {}), 'GET', 'HTTP 500'],
+        [proxy_page(502), 'GET', 'HTTP 502'],
+        [proxy_page(200), 'GET', 'Bad response: not serviceman'],
+        [GONE, 'GET', 'serviceman: no response'],
+        [GONE, 'PUT', 'No response'],
     ];
     for (const [answer, method, said] of cases) {
         fetch_as(t, () => answer);
@@ -85,9 +85,9 @@ for (const item of LISTS) {
         await settled();
         const drawn = await page_drawn(item, page);
         assert.ok(drawn.includes(`${item.says}: ${WHY}`), `it says why: ${text_of(drawn)}`);
-        assert.ok(drawn.includes('Try again'), 'and offers to ask again');
+        assert.ok(drawn.includes('Retry'), 'and offers to ask again');
         assert.ok(drawn.includes(item.none) === false, 'nothing is said to be empty');
-        assert.ok(drawn.includes('reading…') === false, 'nor still on its way');
+        assert.ok(text_of(drawn).includes('Loading…') === false, 'nor still on its way');
         refused = false;
         await (page.vm.load || page.vm.read || page.vm.refresh)();
         const again = await page_drawn(item, page);
@@ -101,12 +101,12 @@ for (const item of LISTS) {
         t.after(page.close);
         await settled();
         const drawn = await page_drawn(item, page);
-        assert.ok(drawn.includes('reading…'), text_of(drawn));
+        assert.ok(drawn.includes('Loading…'), text_of(drawn));
         assert.ok(drawn.includes(item.none) === false);
     });
 }
 
-// Reloaded, or come to by a link: "reading…" there would stand for ever
+// Reloaded, or come to by a link: "Loading…" there would stand for ever
 test('the page of a thing on a list that could not be read says why, once it is known', async function (t) {
     const page_under = await public_of('page_under');
     for (const item of LISTS.filter(v => (v.at !== undefined))) {
@@ -150,15 +150,15 @@ test('an entry of the config: found, gone from it, and the config refused', asyn
     fetch_as(t, () => refusal(200, {text: JSON.stringify(CONFIG), hash: 'a1', path: '/data/serviceman.json'}));
     const found = await config_entry('services', 'notes');
     assert.deepStrictEqual([found.entry, found.config], [CONFIG.services[0], CONFIG]);
-    await assert.rejects(config_entry('remotes', 'vps9'), {message: 'vps9 is not in the config any more'});
+    await assert.rejects(config_entry('remotes', 'vps9'), {message: 'vps9 is gone'});
     fetch_as(t, () => refusal(200, {text: '{}', hash: 'a2', path: '/data/serviceman.json'}));
-    await assert.rejects(config_entry('services', 'notes'), {message: 'notes is not in the config any more'}, 'a config with no services at all');
-    fetch_as(t, () => refusal(400, {error: 'serviceman runs without a config file'}));
-    await assert.rejects(config_entry('services', 'notes'), {message: 'serviceman runs without a config file'});
+    await assert.rejects(config_entry('services', 'notes'), {message: 'notes is gone'}, 'a config with no services at all');
+    fetch_as(t, () => refusal(400, {error: 'No config file'}));
+    await assert.rejects(config_entry('services', 'notes'), {message: 'No config file'});
 });
 
-// Said "the answer never came back" of any refusal, whatever serviceman had said
-test('mounts, forwards and door names not written say what serviceman refused', async function (t) {
+// Said "No response" of any refusal, whatever serviceman had said
+test('mounts, forwards and domains not written say what serviceman refused', async function (t) {
     const writes = [
         await public_of('mounts_write'),
         await public_of('forwards_write'),
@@ -170,7 +170,7 @@ test('mounts, forwards and door names not written say what serviceman refused', 
         fetch_as(t, (_, options) => ((options.method === 'GET') ? refusal(200, {text: JSON.stringify(CONFIG)}) : refusal(409, {error: 'the config changed on disk'})));
         assert.strictEqual(await write(function () {}), 'the config changed on disk');
         fetch_as(t, (_, options) => ((options.method === 'GET') ? refusal(200, {text: JSON.stringify(CONFIG)}) : GONE));
-        assert.strictEqual(await write(function () {}), 'the answer never came back');
+        assert.strictEqual(await write(function () {}), 'No response');
         fetch_as(t, (_, options) => ((options.method === 'GET') ? refusal(200, {text: JSON.stringify(CONFIG)}) : refusal(200, {})));
         assert.strictEqual(await write(function () {}), null);
     }
@@ -178,12 +178,12 @@ test('mounts, forwards and door names not written say what serviceman refused', 
 
 test('a service asked to start, stop or update says why it was not', async function (t) {
     const service_act = await public_of('service_act');
-    const asked = fetch_as(t, () => refusal(404, {error: 'no service named notes'}));
-    assert.strictEqual(await service_act('notes', 'start'), 'Start: no service named notes');
-    assert.strictEqual(await service_act('notes', 'pull'), 'Pull the image again: no service named notes');
+    const asked = fetch_as(t, () => refusal(404, {error: 'No service named notes'}));
+    assert.strictEqual(await service_act('notes', 'start'), 'Start: No service named notes');
+    assert.strictEqual(await service_act('notes', 'pull'), 'Pull: No service named notes');
     assert.deepStrictEqual(asked, ['POST /api/v1/services/notes/start', 'POST /api/v1/services/notes/pull']);
     fetch_as(t, () => GONE);
-    assert.strictEqual(await service_act('notes', 'stop'), 'Stop: the answer never came back');
+    assert.strictEqual(await service_act('notes', 'stop'), 'Stop: No response');
     fetch_as(t, () => refusal(200, {}));
     assert.strictEqual(await service_act('notes', 'restart'), '');
 });
@@ -199,12 +199,12 @@ test('an app\'s databases are not said to be gone when the databases could not b
     t.after(tab.close);
     await settled();
     assert.strictEqual(tab.vm.pick_problem(tab.vm.picks[0]), '');
-    assert.strictEqual(tab.vm.servers_trouble, `The databases could not be read: ${WHY}`);
+    assert.strictEqual(tab.vm.servers_trouble, `Failed to load databases: ${WHY}`);
     assert.strictEqual(tab.vm.pick_title, tab.vm.servers_trouble, 'why there is none to pick');
     fetch_as(t, () => refusal(200, {servers: [], engines: []}));
     await tab.vm.servers_read();
     assert.strictEqual(tab.vm.servers_trouble, '');
-    assert.match(tab.vm.pick_problem(tab.vm.picks[0]), /^postgresql-1 has no shop now/);
+    assert.strictEqual(tab.vm.pick_problem(tab.vm.picks[0]), 'shop is missing: next start fails');
 });
 
 // An install going on is asked for as Updates opens: not known, it is asked for again, and the
@@ -216,20 +216,20 @@ test('Updates says that it does not know how an install stands, and asks again',
     const page = component_live(await public_of('updates_page'), {state: STATE, answering: true});
     t.after(page.close);
     await settled();
-    assert.deepStrictEqual([page.vm.known, page.vm.unread], [false, `Whether an install is going on could not be read: ${WHY}`]);
+    assert.deepStrictEqual([page.vm.known, page.vm.unread], [false, `Failed to load install status: ${WHY}`]);
     refused = false;
     t.mock.timers.tick(5000);
     await settled();
     assert.deepStrictEqual([page.vm.known, page.vm.unread], [true, '']);
 });
 
-// Check now went by without a word when it was refused: the page stood as if all were checked
-test('Problems says why Check now was not done', async function (t) {
+// Check went by without a word when it was refused: the page stood as if all were checked
+test('Problems says why Check was not done', async function (t) {
     const asked = fetch_as(t, () => refusal(500, {error: WHY}));
     const page = component_live(await public_of('health_pane'), {state: Object.assign({health: {checked_at: null, checking: false, problems: []}}, STATE)});
     t.after(page.close);
     await page.vm.check_now();
-    assert.deepStrictEqual([asked, page.vm.refused, page.vm.checking], [['POST /api/v1/health/check'], `Check now: ${WHY}`, false]);
+    assert.deepStrictEqual([asked, page.vm.refused, page.vm.checking], [['POST /api/v1/health/check'], `Check failed: ${WHY}`, false]);
     fetch_as(t, () => refusal(200, {}));
     await page.vm.check_now();
     assert.strictEqual(page.vm.refused, '');
@@ -241,7 +241,7 @@ test('an agent\'s install line says why its token is not in it', async function 
     const page = component_live(await public_of('remote_install'), {view: {name: 'vps1', phase: 'offline', machine: null}, control: {port: 3001}, tailnet: null});
     t.after(page.close);
     await settled();
-    assert.deepStrictEqual([page.vm.token, page.vm.token_trouble], [null, `Its token could not be read: ${WHY}`]);
+    assert.deepStrictEqual([page.vm.token, page.vm.token_trouble], [null, `Failed to load the token: ${WHY}`]);
     fetch_as(t, () => refusal(200, {text: JSON.stringify(CONFIG), hash: 'a1', path: '/data/serviceman.json'}));
     await page.vm.token_read();
     assert.deepStrictEqual([page.vm.token, page.vm.token_trouble], [CONFIG.remotes[0].token, '']);
@@ -255,7 +255,7 @@ test('a service\'s Settings say that its secrets could not be read', async funct
     const page = component_live(await public_of('service_form'), {original, remotes: [], names: ['notes'], walls: [], tied: [], forward_labels: [], start: '', port: 3000, redir: null, stands: '', source: null, remote: null});
     t.after(page.close);
     await settled();
-    assert.strictEqual(page.vm.secrets_trouble, `The secrets could not be read: ${WHY}`);
+    assert.strictEqual(page.vm.secrets_trouble, `Failed to load secrets: ${WHY}`);
     fetch_as(t, () => refusal(200, {global: [{name: 'smtp'}], services: [{service: 'notes', name: 'credentials', length: 12}, {service: 'shop', name: 'other', length: 3}], env: []}));
     await page.vm.secrets_read();
     assert.deepStrictEqual([page.vm.secrets_trouble, page.vm.library], ['', ['smtp']]);
@@ -304,17 +304,17 @@ test('a machine\'s Shell says why its terminals, or the one picked, could not be
     t.after(page.close);
     await settled();
     const unread = await page_drawn(item, page);
-    assert.ok(unread.includes('The terminals could not be read: the answer never came back'), text_of(unread));
-    assert.ok(unread.includes('Try again') && (unread.includes('opening…') === false));
+    assert.ok(unread.includes('Failed to load terminals: No response'), text_of(unread));
+    assert.ok(unread.includes('Retry') && (unread.includes('Opening…') === false));
 
     refused.list = false;
     page.vm.again();
     await settled();
     const unjoined = await page_drawn(item, page);
-    assert.ok(unjoined.includes(`The terminal could not be opened: ${WHY}`), text_of(unjoined));
-    assert.ok(unjoined.includes('No terminals on') === false, 'there is one');
+    assert.ok(unjoined.includes(`Failed to open the terminal: ${WHY}`), text_of(unjoined));
+    assert.ok(unjoined.includes('No terminals') === false, 'there is one');
     await page.vm.terminals_load();
-    assert.strictEqual(page.vm.trouble, `The terminal could not be opened: ${WHY}`, 'the list read again does not take it back');
+    assert.strictEqual(page.vm.trouble, `Failed to open the terminal: ${WHY}`, 'the list read again does not take it back');
 
     refused.join = false;
     page.vm.again();
@@ -324,7 +324,7 @@ test('a machine\'s Shell says why its terminals, or the one picked, could not be
 
 test('a machine with no terminals says so, and only then', async function (t) {
     const item = {file: 'remote_shell', props: {view: {name: 'vps1'}, theme: 'dark'}};
-    for (const [answer, said, not] of [[new Promise(function () {}), 'opening…', 'No terminals on'], [refusal(200, {items: []}), 'No terminals on vps1: + opens one', 'opening…']]) {
+    for (const [answer, said, not] of [[new Promise(function () {}), 'Opening…', 'No terminals'], [refusal(200, {items: []}), 'No terminals', 'Opening…']]) {
         fetch_as(t, () => answer);
         const page = component_live(await public_of(item.file), item.props);
         t.after(page.close);
@@ -342,8 +342,8 @@ test('a program\'s Shell says why it could not be opened, and opens when asked a
     t.after(page.close);
     await settled();
     const drawn = await page_drawn({file: 'program_shell', props}, page);
-    assert.ok(drawn.includes(`The shell could not be opened: ${WHY}`), text_of(drawn));
-    assert.ok(drawn.includes('Try again') && (drawn.includes('opening…') === false));
+    assert.ok(drawn.includes(`Failed to open the shell: ${WHY}`), text_of(drawn));
+    assert.ok(drawn.includes('Retry') && (drawn.includes('Opening…') === false));
     refused = false;
     await page.vm.open();
     assert.strictEqual(page.vm.url, '/api/v1/terminals/stream-2');
@@ -359,9 +359,9 @@ test('a module\'s list that was refused says why in its place, and is asked for 
     t.after(page.close);
     await settled();
     const drawn = await page_drawn({file: 'items_view', props}, page);
-    assert.ok(drawn.includes(`The processes could not be read: ${WHY}`), text_of(drawn));
+    assert.ok(drawn.includes(`Failed to load processes: ${WHY}`), text_of(drawn));
     assert.strictEqual(drawn.split(WHY).length - 1, 1, 'once');
-    assert.ok(drawn.includes('Try again'));
+    assert.ok(drawn.includes('Retry'));
     refused = false;
     await page.vm.read();
     const again = await page_drawn({file: 'items_view', props}, page);
@@ -371,7 +371,7 @@ test('a module\'s list that was refused says why in its place, and is asked for 
     refused = true;
     await page.vm.read();
     const kept = await page_drawn({file: 'items_view', props}, page);
-    assert.ok(kept.includes('init') && kept.includes(WHY) && (kept.includes('could not be read') === false), text_of(kept));
+    assert.ok(kept.includes('init') && kept.includes(WHY) && (kept.includes('Failed to load') === false), text_of(kept));
 });
 
 function refusal(status, body)

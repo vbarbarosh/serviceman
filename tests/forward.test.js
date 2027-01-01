@@ -425,7 +425,7 @@ test('a stale socket file is taken over, a live one is left to its program', asy
         await wait_listening(running, 'stale');
         assert.strictEqual(await say_through({path: stale}, 'a'), 'echo: a');
         const view = (await state_read(running)).forwards.find(v => v.label === 'live');
-        assert.strictEqual(view.problem, `laptop cannot listen: ${live} is answered by another program`);
+        assert.strictEqual(view.problem, `Not listening on laptop: ${live} in use by another program`);
         assert.strictEqual(view.state, 'cannot_listen');
         assert.strictEqual(view.at, null);
 
@@ -457,7 +457,7 @@ test('a forward taken out of the config or set aside closes its socket', async f
         await app_apply_config(running.app, config_of([Object.assign({}, forward, {off: true})]));
         await wait_until(() => fs.existsSync(sock) === false);
         const aside = (await state_read(running)).forwards[0];
-        assert.deepStrictEqual([aside.state, aside.problem], ['aside', 'set aside']);
+        assert.deepStrictEqual([aside.state, aside.problem], ['aside', 'Disabled']);
 
         await app_apply_config(running.app, config_of([forward]));
         await wait_listening(running, 'loki');
@@ -516,7 +516,7 @@ test('the page writes the forwards into the config file', async function () {
 
         const bad = await fetch_host({port, host: '127.0.0.1', path: '/api/v1/forwards', method: 'PUT', body: JSON.stringify({forwards: [{label: 'x', from: {remote: 'vps1', port: 2}, to: {remote: 'phone', port: 1}}]})});
         assert.strictEqual(bad.status, 400);
-        assert.strictEqual(JSON.parse(bad.body).error, 'forwards[0].to.remote: no remote named "phone" is in the config');
+        assert.strictEqual(JSON.parse(bad.body).error, 'forwards[0].to.remote: no machine named "phone"');
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).forwards, forwards, 'a refused list leaves the file as it was');
 
         const emptied = await fetch_host({port, host: '127.0.0.1', path: '/api/v1/forwards', method: 'PUT', body: JSON.stringify({forwards: []})});
@@ -549,7 +549,7 @@ test('a forward\'s page stays, with what was typed on it, when the door does not
     let page_fetch_end = page_fetch_begin(await free_port());
     try {
         await section.drop(forwards[0]);
-        assert.deepStrictEqual({at: page_under.at, note: section.note, bad: section.bad, busy: section.busy}, {at: ['loki'], note: 'serviceman is not answering', bad: true, busy: false});
+        assert.deepStrictEqual({at: page_under.at, note: section.note, bad: section.bad, busy: section.busy}, {at: ['loki'], note: 'serviceman: no response', bad: true, busy: false});
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(config_path, 'utf8')).forwards, forwards, 'and the forward is still there');
 
         // The door back, the forward is forgotten, and the page reads the forwards anew
@@ -566,6 +566,23 @@ test('a forward\'s page stays, with what was typed on it, when the door does not
         servers.server.close();
         fs.rmSync(dir, {recursive: true, force: true});
     }
+});
+
+// The machine's name in the state made that column as wide as the name is long; on a phone it
+// left the forward's own name a letter or two a line
+test('a forward whose machine is offline says so in two words and names the machine under its name', async function () {
+    const forwards_section = (await import(path.join(__dirname, '..', 'src', 'main', 'public', 'forwards_section.js'))).default;
+    const section = component_drive(forwards_section, {state: {forwards: [], remotes: []}});
+    const forward = {label: 'loki', from: {remote: 'vps1', port: 3100}, to: {remote: 'laptop', socket: '~/repos/loki.sock'}, by: null, service: null, off: false, error: null};
+    function says(state, off, problem) {
+        const item = Object.assign({}, forward, {state, off, problem});
+        return [section.said_of(item).word, section.line_of(item)];
+    }
+
+    assert.deepStrictEqual(says('from_offline', false, 'vps1 is offline'), ['machine offline', 'vps1 is offline']);
+    assert.deepStrictEqual(says('to_offline', false, 'laptop is offline'), ['machine offline', 'laptop is offline']);
+    assert.deepStrictEqual(says('link_down', false, 'laptop is offline, connections refused'), ['machine offline', 'laptop is offline, connections refused']);
+    assert.deepStrictEqual(says('aside', true, 'Disabled'), ['disabled', '']);
 });
 
 // An app's case: its token carries sockets between the machines it sees, and reads and
@@ -710,7 +727,7 @@ test('a token\'s forwards are set aside when it is revoked or may no longer hold
         assert.deepStrictEqual(JSON.parse(narrowed.body).forwards_set_aside, ['Planner: notes/b.sock on laptop']);
         assert.deepStrictEqual(file_forwards().map(v => v.off === true), [false, false, true, true]);
         assert.strictEqual(app.config.forwards[2].off, true, 'and the machines are told');
-        assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="Planner: notes\/b.sock on laptop" token=planner reason="its token may not see vps2"/.test(v)), true);
+        assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="Planner: notes\/b.sock on laptop" token=planner reason="token may not see vps2"/.test(v)), true);
 
         // A new value is the same token: nothing is set aside
         assert.deepStrictEqual(JSON.parse((await call('POST', `/api/v1/tokens/${planner.item.id}/rotate`)).body).forwards_set_aside, []);
@@ -718,7 +735,7 @@ test('a token\'s forwards are set aside when it is revoked or may no longer hold
         // Revoked, the rest goes aside, and still says whose it was
         assert.deepStrictEqual(JSON.parse((await call('DELETE', `/api/v1/tokens/${planner.item.id}`)).body).forwards_set_aside, ['Planner: notes/a.sock on vps1']);
         assert.deepStrictEqual(file_forwards(), [owners, Object.assign({}, near, {by: planner_by, off: true}), Object.assign({}, far, {by: planner_by, off: true}), Object.assign({}, resting, {by: planner_by})]);
-        assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="Planner: notes\/a.sock on vps1" token=planner reason="its token was revoked"/.test(v)), true);
+        assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="Planner: notes\/a.sock on vps1" token=planner reason="token revoked"/.test(v)), true);
         const after = JSON.parse((await call('GET', '/api/v1/status')).body).forwards;
         assert.deepStrictEqual(after.map(v => [v.by, v.state]), [[null, after[0].state], [{label: 'planner', revoked: true}, 'aside'], [{label: 'planner', revoked: true}, 'aside'], [{label: 'planner', revoked: true}, 'aside']]);
 
@@ -728,7 +745,7 @@ test('a token\'s forwards are set aside when it is revoked or may no longer hold
         assert.strictEqual((await call('PUT', '/api/v1/forwards', {forwards: [owners, its]}, other.token)).status, 200);
         const reader = await call('PUT', `/api/v1/tokens/${other.item.id}`, {label: 'another app', remotes: ['vps1', 'laptop'], rights: ['status']});
         assert.deepStrictEqual(JSON.parse(reader.body).forwards_set_aside, ['another app: d.sock']);
-        assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="another app: d.sock" token="another app" reason="its token may no longer write the forwards"/.test(v)), true);
+        assert.strictEqual(app.log_lines.some(v => /\[forward_set_aside\] forward="another app: d.sock" token="another app" reason="token has no right to forwards"/.test(v)), true);
         assert.deepStrictEqual(file_forwards()[0], owners, 'the owner\'s is never touched');
     }
     finally {
@@ -748,7 +765,7 @@ test('a token reads the sources of serviceman\'s own sockets on its machines, an
         {label: 'loki', from: {remote: 'vps1', port: 3100}, to: {here: true, socket: 'sockets/loki.sock'}},
         {label: 'metrics on vps2', from: {remote: 'vps2', port: 9000}, to: {here: true, socket: 'sockets/metrics.sock'}},
         {label: 'a lan box', from: {remote: 'vps1', host: '10.0.0.5', port: 80}, to: {here: true, socket: 'sockets/lan.sock'}},
-        {label: 'set aside', from: {remote: 'vps1', port: 8123}, to: {here: true, socket: 'sockets/aside.sock'}, off: true},
+        {label: 'Disabled', from: {remote: 'vps1', port: 8123}, to: {here: true, socket: 'sockets/aside.sock'}, off: true},
         {label: 'docker', from: {remote: 'vps1', socket: '/run/docker.sock'}, to: {here: true, port: await free_port()}},
     ];
     fs.writeFileSync(config_path, JSON.stringify({listen: {host: '127.0.0.1', port: 0}, control: {host: 'serviceman.localhost', port: 0}, remotes: remotes_json().concat([{name: 'vps2', token: TOKEN_VPS2}]), forwards: before, services: []}));
@@ -820,7 +837,7 @@ test('the config says what is wrong with a forward, in its own words', function 
         [{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'laptop', host: '0.0.0.0', port: 1}}, 'forwards[0].to.host: a forward shows up on its machine\'s loopback and nowhere else'],
         [{label: 'a', from: {remote: 'vps1', socket: '/a.sock', host: '10.0.0.5'}, to: {remote: 'laptop', port: 1}}, 'forwards[0].from.host: a host goes with a port, not with a socket'],
         [{label: 'a', from: {remote: 'vps1', port: 2, user: 'root'}, to: {remote: 'laptop', port: 1}}, 'forwards[0].from.user: not a field of a forward\'s end — remote, here, port, socket, host'],
-        [{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'nobody', port: 1}}, 'forwards[0].to.remote: no remote named "nobody" is in the config'],
+        [{label: 'a', from: {remote: 'vps1', port: 2}, to: {remote: 'nobody', port: 1}}, 'forwards[0].to.remote: no machine named "nobody"'],
         [{label: 'a', from: {remote: 'laptop', port: 5460}, to: {remote: 'laptop', port: 5460}}, 'forwards[0].from: where the forward listens itself, on laptop; each connection would reach itself'],
         [{label: 'a', from: {remote: 'laptop', host: '127.0.0.1', port: 5460}, to: {remote: 'laptop', port: 5460}}, 'forwards[0].from: where the forward listens itself, on laptop; each connection would reach itself'],
         [{label: 'a', from: {remote: 'laptop', socket: '~/a.sock'}, to: {remote: 'laptop', socket: '~/a.sock'}}, 'forwards[0].from: where the forward listens itself, on laptop; each connection would reach itself'],
@@ -951,7 +968,7 @@ test('a forward on serviceman itself follows the config, its socket file with it
         await app_apply_config(running.app, config_of([Object.assign({}, forward, {off: true})]));
         await wait_until(() => fs.existsSync(sock) === false);
         const aside = (await state_read(running)).forwards[0];
-        assert.deepStrictEqual([aside.state, aside.problem, aside.at], ['aside', 'set aside', null]);
+        assert.deepStrictEqual([aside.state, aside.problem, aside.at], ['aside', 'Disabled', null]);
         assert.strictEqual(running.app.log_lines.some(v => v.includes('[forward_here_close] forward=loki ')), true);
 
         await app_apply_config(running.app, config_of([forward]));
@@ -990,7 +1007,7 @@ test('a forward on serviceman itself takes a stale socket and leaves a file alon
         assert.strictEqual(running.app.forwards_here.stale.error, null);
         assert.strictEqual(fs.lstatSync(stale).isSocket(), true);
         const view = (await state_read(running)).forwards.find(v => v.label === 'file');
-        assert.deepStrictEqual([view.state, view.problem, view.at], ['cannot_listen', `serviceman cannot listen: ${file} is there and is not a socket`, null]);
+        assert.deepStrictEqual([view.state, view.problem, view.at], ['cannot_listen', `Not listening on serviceman host: ${file} exists, not a socket`, null]);
         assert.strictEqual(fs.readFileSync(file, 'utf8'), '{}');
         // Tried again on the minute, it says the same reason once in the log
         await forwards_here(running.app);

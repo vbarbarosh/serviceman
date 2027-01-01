@@ -182,7 +182,7 @@ function answer(app, req, res, handler)
         // The address without its values, and the reason without the stack: the log is read by
         // more eyes than the code is
         log_event(app, 'serviceman_error', {host: req.headers.host, path: url_logged(req.url), error: error.message});
-        render_error_page(res, 500, 'serviceman broke on this request', error.message);
+        render_error_page(res, 500, 'Internal error', error.message);
     });
 }
 

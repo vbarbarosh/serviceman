@@ -38,7 +38,7 @@ describe('Running dashboard gets an address and nothing else | stories', functio
 
         const started = await rig.call('POST', '/api/v1/services/dashboard/start');
         assert.strictEqual(started.status, 400);
-        assert.match(started.body.error, /runs somewhere else; serviceman gives it an address, nothing more/);
+        assert.match(started.body.error, /^External: not run by serviceman$/);
         assert.strictEqual(fs.existsSync(process.env.SERVICEMAN_TEST_STATE), false, 'no docker was asked for it');
         assert.ok(rig.lines.every(v => /\[(service_start|program_start)/.test(v) === false), 'nothing was started');
 

@@ -36,7 +36,7 @@ function security_view(app, remotes, now)
             // A look no checks can be made of costs this machine its row, never every machine
             // its status. It is kept from here on as a look that broke: said once in the log,
             // not again with every status asked, and gone with the next look, not with a restart.
-            out.error = `what it answered could not be read: ${error.message}`;
+            out.error = `Bad agent response: ${error.message}`;
             app.security.seen.set(view.name, {at: seen.at, error: out.error});
             log_event(app, 'security_view_error', {remote: view.name, reason: error.message});
             return out;

@@ -59,7 +59,7 @@ function logline_clickhouse(app, search, sql, signal)
             signal,
         }, resolve);
         request.setTimeout(IDLE_MS, function () {
-            request.destroy(status_error(504, `ClickHouse on ${remote.name} said nothing for ${IDLE_MS/1000}s`));
+            request.destroy(status_error(504, `No response from ClickHouse on ${remote.name} in ${IDLE_MS/1000}s`));
         });
         request.on('error', function (error) {
             reject(error_from_failure(error, remote, port));
@@ -85,9 +85,9 @@ function error_from_failure(error, remote, port)
         return error;
     }
     if (error.code === 'ECONNREFUSED') {
-        return status_error(502, `ClickHouse does not answer on ${remote.name}: nothing listens on ${HOST}:${port} there, so Logline is not running or not started yet`);
+        return status_error(502, `Logline is not running on ${remote.name}: port ${port} closed`);
     }
-    return status_error(502, `ClickHouse on ${remote.name} did not answer: ${error.message}`);
+    return status_error(502, `No response from ClickHouse on ${remote.name}: ${error.message}`);
 }
 
 function status_error(status, message)

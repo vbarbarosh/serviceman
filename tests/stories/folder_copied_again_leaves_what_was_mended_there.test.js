@@ -42,9 +42,9 @@ describe('A folder copied again leaves what was mended there | stories', functio
         const there_said = (await import('../../modules/file_manager/ui/there_said.js')).default;
         const asked = (await rig.call('POST', '/api/v1/transfers/there', {from, to})).body;
         assert.deepStrictEqual(there_said(asked), {
-            text: '2 of the 12 files are there already, 1 of them newer than the copy.',
-            rest: 'Copy the other 10',
-            over: 'Write over the 2 too',
+            text: '2 of 12 files exist, 1 newer',
+            rest: 'Skip existing',
+            over: 'Overwrite',
         });
         assert.deepStrictEqual(asked.names.map(v => [v.path, v.standing, v.size, new Date(v.mtime_ms).toISOString(), new Date(v.from.mtime_ms).toISOString()]), [
             ['trip/plan.md', 'newer', 18, '2026-12-24T21:30:00.000Z', '2026-12-18T10:00:00.000Z'],
@@ -52,7 +52,7 @@ describe('A folder copied again leaves what was mended there | stories', functio
         ]);
         assert.deepStrictEqual(fs.readdirSync(path.join(there, 'trip')).sort(), ['plan.md', 'tickets.pdf'], 'nothing went while it was asked');
 
-        // Copy the other 10
+        // Skip existing: the other 10 go
         const copy = await copied(rig, {from: {disk: 'laptop', path: path.join(here, 'trip')}, to, there: 'keep'});
         assert.deepStrictEqual([copy.files_done, copy.kept], [10, 2]);
         assert.strictEqual(fs.readdirSync(path.join(there, 'trip', 'photos')).length, 10);
@@ -61,9 +61,9 @@ describe('A folder copied again leaves what was mended there | stories', functio
         // The same folder once more: all of it is there, and to ask changes nothing
         const again = (await rig.call('POST', '/api/v1/transfers/there', {from, to})).body;
         assert.deepStrictEqual(there_said(again), {
-            text: 'All 12 files are there already, 1 of them newer than the copy.',
+            text: 'All 12 files exist, 1 newer',
             rest: '',
-            over: 'Write over all 12',
+            over: 'Overwrite',
         });
         assert.strictEqual(fs.readFileSync(path.join(there, 'trip', 'plan.md'), 'utf8'), 'Friday: the museum');
     });

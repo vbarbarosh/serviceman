@@ -33,19 +33,19 @@ test('the line under a service\'s name says where it is', async function () {
     const names = SERVICES.map(v => v.name);
     const state = state_of();
     assert.deepStrictEqual(await Promise.all(names.map(v => line_of(state, v))), [
-        'Folder of files vps1 github.com/you/games',
-        'App on a socket vps1',
-        'Program laptop',
-        'Program vps1',
-        'Docker image #gpu',
-        'Already running 192.0.2.1:80',
+        'Static files vps1',
+        'Socket vps1',
+        'Command laptop',
+        'Command vps1',
+        'Image #gpu',
+        'External 192.0.2.1:80',
     ]);
 
     // serviceman on a machine that is none of these, or not asked yet
     state.remotes = state.remotes.map(v => Object.assign({}, v, {serviceman_here: false}));
     assert.deepStrictEqual(await Promise.all(names.slice(0, 2).map(v => line_of(state, v))), [
-        'Folder of files serviceman github.com/you/games',
-        'App on a socket serviceman',
+        'Static files serviceman host',
+        'Socket serviceman host',
     ]);
 });
 
@@ -87,7 +87,7 @@ test('its card and its row in the table say its machine, and the find box finds 
     assert.match(cells, / router router\.localhost answers Details /, 'on none of the machines');
 
     state.remotes = state.remotes.map(v => Object.assign({}, v, {serviceman_here: false}));
-    assert.deepStrictEqual(pane.rows.filter(v => ['agency', 'games'].includes(v.name)).map(v => [v.on, v.machine]), [['serviceman', 'serviceman'], ['serviceman', 'serviceman']]);
+    assert.deepStrictEqual(pane.rows.filter(v => ['agency', 'games'].includes(v.name)).map(v => [v.on, v.machine]), [['serviceman host', 'serviceman host'], ['serviceman host', 'serviceman host']]);
 });
 
 // Its page and its count left out what serviceman keeps on it. Its agent away, that is served all the
@@ -108,9 +108,10 @@ test('a machine\'s own services have what serviceman keeps there', async functio
 
     vps1.phase = 'offline';
     const card = component_drive(remotes_pane, {state}).cards.find(v => v.name === 'vps1');
-    assert.deepStrictEqual([card.services, card.line], [3, 'not linked since serviceman started; backup waits for it']);
+    assert.deepStrictEqual([card.services, card.line], [3, 'Offline']);
     const remote_page = await component_from_file('serviceman.js', 'remote_page');
-    assert.strictEqual(component_drive(remote_page, {view: vps1, services}).down, 'Not linked since serviceman started · backup waits for it');
+    const {down, affected} = component_drive(remote_page, {view: vps1, services});
+    assert.deepStrictEqual([down, affected], ['Offline', 'backup'], 'what serviceman serves itself is not affected');
     const games = await page_of(state, 'games');
     assert.deepStrictEqual([games.machine.name, games.machine_now], ['vps1', null], 'no note says its machine is offline');
 });
@@ -120,14 +121,14 @@ test('Home and the Map name the machine serviceman keeps it on', async function 
     const state = state_of();
     const home = component_drive(home_pane, {state});
     assert.deepStrictEqual(state.services.map(v => home.service_cell(v).title.split('\n')[1]), [
-        'served · Folder of files on vps1',
-        'answers · App on a socket on vps1',
-        'asleep · Program on laptop',
-        'stopped · Program on vps1',
-        'asleep · Docker image on #gpu',
-        'answers · Already running',
+        'served · Static files on vps1',
+        'answers · Socket on vps1',
+        'asleep · Command on laptop',
+        'stopped · Command on vps1',
+        'asleep · Image on #gpu',
+        'answers · External',
     ]);
-    assert.strictEqual(component_drive(map_pane, {state}).graph.nodes.find(v => v.id === 'm:').sub, 'serviceman, on VPS in Frankfurt');
+    assert.strictEqual(component_drive(map_pane, {state}).graph.nodes.find(v => v.id === 'm:').sub, 'serviceman on VPS in Frankfurt');
 });
 
 // The status of these services, none started, serviceman's container among those of vps1

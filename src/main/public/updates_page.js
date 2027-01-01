@@ -8,6 +8,7 @@ import machine_is_new from './machine_is_new.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
+import plural from './plural.js';
 import remote_state_text from './remote_state_text.js';
 import restart_page from './restart_page.js';
 import restart_why from './restart_why.js';
@@ -30,24 +31,23 @@ const updates_page = {
 <article id="detail" class="list updates-page">
     <page-head category="remotes" title="Updates" :icon="UPDATES_ICON" :count="((mode === 'pick') ? waiting_count : null)">
         <template #says>
-            <template v-if="(mode === 'pick')">What apt has waiting on each machine; nothing installs by itself. <code>apt-get update</code>, <code>apt-get full-upgrade</code>, then <code>snap refresh</code> where it has snap, on every machine ticked, at once, keeping the config files you changed.</template>
-            <template v-else-if="ended">Installed on {{ batch.remotes.length }} {{ ((batch.remotes.length === 1) ? 'machine' : 'machines') }}, each its own apt: each row says how it ended.</template>
-            <template v-else>Installing on {{ batch.remotes.length }} {{ ((batch.remotes.length === 1) ? 'machine' : 'machines') }}, each its own apt. The runs are serviceman's: leave the page and they go on.</template>
+            <template v-if="(mode === 'pick')"><code>apt-get full-upgrade</code>, <code>snap refresh</code></template>
+            <template v-else>{{ run_head }}</template>
         </template>
         <template #acts>
-            <button v-if="(mode === 'pick')" type="button" class="primary" :disabled="((ticked.length === 0) || sending || (answering === false))" @click="start"><span v-if="sending" class="spin"/><svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="UPDATES_ICON"/>{{ (looking ? 'looking…' : (sending ? 'starting…' : ('Install on ' + ticked.length))) }}</button>
-            <button v-else-if="(ended === false)" type="button" :disabled="cancelling" @click="cancel"><span v-if="cancelling" class="spin"/>{{ (cancelling ? 'stopping…' : 'Cancel all') }}</button>
-            <button v-else type="button" @click="back">Back to the list</button>
+            <button v-if="(mode === 'pick')" type="button" class="primary" :disabled="((ticked.length === 0) || sending || (answering === false))" @click="start"><span v-if="sending" class="spin" style="width: 16px; height: 16px"/><svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="UPDATES_ICON"/><span data-words="Install Loading… Starting…">{{ (looking ? 'Loading…' : (sending ? 'Starting…' : 'Install')) }}</span></button>
+            <button v-else-if="(ended === false)" type="button" :disabled="cancelling" data-words="Cancel Cancelling…" @click="cancel"><span v-if="cancelling" class="spin"/>{{ (cancelling ? 'Cancelling…' : 'Cancel') }}</button>
+            <button v-else type="button" @click="back">Back</button>
         </template>
     </page-head>
-    <p v-if="looking" class="muted"><span class="spin"/>No answer from serviceman: looking whether the install began…</p>
-    <p v-else-if="((mode === 'pick') && (answering === false))" class="muted">serviceman is not answering: Install waits until it is back.</p>
-    <p v-if="forgotten" class="muted">serviceman restarted during the install (an upgrade of Docker on its own machine restarts it), and keeps no install over a restart: each row is as it was last seen, and the machine's Configure tab says what it has now.</p>
+    <p v-if="looking" class="muted"><span class="spin"/>No response, checking…</p>
+    <p v-else-if="((mode === 'pick') && (answering === false))" class="muted">serviceman: no response</p>
+    <p v-if="forgotten" class="muted">serviceman restarted: last known state</p>
     <p v-if="(error !== null)" class="alert">{{ error }}</p>
     <p v-if="((unread !== '') && answering && (looking === false))" class="alert">{{ unread }}</p>
-    <data-table v-if="(mode === 'pick')" class="updates-table" :columns="PICK_COLUMNS" :rows="rows_shown" row_key="name" :selected="(picked || [])" :tickable="(row => row.able)" :tick_all="false" :row_class="(row => (row.able ? [] : ['off']))" framed :total="rows.length" :foot="foot" :empty_icon="UPDATES_ICON" empty_title="No machines yet" empty="A machine joins when its agent dials in; what apt has waiting on it shows up here." @selected="picked = $event">
+    <data-table v-if="(mode === 'pick')" class="updates-table" :columns="PICK_COLUMNS" :rows="rows_shown" row_key="name" :selected="(picked || [])" :tickable="(row => row.able)" :tick_all="false" :row_class="(row => (row.able ? [] : ['off']))" framed :total="rows.length" :foot="foot" :empty_icon="UPDATES_ICON" empty_title="No machines" @selected="picked = $event">
         <template #tools>
-            <input v-model.trim="filter" type="search" placeholder="Find a machine" aria-label="Find a machine by its name or title" spellcheck="false">
+            <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter" spellcheck="false">
             <span class="dt-chips">
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     <span v-if="(chip.phase !== null)" class="dot" :class="chip.phase"/>
@@ -60,30 +60,32 @@ const updates_page = {
             <name-cell v-if="(column.key === 'name')" :icon="row.icon" :name="row.name" :line="row.line" :tone="row.tone"/>
             <state-pill v-else-if="(column.key === 'waiting')" :tone="row.pill_tone" :text="row.pill"/>
             <span v-else-if="(column.key === 'system')" class="muted">{{ row.system }}</span>
-            <span v-else-if="((column.key === 'held') && (row.held !== null))" class="muted">{{ row.held }}<span class="dt-ph-words"> held back</span></span>
+            <span v-else-if="((column.key === 'held') && (row.held !== null))" class="muted">{{ row.held }}<span class="dt-ph-words"> held</span></span>
             <span v-else-if="(column.key === 'lists')" :class="(row.lists_old ? 'updates-old' : 'muted')">{{ row.lists }}</span>
             <template v-else-if="(column.key === 'act')">
-                <button v-if="(row.act === 'restart')" type="button" class="link" @click.stop="click_restart(row.name)">Restart {{ row.name }}…</button>
-                <button v-else-if="(row.act === 'fetch')" type="button" class="link" title="Its Configure tab fetches the lists and installs" @click.stop="$emit('configure', row.name)">Fetch and install</button>
+                <button v-if="(row.act === 'restart')" type="button" class="link" @click.stop="click_restart(row.name)">Restart…</button>
+                <button v-else-if="(row.act === 'fetch')" type="button" class="link" @click.stop="$emit('configure', row.name)">Configure</button>
             </template>
         </template>
     </data-table>
     <data-table v-else class="updates-run" :columns="RUN_COLUMNS" :rows="run_rows" row_key="name" :on_row="(row => $emit('configure', row.name))" framed :total="run_rows.length" :foot="run_foot">
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="row.icon" :name="row.name" :line="row.line" :tone="row.tone"/>
-            <span v-else-if="(column.key === 'status')" class="updates-pills"><state-pill :tone="row.pill_tone" :text="row.pill"/><state-pill v-if="row.reboot" tone="busy" text="wants a restart"/></span>
+            <span v-else-if="(column.key === 'status')" class="updates-pills"><state-pill :tone="row.pill_tone" :text="row.pill"/><state-pill v-if="row.reboot" tone="busy" text="Restart required"/></span>
             <span v-else-if="(column.key === 'said')" class="updates-said">
-                <span v-if="(row.phase === 'waiting')" class="muted">Starts once the others end: serviceman runs on this machine, and an upgrade of Docker restarts it.</span>
+                <span v-if="(row.phase === 'waiting')" class="muted">Runs last</span>
                 <span v-else-if="((row.error !== null) && (row.phase !== 'cancelled'))" class="bad">{{ row.error }}</span>
                 <code v-else-if="(row.last_line !== null)" class="updates-line" :title="row.last_line">{{ row.last_line }}</code>
-                <span v-if="(row.phase === 'cancelled')" class="muted">Stopped where it stood: <code>sudo dpkg --configure -a</code> on that machine finishes a package left half set up.</span>
-                <span v-if="((row.containers !== null) && (row.containers.down.length > 0))" class="bad">Cannot start again: {{ row.containers.down.join(', ') }}</span>
-                <span v-if="((row.containers !== null) && (row.containers.started.length > 0))" class="muted">Started again: {{ row.containers.started.join(', ') }}</span>
+                <span v-if="(row.phase === 'cancelled')" class="muted">May be half installed: <code>sudo dpkg --configure -a</code></span>
+                <template v-if="(row.containers !== null)">
+                    <span v-for="name of row.containers.down" :key="name" class="bad">{{ name }} cannot start</span>
+                    <span v-for="name of row.containers.started" :key="name" class="muted">{{ name }} restarted</span>
+                </template>
             </span>
-            <button v-else-if="((column.key === 'act') && row.reboot)" type="button" class="link" @click.stop="click_restart(row.name)">Restart {{ row.name }}…</button>
+            <button v-else-if="((column.key === 'act') && row.reboot)" type="button" class="link" @click.stop="click_restart(row.name)">Restart…</button>
         </template>
     </data-table>
-    <p v-for="item of skipped" :key="item.name" class="muted">Left out: {{ item.reason }}.</p>
+    <p v-for="item of skipped" :key="item.name" class="muted">Skipped: {{ item.reason }}</p>
     <restart-page v-if="(restart_of !== null)" :key="restart_of" :at="['restart', restart_of]" :remote="restart_of" :why="restart_why" :now="Date.now()"/>
 </article>
 `,
@@ -116,7 +118,7 @@ const updates_page = {
         rows: function () {
             return this.state.remotes.map(v => updates_row(v, this.state.agent_built, this.kind_by_name[v.name], Date.now()));
         },
-        // Narrowed by Find a machine and the chip picked
+        // Narrowed by the filter and the chip picked
         rows_shown: function () {
             const filter = this.filter.toLowerCase();
             return this.rows.filter(v => ((filter === '') || v.name.toLowerCase().includes(filter) || v.title.toLowerCase().includes(filter)) && ((this.show === 'all') || (v.group === this.show)));
@@ -130,9 +132,9 @@ const updates_page = {
                 {value: 'all', label: 'All', phase: null, count: this.rows.length},
                 {value: 'install', label: 'To install', phase: 'acc', count: count.install},
                 {value: 'current', label: 'Up to date', phase: 'running', count: count.current},
-                {value: 'needs', label: 'Needs you', phase: 'stopping', count: count.needs},
+                {value: 'needs', label: 'Issues', phase: 'stopping', count: count.needs},
                 {value: 'offline', label: 'Offline', phase: 'failed', count: count.offline},
-                {value: 'new', label: 'Not connected yet', phase: 'stopped', count: count.new},
+                {value: 'new', label: 'Not connected', phase: 'stopped', count: count.new},
             ].filter(v => (v.value !== 'new') || (count.new > 0) || (this.show === 'new'));
         },
         // How many machines have something to install, the count beside the page's name
@@ -147,12 +149,12 @@ const updates_page = {
             const packages = this.ticked.reduce((sum, v) => sum + v.pending, 0);
             const security = this.ticked.reduce((sum, v) => sum + v.security, 0);
             const out = [{text: `${this.rows.length} ${(this.rows.length === 1) ? 'machine' : 'machines'}`, tone: ''}];
-            const of_them = (security > 0) ? `, ${security} of them security` : '';
-            out.push({text: `${this.ticked.length} ticked: ${packages} ${(packages === 1) ? 'package' : 'packages'}${of_them}`, tone: ''});
+            const of_them = (security > 0) ? `, ${security} security` : '';
+            out.push({text: `${this.ticked.length} selected, ${packages} ${(packages === 1) ? 'package' : 'packages'}${of_them}`, tone: ''});
             // Said only while it is ticked: a machine left out goes nowhere
             const own = this.ticked.find(v => v.own);
             if (own !== undefined) {
-                out.push({text: `${own.name} goes last, alone: serviceman runs on it`, tone: ''});
+                out.push({text: `${own.name}: last`, tone: ''});
             }
             return out;
         },
@@ -170,7 +172,10 @@ const updates_page = {
                 count[row.phase] = (count[row.phase] || 0) + 1;
             }
             const said = ['running', 'ok', 'waiting', 'error', 'cancelled', 'lost'].filter(v => count[v] > 0).map(v => ({text: `${count[v]} ${PHASE_WORDS[v]}`, tone: (v === 'error') ? 'bad' : ''}));
-            return [{text: `${this.ended ? 'Installed on' : 'Installing on'} ${this.run_rows.length}`, tone: ''}].concat(said, [{text: 'a row opens its machine\'s Configure tab, with every line', tone: ''}]);
+            return [{text: this.run_head, tone: ''}].concat(said);
+        },
+        run_head: function () {
+            return `${this.ended ? 'Installed on' : 'Installing on'} ${plural(this.batch.remotes.length, '# machine', '# machines')}`;
         },
     },
     watch: {
@@ -192,7 +197,7 @@ const updates_page = {
                 this.unread = '';
             }
             catch (error) {
-                this.unread = `Whether an install is going on could not be read: ${error.message}`;
+                this.unread = `Failed to load install status: ${error.message}`;
             }
             if (this.closed) {
                 return;
@@ -240,7 +245,7 @@ const updates_page = {
                     await this.lost(before);
                     return;
                 }
-                this.error = 'serviceman failed to answer Install: its log says why';
+                this.error = 'Install failed: see the serviceman log';
             }
             finally {
                 this.sending = false;
@@ -256,7 +261,7 @@ const updates_page = {
                 return;
             }
             if (said === null) {
-                this.error = 'serviceman has not answered for three minutes, so whether the install began is not known: open Updates again once it is back.';
+                this.error = 'No response for 3 min. Install status unknown';
                 return;
             }
             if (apt_all_begun(said.batch, before)) {
@@ -266,7 +271,7 @@ const updates_page = {
                 return;
             }
             this.batch_take(said.batch);
-            this.error = 'Not started: serviceman was away when Install was pressed, a restart most often. It is back now: Install again.';
+            this.error = 'Not started: serviceman was down. Retry';
         },
         cancel: async function () {
             this.cancelling = true;
@@ -276,7 +281,7 @@ const updates_page = {
             }
             catch (error) {
                 // The rows go on being read: once serviceman is back, each says where it stands
-                this.error = `Cancel: ${error.message}. A row still installing is one it did not stop.`;
+                this.error = `Cancel failed: ${error.message}`;
             }
             finally {
                 this.cancelling = false;
@@ -308,21 +313,21 @@ const updates_page = {
 // card: what waits top right, system · held back · lists fetched on a line, its action under it
 const PICK_COLUMNS = [
     {key: 'name', label: 'Name', wraps: true},
-    {key: 'waiting', label: 'Waiting', phone: 'state'},
+    {key: 'waiting', label: 'Updates', phone: 'state'},
     {key: 'system', label: 'System', fold: 3},
-    {key: 'held', label: 'Held back', fold: 1, align: 'right', hide: v => (v.held === null)},
-    {key: 'lists', label: 'Lists fetched', fold: 2},
+    {key: 'held', label: 'Held', fold: 1, align: 'right', hide: v => (v.held === null)},
+    {key: 'lists', label: 'Lists', fold: 2},
     {key: 'act', label: '', phone: 'row', hide: v => (v.act === null)},
 ];
 
 const RUN_COLUMNS = [
     {key: 'name', label: 'Name', wraps: true},
     {key: 'status', label: 'Status', phone: 'state'},
-    {key: 'said', label: 'Apt says', clip: true, phone: 'row'},
+    {key: 'said', label: 'Output', clip: true, phone: 'row'},
     {key: 'act', label: '', phone: 'row', hide: v => (v.reboot === false)},
 ];
 
-const PHASE_WORDS = {waiting: 'waiting', running: 'installing', ok: 'done', error: 'failed', cancelled: 'cancelled', idle: 'not started', lost: 'not followed'};
+const PHASE_WORDS = {waiting: 'waiting', running: 'installing', ok: 'done', error: 'failed', cancelled: 'cancelled', idle: 'not started', lost: 'unknown'};
 
 // One machine as the list draws it: what waits on it, whether Install can take it, and what
 // helps where it cannot
@@ -343,7 +348,7 @@ function updates_row(remote, built, kind, now)
         name: remote.name,
         title,
         icon: machine_icons[kind] || machine_icons.server,
-        line: own ? [title, 'goes last, alone'].filter(v => v !== '').join(' · ') : title,
+        line: own ? [title, 'last'].filter(v => v !== '').join(' · ') : title,
         tone: '',
         pill: '',
         pill_tone: 'idle',
@@ -363,35 +368,35 @@ function updates_row(remote, built, kind, now)
         return Object.assign(row, {pill: remote_state_text(remote), group: 'new', held: null, lists: '—', lists_old: false});
     }
     if (remote.phase !== 'online') {
-        const since = ((remote.left_at === null) || (remote.left_at === undefined)) ? 'not linked since serviceman started' : `not linked since ${clock_of(remote.left_at)}`;
+        const since = ((remote.left_at === null) || (remote.left_at === undefined)) ? 'Offline' : `Offline since ${clock_of(remote.left_at)}`;
         return Object.assign(row, {line: since, tone: 'bad', pill: 'offline', pill_tone: 'bad', group: 'offline', held: null, lists: '—', lists_old: false});
     }
     // An agent behind the one served says so in place of its title, and still goes last
     if (agent_current(remote, built) === false) {
-        const behind = `agent ${remote.agent_version || 'of an older build'}; a newer one waits`;
-        Object.assign(row, {line: own ? `${behind} · goes last, alone` : behind, tone: 'warn'});
+        const behind = `agent ${remote.agent_version || 'outdated'}`;
+        Object.assign(row, {line: own ? `${behind}, last` : behind, tone: 'warn'});
     }
     if ((machine === null) || (machine.can === null) || (machine.can === undefined) || (machine.can.includes('apt') === false)) {
-        return Object.assign(row, {line: 'its agent is from before updates', tone: 'warn', pill: 'not said', group: 'needs'});
+        return Object.assign(row, {line: 'agent too old', tone: 'warn', pill: 'Unknown', group: 'needs'});
     }
     if ((updates === null) || (updates.pending === null)) {
         if ((updates !== null) && updates.reboot) {
-            return Object.assign(row, {pill: 'wants a restart', pill_tone: 'busy', group: 'needs', act: 'restart'});
+            return Object.assign(row, {pill: 'Restart required', pill_tone: 'busy', group: 'needs', act: 'restart'});
         }
-        return Object.assign(row, {pill: 'not said', group: 'needs'});
+        return Object.assign(row, {pill: 'Unknown', group: 'needs'});
     }
     const act = updates.reboot ? 'restart' : null;
     if (updates.pending > 0) {
         const security = (updates.security > 0) ? updates.security : 0;
-        const text = (security > 0) ? `${updates.pending} to install · ${security} security` : `${updates.pending} to install`;
+        const text = (security > 0) ? `${updates.pending} to install, ${security} security` : `${updates.pending} to install`;
         return Object.assign(row, {pill: text, pill_tone: (security > 0) ? 'bad' : 'acc', group: 'install', able: true, pending: updates.pending, security, act});
     }
     if (updates.reboot) {
-        return Object.assign(row, {pill: 'wants a restart', pill_tone: 'busy', group: 'needs', act});
+        return Object.assign(row, {pill: 'Restart required', pill_tone: 'busy', group: 'needs', act});
     }
     // Lists days old count nothing since: the machine's Configure tab fetches them
     if ((lists !== null) && lists.old) {
-        return Object.assign(row, {pill: `lists ${lists.days} days old`, pill_tone: 'busy', group: 'needs', act: 'fetch'});
+        return Object.assign(row, {pill: 'stale lists', pill_tone: 'busy', group: 'needs', act: 'fetch'});
     }
     return Object.assign(row, {pill: 'up to date', pill_tone: 'run', group: 'current'});
 }

@@ -36,7 +36,7 @@ test('the config says what is wrong with a board', function () {
         [[{name: 'apps', apps: ['notes', 'notes']}], /boards\[0\]\.apps: "notes" is there twice/],
         [[{name: 'apps', port: 0}], /boards\[0\]\.port: a port from 1 to 65535/],
         [[{name: 'apps', color: 'red'}], /boards\[0\]\.color: not a field of a board/],
-        [[{name: 'apps', machines: ['phone']}], /boards\[0\]\.machines: no remote named "phone"/],
+        [[{name: 'apps', machines: ['phone']}], /boards\[0\]\.machines: no machine named "phone"/],
         [[{name: 'apps', apps: ['wiki']}], /boards\[0\]\.apps: no service named "wiki"/],
         [[{name: 'notes', machines: ['laptop'], apps: ['notes']}], /on laptop, notes\.localhost is the board notes and the app notes at once/],
         [[{name: 'apps', machines: ['laptop']}, {name: 'notes', machines: ['laptop']}, {name: 'more', machines: ['laptop'], apps: ['notes']}], /boards\[2\]: on laptop, notes\.localhost is the board notes and the app notes/],

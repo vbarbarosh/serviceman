@@ -14,7 +14,7 @@ async function vulnerabilities_serve(req, res, options)
             send_json(res, 200, await options.read());
             return;
         }
-        send_json(res, 404, {error: `no such door: ${tail}`});
+        send_json(res, 404, {error: `Not found: ${tail}`});
     }
     catch (error) {
         send_json(res, (error.status === undefined) ? 502 : error.status, {error: error.message});

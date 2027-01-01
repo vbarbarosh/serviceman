@@ -86,7 +86,7 @@ function sqlite_adapter(run)
 {
     return {
         engine: 'sqlite',
-        read_only: 'a SQLite file is its app\'s own data: it is read here alone, never written under its app',
+        read_only: 'Read-only: SQLite file',
         // The file as the page heads it, read as SQLite and nothing more: one that is gone, a
         // folder or no SQLite is refused here, before any table is asked of it
         file: async function () {
@@ -169,7 +169,7 @@ function sqlite_adapter(run)
             }
             const page = page_read(answers[1]);
             if ((id !== null) && (key === null)) {
-                throw Object.assign(new Error(`${ask.collection} has no primary key, nor a unique key of NOT NULL columns, to find one row by`), {status: 400});
+                throw Object.assign(new Error(`No primary or unique key in ${ask.collection}`), {status: 400});
             }
             return {item: (page.items.length === 0) ? null : page.items[0], columns: page.columns, key, filled: [], binary: []};
         },
@@ -200,7 +200,7 @@ function match_of(id)
             params.push(value);
         }
         else {
-            throw Object.assign(new Error(`${name} is a number or a text in a key: a row is found by its key as a page read it`), {status: 400});
+            throw Object.assign(new Error(`${name}: number or text required`), {status: 400});
         }
     }
     return {sql: parts.join(' AND '), params};
@@ -210,7 +210,7 @@ function match_of(id)
 function key_checked(collection, key, id)
 {
     if (Object.keys(id).sort().join('\n') !== key.slice().sort().join('\n')) {
-        throw Object.assign(new Error(`a row of ${collection} is named by its key: ${key.join(', ')}`), {status: 400});
+        throw Object.assign(new Error(`Key required: ${key.join(', ')}`), {status: 400});
     }
 }
 
@@ -354,7 +354,7 @@ function answers_read(answer)
 function rows_read(answer)
 {
     if (answer === undefined) {
-        throw Object.assign(new Error('the reader stopped before it was read'), {status: 502});
+        throw Object.assign(new Error('Read interrupted'), {status: 502});
     }
     if (answer.error !== undefined) {
         throw Object.assign(new Error(said_of(answer)), {status: status_of(answer)});
@@ -393,32 +393,32 @@ function name_quoted(name)
 function said_of(answer)
 {
     if (answer.code === 'timeout') {
-        return `it took longer than ${answer.ms/1000} s, and the agent stopped it: a condition on a column with an index makes it quick`;
+        return `Timeout after ${answer.ms/1000}s: filter by an indexed column`;
     }
     if (answer.code === 'no_rows') {
-        return 'only what one SELECT gives is read here, and an app\'s file is read alone: that statement gives no rows';
+        return 'SELECT only: statement returns no rows';
     }
     if (answer.code === 'statements') {
-        return 'only one statement at a time is read here, and this is more than one: none of it was run';
+        return 'One statement at a time, nothing executed';
     }
     if (typeof answer.code !== 'number') {
         return answer.error;
     }
     const code = answer.code & 0xff;
     if (code === SQLITE_READONLY) {
-        return `it writes, and an app's file is read alone here: ${answer.error}`;
+        return `Read-only: ${answer.error}`;
     }
     if ((code === SQLITE_BUSY) || (code === SQLITE_LOCKED)) {
-        return `another program holds the file locked while it writes to it: read it again in a moment (${answer.error})`;
+        return `File locked: ${answer.error}`;
     }
     if (code === SQLITE_NOTADB) {
-        return `this file is no SQLite database: ${answer.error}`;
+        return `Not a SQLite database: ${answer.error}`;
     }
     if (code === SQLITE_CORRUPT) {
-        return `the file is damaged: ${answer.error}`;
+        return `File damaged: ${answer.error}`;
     }
     if (code === SQLITE_CANTOPEN) {
-        return `SQLite could not open it: ${answer.error}`;
+        return `Failed to open: ${answer.error}`;
     }
     return answer.error;
 }

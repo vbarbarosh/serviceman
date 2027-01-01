@@ -79,7 +79,7 @@ async function session_open(req, res, token)
     }
     const given = ((body !== null) && (typeof body === 'object') && (typeof body.token === 'string')) ? body.token.trim() : '';
     if (caller_allowed({headers: {authorization: `Bearer ${given}`}}, token) === false) {
-        send(res, 401, 'application/json', JSON.stringify({error: 'That is not the token'}));
+        send(res, 401, 'application/json', JSON.stringify({error: 'Invalid token'}));
         return;
     }
     const proto = String((req.headers['x-forwarded-proto'] === undefined) ? '' : req.headers['x-forwarded-proto']).split(',')[0].trim();
@@ -101,7 +101,7 @@ function body_read(req)
         req.on('data', function (chunk) {
             length += chunk.length;
             if (length > BODY_LIMIT_BYTES) {
-                reject(new Error(`the body is over ${BODY_LIMIT_BYTES} bytes`));
+                reject(new Error(`Body too large: over ${BODY_LIMIT_BYTES} bytes`));
                 req.destroy();
                 return;
             }

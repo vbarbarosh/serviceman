@@ -27,9 +27,9 @@ function problems_from_containers(remote, list, inspect, gone)
                 key: `files_gone:${remote}:${name}`,
                 kind: 'container',
                 remote,
-                subject: `${name} will not start again after a restart`,
-                cause: `${plural(missing.length, 'a file it mounts is', 'files it mounts are')} gone from ${remote}: ${missing.join(', ')}`,
-                fix: 'Put them back. It runs on what it holds open, until Docker or the machine restarts; then Docker makes empty folders in their place and it cannot start.',
+                subject: `${name}: mounted files missing`,
+                cause: missing.join('\n'),
+                fix: 'Will not start after a restart',
                 since: null,
                 tab: 'docker',
                 container: name,
@@ -71,9 +71,9 @@ function problem_failed(remote, name, full)
         key: `container_down:${remote}:${name}`,
         kind: 'container',
         remote,
-        subject: `${name} is down on ${remote}`,
+        subject: `${name} down on ${remote}`,
         cause: cause_of(full, mount),
-        fix: (mount !== null) ? `Put ${mount[1]} back (Docker leaves an empty folder where a file was), then: docker start ${name}` : `docker logs ${name} says why; once that is mended: docker start ${name}`,
+        fix: (mount !== null) ? `Restore it, then: docker start ${name}` : `docker logs ${name}`,
         since: (Number.isFinite(since) && (since > 0)) ? since : null,
         tab: 'docker',
         container: name,
@@ -84,15 +84,15 @@ function cause_of(full, mount)
 {
     const state = full.State;
     if (state.Status === 'restarting') {
-        return `it keeps failing: Docker restarts it again and again (exit ${state.ExitCode})`;
+        return `Restart loop, exit code ${state.ExitCode}`;
     }
     if (mount !== null) {
-        return `Docker cannot start it: ${mount[1]} is not there as it was (exit ${state.ExitCode})`;
+        return `Mount failed, exit code ${state.ExitCode}: ${mount[1]}`;
     }
     if (state.Error !== '') {
-        return `Docker cannot start it: ${state.Error}`;
+        return state.Error;
     }
-    return `it failed ${full.RestartCount} times in a row (exit ${state.ExitCode}), and Docker stopped trying, as its restart policy says`;
+    return `Failed ${full.RestartCount} times in a row, exit code ${state.ExitCode}`;
 }
 
 function name_of(item)
@@ -100,9 +100,5 @@ function name_of(item)
     return (Array.isArray(item.Names) && (item.Names.length > 0)) ? item.Names[0].replace(/^\//, '') : item.Id.slice(0, 12);
 }
 
-function plural(n, one, many)
-{
-    return (n === 1) ? one : many;
-}
 
 module.exports = problems_from_containers;

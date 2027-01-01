@@ -25,7 +25,7 @@ test('told to bring what fits, it does, in the order they go, and says what did 
     assert.strictEqual(queue.fit(item.id), true);
     await until(() => item.phase === 'ok');
     assert.deepStrictEqual(server.names(), ['/srv/films/f1', '/srv/films/f2', '/srv/films/f4-small']);
-    assert.deepStrictEqual([item.said, item.files, item.size, item.left.names], ['1 file did not fit', 3, 90, [{path: 'f3-big', said: 'no room for it'}]]);
+    assert.deepStrictEqual([item.said, item.files, item.size, item.left.names], ['1 file skipped: no space', 3, 90, [{path: 'f3-big', said: 'no room for it'}]]);
     assert.strictEqual(queue.fit(item.id), false, 'asked no more');
 });
 
@@ -117,7 +117,7 @@ test('a question is still there after a restart of the host, and answered then',
     assert.deepStrictEqual([same.phase, asked_of(same)], ['asks', asked_of(item)]);
     again.fit(same.id);
     await until(() => same.phase === 'ok');
-    assert.deepStrictEqual([same.files, same.said], [3, '2 files did not fit']);
+    assert.deepStrictEqual([same.files, same.said], [3, '2 files skipped: no space']);
 });
 
 // {f1: size, f2: size, …}

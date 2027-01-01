@@ -1,4 +1,4 @@
-// The containers that use an image, a volume or a network: their names in a row, cut to its
+// The containers that use an image, a volume or a network: a name a line, cut to its
 // room; on the thing's own page each is a way to the container's
 //
 //     names    the containers' names
@@ -10,7 +10,7 @@ const docker_users = {
     template: `
 <span v-if="(names.length === 0)" class="muted">{{ none }}</span>
 <span v-else-if="whole" class="dk-links"><button v-for="name of names" :key="name" type="button" class="link" @click="$emit('open', name)">{{ name }}</button></span>
-<span v-else class="dk-cut" :title="names.join(', ')">{{ names.join(', ') }}</span>
+<template v-else><div v-for="name of names" :key="name"><span class="dk-cut" :title="name">{{ name }}</span></div></template>
 `,
     props: {
         names: {type: Array, required: true},

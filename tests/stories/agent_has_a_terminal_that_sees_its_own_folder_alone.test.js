@@ -29,7 +29,7 @@ describe('Agent has a terminal that sees its own folder alone | stories', functi
         rig.machine_start({token: TOKEN, env: {HOME: home, SHELL: '/bin/bash'}});
         await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes[0].phase === 'online', 'the server dials in');
 
-        // The token's form: Fenced, the folder, the server ticked
+        // The token's form: Sandboxed, the folder, the server ticked
         t.after(page_fetch_begin(rig.control_port));
         globalThis.document = {visibilityState: 'visible'};
         const [token_form, token_history] = await Promise.all(['token_form', 'token_history'].map(page_of));
@@ -37,7 +37,7 @@ describe('Agent has a terminal that sees its own folder alone | stories', functi
         t.after(form.close);
         const terminals = form.vm.sections.find(v => (v.label === 'Terminals'));
         form.vm.label = 'the coding agent';
-        form.vm.click_level(terminals, terminals.levels.find(v => (v.label === 'Fenced')));
+        form.vm.click_level(terminals, terminals.levels.find(v => (v.label === 'Sandboxed')));
         form.vm.folders = '~/notes';
         form.vm.remotes_chosen = ['server'];
         await rig.until(() => (form.vm.fence_rows.length > 0), 'the server says whether it can');

@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li class="current"><a href="how-it-works.html" aria-current="page">How it works</a><ul class="toc"><li><a href="#the-knock">The knock</a></li><li><a href="#the-pages-serviceman-serves-itself">The pages serviceman serves itself</a></li><li><a href="#the-waiting-page">The waiting page</a></li><li><a href="#the-log">The log</a></li><li><a href="#the-sleep">The sleep</a></li><li><a href="#restarts">Restarts</a></li><li><a href="#websockets">Websockets</a></li><li><a href="#what-serviceman-does-not-do-by-itself">What serviceman does not do by itself</a></li><li><a href="#failures">Failures</a></li></ul></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Remotes</a></li>
+<li><a href="remotes.html">Machines</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -804,7 +804,7 @@ sender there is. The file is
 came up — is kept in <code>data/counters.json</code>, written every few seconds when it moved and once
 more on the way out. A restart and an edit of the service carry on from those numbers, and a
 container found still running keeps its age. <code>SERVICEMAN_STATE_DIR</code> moves <code>data/</code>.</p>
-<p>Files and folders on their way from one machine to another (<strong>Copy to…</strong> in Files) are kept in
+<p>Files and folders on their way from one machine to another (<strong>Copy…</strong> in Files) are kept in
 <code>data/transfers/</code>, written after every step, so a restart carries them on: the one under way from
 the part it had reached, the ones in line after it, a paused list still paused
 (<a href="modules/file_manager.html#over-a-restart-of-the-server">Over a restart of the server</a>).</p>
@@ -815,7 +815,7 @@ the pane; closing the pane ends it.</p>
 instance was warmed. A container that accepts connections and drops them is named too —
 <code>[upstream_error] service=deaf hint=&quot;nothing inside answers on port 5000, check publish.port&quot;</code>
 — the sign of a wrong <code>publish.port</code> in the config. A port that answers nothing at all is
-caught earlier, at the start, with the one the service does listen on: <code>nothing answered on 127.0.0.1:41719 — it listens on 3001 inside, not on 5000</code>
+caught earlier, at the start, with the one the service does listen on: <code>No response on 127.0.0.1:41719: listening on 3001 inside, not on 5000</code>
 (<a href="config.html#when-a-service-counts-as-ready">When a service counts as ready</a>).</p>
 <h2 id="the-sleep"><a class="anchor" href="#the-sleep" aria-hidden="true" tabindex="-1">#</a>The sleep</h2>
 <p>Every request stamps the service. A stamp is also written when a request finishes, so a

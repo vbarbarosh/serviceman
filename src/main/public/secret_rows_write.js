@@ -8,13 +8,12 @@ import secret_write from './secret_write.js';
 // for it: each is there already, typed over or taken away.
 async function secret_rows_write(service, rows, gone, env)
 {
-    const what = env ? 'variable' : 'secret';
 
     // Taken away first: a name taken away and typed again in the same card is the new one
     while (gone.length > 0) {
         const said = await secret_write({service, name: gone[0].name, value: '', env});
         if (said.error !== undefined) {
-            return `taking the ${what} ${gone[0].name} away: ${said.error}`;
+            return `Failed to remove ${gone[0].name}: ${said.error}`;
         }
         gone.shift();
     }
@@ -25,7 +24,7 @@ async function secret_rows_write(service, rows, gone, env)
         const body = (row.copy_from === '') ? {service, name: row.name, value: row.value, env} : {service, name: row.name, copy_from: row.copy_from};
         const said = await secret_write(body);
         if (said.error !== undefined) {
-            return `the ${what} ${row.name}: ${said.error}`;
+            return `Failed to save ${row.name}: ${said.error}`;
         }
         const kept = (env ? said.env : said.services).find(v => (v.service === service) && (v.name === row.name));
         Object.assign(row, {value: '', copy_from: '', kept: true, length: (kept === undefined) ? 0 : kept.length});

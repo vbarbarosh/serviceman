@@ -3,7 +3,7 @@
 Juno keeps her wiki on her VPS, `vps1`, as a docker service in a folder of its own:
 `compose.yaml` runs `demo/wiki-moved:latest`, a tag its makers push every release over. She
 opens it at `wiki.localhost`, and it runs. A release later she opens its page and picks
-**Pull its images again** under **⋯**.
+**Pull** under **⋯**.
 
 ## Expected
 

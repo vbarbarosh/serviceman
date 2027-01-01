@@ -4,13 +4,13 @@
 function service_move_can(service)
 {
     if (service.type === 'files') {
-        return `${service.name} is a folder of files serviceman serves itself: it is on no machine`;
+        return 'Static files: not on a machine';
     }
     if (service.type === 'external') {
-        return `${service.name} runs by itself where it is, and serviceman only gives it an address`;
+        return 'External: not run by serviceman';
     }
     if ((service.remotes.length !== 1) || service.remotes[0].startsWith('#')) {
-        return `${service.name} runs on whichever of ${service.remotes.join(', ')} is there: change that list in its Settings`;
+        return `Runs on several machines: ${service.remotes.join(', ')}`;
     }
     return '';
 }

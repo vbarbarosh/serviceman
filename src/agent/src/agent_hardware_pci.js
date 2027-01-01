@@ -10,7 +10,7 @@ const RE_SLOT = /^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$/;
 // Every device on PCI, by its slot. The kernel keeps all of this itself, so that one that sleeps is not
 // asked anything; what has to be asked of a device is asked only where its `power` is 'active'.
 //
-//     [{slot: '0000:01:00.0', class: '0x030000', kind: 'Video card', id: '10de:2484', name, driver, power}]
+//     [{slot: '0000:01:00.0', class: '0x030000', kind: 'GPU', id: '10de:2484', name, driver, power}]
 async function agent_hardware_pci(base)
 {
     const slots = (await agent_hardware_read.names(path.join(base, DIR))).filter(v => RE_SLOT.test(v)).sort().slice(0, DEVICES_MAX);

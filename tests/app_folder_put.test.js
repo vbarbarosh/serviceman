@@ -67,20 +67,20 @@ test('a call that is wrong is refused before its zip is read, with its step and 
     fs.mkdirSync(rig.folder_of('old'), {recursive: true});
     fs.writeFileSync(path.join(rig.folder_of('old'), '.env'), 'left here');
     const cases = [
-        ['Notes', {}, 400, 'Notes: an app\'s name is lowercase letters, digits, - and _'],
-        ['shop', {remote: ''}, 400, 'a new app says its machine: ?remote=<machine>&image=<image>'],
-        ['shop', {remote: 'vps9'}, 400, 'no machine named "vps9" is in the config'],
+        ['Notes', {}, 400, 'Invalid name Notes: only a-z, 0-9, - and _'],
+        ['shop', {remote: ''}, 400, 'remote required: ?remote=<machine>&image=<image>'],
+        ['shop', {remote: 'vps9'}, 400, 'No machine named "vps9"'],
         ['shop', {remote: 'vps2'}, 409, 'vps2 is offline'],
-        ['shop', {image: ''}, 400, 'a new app says the image it runs in: ?remote=<machine>&image=node:26-alpine'],
-        ['shop', {image: '--privileged'}, 400, 'the image is the name of a docker image, node:26-alpine say, not "--privileged"'],
-        ['shop', {start: 'now'}, 400, 'start is on_demand or always, not "now"'],
+        ['shop', {image: ''}, 400, 'image required: ?remote=<machine>&image=node:26-alpine'],
+        ['shop', {image: '--privileged'}, 400, 'image: a docker image like node:26-alpine (got "--privileged")'],
+        ['shop', {start: 'now'}, 400, 'start: on_demand or always (got "now")'],
         ['serviceman', {}, 400, 'publish.host: "serviceman.localhost" is the control page hostname'],
-        ['old', {}, 409, `${rig.folder_of('old')} on vps1 holds files already, left by an app that was there: give this one another name, or take them away first`],
-        ['notes', {remote: 'vps2'}, 409, 'notes runs on vps1, not on vps2: a new version goes where it is'],
-        ['far', {}, 409, 'far is something already running, not an app folder'],
+        ['old', {}, 409, `Folder in use: ${rig.folder_of('old')} on vps1`],
+        ['notes', {remote: 'vps2'}, 409, 'notes runs on vps1, not on vps2'],
+        ['far', {}, 409, 'far is external, not an app folder'],
         ['tool', {}, 409, 'tool is a program, not an app folder'],
         ['away', {remote: 'vps2'}, 409, 'vps2 is offline'],
-        ['bare', {}, 409, 'bare runs on its machine itself, in no image: its new version goes to /api/v1/services/bare/zip'],
+        ['bare', {}, 409, 'bare runs in no image: use /api/v1/services/bare/zip'],
     ];
     for (const [name, given, status, error] of cases) {
         assert.deepStrictEqual(await refused_unread(rig, rig.path_of(name, given)), {status, body: {error, step: 'check', said: []}}, `${name} ${JSON.stringify(given)}`);
@@ -88,16 +88,16 @@ test('a call that is wrong is refused before its zip is read, with its step and 
     const {resources} = rig.app.remote_by_name.vps1.state;
     const {can, docker} = resources;
     resources.docker = null;
-    assert.strictEqual((await refused_unread(rig, rig.path_of('shop'))).body.error, 'vps1 has no docker its agent can run: the app runs in a container');
+    assert.strictEqual((await refused_unread(rig, rig.path_of('shop'))).body.error, 'No Docker on vps1');
     Object.assign(resources, {docker, can: can.filter(v => (v !== 'tar_put'))});
-    assert.strictEqual((await refused_unread(rig, rig.path_of('shop'))).body.error, 'vps1 has an agent from before files come in one tar: its page says how it updates');
+    assert.strictEqual((await refused_unread(rig, rig.path_of('shop'))).body.error, 'Agent on vps1 is outdated');
     resources.can = can;
 
     // What is wrong with the zip itself, before anything of it goes to the machine
-    assert.deepStrictEqual(await rig.put('shop', [file('index.html', '<p>')]), {status: 400, body: {error: 'shop.zip has no bin/run, at its top or in its one folder: an app folder starts with it.', step: 'check', said: []}});
-    assert.deepStrictEqual(await rig.call('PUT', rig.path_of('shop'), Buffer.from('<h1>')), {status: 400, body: {error: 'shop.zip: it is an HTML page, not a zip', step: 'check', said: []}});
+    assert.deepStrictEqual(await rig.put('shop', [file('index.html', '<p>')]), {status: 400, body: {error: 'shop.zip has no bin/run', step: 'check', said: []}});
+    assert.deepStrictEqual(await rig.call('PUT', rig.path_of('shop'), Buffer.from('<h1>')), {status: 400, body: {error: 'shop.zip: Not a zip: HTML', step: 'check', said: []}});
     assert.deepStrictEqual(await rig.call('PUT', rig.path_of('shop'), Buffer.alloc(0)), {status: 400, body: {error: 'the body is empty: the zip goes as the body, curl -T notes.zip', step: 'check', said: []}});
-    assert.deepStrictEqual(await rig.put('notes', [file('index.html', '<p>')]), {status: 400, body: {error: 'notes.zip has no bin/run, at its top or in its one folder: an app folder starts with it.', step: 'check', said: []}});
+    assert.deepStrictEqual(await rig.put('notes', [file('index.html', '<p>')]), {status: 400, body: {error: 'notes.zip has no bin/run', step: 'check', said: []}});
     assert.strictEqual((await rig.call('GET', rig.path_of('shop'))).status, 405);
     assert.deepStrictEqual(rig.config_kept().services.map(v => v.name), ['far', 'tool', 'away', 'bare', 'notes']);
     assert.deepStrictEqual(fs.readdirSync(path.dirname(rig.folder_of('notes'))).sort(), ['notes', 'old']);
@@ -115,7 +115,7 @@ test('a name whose container another app left on the machine is refused; one lef
     assert.strictEqual((await rig.call('DELETE', '/api/v1/services/db')).status, 200);
     const container = rig.containers()['serviceman-db'];
     assert.strictEqual(container.running, true, 'docker keeps it');
-    assert.deepStrictEqual(await refused_unread(rig, rig.path_of('db')), {status: 409, body: {error: 'a container named serviceman-db is on vps1 already, left by an app that was there: give this one another name, or take it away first', step: 'check', said: []}});
+    assert.deepStrictEqual(await refused_unread(rig, rig.path_of('db')), {status: 409, body: {error: 'Container serviceman-db already exists on vps1', step: 'check', said: []}});
     assert.deepStrictEqual(rig.containers()['serviceman-db'], container);
 
     // Removed, an app folder leaves its folder and its container, stopped, and the name waits for
@@ -125,7 +125,7 @@ test('a name whose container another app left on the machine is refused; one lef
     const removed = await rig.call('DELETE', '/api/v1/apps/notes');
     assert.strictEqual(removed.status, 200, JSON.stringify(removed.body));
     assert.deepStrictEqual([rig.config_kept().services, rig.containers()['serviceman-notes'].running, fs.existsSync(path.join(rig.folder_of('notes'), 'data'))], [[], false, true]);
-    assert.deepStrictEqual(await refused_unread(rig, rig.path_of('notes')), {status: 409, body: {error: `${rig.folder_of('notes')} on vps1 holds files already, left by an app that was there: give this one another name, or take them away first`, step: 'check', said: []}});
+    assert.deepStrictEqual(await refused_unread(rig, rig.path_of('notes')), {status: 409, body: {error: `Folder in use: ${rig.folder_of('notes')} on vps1`, step: 'check', said: []}});
     fs.rmSync(rig.folder_of('notes'), {recursive: true});
     const again = await rig.put('notes', app_files('Notes 2'));
     assert.strictEqual(again.status, 201, JSON.stringify(again.body));
@@ -133,7 +133,7 @@ test('a name whose container another app left on the machine is refused; one lef
 
     assert.deepStrictEqual((await rig.call('DELETE', '/api/v1/apps/nobody')).status, 404);
     assert.strictEqual((await rig.call('POST', '/api/v1/services', {service: Object.assign({}, db, {name: 'db2', publish: {host: 'db2.localhost', port: 8080}})})).status, 200);
-    assert.deepStrictEqual(await rig.call('DELETE', '/api/v1/apps/db2'), {status: 409, body: {error: 'db2 is no app folder run in an image: it is removed on its page'}});
+    assert.deepStrictEqual(await rig.call('DELETE', '/api/v1/apps/db2'), {status: 409, body: {error: 'db2 is not an app folder'}});
 });
 
 test('a new app that fails says at which step and its last 40 lines, and leaves nothing, always up or not', async function (t) {
@@ -144,11 +144,11 @@ test('a new app that fails says at which step and its last 40 lines, and leaves 
     const quiet = '#!/bin/sh\necho ready\n';
     const ends = [file('bin/configure', quiet), file('bin/run', `${loud}exit 3\n`)];
     const cases = [
-        ['configure', 'on_demand', app_files('x', [file('bin/configure', `${loud}exit 4\n`)]), /^shop: bin\/configure failed — err 30$/, lines],
-        ['build', 'always', app_files('x', [file('bin/configure', quiet), file('bin/build', '#!/bin/sh\necho building\nexit 5\n')]), /^shop: bin\/build failed — code 5$/, ['ready', 'building']],
-        ['start', 'on_demand', ends, /^shop: its program ended \(code 3\) before anything answered/, lines],
-        ['start', 'always', ends, /^shop: its program ended \(code 3\) before anything answered/, lines],
-        ['start', 'on_demand', [file('bin/run', '#!/bin/sh\nexec no-such-program\n')], /^shop: its program ended \(code 127\) before anything answered.* — the command was not found$/, /no-such-program/],
+        ['configure', 'on_demand', app_files('x', [file('bin/configure', `${loud}exit 4\n`)]), /^shop: bin\/configure failed: err 30$/, lines],
+        ['build', 'always', app_files('x', [file('bin/configure', quiet), file('bin/build', '#!/bin/sh\necho building\nexit 5\n')]), /^shop: bin\/build failed: code 5$/, ['ready', 'building']],
+        ['start', 'on_demand', ends, /^shop: exited with code 3 before a response/, lines],
+        ['start', 'always', ends, /^shop: exited with code 3 before a response/, lines],
+        ['start', 'on_demand', [file('bin/run', '#!/bin/sh\nexec no-such-program\n')], /^shop: exited with code 127 before a response(?: on .*)?, command not found$/, /no-such-program/],
     ];
     for (const [step, start, files, error, said] of cases) {
         const failed = await rig.put('shop', files, {start}, token);
@@ -178,7 +178,7 @@ test('one that runs and answers nothing is given up on at its start timeout, wit
     const rig = await app_folder_rig(t, {defaults: {start_timeout: '1s'}});
     const failed = await rig.put('shop', [file('bin/run', '#!/bin/sh\necho listening on the wrong port\nexec sleep 1000\n')]);
     assert.deepStrictEqual([failed.status, failed.body.step, failed.body.said], [502, 'start', ['listening on the wrong port']]);
-    assert.match(failed.body.error, /^nothing answered on 127\.0\.0\.1:\d+ — .* — is publish\.port \(8080\) the port it listens on inside\?$/);
+    assert.match(failed.body.error, /^No response on 127\.0\.0\.1:\d+: .*, check publish\.port \(8080\)$/);
     rig.nothing_left('shop');
 });
 
@@ -204,9 +204,9 @@ test('a new version that fails says why, the app stays the token\'s, and the nex
 
     // Once it is in place, each in the words of what broke
     const cases = [
-        [[file('bin/configure', '#!/bin/sh\necho one\necho two >&2\nexit 4\n')], /bin\/configure failed — two$/],
-        [[file('bin/build', '#!/bin/sh\necho no compiler >&2\nexit 5\n')], /bin\/build failed — no compiler$/],
-        [[file('bin/build', '#!/bin/sh\nexit 5\n')], /bin\/build failed$/],
+        [[file('bin/configure', '#!/bin/sh\necho one\necho two >&2\nexit 4\n')], /bin\/configure failed: two$/],
+        [[file('bin/build', '#!/bin/sh\necho no compiler >&2\nexit 5\n')], /bin\/build failed: no compiler$/],
+        [[file('bin/build', '#!/bin/sh\nexit 5\n')], /bin\/build failed: code 5$/],
     ];
     for (const [more, error] of cases) {
         const failed = await rig.put('shop', app_files('2', more), {}, token);
@@ -215,7 +215,7 @@ test('a new version that fails says why, the app stays the token\'s, and the nex
     }
     const ended = await rig.put('shop', [file('bin/run', '#!/bin/sh\nexit 3\n')], {}, token);
     assert.strictEqual(ended.status, 502);
-    assert.match(ended.body.error, /its program ended \(code 3\) before anything answered/);
+    assert.match(ended.body.error, /exited with code 3 before a response/);
 
     const mended = await rig.put('shop', app_files('3'), {}, token);
     assert.deepStrictEqual([mended.status, mended.body.made], [200, false], JSON.stringify(mended.body));
@@ -243,7 +243,7 @@ test('a program in an image that ends on its way up is told at once, and the nex
     const service = {name: 'both', type: 'shell', remotes: ['vps1', 'vps2'], image: 'node:26-alpine', command: 'bin/run', cwd, publish: {host: 'both.localhost', port: 8080}};
     assert.strictEqual((await rig.call('POST', '/api/v1/services', {service})).status, 200);
     assert.deepStrictEqual(await rig.page_of('both'), [200, 'up on the second']);
-    assert.ok(rig.app.log_lines.some(v => /\[service_start_retry\] service=both instance=1 remote=vps1 reason="both: its program ended \(code 3\) before anything answered on /.test(v)));
+    assert.ok(rig.app.log_lines.some(v => /\[service_start_retry\] service=both instance=1 remote=vps1 reason="both: exited with code 3 before a response on /.test(v)));
     const [instance] = rig.app.service_by_name.both.state.instances;
     assert.deepStrictEqual([instance.remote, instance.phase, instance.ended_starting], ['vps2', 'running', null]);
 });
@@ -254,7 +254,7 @@ test('two calls for one name: one is made, the other is told that one is on its 
     const first = rig.put('shop', slow);
     const begun = path.join(rig.folder_of('shop'), 'begun');
     await rig.until(() => fs.existsSync(begun), 'the first is being configured');
-    const busy = {error: 'shop is taking another zip now: one goes at a time', step: 'check', said: []};
+    const busy = {error: 'Busy: upload in progress', step: 'check', said: []};
     assert.deepStrictEqual(await refused_unread(rig, rig.path_of('shop')), {status: 409, body: busy});
     const page = await rig.call('PUT', '/api/v1/apps/shop', zip_bytes([file('index.html', '<p>')]));
     assert.deepStrictEqual([page.status, page.body.error], [409, busy.error], 'nor an app of files under it');
@@ -266,7 +266,7 @@ test('two calls for one name: one is made, the other is told that one is on its 
     // Both past the look before the zip, the name goes to one of them
     const both = [rig.put('wiki', slow), rig.put('wiki', slow)];
     const over = await Promise.race(both);
-    assert.deepStrictEqual([over.status, over.body], [409, Object.assign({}, busy, {error: 'wiki is taking another zip now: one goes at a time'})]);
+    assert.deepStrictEqual([over.status, over.body], [409, Object.assign({}, busy, {error: 'Busy: upload in progress'})]);
     await rig.until(() => fs.existsSync(path.join(rig.folder_of('wiki'), 'begun')), 'the other is being configured');
     fs.writeFileSync(path.join(rig.folder_of('wiki'), 'go'), '');
     assert.deepStrictEqual((await Promise.all(both)).map(v => v.status).sort(), [201, 409]);
@@ -276,7 +276,7 @@ test('two calls for one name: one is made, the other is told that one is on its 
     fs.rmSync(begun);
     const next = rig.put('shop', slow);
     await rig.until(() => fs.existsSync(begun), 'the new version is being configured');
-    assert.deepStrictEqual(await rig.call('DELETE', '/api/v1/apps/shop'), {status: 409, body: {error: 'shop is taking a zip now: remove it when that is over'}});
+    assert.deepStrictEqual(await rig.call('DELETE', '/api/v1/apps/shop'), {status: 409, body: {error: 'Busy: upload in progress'}});
     fs.writeFileSync(path.join(rig.folder_of('shop'), 'go'), '');
     assert.strictEqual((await next).status, 200);
 
@@ -288,7 +288,7 @@ test('two calls for one name: one is made, the other is told that one is on its 
     await rig.until(() => (rig.app.service_by_name.mine.state.instances[0].phase === 'running'), 'the owner\'s is up');
     fs.writeFileSync(path.join(rig.folder_of('mine'), 'go'), '');
     const failed = await late;
-    assert.deepStrictEqual([failed.status, failed.body.error, failed.body.step], [409, 'mine is taken: pick another name for the app', 'check']);
+    assert.deepStrictEqual([failed.status, failed.body.error, failed.body.step], [409, 'Name mine is taken', 'check']);
     assert.deepStrictEqual(rig.config_kept().services.at(-1), owners);
     assert.match((await rig.page_of('mine'))[1], /hello from serviceman-mine/);
     assert.strictEqual(fs.existsSync(rig.folder_of('mine')), false, 'its own files are gone');
@@ -319,7 +319,7 @@ test('a sender that hangs up before the app is started leaves nothing; from its 
     send.destroy();
     await rig.until(() => (rig.app.files_sending.size === 0), 'it is over');
     rig.nothing_left('shop');
-    assert.ok(rig.app.log_lines.some(v => /\[control_error\] service=shop step=send reason="the sender hung up before shop was started"/.test(v)));
+    assert.ok(rig.app.log_lines.some(v => /\[control_error\] service=shop step=send reason="Upload interrupted"/.test(v)));
 
     // As bin/configure runs, which is heard to its end, and bin/build is not begun
     const configure = sender_of(rig, 'shop', token);
@@ -330,7 +330,7 @@ test('a sender that hangs up before the app is started leaves nothing; from its 
     fs.writeFileSync(path.join(folder, 'go'), '');
     await rig.until(() => (rig.app.files_sending.size === 0), 'it is over');
     rig.nothing_left('shop');
-    assert.ok(rig.app.log_lines.some(v => /\[control_error\] service=shop step=build reason="the sender hung up before shop was started"/.test(v)));
+    assert.ok(rig.app.log_lines.some(v => /\[control_error\] service=shop step=build reason="Upload interrupted"/.test(v)));
 
     // As it starts
     const start = sender_of(rig, 'shop', token);
@@ -361,7 +361,7 @@ test('a machine that goes in the middle fails the step it was at, says what stay
         agent.kill('SIGKILL');
         const failed = await failing;
         assert.deepStrictEqual([failed.status, failed.body.step], [502, step], JSON.stringify(failed.body));
-        const left = ` — left behind, since it could not be taken away: ${(container === '') ? '' : 'its container on vps1, '}${folder} on vps1`;
+        const left = `. Not cleaned up: ${(container === '') ? '' : 'its container on vps1, '}${folder} on vps1`;
         assert.ok(failed.body.error.endsWith(left), failed.body.error);
         assert.deepStrictEqual([rig.config_kept().services, rig.app.services, rig.tokens_kept()[0].apps || [], Array.from(rig.app.files_sending)], [[], [], [], []]);
     }
@@ -369,7 +369,7 @@ test('a machine that goes in the middle fails the step it was at, says what stay
     // Back, it holds what was left, and the next app of the name is told so
     await rig.machine_start('vps1');
     const next = await rig.put('configure', app_files('x'), {}, token);
-    assert.deepStrictEqual([next.status, next.body.error.includes('holds files already, left by an app that was there')], [409, true]);
+    assert.deepStrictEqual([next.status, /^Folder in use: /.test(next.body.error)], [409, true]);
 });
 
 // A request whose body never comes, and the answer it gets all the same: what is wrong with it is

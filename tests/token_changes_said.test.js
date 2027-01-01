@@ -13,11 +13,11 @@ test('a section changed is said by its level, and a choice that is no level by i
     assert.deepStrictEqual(said({}, {}), []);
     assert.deepStrictEqual(said({rights_chosen: ['files_read'], folders: '~/notes'}, {rights_chosen: ['files'], folders: '~/notes'}), ['Files Read → Write']);
     assert.deepStrictEqual(said({}, {rights_chosen: READ_ALL.concat(['terminals', 'forwards_read'])}), ['Machines None → Read', 'Terminals None → Write', 'Forwards None → Read']);
-    assert.deepStrictEqual(said({rights_chosen: READ_ALL}, {rights_chosen: ['status']}), ['Machines Read → Some']);
+    assert.deepStrictEqual(said({rights_chosen: READ_ALL}, {rights_chosen: ['status']}), ['Machines Read → Custom']);
     assert.deepStrictEqual(said({rights_chosen: ['status']}, {rights_chosen: ['status', 'metrics']}), ['right metrics added']);
     assert.deepStrictEqual(said({rights_chosen: ['status']}, {rights_chosen: ['ports']}), ['right status → ports']);
     assert.deepStrictEqual(said({rights_chosen: ['apps', 'app_folders']}, {rights_chosen: ['apps', 'app_folders', 'versions'], services_every: true, apps_own: false}), ['Apps Create → Write']);
-    assert.deepStrictEqual(said({rights_chosen: ['apps']}, {rights_chosen: ['apps'], apps_own: false}), ['apps its own → any']);
+    assert.deepStrictEqual(said({rights_chosen: ['apps']}, {rights_chosen: ['apps'], apps_own: false}), ['apps own → all']);
 });
 
 test('which app folders the new versions are of is said by name', async function () {
@@ -25,9 +25,9 @@ test('which app folders the new versions are of is said by name', async function
     function versions_of(services_chosen, services_every) {
         return {rights_chosen: ['versions'], services_chosen, services_every};
     }
-    assert.deepStrictEqual(said(versions_of(['shop'], false), versions_of(['shop', 'wiki'], false)), ['new versions of wiki added']);
-    assert.deepStrictEqual(said(versions_of([], true), versions_of(['shop', 'wiki'], false)), ['new versions of every app → shop, wiki']);
-    assert.deepStrictEqual(said(versions_of(['shop'], false), versions_of([], false)), ['new versions of shop removed']);
+    assert.deepStrictEqual(said(versions_of(['shop'], false), versions_of(['shop', 'wiki'], false)), ['deploy to wiki added']);
+    assert.deepStrictEqual(said(versions_of([], true), versions_of(['shop', 'wiki'], false)), ['deploy to all app folders → shop, wiki']);
+    assert.deepStrictEqual(said(versions_of(['shop'], false), versions_of([], false)), ['deploy to shop removed']);
 });
 
 test('a folder, what a fence has besides, a machine and the label are said each by itself, and what a level takes with it is not said twice', async function () {
@@ -39,11 +39,11 @@ test('a folder, what a fence has besides, a machine and the label are said each 
     assert.deepStrictEqual(said(files, {rights_chosen: ['files'], folders: '~/wiki'}), ['folder ~/notes → ~/wiki']);
     assert.deepStrictEqual(said(files, {folders: '~/wiki'}), ['Files Write → None']);
     assert.deepStrictEqual(said(fenced, Object.assign({}, fenced, {fence_with: ['ai-box']})), ['internet removed', 'ai-box added']);
-    assert.deepStrictEqual(said(fenced, Object.assign({}, fenced, {rights_chosen: ['terminals'], fence_with: []})), ['Terminals Fenced → Write']);
+    assert.deepStrictEqual(said(fenced, Object.assign({}, fenced, {rights_chosen: ['terminals'], fence_with: []})), ['Terminals Sandboxed → Write']);
     assert.deepStrictEqual(said({remotes_chosen: ['laptop', 'vps1']}, {remotes_chosen: ['laptop']}), ['machine vps1 removed']);
-    assert.deepStrictEqual(said({remotes_chosen: ['laptop']}, {remotes_chosen: ['laptop'], every: true}), ['machines laptop → every one']);
-    assert.deepStrictEqual(said({every: true}, {remotes_chosen: ['laptop', 'vps1', 'vps2', 'server']}), ['machines every one → 4']);
-    assert.deepStrictEqual(said({every: true}, {}), ['machines every one → none']);
+    assert.deepStrictEqual(said({remotes_chosen: ['laptop']}, {remotes_chosen: ['laptop'], every: true}), ['machines laptop → all']);
+    assert.deepStrictEqual(said({every: true}, {remotes_chosen: ['laptop', 'vps1', 'vps2', 'server']}), ['machines all → 4']);
+    assert.deepStrictEqual(said({every: true}, {}), ['machines all → none']);
     assert.deepStrictEqual(said({}, {label: ''}), ['label the notes agent → none']);
 });
 

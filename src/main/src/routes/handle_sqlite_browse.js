@@ -1,4 +1,3 @@
-const path = require('path');
 const send_json = require('../helpers/send_json');
 const sqlite_browse_serve = require('../helpers/sqlite_browse_serve');
 
@@ -14,11 +13,11 @@ async function handle_sqlite_browse(app, req, res, url, name, file, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is offline: ${path.posix.basename(file)} is read again when it is back`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     await sqlite_browse_serve(app, req, res, {remote, file, tail, query: url.searchParams});

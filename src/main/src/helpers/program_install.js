@@ -34,7 +34,7 @@ async function program_install(app, remote, service, force)
     const answer = await ask(app, remote, service, mark, false, secrets, force);
     if (answer.ok === false) {
         log_event(app, 'program_step_end_error', `${format_seconds(Date.now() - time0)} ${log_words(Object.assign({}, words, {reason: last_line(answer.stderr)}))}`);
-        throw new Error(`${service.name}: the ${answer.step} line failed — ${answer.stderr}`);
+        throw new Error(`${service.name}: ${answer.step} failed: ${answer.stderr || `code ${answer.code}`}`);
     }
     log_event(app, 'program_step_end_ok', `${format_seconds(Date.now() - time0)} ${log_words(words)}`);
 }

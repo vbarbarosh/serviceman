@@ -9,12 +9,12 @@ function device_said(remote, device)
     const stands = device_said.stands(remote.machine, device);
     const name = remote.title || remote.name;
     if (stands === 'closed') {
-        return `${name} keeps ${(device === 'gpu') ? 'its video card' : device} closed: its page opens it, or says how`;
+        return `${name}: ${(device === 'gpu') ? 'GPU' : device} is disabled`;
     }
     if (stands === 'none') {
-        return (device === 'gpu') ? `${name} has no video card for an app: it computes on the processor there` : `${name} has no ${device}`;
+        return (device === 'gpu') ? `${name}: no GPU` : `${name}: no ${device}`;
     }
-    return (stands === 'before') ? `the agent on ${name} is from before it gave one: it updates itself within a minute` : '';
+    return (stands === 'before') ? `${name}: agent too old` : '';
 }
 
 // How it stands there: 'open' to apps, 'closed', 'none', 'before' for an agent too old to say, and

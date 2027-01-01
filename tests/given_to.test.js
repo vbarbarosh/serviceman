@@ -12,10 +12,10 @@ async function module_of(name)
 
 // A phone draws a row as a card with no heads over its cells: a name alone on a line would say
 // nothing of what it is
-test('on a phone, a secret and a database say that they were given to whom they name', async function () {
+test('on a phone, a secret and a database say that they are used by whom they name', async function () {
     for (const name of ['secrets_form', 'database_cell']) {
         const component = await module_of(name);
-        assert.match(component.template, /<span class="dt-ph-words[^"]*">given to <\/span>/, name);
+        assert.match(component.template, /<span class="dt-ph-words[^"]*">used by <\/span>/, name);
     }
 });
 
@@ -28,14 +28,14 @@ test('Secrets names who holds each, and says when no service does', async functi
         env: [{service: 'notes', name: 'APP_URL', length: 25}],
     };
     const rows = secrets_form.computed.rows.call(page);
-    assert.deepStrictEqual(rows.map(v => [v.name, v.users]), [['smtp', 'blog, shop'], ['spare', 'no service'], ['STRIPE_KEY', 'shop'], ['APP_URL', 'notes']]);
+    assert.deepStrictEqual(rows.map(v => [v.name, v.users]), [['smtp', ['blog', 'shop']], ['spare', ['none']], ['STRIPE_KEY', ['shop']], ['APP_URL', ['notes']]]);
 });
 
 // A token that reads a repository on GitHub is given to no service, and is no spare one for that
 test('Secrets says of a token what it reads on GitHub, and for whom', async function () {
     const secrets_form = await module_of('secrets_form');
     const [row] = secrets_form.computed.rows.call({global: [{name: 'github-you.tools', length: 93, given_to: [], github: ['lab', 'notes']}], services: [], env: []});
-    assert.deepStrictEqual([row.users, row.question], ['GitHub, for lab, notes', 'Forget it? Without it GitHub gives no new version of lab, notes from a private repository.']);
+    assert.deepStrictEqual([row.users, row.question], [['GitHub: lab', 'GitHub: notes'], 'Delete? No more GitHub updates of lab, notes']);
 });
 
 // Any service could be ticked, and an image given a secret never saw it: only a program is started

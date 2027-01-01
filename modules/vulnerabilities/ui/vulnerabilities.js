@@ -12,7 +12,7 @@ import items_view from '../../items_view.js';
 const vulnerabilities = {
     template: `
 <article class="vulnerabilities">
-    <items-view :base="base" module="vulnerabilities" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" reading="reading… the machine's last Security look" :empty="empty" @answer="answer_read">
+    <items-view :base="base" module="vulnerabilities" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" reading="Loading…" :empty="empty" @answer="answer_read">
         <template #tools="{items, known}">
             <span class="dt-chips">
                 <button v-for="chip of chips_of(items)" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" :title="chip.title" @click="show = chip.value">
@@ -22,12 +22,12 @@ const vulnerabilities = {
             </span>
         </template>
         <template #foot="{items}">
-            <span v-if="((reason === null) && (list_line !== ''))">{{ summary_of(items) }} {{ list_line }}</span>
+            <template v-if="((reason === null) && (list_line !== ''))"><span v-if="(items.length > 0)">{{ summary_of(items) }}</span><span>{{ list_line }}</span></template>
         </template>
         <template #cell-id="{item, more}">
             <code v-if="more">{{ item.id }}</code>
-            <a v-else :href="item.url" target="_blank" rel="noopener" :title="('Ubuntu\\'s page of ' + item.id)"><code>{{ item.id }}</code></a>
-            <span v-if="item.new" class="tag vulnerability-new" title="Found since the problems bar was last closed on this machine">new</span>
+            <a v-else :href="item.url" target="_blank" rel="noopener" title="ubuntu.com"><code>{{ item.id }}</code></a>
+            <span v-if="item.new" class="tag vulnerability-new">new</span>
         </template>
         <template #cell-score="{item}">
             <span :class="{bad: ((item.score !== null) && (item.score >= 9))}">{{ ((item.score === null) ? '—' : item.score) }}</span>
@@ -37,13 +37,13 @@ const vulnerabilities = {
         </template>
         <template #page="{item}">
             <div v-if="(item.stopgap !== null)" class="card">
-                <div class="card-head"><h2>Until the fix, Ubuntu's stopgap</h2></div>
+                <div class="card-head"><h2>Mitigation</h2></div>
                 <div class="card-body vulnerability-text">{{ item.stopgap }}</div>
             </div>
             <div class="card">
-                <div class="card-head"><h2>What it is</h2><a :href="item.url" target="_blank" rel="noopener">Ubuntu's page of it</a></div>
+                <div class="card-head"><h2>Description</h2><a :href="item.url" target="_blank" rel="noopener">ubuntu.com ↗</a></div>
                 <div v-if="(item.description !== null)" class="card-body vulnerability-text">{{ item.description }}</div>
-                <p v-else class="card-body muted">Ubuntu's list says no more of it than this.</p>
+                <p v-else class="card-body muted">No details</p>
             </div>
         </template>
     </items-view>
@@ -62,7 +62,7 @@ const vulnerabilities = {
     },
     computed: {
         empty: function () {
-            return (this.reason === null) ? 'No critical CVE hits this machine, as Ubuntu\'s list says it.' : `Not judged: ${this.reason}.`;
+            return (this.reason === null) ? 'No critical CVEs' : `Not checked: ${this.reason}`;
         },
     },
     methods: {
@@ -81,27 +81,24 @@ const vulnerabilities = {
             if (items.length === 0) {
                 return [];
             }
-            const out = [{value: 'all', label: 'All', count: items.length, title: 'Every critical CVE that hits this machine'}];
+            const out = [{value: 'all', label: 'All', count: items.length, title: ''}];
             const fix = items.filter(fixable).length;
             if (fix > 0) {
-                out.push({value: 'fix', label: 'Fix out', count: fix, title: 'A fix is out: install the updates, or restart into the fixed kernel'});
+                out.push({value: 'fix', label: 'Fix available', count: fix, title: 'Install updates or restart into the fixed kernel'});
             }
             const wait = items.length - fix;
             if (wait > 0) {
-                out.push({value: 'wait', label: 'No fix yet', count: wait, title: 'Ubuntu has no fix out yet, or only Ubuntu Pro has one'});
+                out.push({value: 'wait', label: 'No fix', count: wait, title: 'None from Ubuntu, or Ubuntu Pro only'});
             }
             const fresh = items.filter(v => v.new).length;
             if (fresh > 0) {
-                out.push({value: 'new', label: 'New', count: fresh, title: 'Found since the problems bar was last closed on this machine'});
+                out.push({value: 'new', label: 'New', count: fresh, title: ''});
             }
             return out;
         },
         summary_of: function (items) {
-            if (items.length === 0) {
-                return '';
-            }
             const fix = items.filter(fixable).length;
-            return `${items.length} critical ${(items.length === 1) ? 'CVE hits' : 'CVEs hit'} this machine: ${fix} with a fix out, ${items.length - fix} waiting on Ubuntu.`;
+            return `${items.length} critical ${(items.length === 1) ? 'CVE' : 'CVEs'}, ${fix} fixable`;
         },
     },
 };
@@ -117,8 +114,8 @@ function list_line_of(outcome)
     if ((outcome.list === null) || (outcome.list === undefined) || (outcome.codename === null)) {
         return '';
     }
-    const written = (outcome.list.generated === null) ? '' : `, written ${outcome.list.generated.replace('T', ' ').slice(0, 16)} UTC`;
-    return `Held against Ubuntu's list for ${outcome.codename}${written}; kernel ${outcome.kernel} runs.`;
+    const written = (outcome.list.generated === null) ? '' : `, ${outcome.list.generated.replace('T', ' ').slice(0, 16)} UTC`;
+    return `Ubuntu list ${outcome.codename}${written}; kernel ${outcome.kernel}`;
 }
 
 export default vulnerabilities;

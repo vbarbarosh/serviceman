@@ -3,7 +3,7 @@ import door_routes_said from './door_routes_said.js';
 
 // How a name at a machine's door stands, from what serviceman knows: set aside, answered by no
 // service, its machine away, no door asked for there or one its web server cannot reach, its
-// table not sent, or answering.
+// table not sent, or active.
 //
 //     rule      {service, off}, service '*' for the app whose address a name is
 //     remote    the machine, as the status has it
@@ -13,26 +13,26 @@ import door_routes_said from './door_routes_said.js';
 function door_rule_state(rule, remote, names)
 {
     if (rule.off) {
-        return {tone: 'idle', text: 'set aside', hint: 'Not answered for now: Answer again takes it back'};
+        return {tone: 'idle', text: 'disabled', hint: ''};
     }
     if ((rule.service !== '*') && (names.includes(rule.service) === false)) {
-        return {tone: 'bad', text: 'no such service', hint: `No service is named ${rule.service}`};
+        return {tone: 'bad', text: 'service not found', hint: `No service ${rule.service}`};
     }
     if (remote.phase !== 'online') {
-        return {tone: 'bad', text: 'machine offline', hint: 'Its door goes on with the table it holds; serviceman cannot tell how it answers'};
+        return {tone: 'bad', text: 'machine offline', hint: 'Keeps the last routes'};
     }
     const door = door_of(remote);
     if (door === null) {
-        return {tone: 'busy', text: 'no door yet', hint: 'Its agent has no door: Doors, in Documentation, says how to open one'};
+        return {tone: 'busy', text: 'not set up', hint: 'No socket, see Docs'};
     }
     if (door.mode === '0600') {
-        return {tone: 'busy', text: 'door not open', hint: 'Its door is for the agent\'s own user alone (0600), so its web server cannot reach it: Doors, in Documentation, says how to open it'};
+        return {tone: 'busy', text: 'no access', hint: 'Socket mode 0600, set 0660'};
     }
     const routes = door_routes_said(remote);
     if (routes.tone === 'bad') {
-        return {tone: 'bad', text: 'its table not sent', hint: routes.hint};
+        return {tone: 'bad', text: 'update failed', hint: routes.hint};
     }
-    return {tone: 'run', text: 'answers', hint: routes.text};
+    return {tone: 'run', text: 'active', hint: `Routing: ${routes.text}`};
 }
 
 export default door_rule_state;

@@ -37,7 +37,7 @@ function pool_acquire(app, service, deadline, client)
         if (deadline !== null) {
             waiter.deadline_timer = setTimeout(function () {
                 waiter_drop(state, waiter);
-                const failure = new Error(`the request waited ${Math.round(service.policy.request_timeout_ms/1000)}s for a free instance`);
+                const failure = new Error(`No free instance in ${Math.round(service.policy.request_timeout_ms/1000)}s`);
                 failure.status = 504;
                 reject(failure);
             }, Math.max(0, deadline - Date.now()));

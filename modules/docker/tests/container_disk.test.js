@@ -49,7 +49,7 @@ test('a container as a File Manager disk: list, stat through a link, read a rang
     await disk.mkdir('/app/new/deep');
     await disk.remove('/app/conf');
     assert.deepStrictEqual(engine.cmds.slice(-3), [['mv', '-n', '-T', '--', '/app/a.txt', '/app/conf/a.txt'], ['mkdir', '-p', '--', '/app/new/deep'], ['rm', '-rf', '--', '/app/conf']]);
-    assert.throws(() => disk.remove('/'), /not a thing the File Manager deletes/);
+    assert.throws(() => disk.remove('/'), /^Error: The root folder cannot be deleted$/);
     await assert.rejects(disk.mkdir('/fail'), /mkdir: cannot create/);
     assert.strictEqual((await bytes(disk.tar('/app', ['conf', 'a.txt']))).toString(), 'TARBYTES');
     assert.deepStrictEqual(engine.cmds[engine.cmds.length - 1], ['tar', '-cf', '-', '-C', '/app', '--', 'conf', 'a.txt']);
@@ -60,7 +60,7 @@ test('a container as a File Manager disk: list, stat through a link, read a rang
     await disk.rename('--help', 'x/../-v');
     await disk.mkdir('../-p');
     assert.deepStrictEqual(engine.cmds.slice(-3), [['rm', '-rf', '--', '/-rf'], ['mv', '-n', '-T', '--', '/--help', '/-v'], ['mkdir', '-p', '--', '/-p']]);
-    assert.throws(() => disk.remove('a/..'), /not a thing the File Manager deletes/);
+    assert.throws(() => disk.remove('a/..'), /^Error: The root folder cannot be deleted$/);
     await disk.list('-delete');
     assert.deepStrictEqual(engine.cmds[engine.cmds.length - 1].slice(0, 2), ['find', '/-delete']);
 });
@@ -78,9 +78,9 @@ test('a name carried onto one that is taken in a container is refused in the wor
     // A file, a folder (nothing is moved into it), a link that leads somewhere, and one that
     // leads nowhere, which podman answers with a 404 that still says what it is
     for (const to of ['/app/b.txt', '/app/conf', '/app/link.txt', '/app/nowhere.txt']) {
-        await assert.rejects(disk.rename('/app/a.txt', to), new RegExp(`^Error: ${path.basename(to).replace('.', '\\.')} is there already$`), to);
+        await assert.rejects(disk.rename('/app/a.txt', to), new RegExp(`^Error: ${path.basename(to).replace('.', '\\.')} already exists$`), to);
     }
-    await assert.rejects(disk.rename('/app/conf', '/app/b.txt'), /^Error: b\.txt is there already$/);
+    await assert.rejects(disk.rename('/app/conf', '/app/b.txt'), /^Error: b\.txt already exists$/);
     assert.deepStrictEqual([engine.cmds, JSON.stringify(engine.files)], [[], before]);
 
     // Onto itself there is nothing to do; a free name is mv's, told to replace nothing and to
@@ -99,13 +99,13 @@ test('a name made in a container since the look is left alone by mv, and that is
 
     // busybox, and GNU before 9.2 and since 9.5, leave it alone, say nothing and end with 0
     engine.made = '/app/b.txt';
-    await assert.rejects(disk.rename('/app/a.txt', '/app/b.txt'), /^Error: b\.txt is there already$/);
+    await assert.rejects(disk.rename('/app/a.txt', '/app/b.txt'), /^Error: b\.txt already exists$/);
     assert.deepStrictEqual([engine.files['/app/a.txt'].text, engine.files['/app/b.txt'].text], ['hello', 'made since the look']);
 
     // GNU 9.2 to 9.4 says "not replacing" and ends with 1
     engine.made = '/app/c.txt';
     engine.mv = 'says';
-    await assert.rejects(disk.rename('/app/a.txt', '/app/c.txt'), /^Error: c\.txt is there already$/);
+    await assert.rejects(disk.rename('/app/a.txt', '/app/c.txt'), /^Error: c\.txt already exists$/);
     assert.deepStrictEqual([engine.files['/app/a.txt'].text, engine.files['/app/c.txt'].text], ['hello', 'made since the look']);
 
     // A busybox before 1.34 has no -T and refuses the flag itself: it is asked again without
@@ -156,8 +156,8 @@ test('many files as one tar go to docker as they come, into a folder made first 
     const broken = new stream.PassThrough();
     const sent = disk.write_tar('/app', broken);
     broken.write('half');
-    setTimeout(() => broken.destroy(new Error('the copy was given up before the tar was in')), 50);
-    await assert.rejects(sent, /given up/);
+    setTimeout(() => broken.destroy(new Error('Copy interrupted')), 50);
+    await assert.rejects(sent, /^Error: Copy interrupted$/);
 });
 
 // The part of the Engine API the disk asks for: inspect, exec (its output in docker's frames),

@@ -27,30 +27,32 @@ const authwall_pane = {
 <article id="detail" class="list authwall">
     <page-head category="authwall">
         <template v-if="(walls.length > 0)" #acts>
-            <button type="button" class="primary" @click="click_new_wall"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New wall</button>
+            <button type="button" class="primary" @click="click_new_wall"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New authwall</button>
         </template>
     </page-head>
     <p v-if="(note !== '')" class="muted">{{ note }}</p>
-    <data-table :columns="columns" :rows="rows" row_key="name" :row_class="(row => ((row.edge === '') ? [] : ('dt-' + row.edge)))" :on_row="row_open" framed :total="walls.length" :foot="foot" :empty_icon="ICON" empty_title="No wall yet" empty="A wall is a service, authwall, asked before a name is answered. Add a service called authwall; another then picks it in its Settings, and a name in its row on Addresses.">
+    <data-table :columns="columns" :rows="rows" row_key="name" :row_class="(row => ((row.edge === '') ? [] : ('dt-' + row.edge)))" :on_row="row_open" framed :total="walls.length" :foot="foot" :empty_icon="ICON" empty_title="No authwalls">
         <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add service</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="LOCK_ICON" :name="row.name" :line="row.line" :tone="row.tone"/>
-            <span v-else-if="(column.key === 'guards')" :class="{muted: (row.guards === 'nothing yet')}">{{ row.guards }}</span>
+            <span v-else-if="(column.key === 'guards')" :class="{muted: (row.guards === 'none')}">{{ row.guards }}</span>
             <template v-else-if="(column.key === 'machine')">
-                <button v-if="(row.machine !== null)" type="button" class="link" @click="$emit('remote', row.machine)">{{ row.machine_title }}</button><span v-else :class="{'muted dt-none': (row.machine_title === '—')}">{{ row.machine_title }}</span>
+                <div v-for="machine of row.machines" :key="machine.title">
+                    <button v-if="(machine.name !== null)" type="button" class="link" @click="$emit('remote', machine.name)">{{ machine.title }}</button><span v-else :class="{'muted dt-none': (machine.title === '—')}">{{ machine.title }}</span>
+                </div>
             </template>
             <state-pill v-else-if="(column.key === 'state')" :tone="row.pill_tone" :text="row.pill"/>
         </template>
         <template #actions="{row}">
-            <button v-if="row.service" type="button" @click="$emit('select', row.name)">Its service page</button>
+            <button v-if="row.service" type="button" @click="$emit('select', row.name)">Open service</button>
             <button v-else type="button" @click="$emit('create')">Add service</button>
         </template>
     </data-table>
-    <under-page :at="['new']" name="New wall">
+    <under-page :at="['new']" name="New authwall">
         <wall-form v-if="(base !== null)" :base="base" :names="names" @made="made" @cancel="leave"/>
         <div v-else class="card wall-none">
-            <h1>New wall</h1>
-            <p>{{ wall_default }} is not a docker image serviceman runs, so there is no wall to copy: a team's wall is added as a service of its own.</p>
+            <h1>New authwall</h1>
+            <p>{{ wall_default }}: not a Docker service</p>
             <div class="row-of">
                 <button type="button" class="primary" @click="$emit('create')">Add service</button>
                 <button type="button" @click="leave">Cancel</button>
@@ -73,9 +75,9 @@ const authwall_pane = {
         },
         columns: function () {
             return [
-                {key: 'name', label: 'Wall'},
-                {key: 'guards', label: 'Guards', fold: 2, phone: 'line'},
-                {key: 'machine', label: 'Runs on', fold: 1, phone: 'line'},
+                {key: 'name', label: 'Authwall'},
+                {key: 'guards', label: 'Used by', fold: 2, phone: 'line'},
+                {key: 'machine', label: 'Machine', fold: 1, phone: 'row'},
                 {key: 'state', label: 'Status', phone: 'state'},
             ];
         },
@@ -84,7 +86,7 @@ const authwall_pane = {
         },
         foot: function () {
             const count = this.walls.length;
-            return [{text: `${count} ${(count === 1) ? 'wall' : 'walls'}`, tone: ''}, {text: 'a service picks its wall in its Settings; a name, in its row on Addresses', tone: ''}];
+            return [{text: `${count} ${(count === 1) ? 'authwall' : 'authwalls'}`, tone: ''}];
         },
         // The wall a new one is a copy of: the one a fleet starts with when serviceman runs it as
         // a docker image, or else the first wall that is; null when no wall can be copied
@@ -116,31 +118,27 @@ const authwall_pane = {
             const guards = guards_text(item, every_app);
             const service = this.state.services.find(v => v.name === item.name);
             if (service === undefined) {
-                const who = (item.names > 0) ? 'a name' : 'an app';
-                return {name: item.name, line: `${who} asks it; no service is called so`, tone: 'bad', edge: 'bad', guards, machine: null, machine_title: '—', pill: 'no service', pill_tone: 'bad', service: false};
+                return {name: item.name, line: '', tone: '', edge: 'bad', guards, machines: [{name: null, title: '—'}], pill: 'service not found', pill_tone: 'bad', service: false};
             }
-            const line = (item.team !== '') ? item.team : ((item.name === WALL_NAME) ? 'the wall a fleet starts with' : '');
-            const place = this.machine_of(service);
+            const line = (item.team !== '') ? item.team : ((item.name === WALL_NAME) ? 'default' : '');
             const word = service_state_word(service, this.state.remotes);
             const dot = service_dot(service, this.state.remotes);
             const pill_tone = (service.doing !== null) ? 'busy' : ({running: 'run', failed: 'bad', starting: 'busy', stopping: 'busy'}[dot] || 'idle');
-            return {name: item.name, line, tone: '', edge: ((dot === 'failed') ? 'bad' : ''), guards, machine: place.name, machine_title: place.title, pill: word, pill_tone, service: true};
+            return {name: item.name, line, tone: '', edge: ((dot === 'failed') ? 'bad' : ''), guards, machines: this.machines_of(service), pill: word, pill_tone, service: true};
         },
-        // The machine a wall runs on, linked when it is one of the remotes: {name, title}
-        machine_of: function (service) {
+        // The machines a wall runs on, a link each where it is one of the remotes: [{name, title}]
+        machines_of: function (service) {
             if (service.type === 'files') {
-                return {name: null, title: 'serviceman'};
+                return [{name: null, title: 'serviceman'}];
             }
             const remotes = Array.isArray(service.remotes) ? service.remotes : [];
             if (remotes.length === 0) {
-                return {name: null, title: '—'};
+                return [{name: null, title: '—'}];
             }
-            const more = (remotes.length === 1) ? '' : ` +${remotes.length - 1}`;
-            const found = this.state.remotes.find(v => v.name === remotes[0]);
-            if (found === undefined) {
-                return {name: null, title: remotes[0] + more};
-            }
-            return {name: found.name, title: (found.title || found.name) + more};
+            return remotes.map(function (name) {
+                const found = this.state.remotes.find(v => v.name === name);
+                return (found === undefined) ? {name: null, title: name} : {name, title: found.title || name};
+            }, this);
         },
         // A click on a wall's row opens its service's page; on a wall no service is called so,
         // Add service, its one action, as a phone's card has no ⋯
@@ -152,35 +150,35 @@ const authwall_pane = {
             this.$emit('create');
         },
         click_new_wall: function () {
-            page_under.open(['new'], 'New wall');
+            page_under.open(['new'], 'New authwall');
         },
         leave: function () {
             page_under.leave();
         },
         // Once it is in, it is a row of the table
         made: function (name) {
-            this.note = `${name} is made, a copy of ${this.base}: it starts on its first visit. A service picks it in its Settings; who may sign in is in the Settings of ${name}.`;
+            this.note = `${name} created`;
             page_under.leave();
             this.$emit('saved');
         },
     },
 };
 
-// What a wall stands in front of: every app, services at every address, names of doors;
-// every app · 2 names, or nothing yet
+// What a wall stands in front of: every app, services at every address, domains of machines;
+// all apps, 2 domains, or none
 function guards_text(item, every_app)
 {
     const parts = [];
     if (every_app) {
-        parts.push('every app');
+        parts.push('all apps');
     }
     else if (item.apps > 0) {
         parts.push((item.apps === 1) ? '1 service' : `${item.apps} services`);
     }
     if (item.names > 0) {
-        parts.push((item.names === 1) ? '1 name' : `${item.names} names`);
+        parts.push((item.names === 1) ? '1 domain' : `${item.names} domains`);
     }
-    return (parts.length === 0) ? 'nothing yet' : parts.join(' · ');
+    return (parts.length === 0) ? 'none' : parts.join(', ');
 }
 
 export default authwall_pane;

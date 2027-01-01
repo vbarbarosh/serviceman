@@ -48,7 +48,7 @@ test('one line cannot say what failed, what was stopped or left out: the panel s
     assert.deepStrictEqual(failed.folded, ['over'], 'the row that says why stays');
 
     const stopped = await copies_read([file_of('film.mov', {phase: 'cancelled', size: 300*MB, received: 20*MB})]);
-    assert.ok(stopped.head.endsWith('0 of 1 file · 20.0MB of 300MB · stopped'), stopped.head);
+    assert.ok(stopped.head.endsWith('Stopped · 0 of 1 file · 20.0MB of 300MB'), stopped.head);
     assert.deepStrictEqual(stopped.folded, ['over'], 'its graph has no more to say all the same');
 
     const left = await copies_read([file_of('kit', {kind: 'dir', files: 3, files_done: 3, said: '2 links left out', left: {links: 2, others: 0, unread: 0, names: []}})]);

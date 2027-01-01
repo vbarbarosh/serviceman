@@ -20,8 +20,8 @@ async function docker_folder_start(app, remote, service, slot)
     }
     const found = await docker_folder_upstream(app, remote, service, slot);
     if (found.upstream === null) {
-        const published = (found.ports.length === 0) ? 'it publishes no port' : `it publishes ${found.ports.join(', ')}`;
-        throw new Error(`docker compose in ${service.cwd} runs no container that publishes port ${service.port}: ${published}`);
+        const published = (found.ports.length === 0) ? 'no published port' : `it publishes ${found.ports.join(', ')}`;
+        throw new Error(`No container publishes port ${service.port} in ${service.cwd}: ${published}`);
     }
     return found.upstream;
 }

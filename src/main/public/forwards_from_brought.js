@@ -5,7 +5,8 @@ import brought_said from './brought_said.js';
 // ones kept as written. An empty box is what it says it stands for (brought_said). A forward that
 // comes back as it was read is the file's own, `off` and anything written by hand with it; a new
 // one, or one brought to another machine now, is labelled after the program and the machine,
-// `llm → laptop` (`llm → this host` for serviceman's own), a number added when the label is taken.
+// `llm → laptop` (`llm → serviceman host` for serviceman's own), a number added when the label is
+// taken.
 //
 //     program  {name, machine, port, remotes, tried} as brought_said takes it, and `labels`, the
 //              labels of every forward of the config that is not part of it
@@ -22,7 +23,7 @@ function forwards_from_brought(brought, program)
         // This host, where serviceman runs, is `here`: it listens itself
         const place = (target.remote === null) ? {here: true} : {remote: target.remote};
         const to = Object.assign(place, (target.kind === 'socket') ? {socket: value} : {port: number_or_text(value)});
-        const label = label_kept(target) ? original.label : label_free(`${program.name} → ${(target.remote === null) ? 'this host' : target.remote}`, labels);
+        const label = label_kept(target) ? original.label : label_free(`${program.name} → ${(target.remote === null) ? 'serviceman host' : target.remote}`, labels);
         labels.push(label);
         const forward = {label, service: program.name, from: {remote: program.machine, port: number_or_text(said.port.value)}, to};
         if ((original !== null) && (original.off === true)) {

@@ -58,9 +58,9 @@ test('a forward has a line of its traffic only when something went through', asy
 // lit, with no word of what was missing
 test('a form that needs a machine or a service says what to add first, where there is none', async function () {
     const says = {
-        'forward_form.js': ['No machine yet. A forward brings over what one of them has: add a remote first.'],
-        'mount_form.js': ['No machine yet. A folder is mounted on one of them: add a remote first.'],
-        'door_form.js': ['No machine yet. A door is on one of them: add a remote first.'],
+        'forward_form.js': ['No machines'],
+        'mount_form.js': ['No machines'],
+        'door_form.js': ['No machines'],
         'load_test_form.js': ['No services', 'No machines'],
     };
     const service = {name: 'notes', title: '', type: 'docker', remotes: ['laptop'], publish: {hosts: ['notes.localhost']}};

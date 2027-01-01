@@ -76,7 +76,7 @@ const MESSAGES = {
     ENOTDIR: 'not a folder',
     EISDIR: 'a folder',
     EEXIST: 'there already',
-    ENOTEMPTY: 'the folder is not empty',
+    ENOTEMPTY: 'folder not empty',
     EACCES: 'permission denied',
     EPERM: 'permission denied',
     EROFS: 'read-only',
@@ -434,7 +434,7 @@ async function rename_answer(ctx, reader, posix)
     if (posix === false) {
         const there = await fs.promises.lstat(to).then(() => true, () => false);
         if (there) {
-            throw Object.assign(new Error(`${path.basename(to)} is there already`), {code: 'EEXIST'});
+            throw Object.assign(new Error(`${path.basename(to)} already exists`), {code: 'EEXIST'});
         }
     }
     await fs.promises.rename(from, to);
@@ -474,7 +474,7 @@ function statvfs_send(ctx, id, stat)
 async function setstat(real, attrs)
 {
     if (attrs.uid !== null) {
-        throw Object.assign(new Error('the owner is not changed over this mount'), {code: 'EPERM'});
+        throw Object.assign(new Error('chown not supported on this mount'), {code: 'EPERM'});
     }
     if (attrs.size !== null) {
         await fs.promises.truncate(real, attrs.size);
@@ -490,7 +490,7 @@ async function setstat(real, attrs)
 async function fsetstat(file, attrs)
 {
     if (attrs.uid !== null) {
-        throw Object.assign(new Error('the owner is not changed over this mount'), {code: 'EPERM'});
+        throw Object.assign(new Error('chown not supported on this mount'), {code: 'EPERM'});
     }
     if (attrs.size !== null) {
         await file.truncate(attrs.size);
@@ -506,7 +506,7 @@ async function fsetstat(file, attrs)
 function changes_allowed(ctx)
 {
     if (ctx.read_only) {
-        throw Object.assign(new Error('this mount is read-only'), {code: 'EROFS'});
+        throw Object.assign(new Error('read-only mount'), {code: 'EROFS'});
     }
 }
 
@@ -536,7 +536,7 @@ async function real_of(ctx, name, follow)
 function inside(ctx, real)
 {
     if ((real !== ctx.root) && (real.startsWith(ctx.root + path.sep) === false)) {
-        throw Object.assign(new Error('a link leads out of the folder'), {code: 'EACCES'});
+        throw Object.assign(new Error('symlink outside the folder'), {code: 'EACCES'});
     }
     return real;
 }
@@ -558,7 +558,7 @@ async function fd_inside(ctx, fd)
 function handles_room(ctx)
 {
     if (ctx.handles.size >= HANDLES_MAX) {
-        throw new Error(`${HANDLES_MAX} files and folders are open already`);
+        throw new Error(`too many open files: ${HANDLES_MAX}`);
     }
 }
 

@@ -26,15 +26,15 @@ const METHOD_DEFLATED = 8;
 // What a file given for a zip is instead, by the bytes it starts with
 const ZIP_LOCAL_START = [0x50, 0x4b, 0x03, 0x04];
 const KINDS = [
-    {start: [0x89, 0x50, 0x4e, 0x47], said: 'a PNG picture'},
-    {start: [0xff, 0xd8, 0xff], said: 'a JPEG picture'},
-    {start: [0x47, 0x49, 0x46, 0x38], said: 'a GIF picture'},
-    {start: [0x25, 0x50, 0x44, 0x46], said: 'a PDF'},
-    {start: [0x1f, 0x8b], said: 'a gzip file (.gz, .tar.gz)'},
-    {start: [0x42, 0x5a, 0x68], said: 'a bzip2 file'},
-    {start: [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00], said: 'an xz file'},
-    {start: [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], said: 'a 7z archive'},
-    {start: [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07], said: 'a RAR archive'},
+    {start: [0x89, 0x50, 0x4e, 0x47], said: 'PNG'},
+    {start: [0xff, 0xd8, 0xff], said: 'JPEG'},
+    {start: [0x47, 0x49, 0x46, 0x38], said: 'GIF'},
+    {start: [0x25, 0x50, 0x44, 0x46], said: 'PDF'},
+    {start: [0x1f, 0x8b], said: 'gzip'},
+    {start: [0x42, 0x5a, 0x68], said: 'bzip2'},
+    {start: [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00], said: 'xz'},
+    {start: [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], said: '7z'},
+    {start: [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07], said: 'RAR'},
 ];
 // A tar says so 257 bytes in
 const TAR_MAGIC_AT = 257;
@@ -59,7 +59,7 @@ async function zip_entries(blob)
     const tail_start = Math.max(0, blob.size - END_SEARCH_BYTES);
     const {count, size, offset} = await list_where(blob, tail, tail_start, end);
     if (offset + size > blob.size) {
-        throw new Error('it is a broken zip: its list of files is cut short');
+        throw new Error('Broken zip');
     }
     const list = new DataView(await blob.slice(offset, offset + size).arrayBuffer());
     const names = new TextDecoder();
@@ -67,7 +67,7 @@ async function zip_entries(blob)
     let at = 0;
     for (let i = 0; i < count; i++) {
         if ((at + 46 > list.byteLength) || (list.getUint32(at, true) !== ENTRY_SIGNATURE)) {
-            throw new Error('it is a broken zip: its list of files is cut short');
+            throw new Error('Broken zip');
         }
         const made_on = list.getUint16(at + 4, true) >> 8;
         const flags = list.getUint16(at + 8, true);
@@ -79,7 +79,7 @@ async function zip_entries(blob)
         const comment_bytes = list.getUint16(at + 32, true);
         const attributes = list.getUint32(at + 38, true);
         if (at + 46 + name_bytes + extra_bytes > list.byteLength) {
-            throw new Error('it is a broken zip: its list of files is cut short');
+            throw new Error('Broken zip');
         }
         const name = names.decode(new Uint8Array(list.buffer, list.byteOffset + at + 46, name_bytes));
         const {packed, length, local} = sizes_read(list, at, at + 46 + name_bytes, extra_bytes);
@@ -116,12 +116,12 @@ async function list_where(blob, tail, tail_start, end)
             // Exactly 65535 files in a plain zip
             return {count, size, offset};
         }
-        throw new Error('it is a broken zip64: it has no record of where its list is');
+        throw new Error('Broken zip64');
     }
     const record_at = Number(found.getBigUint64(8, true));
     const record = new DataView(await blob.slice(record_at, record_at + 56).arrayBuffer());
     if ((record.byteLength < 56) || (record.getUint32(0, true) !== END64_SIGNATURE)) {
-        throw new Error('it is a broken zip64: its list is not where it says');
+        throw new Error('Broken zip64');
     }
     return {count: Number(record.getBigUint64(32, true)), size: Number(record.getBigUint64(40, true)), offset: Number(record.getBigUint64(48, true))};
 }
@@ -157,11 +157,11 @@ function sizes_read(list, at, extra_at, extra_bytes)
 async function entry_bytes(blob, entry)
 {
     if ((entry.flags & FLAG_ENCRYPTED) !== 0) {
-        throw new Error(`${entry.name} is encrypted in the zip, which is not read here`);
+        throw new Error(`${entry.name}: encrypted`);
     }
     const head = new DataView(await blob.slice(entry.local, entry.local + 30).arrayBuffer());
     if ((head.byteLength < 30) || (head.getUint32(0, true) !== LOCAL_SIGNATURE)) {
-        throw new Error(`${entry.name} is not where the zip says it is`);
+        throw new Error(`${entry.name}: broken`);
     }
     const start = entry.local + 30 + head.getUint16(26, true) + head.getUint16(28, true);
     const packed = blob.slice(start, start + entry.packed);
@@ -169,7 +169,7 @@ async function entry_bytes(blob, entry)
         return new Uint8Array(await packed.arrayBuffer());
     }
     if (entry.method !== METHOD_DEFLATED) {
-        throw new Error(`${entry.name} is packed with a method not read here: only stored and deflated files are`);
+        throw new Error(`${entry.name}: unsupported compression`);
     }
     const unpacked = packed.stream().pipeThrough(new DecompressionStream('deflate-raw'));
     return new Uint8Array(await new Response(unpacked).arrayBuffer());
@@ -182,23 +182,23 @@ async function entry_bytes(blob, entry)
 function not_zip_said(head)
 {
     if (head.length === 0) {
-        return 'it is empty, not a zip';
+        return 'Empty file';
     }
     if (starts_with(head, ZIP_LOCAL_START)) {
-        return 'it is a zip cut short: the list of its files, kept at its end, is missing';
+        return 'Incomplete zip';
     }
     const kind = KINDS.find(v => starts_with(head, v.start));
     if (kind !== undefined) {
-        return `it is ${kind.said}, not a zip`;
+        return `Not a zip: ${kind.said}`;
     }
     const text = new TextDecoder().decode(head).replace(/^\uFEFF/, '');
     if (text.slice(TAR_MAGIC_AT, TAR_MAGIC_AT + TAR_MAGIC.length) === TAR_MAGIC) {
-        return 'it is a tar archive, not a zip';
+        return 'Not a zip: tar';
     }
     if (RE_HTML_START.test(text)) {
-        return 'it is an HTML page, not a zip';
+        return 'Not a zip: HTML';
     }
-    return 'it is not a zip: it has no list of its files at its end';
+    return 'Not a zip';
 }
 
 function starts_with(head, bytes)

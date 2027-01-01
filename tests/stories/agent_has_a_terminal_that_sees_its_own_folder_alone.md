@@ -6,7 +6,7 @@ he does not want to trust an agent not to look.
 
 ## Expected
 
-On **Tokens** he presses **New token**, and in the line **Terminals** he presses **Fenced** and types
+On **Tokens** he presses **New token**, and in the line **Terminals** he presses **Sandboxed** and types
 the folder, `~/notes`. He ticks the server, and the page asks it: ready to fence its terminals. Were
 something missing there, the page would say what, with the command to run.
 
@@ -15,7 +15,7 @@ does outside. The home beside them is empty: no taxes, no keys. It sees no progr
 nothing on the network. The terminals Otto has open on the server are not in its list, and it can
 neither join nor end them.
 
-In the morning the agent's terminal is among the server's own on the page, marked **fenced**. In the
+In the morning the agent's terminal is among the server's own on the page, marked **sandboxed**. In the
 token's **History** is every line the agent entered, the one that looked for the taxes too.
 
 ## Why

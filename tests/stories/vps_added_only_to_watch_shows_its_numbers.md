@@ -1,7 +1,7 @@
 # VPS added only to watch shows its numbers
 
-Ann has a VPS and only wants to see how it is doing. On **Remotes** she makes a
-**New remote**, `vps1`: the page keeps it with a token of its own and gives her one command to
+Ann has a VPS and only wants to see how it is doing. On **Machines** she makes a
+**New machine**, `vps1`: the page keeps it with a token of its own and gives her one command to
 run there. She runs it on the VPS: it puts the agent into a folder of its own in her home folder,
 `serviceman-agent`, and has systemd keep it up.
 

@@ -20,32 +20,32 @@ import step_frame from './step_frame.js';
 // Emits: made(said), what was answered; cancel
 const app_file_browser_add = {
     template: `
-<step-frame title="A file browser" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the file browser" busy_label="Making…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
+<step-frame title="File browser" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create" busy_label="Creating…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #machine>
-        <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="The machine its files are on">
+        <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="Machine">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === remote)" :disabled="item.away" :title="(item.away ? 'offline' : '')" @click="remote = item.value"/>
         </div>
-        <p v-else class="sf-hint">No machine yet. It runs where an agent is: add a remote first.</p>
+        <p v-else class="sf-hint warn">No machines</p>
     </template>
     <template #folder>
-        <div class="kind-tiles two" role="radiogroup" aria-label="The folder it opens">
+        <div class="kind-tiles two" role="radiogroup" aria-label="Folder">
             <button type="button" role="radio" class="kind-tile" :class="{on: (from === 'kept')}" :aria-checked="(from === 'kept')" @click="from = 'kept'">
                 <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
-                <b>A folder kept for it</b>
-                <span class="muted">made in the agent's data/ on {{ remote || 'that machine' }}, and gone when the agent goes</span>
+                <b>New folder</b>
+                <span class="muted">deleted with the agent</span>
             </button>
             <button type="button" role="radio" class="kind-tile" :class="{on: (from === 'machine')}" :aria-checked="(from === 'machine')" @click="from = 'machine'">
                 <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="FOLDER_ICON"/></span>
-                <b>A folder of the machine</b>
-                <span class="muted">by its full path, never one of the system's own</span>
+                <b>Existing folder</b>
+                <span class="muted">absolute path</span>
             </button>
         </div>
         <div v-if="(from === 'machine')" class="sf-field">
-            <label for="app-new-path">Its path on {{ remote || 'that machine' }}</label>
-            <folder-field id="app-new-path" v-model="path" :base="files_base" :where="remote" none_says="it will be made" use_row full class="sf-mono" :class="{wrong: is_path_wrong}" placeholder="/srv/photos" aria-describedby="app-new-path-hint" :aria-invalid="is_path_wrong" @found="found = $event" @enter="go_on"/>
-            <p id="app-new-path-hint" class="sf-hint" :class="path_says.tone">{{ path_says.text }}</p>
+            <label for="app-new-path">Folder</label>
+            <folder-field id="app-new-path" v-model="path" :base="files_base" :where="remote" none_says="New folder" use_row full class="sf-mono" :class="{wrong: is_path_wrong}" placeholder="/srv/photos" aria-describedby="app-new-path-hint" :aria-invalid="is_path_wrong" @found="found = $event" @enter="go_on"/>
+            <p v-show="(path_says.text !== '')" id="app-new-path-hint" class="sf-hint" :class="path_says.tone">{{ path_says.text }}</p>
         </div>
-        <p class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg><span>Whoever opens it can read, change and delete everything in that folder: put it behind a wall in its Settings.</span></p>
+        <p class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg><span>Anyone with access can delete these files</span></p>
     </template>
     <template #name>
         <app-name-field v-model="name" :wrong="name_wrong" :suffix="suffix" placeholder="files" @enter="go_on"/>
@@ -54,13 +54,13 @@ const app_file_browser_add = {
         <div class="check-rows">
             <div v-for="line of lines" :key="line.key" class="check-row">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/>
-                <span class="cr-text"><span>{{ line.text }}</span><span class="muted">{{ line.note }}</span></span>
-                <button type="button" class="link" @click="step = steps.findIndex(v => (v.key === line.key))">Change</button>
+                <span class="cr-text"><span>{{ line.title }}</span><span class="muted">{{ line.text }}</span></span>
+                <button type="button" class="link" @click="step = steps.findIndex(v => (v.key === line.step))">Change</button>
             </div>
         </div>
     </template>
     <template #summary>
-        <p v-for="line of lines" :key="line.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/><span>{{ line.text }}<template v-if="(line.note !== '')">, {{ line.note }}</template></span></p>
+        <p v-for="line of lines" :key="line.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/><span class="sum-name">{{ line.title }}</span><span>{{ line.text }}</span></p>
     </template>
     <template #note>
         <span class="bad">{{ note }}</span>
@@ -84,12 +84,12 @@ const app_file_browser_add = {
         // The machine, the folder, the name, then Review, which on one page is the summary beside it
         steps: function () {
             const out = [
-                {key: 'machine', name: 'Machine', says: 'serviceman\'s File Manager runs there, as an app of its own.', answer: this.remote},
-                {key: 'folder', name: 'Folder', says: 'It opens on that folder, and never leaves it.', answer: (this.from === 'kept') ? 'kept for it' : this.path},
-                {key: 'name', name: 'Name', says: 'Its address is named after it.', answer: this.name},
+                {key: 'machine', name: 'Machine', answer: this.remote},
+                {key: 'folder', name: 'Folder', answer: (this.from === 'kept') ? 'new folder' : this.path},
+                {key: 'name', name: 'Name', answer: this.name},
             ];
             if (this.mode === 'steps') {
-                out.push({key: 'check', name: 'Review', says: 'It is sent to the machine, and starts on its first visit.', answer: ''});
+                out.push({key: 'check', name: 'Review', answer: ''});
             }
             return out;
         },
@@ -98,12 +98,12 @@ const app_file_browser_add = {
         },
         machine_wrong: function () {
             if (this.tiles.every(v => v.away)) {
-                return 'No machine can run it now: it needs one online';
+                return 'No machine online';
             }
             if (this.tile === null) {
-                return 'A machine first';
+                return 'Machine required';
             }
-            return this.tile.away ? `${this.remote} is offline: another machine` : '';
+            return this.tile.away ? `${this.remote} is offline` : '';
         },
         files_base: function () {
             return remote_fs_base(this.remote);
@@ -115,10 +115,14 @@ const app_file_browser_add = {
             if ((this.from === 'machine') && (this.path_found !== null) && (this.path_found.tone === 'bad')) {
                 return this.path_found.text;
             }
-            return ((this.from === 'kept') || this.path.startsWith('/')) ? '' : 'A full path, like /srv/photos';
+            return ((this.from === 'kept') || this.path.startsWith('/')) ? '' : 'Absolute path: /srv/photos';
         },
         path_says: function () {
-            return this.is_path_wrong ? {text: this.path_wrong, tone: 'bad'} : (this.path_found || {text: 'made when it is not there', tone: ''});
+            if (this.is_path_wrong) {
+                return {text: this.path_wrong, tone: 'bad'};
+            }
+            const is_new = (this.found !== null) && (this.found.path === this.path) && (this.found.is === 'none');
+            return this.path_found || {text: is_new ? 'New folder' : '', tone: ''};
         },
         // Said in red once something is typed; an empty one is said beside Next
         is_path_wrong: function () {
@@ -138,13 +142,13 @@ const app_file_browser_add = {
             const wait = this.waits.find(v => ((this.mode === 'page') || (key === 'check') || (v.key === key)));
             return (wait === undefined) ? {ok: true, why: ''} : {ok: false, why: wait.text};
         },
-        // What it comes to, a line a step
+        // What it comes to, a name and its value a line, each with the step that changes it
         lines: function () {
-            const is_kept = (this.from === 'kept');
             return [
-                {key: 'machine', icon: (this.tile === null) ? ICONS.machine : this.tile.icon, text: (this.remote === '') ? 'No machine yet' : `Runs on ${this.remote}`, note: 'by node, which its agent runs on'},
-                {key: 'folder', icon: ICONS.folder, text: is_kept ? 'A folder kept for it' : (this.path || 'No path yet'), note: is_kept ? 'in the agent\'s data/ there' : 'made when it is not there'},
-                {key: 'name', icon: ICONS.name, text: this.name || 'No name yet', note: (this.name === '') ? '' : `opens at ${app_host_of(this.name, this.suffix)}`},
+                {key: 'machine', step: 'machine', icon: (this.tile === null) ? ICONS.machine : this.tile.icon, title: 'Machine', text: this.remote || 'None'},
+                {key: 'folder', step: 'folder', icon: ICONS.folder, title: 'Folder', text: (this.from === 'kept') ? 'New folder' : (this.path || 'None')},
+                {key: 'name', step: 'name', icon: ICONS.name, title: 'Name', text: this.name || 'None'},
+                {key: 'address', step: 'name', icon: ICONS.address, title: 'Address', text: (this.name === '') ? 'None' : app_host_of(this.name, this.suffix)},
             ];
         },
     },
@@ -189,6 +193,7 @@ const ICONS = {
     machine: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
     folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
     name: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+    address: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
 };
 
 export default app_file_browser_add;

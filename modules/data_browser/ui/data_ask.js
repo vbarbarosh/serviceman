@@ -8,7 +8,7 @@ async function data_ask(base, method, door, body)
     const answer = await fetch(`${base}/${door}`, {method, cache: 'no-store', body: (body === undefined) ? undefined : JSON.stringify(body)});
     const out = await answer.json().catch(() => ({}));
     if (answer.ok === false) {
-        throw Object.assign(new Error(out.error || `serviceman answered ${answer.status}`), {answer: out});
+        throw Object.assign(new Error(out.error || `HTTP ${answer.status}`), {answer: out});
     }
     return out;
 }

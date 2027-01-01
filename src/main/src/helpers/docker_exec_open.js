@@ -42,7 +42,7 @@ function api_json(connect, method, path, value)
                     resolve((text === '') ? {} : JSON.parse(text));
                 }
                 catch {
-                    reject(new Error(`docker answered ${answer.statusCode} with what is no JSON`));
+                    reject(new Error(`Docker: invalid response, HTTP ${answer.statusCode}`));
                 }
             });
         });

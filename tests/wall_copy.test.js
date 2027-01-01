@@ -81,5 +81,5 @@ test('a copy is a config serviceman takes beside the first wall', function () {
 
 test('only a wall serviceman runs as a docker image can be copied', function () {
     const external = {name: 'authwall', type: 'external', publish: {host: 'authwall.localhost'}, upstream: '127.0.0.1:3200'};
-    assert.throws(() => wall_copy(external, {name: 'authwall-team-a', title: '', user: null}, 'localhost'), v => (v.status === 400) && /not a docker image serviceman runs/.test(v.message));
+    assert.throws(() => wall_copy(external, {name: 'authwall-team-a', title: '', user: null}, 'localhost'), v => (v.status === 400) && /^Not a docker image: authwall$/.test(v.message));
 });

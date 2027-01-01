@@ -39,7 +39,7 @@ describe('Program told the wrong port says the right one and a press takes it | 
         await rig.until(async () => (await status_of(rig, 'recipes')).instances[0].listens !== null, 'its page says where it listens');
         const view = await status_of(rig, 'recipes');
         assert.strictEqual(view.phase, 'starting', 'long before the start gives up');
-        assert.deepStrictEqual(view.instances[0].listens, {text: `it listens on ${port}, not on ${told}`, ports: [port]});
+        assert.deepStrictEqual(view.instances[0].listens, {text: `listening on ${port}, not on ${told}`, ports: [port]});
 
         // The button, its requests sent as the page sends them
         const before = globalThis.fetch;

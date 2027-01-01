@@ -13,7 +13,7 @@ async function database_sample_files(app, engine, name)
 {
     const sample = (database_samples[engine] === undefined) ? undefined : database_samples[engine][name];
     if (sample === undefined) {
-        throw new Error(`no sample called ${JSON.stringify(name)} for ${engine}`);
+        throw new Error(`No sample ${JSON.stringify(name)} for ${engine}`);
     }
     const out = [];
     for (const item of sample.files) {
@@ -29,7 +29,7 @@ async function database_sample_files(app, engine, name)
             fs.renameSync(`${file}.new`, file);
         }
         if (sha256_of(bytes) !== item.sha256) {
-            throw new Error(`${sample.label}'s ${path.basename(item.url)} kept in ${file} is not the one pinned: remove it and try again`);
+            throw new Error(`Checksum mismatch: ${file}, delete it and retry`);
         }
         out.push({name: path.basename(item.url), bytes});
     }
@@ -43,15 +43,15 @@ async function fetched(sample, item)
         answer = await fetch(item.url, {signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)});
     }
     catch (error) {
-        throw new Error(`${sample.label} could not be fetched from ${item.url}: ${error.message}`);
+        throw new Error(`Failed to download ${item.url}: ${error.message}`);
     }
     if (answer.ok === false) {
-        throw new Error(`${sample.label} could not be fetched from ${item.url}: ${answer.status}`);
+        throw new Error(`Failed to download ${item.url}: ${answer.status}`);
     }
     const bytes = Buffer.from(await answer.arrayBuffer());
     const sum = sha256_of(bytes);
     if (sum !== item.sha256) {
-        throw new Error(`${sample.label} at ${item.url} is not the one pinned: its sha256 is ${sum}, not ${item.sha256}`);
+        throw new Error(`Checksum mismatch: ${item.url}, ${sum} instead of ${item.sha256}`);
     }
     return bytes;
 }

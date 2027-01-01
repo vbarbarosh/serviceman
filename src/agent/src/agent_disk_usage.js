@@ -237,10 +237,10 @@ async function count_run(count, options)
     count.deleted = (answer.deleted === undefined) ? null : answer.deleted;
     const root = count.tree.root;
     if (answer.killed) {
-        return new Error(`counting ${count.folder} took longer than ${agent_du.DU_TIMEOUT_MS/60000} minutes: open a folder further down`);
+        return new Error(`Timeout after ${agent_du.DU_TIMEOUT_MS/60000} min: ${count.folder}`);
     }
     if (root === null) {
-        return new Error(`du could not count ${count.folder}: ${answer.stderr.split('\n')[0] || 'it said nothing'}`);
+        return new Error(`du failed on ${count.folder}: ${answer.stderr.split('\n')[0] || 'no output'}`);
     }
     tree_trusted(count.tree);
     for (const part of count.parts) {
@@ -257,7 +257,7 @@ async function count_run(count, options)
         });
         count.unread.push(...unread_of(one.stderr));
         if (one.killed) {
-            return new Error(`counting ${part} took longer than ${agent_du.DU_TIMEOUT_MS/60000} minutes: open a folder further down`);
+            return new Error(`Timeout after ${agent_du.DU_TIMEOUT_MS/60000} min: ${part}`);
         }
         if (tree.root !== null) {
             tree_trusted(tree);

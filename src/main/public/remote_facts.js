@@ -69,8 +69,8 @@ function read_fact(view, charts, label)
     const last = (spark === null) ? null : charts.points.findLast(v => (of(v) !== null));
     const range = CHARTS_RANGES.find(v => v.value === charts.range);
     const said = (range === undefined) ? charts.range : range.said;
-    const when = dim ? `the ${said} before ${clock_of(charts.until)}` : `the last ${said}`;
-    const span = (spark === null) ? 'nothing measured' : span_said(spark, size, last);
+    const when = dim ? `${said} before ${clock_of(charts.until)}` : `last ${said}`;
+    const span = (spark === null) ? 'no data' : span_said(spark, size, last);
     return {
         label,
         value: value_said(value, size, point),
@@ -78,7 +78,7 @@ function read_fact(view, charts, label)
         whole: (size !== null),
         share: (value === null) ? null : value/100,
         dim,
-        title: `${label}${(label === 'Disk') ? ', all its disks together' : ''}, ${when}: ${span} (its lines at ${lines_said(size, last)})`,
+        title: `${label}, ${when}: ${span}`,
         spark: (spark === null) ? SPARK_EMPTY : spark,
     };
 }
@@ -123,17 +123,6 @@ function span_said(spark, size, point)
     return (least.match(unit)[0] === most.match(unit)[0]) ? `${least.replace(unit, '')} to ${most}` : `${least} to ${most}`;
 }
 
-// Where a chart's dashed lines stand, the top and the middle: 100% and 50%, or a size's whole
-// and its half
-function lines_said(size, point)
-{
-    if ((size === null) || (point === null)) {
-        return '100% and 50%';
-    }
-    const whole = size.whole(point);
-    return `${size_short(whole)} and ${size_short(whole/2)}`;
-}
-
 // Whether a reading is drawn: that of a machine away only when it ends where it went
 function charts_drawn(view, charts)
 {
@@ -161,7 +150,7 @@ function said_facts(view)
     const disk_total = (disks === null) ? machine.disk.total : disks.total;
     const disk_used = (disks !== null) ? disks.used : ((shares.disk === null) ? null : machine.disk.total - machine.disk.free);
     const at = ((online === false) && (view.left_at !== null)) ? `at ${clock_of(view.left_at)}` : '';
-    const title = online ? 'the whole machine, now' : 'the last it said, before it went away';
+    const title = online ? 'Now' : 'Last known';
     return [
         {label: 'CPU', value: percent(shares.cpu), small: online ? '' : at, share: shares.cpu, dim: (online === false), title},
         {label: 'Memory', value: size_said(mem_used), small: (mem.total > 0) ? `of ${size_short(mem.total)}` : '', whole: true, share: shares.memory, dim: (online === false), title},

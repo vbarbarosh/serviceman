@@ -27,9 +27,9 @@ const RE_PRUNE = /^\/(images|volumes|networks)\/prune$/;
 
 // What a prune says when it finds nothing to take
 const PRUNE_NOTHING = {
-    images: 'nothing to remove: every image is in use, or kept read-only',
-    volumes: 'nothing to remove: every volume is mounted by a container',
-    networks: 'nothing to remove: every network has a container on it, or is built in',
+    images: 'No unused images',
+    volumes: 'No unused volumes',
+    networks: 'No unused networks',
 };
 
 // How long a read of the disk waits for the host's counts of folders (the containers' logs,
@@ -53,12 +53,12 @@ const PROJECT_STEPS = {
 };
 
 // What a page calls each long action while it runs, and after a reload
-const PROJECT_TITLES = {update: 'update', recreate: 'down and up', free: 'free space'};
+const PROJECT_TITLES = {update: 'update', recreate: 'recreate', free: 'free space'};
 const PRUNE_TITLES = {
-    'images': 'Removing dangling images',
-    'images-all': 'Removing unused images',
-    'volumes': 'Removing unused volumes',
-    'networks': 'Removing unused networks',
+    'images': 'Prune dangling images',
+    'images-all': 'Prune unused images',
+    'volumes': 'Prune unused volumes',
+    'networks': 'Prune unused networks',
 };
 
 // The labels compose puts on every container it makes
@@ -163,7 +163,7 @@ async function docker_serve(req, res, options)
         await store_prune(ctx, res, prune[1], url.searchParams.get('all') === '1');
         return;
     }
-    send_json(res, 404, {error: `no such door: ${url.pathname}`});
+    send_json(res, 404, {error: `Not found: ${url.pathname}`});
 }
 
 function own_none()
@@ -212,11 +212,11 @@ async function disk_serve(ctx, res)
     }
     containers = containers.filter(v => (is_helper(v) === false) && id_valid(v.Id));
     const deadline = began + DU_WAIT_MS;
-    let logs = {error: 'this host does not count folders'};
+    let logs = {error: 'Disk usage not supported'};
     const folders = new Map();
     if (ctx.du !== undefined) {
         const logs_at = docker_disk.logs_folder(info, version);
-        const counted = (logs_at === null) ? {error: 'docker did not say where it keeps its files'} : await du_by(ctx, logs_at, deadline);
+        const counted = (logs_at === null) ? {error: 'Docker root folder unknown'} : await du_by(ctx, logs_at, deadline);
         logs = (counted.error === undefined) ? {sizes: docker_disk.log_sizes(counted)} : {error: counted.error};
         // A project's folder as its containers' labels say it, the root of the disk aside
         const dirs = new Set(containers.map(v => labels_of(v)[LABEL_DIR]).filter(v => (typeof v === 'string') && path.posix.isAbsolute(v) && (path.posix.resolve(v) !== '/')));
@@ -248,7 +248,7 @@ async function du_by(ctx, folder, deadline)
 {
     const left = deadline - Date.now();
     // What it answers while the count goes on
-    const out = {error: `${folder} is still being counted: Read again in a while`};
+    const out = {error: `Still counting: ${folder}`};
     if (left <= 0) {
         return out;
     }
@@ -263,12 +263,12 @@ async function du_by(ctx, folder, deadline)
         }
         const unread = Array.isArray(counted.unread) ? counted.unread : [];
         if (unread.includes(folder)) {
-            return {error: `only root may read ${folder}`};
+            return {error: `Root only: ${folder}`};
         }
         return {total: counted.total, folders: Array.isArray(counted.folders) ? counted.folders : [], unread};
     }
     catch (error) {
-        return {error: /permission denied/i.test(error.message) ? `only root may read ${folder}` : error.message};
+        return {error: /permission denied/i.test(error.message) ? `Root only: ${folder}` : error.message};
     }
     finally {
         clearTimeout(timer);
@@ -455,7 +455,7 @@ async function image_ensure(ctx, image)
     }
     const failed = text.split('\n').map(v => v.trim().startsWith('{') ? JSON.parse(v) : {}).find(v => v.error);
     if ((pulled.statusCode !== 200) || (failed !== undefined)) {
-        throw new Error(`${image} could not be pulled: ${(failed === undefined) ? `docker answered ${pulled.statusCode}` : failed.error}`);
+        throw new Error(`Failed to pull ${image}: ${(failed === undefined) ? `docker answered ${pulled.statusCode}` : failed.error}`);
     }
 }
 
@@ -571,7 +571,7 @@ async function image_pull(ctx, res, id)
         return;
     }
     if (tag === undefined) {
-        send_json(res, 404, {error: 'an image is pulled again under its name, and this one has none'});
+        send_json(res, 404, {error: 'Image has no name'});
         return;
     }
     const at = tag.lastIndexOf(':');
@@ -715,7 +715,7 @@ async function project_do(ctx, res, project, action)
         return;
     }
     if (found === null) {
-        send_json(res, 404, {error: `no container says it is of compose project ${project}, with the folder it came from`});
+        send_json(res, 404, {error: `No folder known for compose project ${project}`});
         return;
     }
     // The old images are found before down, while its containers still say which images they
@@ -810,8 +810,8 @@ async function project_running(ctx, project)
 async function old_remove(ctx, progress, old)
 {
     if (old.length === 0) {
-        progress_say(progress, {text: 'no old image: every image of its repositories is one a container runs'});
-        return 'no old image to remove';
+        progress_say(progress, {text: 'No old images'});
+        return 'No old images';
     }
     const total = old.reduce((sum, v) => sum + v.size, 0);
     let done = 0;
@@ -938,11 +938,11 @@ function engine_missed(error)
     const [, code, at] = /^connect (ENOENT|ECONNREFUSED|EACCES) (.+)$/.exec(error.message) || [];
     switch (code) {
     case 'ENOENT':
-        return new Error(`this machine has no docker, ${at} is not there`);
+        return new Error(`Docker not installed: no ${at}`);
     case 'ECONNREFUSED':
-        return new Error(`docker does not run on this machine, nothing answers at ${at}`);
+        return new Error(`Docker is not running: ${at}`);
     case 'EACCES':
-        return new Error(`the agent may not use docker on this machine: its user may not open ${at}`);
+        return new Error(`No access to Docker: ${at}`);
     default:
         return error;
     }
@@ -961,7 +961,7 @@ async function engine_json(connect, pathname)
 function engine_said(answer)
 {
     try {
-        return `docker answered ${answer.status}: ${JSON.parse(answer.body).message}`;
+        return `Docker: HTTP ${answer.status}, ${JSON.parse(answer.body).message}`;
     }
     catch {
         return `docker answered ${answer.status}`;
@@ -977,7 +977,7 @@ function body_read(req, limit_bytes)
         req.on('data', function (chunk) {
             size += chunk.length;
             if (size > limit_bytes) {
-                reject(new Error(`the body is above ${limit_bytes} bytes`));
+                reject(new Error(`Body too large: over ${limit_bytes} bytes`));
                 req.destroy();
                 return;
             }

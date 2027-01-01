@@ -15,7 +15,7 @@ test('Let machines join: the tags and the name step by step, then the command to
     // Not a tag: Next waits, with its reason
     page.tags = 'gpu, e!';
     page.keydown_enter();
-    assert.deepStrictEqual([page.step, page.step_ok], [0, {ok: false, why: 'e! is no tag: small letters, digits, - and _'}]);
+    assert.deepStrictEqual([page.step, page.step_ok], [0, {ok: false, why: 'Bad tag e!: a-z 0-9 - _'}]);
 
     // As a service writes it, twice, in capitals: one tag each
     page.tags = '#GPU gpu, eu';
@@ -33,22 +33,22 @@ test('Let machines join: the tags and the name step by step, then the command to
 test('Machines may join: what is typed is not what a machine meets until Save, and none join once that is asked', async function (t) {
     const page = await form_of(JOIN);
     const sent = joins_taken(t);
-    assert.deepStrictEqual([page.changed, page.steps.map(v => v.name), page.token_line], [false, ['Tags', 'Name', 'Token'], 'the token stays as it is']);
+    assert.deepStrictEqual([page.changed, page.steps.map(v => v.name), page.token_line], [false, ['Tags', 'Name', 'Token'], 'Token unchanged']);
 
     page.click_another_one();
     page.prefix = 'fleet-';
-    assert.deepStrictEqual([page.changed, page.token_line, page.command.includes(TOKEN)], [true, 'another token: the one before lets no machine in', true]);
+    assert.deepStrictEqual([page.changed, page.token_line, page.command.includes(TOKEN)], [true, 'New token, the old is revoked', true]);
 
     page.token = 'short';
     await page.save();
-    assert.deepStrictEqual([sent, page.bad, page.note], [[], true, 'At least 16 characters: Another one makes a good one']);
+    assert.deepStrictEqual([sent, page.bad, page.note], [[], true, 'At least 16 characters']);
 
     page.token = 'f'.repeat(16);
     await page.save();
-    assert.deepStrictEqual([sent, page.note, page.changed, page.command.includes('f'.repeat(16))], [[{token: 'f'.repeat(16), tags_allowed: ['gpu'], name_prefix: 'fleet-'}], 'saved', false, true]);
+    assert.deepStrictEqual([sent, page.note, page.changed, page.command.includes('f'.repeat(16))], [[{token: 'f'.repeat(16), tags_allowed: ['gpu'], name_prefix: 'fleet-'}], 'Saved', false, true]);
 
     await page.click_let_none_join();
-    assert.deepStrictEqual([sent[1], page.kept, page.mode_now, page.tags, page.token.length, page.note], [null, null, 'steps', 'gpu', 64, 'no machine can add itself now']);
+    assert.deepStrictEqual([sent[1], page.kept, page.mode_now, page.tags, page.token.length, page.note], [null, null, 'steps', 'gpu', 64, 'Joining disabled']);
 });
 
 test('Let machines join: a refusal says why, and an answer that never came back is looked for', async function (t) {
@@ -79,7 +79,7 @@ test('Let machines join: a refusal says why, and an answer that never came back 
         t.mock.timers.tick(600);
     }
     await saving;
-    assert.deepStrictEqual([page.note, page.bad, page.kept.name_prefix, page.emitted], ['saved', false, 'fleet-', [['saved']]]);
+    assert.deepStrictEqual([page.note, page.bad, page.kept.name_prefix, page.emitted], ['Saved', false, 'fleet-', [['saved']]]);
 });
 
 async function form_of(join)

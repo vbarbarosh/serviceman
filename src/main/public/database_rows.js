@@ -19,13 +19,13 @@ function database_rows(servers, engines)
         const state = database_state(server);
         const base = {server: server.name, icon: DATABASE_ICON, engine: database_engine_text(server, engines), machine: server.title, dot: state.dot, state: state.word, bad: state.bad, busy: (server.phase === 'starting'), detail: state.detail};
         if (server.databases.length === 0) {
-            const aside = ((server.phase === 'up') && server.online) ? 'no database in it yet' : 'a server';
+            const aside = ((server.phase === 'up') && server.online) ? 'empty server' : 'server';
             out.push(Object.assign({}, base, {key: `${server.name}/`, database: '', name: server.name, aside, size: '—', apps: [], no_apps: '—'}));
             continue;
         }
         for (const database of server.databases) {
             const aside = (server.engine === 'couchdb') ? `${database.tables} ${(database.tables === 1) ? 'user' : 'users'}` : '';
-            out.push(Object.assign({}, base, {key: `${server.name}/${database.name}`, database: database.name, name: database.name, aside, size: database_size(database.bytes), apps: database.apps, no_apps: 'no app yet'}));
+            out.push(Object.assign({}, base, {key: `${server.name}/${database.name}`, database: database.name, name: database.name, aside, size: database_size(database.bytes), apps: database.apps, no_apps: '—'}));
         }
     }
     return out;

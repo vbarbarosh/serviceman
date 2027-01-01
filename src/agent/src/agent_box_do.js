@@ -39,7 +39,7 @@ async function agent_box_do(options, params)
     if (params.action === 'remove') {
         // Whatever it is asked: root's rm is the one that would not be stopped by anything
         if ([os.homedir(), agent_dir()].some(v => (v === source) || v.startsWith(`${source}/`))) {
-            throw new Error(`${source} holds the home of this machine's agent, and is not deleted`);
+            throw new Error(`Not deleted: ${source} holds the agent`);
         }
         await box_run(options, {source: path.dirname(source), write: true, argv: ['rm', '-rf', '--', path.join(agent_box_argv.INSIDE, path.basename(source))]});
         return {};

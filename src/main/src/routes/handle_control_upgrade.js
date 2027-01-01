@@ -200,25 +200,25 @@ async function shell_join(app, client, name, slot)
 {
     const service = app.service_by_name[name];
     if (service === undefined) {
-        throw new Error(`no service named ${name}`);
+        throw new Error(`No service named ${name}`);
     }
     if (service.type !== 'docker') {
-        throw new Error(`a ${service.type} service has no container of its own to enter`);
+        throw new Error(`No container`);
     }
     const instance = service.state.instances.find(v => v.slot === slot);
     if ((instance === undefined) || (instance.phase !== 'running')) {
-        throw new Error(`${service.name} is not running — start it first`);
+        throw new Error(`${service.name} is not running`);
     }
     const remote = remote_from_instance(app, service, instance);
     const connect = docker_exec_connect(app, remote);
     const container_name = docker_container_name(service, slot);
     if (container_name === null) {
-        throw new Error(`${service.name} runs no container that publishes port ${service.port} — start it again`);
+        throw new Error(`No container publishes port ${service.port}`);
     }
     const exec = await docker_exec_open(connect, container_name, {cols: 80, rows: 24});
     log_event(app, 'shell_begin', {service: service.name, instance: slot, container: container_name, remote: remote.name});
     terminal_attach(client, exec.stream, {
-        note: `a shell in ${container_name} on remote ${remote.name}`,
+        note: `Container ${container_name} on ${remote.name}`,
         resize: function (size) {
             docker_exec_resize(connect, exec.id, size);
         },
@@ -235,10 +235,10 @@ async function container_join(app, client, name, container)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        throw new Error(`no remote named ${name}`);
+        throw new Error(`No machine named ${name}`);
     }
     if (remote.state.phase !== 'online') {
-        throw new Error(`${name} is not connected`);
+        throw new Error(`${name} is offline`);
     }
     if (/^[0-9a-f]{12,64}$/.test(container) === false) {
         throw new Error(`${JSON.stringify(container)} is not a container id`);
@@ -247,7 +247,7 @@ async function container_join(app, client, name, container)
     const exec = await docker_exec_open(connect, container, {cols: 80, rows: 24});
     log_event(app, 'shell_begin', {remote: remote.name, container: container.slice(0, 12)});
     terminal_attach(client, exec.stream, {
-        note: `a shell in container ${container.slice(0, 12)} on ${remote.name}`,
+        note: `Container ${container.slice(0, 12)} on ${remote.name}`,
         resize: function (size) {
             docker_exec_resize(connect, exec.id, size);
         },
@@ -272,19 +272,19 @@ async function machine_join(app, client, name, term, size, joiner)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        throw new Error(`no remote named ${name}`);
+        throw new Error(`No machine named ${name}`);
     }
     if (remote.state.phase !== 'online') {
-        throw new Error(`${name} is not connected`);
+        throw new Error(`${name} is offline`);
     }
     // An agent from before machine shells dies on a stream target it does not know — asking it
     // would cost the whole link, and every service it carries with it
     if (remote_can(remote, 'machine_shell') === false) {
-        throw new Error(`the agent on ${name} is from before machine shells — its page says how it updates`);
+        throw new Error(`Agent on ${name} is outdated`);
     }
     // An older agent would open a plain shell for a terminal it was asked to keep
     if ((term !== null) && (remote_can(remote, 'term_list') === false)) {
-        throw new Error(`the agent on ${name} is from before kept terminals — its page says how it updates`);
+        throw new Error(`Agent on ${name} is outdated`);
     }
     if ((term !== null) && (term_name_valid(term) === false)) {
         throw new Error(`a terminal name is letters, digits, - and _, at most 64 of them: ${JSON.stringify(term)}`);
@@ -292,7 +292,7 @@ async function machine_join(app, client, name, term, size, joiner)
     const fence = (joiner === null) ? null : token_fence(joiner.token);
     const before = (fence === null) ? null : fence_before(remote, fence);
     if (before !== null) {
-        throw new Error(`the agent on ${name} is from before ${before} — its page says how it updates`);
+        throw new Error(`Agent on ${name} is outdated`);
     }
     if (fence !== null) {
         // Made or refused by a call of its own, whose answer says why: a stream that ends does not
@@ -324,7 +324,7 @@ async function machine_join(app, client, name, term, size, joiner)
         size: (size === null) ? term_size_read(app, remote, term) : size,
     });
     terminal_attach(client, (record === null) ? stream : record.stream, {
-        note: (term === null) ? `a shell on ${remote.name}, as the user its agent runs as` : `the terminal ${term} on ${remote.name}: it keeps running when this page closes`,
+        note: (term === null) ? `Shell on ${remote.name}` : `Terminal ${term} on ${remote.name}`,
         resize: function (size) {
             const promise = remote_call(app, remote, 'shell_resize', {id: stream.id, cols: size.cols, rows: size.rows});
 

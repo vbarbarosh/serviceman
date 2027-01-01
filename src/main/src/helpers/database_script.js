@@ -41,7 +41,7 @@ function database_script(connect, server, database, script)
 {
     const user = server.users[database];
     if ((user === undefined) || (CLIENTS[server.engine] === undefined)) {
-        throw new Error(`${server.name} has no ${database} made by serviceman to run it in`);
+        throw new Error(`No database ${database} on ${server.name}`);
     }
     return script_run(connect, server, database, user, script);
 }

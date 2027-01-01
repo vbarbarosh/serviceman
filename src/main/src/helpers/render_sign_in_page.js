@@ -2,7 +2,7 @@ const render_page = require('./render_page');
 
 const BODY = `
 <h1>serviceman</h1>
-<p>Paste the owner's token to open the control page. <code>bin/owner-token</code> prints it on the machine serviceman runs on.</p>
+<p>Owner's token: <code>bin/owner-token</code></p>
 <form id="form" style="display: flex; gap: .5rem; margin-top: 1rem;">
     <input id="token" type="password" autocomplete="current-password" placeholder="sm_…" aria-label="The owner's token" spellcheck="false" style="flex: 1; min-width: 0; padding: .3rem .6rem; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--fg); font: inherit;">
     <button type="submit">Open</button>
@@ -21,7 +21,7 @@ form_el.addEventListener('submit', async function (event) {
     event.preventDefault();
     const token = token_el.value.trim();
     if (token === '') {
-        said_el.textContent = 'Paste the token first';
+        said_el.textContent = 'Token required';
         token_el.focus();
         return;
     }
@@ -30,7 +30,7 @@ form_el.addEventListener('submit', async function (event) {
         answer = await fetch('/api/v1/session', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token})});
     }
     catch {
-        said_el.textContent = 'serviceman is not answering: try again once it is back';
+        said_el.textContent = 'No response from serviceman';
         return;
     }
     if (answer.ok) {
@@ -40,7 +40,7 @@ form_el.addEventListener('submit', async function (event) {
 
     // Not JSON: a proxy in front of it answered in its place
     const loaded = await answer.json().catch(() => null);
-    said_el.textContent = ((loaded === null) ? '' : loaded.error) || ('serviceman answered ' + answer.status);
+    said_el.textContent = ((loaded === null) ? '' : loaded.error) || ('HTTP ' + answer.status);
 });
 `;
 

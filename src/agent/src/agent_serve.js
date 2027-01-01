@@ -638,9 +638,9 @@ async function method_run(options, state, method, params, say, group)
         // Root's alone: sshd's files and apt's are no sudoers line's to write
         return await agent_root_or(options, 'security_mend', {mend: params.mend}, undefined, function (why) {
             if (why.root_old === true) {
-                throw new Error('the root half on this machine is from before the Security page\'s mends; it updates itself within half a minute — ask again then');
+                throw new Error('Root agent is outdated');
             }
-            throw new Error('a click mends this only through the root agent, and this machine has none; its page says how to install it, or its Shell does it by hand');
+            throw new Error('No root agent');
         });
     }
     if (method === 'device_open') {
@@ -648,9 +648,9 @@ async function method_run(options, state, method, params, say, group)
         const method_root = (params.device === 'gpu') ? 'gpu_open' : 'device_open';
         const opened = await agent_root_or(options, method_root, {device: params.device}, undefined, function (why) {
             if (why.root_old === true) {
-                throw new Error('the root half on this machine is from before opening a device; it updates itself within half a minute — ask again then');
+                throw new Error('Root agent is outdated');
             }
-            throw new Error('a click opens a device only through the root agent, and this machine has none; its page says how to install it, or how it is done by hand');
+            throw new Error('No root agent');
         });
         const devices = program_devices.here(options.engine_said);
         const gpu_nodes = program_devices.gpu_nodes_read(options.engine_said);
@@ -659,7 +659,7 @@ async function method_run(options, state, method, params, say, group)
         // NVIDIA's card is no node of udev's, and is not what was asked for
         const closed = Object.keys(nodes).find(v => ((nodes[v] !== 'open') && (v !== program_devices.NVIDIA)));
         if (closed !== undefined) {
-            throw new Error(`${closed} is ${opened.user}'s now, by ${opened.file}, and the agent, run by ${os.userInfo().username}, still cannot open it`);
+            throw new Error(`${os.userInfo().username} still has no access to ${closed}`);
         }
         return {devices, gpu_nodes, nvidia_lacks: nvidia_lacks(options.engine_said)};
     }
@@ -668,9 +668,9 @@ async function method_run(options, state, method, params, say, group)
         // to type, and a machine without a root half is restarted by hand
         return await agent_root_or(options, 'machine_restart', {}, undefined, function (why) {
             if (why.root_old === true) {
-                throw new Error('the root half on this machine is from before restarting machines; it updates itself within half a minute — ask again then');
+                throw new Error('Root agent is outdated');
             }
-            throw new Error('a click restarts this machine only through the root agent, and this machine has none: its page says how to install it, or its Shell restarts it by hand, sudo reboot');
+            throw new Error('No root agent: sudo reboot');
         });
     }
     if (method === 'apt_upgrade') {
@@ -688,7 +688,7 @@ async function method_run(options, state, method, params, say, group)
             // A root half older than ufw is one update away, not missing: sudo here would only
             // ask for a password, and the page would say to install what is already there
             if (why.root_old === true) {
-                throw new Error('the root half on this machine is from before the firewall; it updates itself within half a minute — read again then');
+                throw new Error('Root agent is outdated');
             }
             return agent_ufw(options, params);
         });
@@ -697,13 +697,13 @@ async function method_run(options, state, method, params, say, group)
         // Encrypted volumes are root's alone: no sudo here, since cryptsetup and mount behind
         // a sudoers line would be root by another name
         if ((typeof params.key === 'string') && (agent_volume_link_safe(options.url, state.link.remoteAddress) === false)) {
-            return {ok: false, status: 403, code: 'key_not_safe', error: `a key does not travel over ${options.url}: plain http; dial serviceman over https, a tunnel or a socket file`};
+            return {ok: false, status: 403, code: 'key_not_safe', error: `Plain HTTP refused for a key: ${options.url}`};
         }
         const answer = await agent_root_or(options, 'volume', params, say, function (why) {
             if (why.root_old === true) {
-                return {ok: false, status: 503, error: 'the root half on this machine is from before volumes; it updates itself within half a minute — ask again then'};
+                return {ok: false, status: 503, error: 'Root agent is outdated'};
             }
-            return {ok: false, status: 501, error: 'volumes need the root agent on this machine; its page says how to install it'};
+            return {ok: false, status: 501, error: 'No root agent'};
         });
         agent_volumes_link(options);
         return agent_volume_terminals(answer);
@@ -712,13 +712,13 @@ async function method_run(options, state, method, params, say, group)
         // Shared folders are root's alone, as volumes are: mount and docker behind a sudoers
         // line would be root by another name. Every ask but the status carries a secret.
         if ((params.action !== 'status') && (agent_volume_link_safe(options.url, state.link.remoteAddress) === false)) {
-            return {ok: false, status: 403, code: 'key_not_safe', error: `a key does not travel over ${options.url}: plain http; dial serviceman over https, a tunnel or a socket file`};
+            return {ok: false, status: 403, code: 'key_not_safe', error: `Plain HTTP refused for a key: ${options.url}`};
         }
         return await agent_root_or(options, 'shared', params, say, function (why) {
             if (why.root_old === true) {
-                return {ok: false, status: 503, error: 'the root half on this machine is from before shared folders; it updates itself within half a minute — ask again then'};
+                return {ok: false, status: 503, error: 'Root agent is outdated'};
             }
-            return {ok: false, status: 501, error: 'shared folders need the root agent on this machine; its page says how to install it'};
+            return {ok: false, status: 501, error: 'No root agent'};
         });
     }
     if (method === 'shell_resize') {

@@ -34,7 +34,7 @@ function agent_sqlite_worker()
     const sqlite = sqlite_required();
     if (sqlite === null) {
         const refusal = node_sqlite_refusal_of(process.version);
-        port.postMessage({error: (refusal === null) ? `the node:sqlite of Node ${process.version} here lacks what a file is read with: a statement's iterate, columns and setReturnArrays` : refusal, code: 'node'});
+        port.postMessage({error: (refusal === null) ? `SQLite not supported by Node ${process.version}` : refusal, code: 'node'});
         return;
     }
     let db;
@@ -89,11 +89,11 @@ function step_run(db, step)
         return refusal_of(error);
     }
     if (rest_of(step.sql, statement) !== '') {
-        return {error: 'it is more than one statement', code: 'statements'};
+        return {error: 'More than one statement', code: 'statements'};
     }
     const names = statement.columns().map(v => v.name);
     if (names.length === 0) {
-        return {error: 'it gives no rows', code: 'no_rows'};
+        return {error: 'Statement returns no rows', code: 'no_rows'};
     }
     statement.setReadBigInts(true);
     statement.setReturnArrays(true);

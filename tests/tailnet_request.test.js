@@ -39,12 +39,12 @@ test('a request goes straight, or through tailscale\'s proxy when one is named',
 test('a proxy that cannot reach the address says so, and silence is a timeout', async function (t) {
     const refusing = await listen(t, proxy_make([], false));
     const url = new URL('http://100.64.0.22:3000/tokens');
-    await assert.rejects(tailnet_request(url, {method: 'POST', headers: {}, timeout_ms: 2000, proxy: `http://localhost:${refusing}`}), /^Error: tailscale's proxy at localhost:\d+ could not reach 100\.64\.0\.22:3000 \(502 Bad Gateway\)$/);
+    await assert.rejects(tailnet_request(url, {method: 'POST', headers: {}, timeout_ms: 2000, proxy: `http://localhost:${refusing}`}), /^Error: No route to 100\.64\.0\.22:3000 through tailscale \(502 Bad Gateway\)$/);
     const silent = await listen(t, net.createServer(function () {
         // Takes the connection, and never says a word
     }));
-    await assert.rejects(tailnet_request(new URL(`http://127.0.0.1:${silent}/tokens`), {method: 'POST', headers: {}, timeout_ms: 300}), /^Error: no answer within 0\.3s$/);
-    await assert.rejects(tailnet_request(url, {method: 'POST', headers: {}, timeout_ms: 300, proxy: `http://localhost:${silent}`}), /^Error: tailscale's proxy at localhost:\d+ did not reach 100\.64\.0\.22:3000 within 0\.3s$/);
+    await assert.rejects(tailnet_request(new URL(`http://127.0.0.1:${silent}/tokens`), {method: 'POST', headers: {}, timeout_ms: 300}), /^Error: timeout after 0\.3s$/);
+    await assert.rejects(tailnet_request(url, {method: 'POST', headers: {}, timeout_ms: 300, proxy: `http://localhost:${silent}`}), /^Error: No response from 100\.64\.0\.22:3000 through tailscale in 0\.3s$/);
 });
 
 // A name that is not there, said at once: a name server is slow at times, or away, and then says something else

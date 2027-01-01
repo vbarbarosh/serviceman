@@ -64,9 +64,9 @@ test('a tailnet that gives no certificates is asked for none', async function (t
     // Health says it as HTTPS off, with the page that turns it on
     const problems = problems_of_tailnet_cert(app);
     assert.strictEqual(problems.length, 1);
-    assert.strictEqual(problems[0].subject, 'No https for the apps: HTTPS is off for your tailnet');
-    assert.match(problems[0].cause, /HTTPS is off in its DNS settings, and none is asked for/);
-    assert.deepStrictEqual(problems[0].link, {text: 'Turn HTTPS on in Tailscale', href: 'https://login.tailscale.com/admin/dns'});
+    assert.strictEqual(problems[0].subject, 'Apps: no HTTPS');
+    assert.strictEqual(problems[0].cause, 'HTTPS disabled for the tailnet');
+    assert.deepStrictEqual(problems[0].link, {text: 'Enable HTTPS', href: 'https://login.tailscale.com/admin/dns'});
 
     // Looked at again ten minutes on: still none listed, still nothing asked, said once
     process.env.FAKE_CERT_DOMAINS = '[]';
@@ -108,10 +108,10 @@ test('the tailnet\'s certificate: asked of tailscale, kept in memory, its failur
     const problems = problems_of_tailnet_cert(app);
     assert.strictEqual(problems.length, 1);
     assert.match(problems[0].cause, /does not support getting TLS certs/);
-    assert.match(problems[0].fix, /DNS page, HTTPS Certificates, Enable HTTPS/);
+    assert.strictEqual(problems[0].fix, 'Tailscale admin: DNS, HTTPS Certificates');
     // ...in words that say why, with the page that mends it, for the bar on every page
-    assert.strictEqual(problems[0].subject, 'No https for the apps: HTTPS is off for your tailnet');
-    assert.deepStrictEqual(problems[0].link, {text: 'Turn HTTPS on in Tailscale', href: 'https://login.tailscale.com/admin/dns'});
+    assert.deepStrictEqual([problems[0].subject, problems[0].why], ['Apps: no HTTPS', 'HTTPS disabled for the tailnet']);
+    assert.deepStrictEqual(problems[0].link, {text: 'Enable HTTPS', href: 'https://login.tailscale.com/admin/dns'});
     const asked = app.tailnet_cert.at;
     await tailnet_cert_read(app);
     assert.strictEqual(app.tailnet_cert.at, asked, 'not asked again within ten minutes');
@@ -138,8 +138,8 @@ test('the tailnet\'s certificate: asked of tailscale, kept in memory, its failur
     assert.match(lines('tailnet_cert_error')[1], /the one held is used until 2126-.*asked again tomorrow/);
     assert.deepStrictEqual(problems_of_tailnet_cert(app), [], 'one held is no problem yet');
     const other = problems_of_tailnet_cert({config: {apps: {ports: 3400}}, tailnet_cert: {context: null, error: 'tailscale is down'}});
-    assert.doesNotMatch(other[0].fix, /Enable HTTPS/);
-    assert.strictEqual(other[0].subject, 'No https for the apps: tailscale gives no certificate');
+    assert.strictEqual(other[0].fix, 'Retried every 10 min');
+    assert.deepStrictEqual([other[0].subject, other[0].why], ['Apps: no HTTPS', 'No certificate from tailscale']);
     assert.strictEqual(other[0].link, null);
     assert.throws(() => tailnet_cert_read.pair_of('no pem here'), /tailscale cert printed no certificate and key/);
 });
@@ -194,9 +194,9 @@ test('an app\'s own port answers https and http, and sends a browser on to https
     // The page hears why at once, for each app's tailnet link, not after Health's two checks
     app.tailnet_cert.error = '500 Internal Server Error: your Tailscale account does not support getting TLS certs';
     const off = (await status_of(servers)).tailnet.https_off;
-    assert.strictEqual(off.why, 'HTTPS is off for your tailnet');
+    assert.strictEqual(off.why, 'HTTPS disabled for the tailnet');
     assert.strictEqual(off.said, '500 Internal Server Error: your Tailscale account does not support getting TLS certs');
-    assert.deepStrictEqual(off.link, {text: 'Turn HTTPS on in Tailscale', href: 'https://login.tailscale.com/admin/dns'});
+    assert.deepStrictEqual(off.link, {text: 'Enable HTTPS', href: 'https://login.tailscale.com/admin/dns'});
 
     app.tailnet_cert.domain = NAME;
     app.tailnet_cert.context = tls.createSecureContext(tailnet_cert_read.pair_of(PAIR));
@@ -318,8 +318,8 @@ test('with http said on the Tailscale page alone, the page\'s state and Health s
 
     app.config.apps.http_said = true;
     const on = await status_of(servers);
-    assert.strictEqual(on.tailnet.https_off.why, 'HTTPS is off for your tailnet');
-    assert.deepStrictEqual(on.problems.map(v => [v.subject, v.since]), [['No https for the apps: HTTPS is off for your tailnet', app.problems.get('tailnet_cert').first_seen]]);
+    assert.strictEqual(on.tailnet.https_off.why, 'HTTPS disabled for the tailnet');
+    assert.deepStrictEqual(on.problems.map(v => [v.subject, v.since]), [['Apps: no HTTPS', app.problems.get('tailnet_cert').first_seen]]);
 
     // The apps taken off the tailnet: nothing missing, from the moment it is saved, not at the
     // next check

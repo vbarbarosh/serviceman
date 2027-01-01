@@ -46,9 +46,9 @@ async function check(app)
                     key: `remote_offline:${remote.name}`,
                     kind: 'remote',
                     remote: remote.name,
-                    subject: `${remote.title || remote.name} is offline`,
-                    cause: `its agent is not dialled in${(state.last_error === null) ? '' : `: ${state.last_error}`}`,
-                    fix: `See that the machine is up and its agent runs: ${agent_status_command(state.resources)} there.`,
+                    subject: `${remote.title || remote.name} offline`,
+                    cause: (state.last_error === null) ? 'Agent not connected' : state.last_error,
+                    fix: `Check there: ${agent_status_command(state.resources)}`,
                     since: state.left_at,
                 });
             }
@@ -62,7 +62,7 @@ async function check(app)
             seen.push(...answer.seen);
         }, function (error) {
             log_event(app, 'problems_check_error', {remote: remote.name, reason: error.message});
-            seen.push([`docker:${remote.name}`, {state: 'none', text: 'not asked', detail: `Docker there did not answer: ${error.message}`}]);
+            seen.push([`docker:${remote.name}`, {state: 'none', text: 'no response', detail: error.message}]);
             // Not looked at this time is not mended: what was wrong with its containers stays
             for (const item of app.problems.values()) {
                 if ((item.kind === 'container') && (item.remote === remote.name)) {
@@ -96,9 +96,9 @@ async function check(app)
                     key: key.replace(/^logline:/, 'logline_down:'),
                     kind: 'logline',
                     remote: on,
-                    subject: 'Logline\'s viewer does not answer',
-                    cause: item.cause,
-                    fix: 'See that Logline runs on its machine: its containers on that machine\'s Docker tab.',
+                    subject: 'Logline viewer: no response',
+                    cause: item.detail,
+                    fix: '',
                     since: null,
                     tab: (on === null) ? null : 'docker',
                 });

@@ -10,8 +10,8 @@ The agent sends the app with one line, as it sends the others, and `&devices=gpu
 ## Expected
 
 Sent to `vps1`, the app goes up, and draws on the processor. Inga has it moved to `desktop`, and it goes
-up there as well, on the processor still. The page of `desktop` says that the card is closed to apps; she
-presses **Open it**, and the page turns to open. The picture being drawn is not disturbed: from its next
+up there as well, on the processor still. The page of `desktop` says that the card is `disabled`; she
+presses **Enable**, and the page turns to `enabled`. The picture being drawn is not disturbed: from its next
 start the app draws on the card, the same app, with nothing sent again. Her other app there, recipes, sent
 with no word of a card, sees none. Its next version reads a recipe off a photo and asks for the card in its
 line: it has it from that start on, with nothing pressed. Inga keeps the card for the pictures and takes it

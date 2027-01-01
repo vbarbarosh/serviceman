@@ -90,7 +90,7 @@ function value_read(reader)
     }
     const name = name_read(reader);
     if (name === null) {
-        wrong_throw(reader, (char === undefined) ? 'it ends before its value' : `${JSON.stringify(char)} begins no value`);
+        wrong_throw(reader, (char === undefined) ? 'unexpected end' : `unexpected ${JSON.stringify(char)}`);
     }
     if (name === 'true') {
         return true;

@@ -54,7 +54,7 @@ test('a docker service kept as a folder starts with its compose file, and bin/ru
     assert.strictEqual(read.data_files, 1);
     const named = await app_zip_items('echo.zip', zip_bytes([{name: 'docker-compose.yml', bytes: compose}]), app_zip_items.COMPOSE_FILES);
     assert.deepStrictEqual(named.items.map(v => v.path), ['docker-compose.yml'], 'any name compose looks for');
-    await assert.rejects(app_zip_items('shop.zip', zip_bytes([{name: 'bin/run', bytes: RUN}]), app_zip_items.COMPOSE_FILES), /^Error: shop\.zip has no compose\.yaml, compose\.yml, docker-compose\.yaml or docker-compose\.yml, at its top or in its one folder/);
+    await assert.rejects(app_zip_items('shop.zip', zip_bytes([{name: 'bin/run', bytes: RUN}]), app_zip_items.COMPOSE_FILES), /^Error: shop\.zip has no compose\.yaml, compose\.yml, docker-compose\.yaml or docker-compose\.yml$/);
 });
 
 // What the page says of a folder or a zip it will not send, said here with the zip's name, and
@@ -62,20 +62,20 @@ test('a docker service kept as a folder starts with its compose file, and bin/ru
 // not one
 test('a zip that is no app, or one made to do harm, is refused with a sentence', async function () {
     const cases = [
-        [[], /^Error: lab\.zip is empty\.$/],
-        [[{name: 'a/', bytes: null}, {name: 'b/', bytes: null}, {name: 'a/bin/run', bytes: RUN}], /^Error: lab\.zip has no bin\/run, at its top or in its one folder/],
-        [[{name: 'lab/bin/run', bytes: RUN}, {name: 'lab/current', bytes: Buffer.from('v1'), link: true}], /^Error: lab\.zip holds links, which are not sent/],
-        [[{name: 'lab/bin/run', bytes: RUN}, {name: 'lab/../escape.sh', bytes: RUN}], /^Error: lab\.zip names lab\/\.\.\/escape\.sh, which leads outside the folder\.$/],
-        [[{name: 'bin/run', bytes: RUN}, {name: '/etc/passwd', bytes: RUN}], /names \/etc\/passwd, which leads outside the folder/],
-        [[{name: 'lab/bin/run', bytes: RUN, size: 2}], /^Error: lab\.zip: lab\/bin\/run does not unpack as the zip says/],
-        [[{name: 'lab/bin/run', bytes: RUN}].concat(Array.from({length: 17}, (v, i) => ({name: `lab/${i}.bin`, bytes: RUN, size: 0xfffffff0}))), /^Error: lab\.zip: its files come to more than \d+ bytes unpacked/],
-        [[{name: 'lab/bin/run', bytes: RUN, size: 0x7fffffff}], /^Error: lab\.zip: lab\/bin\/run does not unpack as the zip says: it is \d+ bytes, its list says 2147483647$/],
+        [[], /^Error: lab\.zip is empty$/],
+        [[{name: 'a/', bytes: null}, {name: 'b/', bytes: null}, {name: 'a/bin/run', bytes: RUN}], /^Error: lab\.zip has no bin\/run$/],
+        [[{name: 'lab/bin/run', bytes: RUN}, {name: 'lab/current', bytes: Buffer.from('v1'), link: true}], /^Error: lab\.zip contains symlinks$/],
+        [[{name: 'lab/bin/run', bytes: RUN}, {name: 'lab/../escape.sh', bytes: RUN}], /^Error: lab\.zip: path outside the folder: lab\/\.\.\/escape\.sh$/],
+        [[{name: 'bin/run', bytes: RUN}, {name: '/etc/passwd', bytes: RUN}], /^Error: lab\.zip: path outside the folder: \/etc\/passwd$/],
+        [[{name: 'lab/bin/run', bytes: RUN, size: 2}], /^Error: lab\.zip: lab\/bin\/run: broken: over 2 bytes$/],
+        [[{name: 'lab/bin/run', bytes: RUN}].concat(Array.from({length: 17}, (v, i) => ({name: `lab/${i}.bin`, bytes: RUN, size: 0xfffffff0}))), /^Error: lab\.zip: Over \d+ bytes unpacked$/],
+        [[{name: 'lab/bin/run', bytes: RUN, size: 0x7fffffff}], /^Error: lab\.zip: lab\/bin\/run: broken: \d+ bytes instead of 2147483647$/],
     ];
     for (const [files, re] of cases) {
         await assert.rejects(app_zip_items('lab.zip', zip_bytes(files), ['bin/run']), re, JSON.stringify(files.map(v => v.name)));
     }
-    await assert.rejects(app_zip_items('lab.zip', Buffer.from('not a zip at all'), ['bin/run']), /^Error: lab\.zip: it is not a zip: it has no list of its files at its end$/);
-    await assert.rejects(app_zip_items('lab.zip', Buffer.alloc(0), ['bin/run']), /^Error: lab\.zip: it is empty, not a zip$/);
+    await assert.rejects(app_zip_items('lab.zip', Buffer.from('not a zip at all'), ['bin/run']), /^Error: lab\.zip: Not a zip$/);
+    await assert.rejects(app_zip_items('lab.zip', Buffer.alloc(0), ['bin/run']), /^Error: lab\.zip: Empty file$/);
 });
 
 // A zip above 4 GiB, or of more than 65535 files, keeps its sizes and places in zip64 fields:

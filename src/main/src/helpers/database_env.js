@@ -25,10 +25,10 @@ function database_env(app, remote, service, inside)
     for (const row of rows) {
         const server = servers.find(v => v.name === row.server);
         if (server === undefined) {
-            throw new Error(`${service.name} picked ${row.database} on ${row.server}, and no database server is called ${row.server} now: see Databases`);
+            throw new Error(`Database server missing: ${row.server}`);
         }
         if ((server.phase === 'up') && (server.users[row.database] === undefined)) {
-            throw new Error(`${service.name} picked ${row.database} on ${row.server}, and ${row.server} has no database ${row.database} made by serviceman now: pick another in its Data tab`);
+            throw new Error(`Database missing: ${row.database} on ${row.server}`);
         }
         out[row.env] = database_url(app, server, row.database, remote.name, inside);
         if (server.engine === 'couchdb') {

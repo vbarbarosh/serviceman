@@ -23,7 +23,7 @@ function service_move_view(app, name)
     const left = (moves.left[name] || []).filter(v => (runs_on.includes(v.machine) === false)).map(function (v) {
         const own = v.things.filter(vv => vv.kind !== 'outside');
         const known = own.map(vv => vv.bytes).filter(vv => vv !== null);
-        return {machine: v.machine, at: v.at, bytes: known.reduce((sum, vv) => sum + vv, 0), paths: own.map(vv => ((vv.path === undefined) ? `the volume ${vv.volume}` : vv.path)), error: v.error || ''};
+        return {machine: v.machine, at: v.at, bytes: known.reduce((sum, vv) => sum + vv, 0), paths: own.map(vv => ((vv.path === undefined) ? `volume ${vv.volume}` : vv.path)), error: v.error || ''};
     });
     return {
         going: (move === undefined) ? null : {

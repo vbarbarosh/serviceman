@@ -51,15 +51,15 @@ async function agent_device_open(options, user, params)
     const {opens, trigger} = RULE_BY_DEVICE[device];
     const id = await agent_shell(['id', '-u', user], {timeout: TIMEOUT_MS});
     if (id.ok === false) {
-        throw new Error(`no user named ${user} is on this machine`);
+        throw new Error(`No user ${user}`);
     }
     const nodes = (device === 'gpu') ? Object.keys(program_devices.gpu_nodes_read(null, base)).filter(v => (v !== program_devices.NVIDIA)) : [device].filter(v => fs.existsSync(path.join(base, v)));
     if (nodes.length === 0) {
-        throw new Error((device === 'gpu') ? 'this machine has no video card for an app' : `this machine has no ${device}`);
+        throw new Error((device === 'gpu') ? 'No GPU' : `No ${device}`);
     }
     const udevadm = UDEVADM.map(v => path.join(base, v)).find(v => fs.existsSync(v));
     if (udevadm === undefined) {
-        throw new Error(`no udevadm is on this machine, so no rule of udev's opens ${opens} here`);
+        throw new Error(`udevadm not installed`);
     }
     const file = path.join(base, RULE_BY_DEVICE[device].file);
     const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
@@ -73,7 +73,7 @@ async function agent_device_open(options, user, params)
         await agent_shell([udevadm, 'settle'], {timeout: TIMEOUT_MS});
         const closed = nodes.find(v => (fs.statSync(path.join(base, v)).uid !== Number(id.stdout)));
         if (closed !== undefined) {
-            throw new Error(`udev read the rule, and ${closed} is still not ${user}'s`);
+            throw new Error(`${user} still has no access to ${closed}`);
         }
     }
     catch (error) {
@@ -84,7 +84,7 @@ async function agent_device_open(options, user, params)
             fs.writeFileSync(file, before, {mode: 0o644});
         }
         await agent_shell([udevadm, 'control', '--reload'], {timeout: TIMEOUT_MS});
-        throw new Error(`${error.message}; the rule is taken out again`);
+        throw new Error(`${error.message}, udev rule removed`);
     }
     return {device, user, file: RULE_BY_DEVICE[device].file};
 }
@@ -93,7 +93,7 @@ function rule_text(user, device)
 {
     const {lines, opens, nodes} = RULE_BY_DEVICE[device];
     if (RE_USER.test(user) === false) {
-        throw new Error(`${JSON.stringify(user)}, who runs the agent, is no name a rule of udev's can hold: write it there by hand, with the user's number`);
+        throw new Error(`Username not supported by udev: ${JSON.stringify(user)}`);
     }
     return [
         `# Written by serviceman: ${user}, who runs its agent here, may open ${opens},`,

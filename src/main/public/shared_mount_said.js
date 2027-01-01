@@ -1,14 +1,14 @@
 // What each state of a mount is called, and its pill's tone
 const STATES = {
     mounted: {label: 'mounted', tone: 'run'},
-    telling: {label: 'on its way', tone: 'busy'},
+    telling: {label: 'pending', tone: 'busy'},
     waiting: {label: 'waiting', tone: 'idle'},
     busy: {label: 'in use', tone: 'busy'},
     unmounted: {label: 'not mounted', tone: 'idle'},
     not_empty: {label: 'not empty', tone: 'bad'},
     taken: {label: 'path taken', tone: 'bad'},
     cannot: {label: 'cannot mount', tone: 'bad'},
-    gone: {label: 'no such machine', tone: 'bad'},
+    gone: {label: 'machine not found', tone: 'bad'},
     error: {label: 'failed', tone: 'bad'},
 };
 
@@ -28,7 +28,7 @@ function why_of(mount)
     if ((mount.state === 'busy') && Array.isArray(mount.users) && (mount.users.length > 0)) {
         const names = Array.from(new Set(mount.users.map(v => v.command))).slice(0, 3).join(', ');
         const now = (mount.now === 'ro') ? 'read-only' : 'read-write';
-        return ((mount.now === undefined) || (mount.now === null)) ? `In use by ${names}: it changes once they let go.` : `In use by ${names}: still ${now}, and changed once they let go.`;
+        return ((mount.now === undefined) || (mount.now === null)) ? `Used by ${names}` : `Used by ${names}, still ${now}`;
     }
     return ((mount.error === undefined) || (mount.error === null)) ? '' : mount.error;
 }

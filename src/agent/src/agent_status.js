@@ -37,27 +37,27 @@ function root_text(status)
         return `root answers at ${status.root_socket}`;
     }
     if (status.root === 'stuck') {
-        return `root stuck — it took a ping at ${status.root_socket} and did not answer; sudo systemctl status serviceman-agent-root`;
+        return `root stuck at ${status.root_socket}: sudo systemctl status serviceman-agent-root`;
     }
-    return `root none — nothing answers at ${status.root_socket}`;
+    return `root none at ${status.root_socket}`;
 }
 
 function servermon_text(status)
 {
     const servermon = status.servermon;
     if ((servermon === null) || (servermon === undefined) || (servermon.state === 'off')) {
-        return 'servermon off — the agent keeps no log folder (SERVICEMAN_LOG_DIR)';
+        return 'servermon off: SERVICEMAN_LOG_DIR is not set';
     }
     if (servermon.state === 'failed') {
-        return `servermon not running — ${servermon.error}`;
+        return `servermon failed: ${servermon.error}`;
     }
-    return `servermon pid ${servermon.pid}, a line a second into ${servermon.dir}`;
+    return `servermon pid ${servermon.pid}, log ${servermon.dir}`;
 }
 
 function link_text(status, now)
 {
     if (status.phase === 'online') {
-        return `link online as remote ${status.remote}, for ${format_duration_ms(now - status.since)}`;
+        return `link online as ${status.remote}, for ${format_duration_ms(now - status.since)}`;
     }
     if (status.phase === 'dialling') {
         return `link dialling since ${new Date(status.since).toISOString()}`;

@@ -53,7 +53,7 @@ test('a query refused leaves the page shown with the query that found it, and it
     assert.deepStrictEqual([vm.error, vm.asked.mode, vm.row_changeable, vm.row.name], ['', 'find', true, 'id = 1']);
     vm.filter = 'n < 0';
     await read(vm.find);
-    assert.deepStrictEqual([vm.page.items.length, vm.empty_text], [0, 'No row matches the condition.']);
+    assert.deepStrictEqual([vm.page.items.length, vm.empty_text], [0, 'No matches']);
 
     // A query refused over it: the empty page under it says nothing of the query refused
     vm.filter = 'status = ';
@@ -91,7 +91,7 @@ test('plain words typed into Find are looked for as words, and the cells that ha
     await read(vm.page_go, -1);
     vm.filter = 'ann oslo';
     await read(vm.find);
-    assert.strictEqual(vm.empty_text, 'No row has “ann” and “oslo” in it.');
+    assert.strictEqual(vm.empty_text, 'No matches');
 
     // Nothing found, or one column shown: `active` is still a column of the table
     vm.fields = 'id';
@@ -159,7 +159,13 @@ test('the open table\'s rows, counted by its page with no condition, are said in
 
     // A view's page counts its rows, and says them; the list says it is a view
     await read(vm.collection_open, 'paid');
-    assert.deepStrictEqual([vm.page.count, vm.collections[1].count, vm.open_facts], [4, null, 'a view']);
+    assert.deepStrictEqual([vm.page.count, vm.collections[1].count, vm.open_facts], [4, null, 'view']);
+
+    // Where its tag says so, its facts do not say it again
+    listed = [{name: 'paid', type: 'view', count: null, estimated: false, bytes: null, indexes: null}];
+    await read(sql.collections_read);
+    await read(sql.collection_open, 'paid');
+    assert.deepStrictEqual([sql.open_facts, sql.read_only], ['', 'view, read-only']);
 });
 
 // A row's page says what it is one of: the collection, or what the query or the pipeline made,
@@ -208,21 +214,21 @@ test('First and Last: disabled on the first and the last page, only where the ro
 
     // The first page: First and ‹ disabled; Last says where it goes
     await read(vm.collection_open, 'big');
-    assert.deepStrictEqual(await pager_of(data_browser, vm), ['‹‹ First disabled', '‹ disabled', '›', 'Last ›› The last page: 999,951–1,000,000']);
+    assert.deepStrictEqual(await pager_of(data_browser, vm), ['‹‹ First disabled', '‹ disabled', '›', 'Last ›› 999,951–1,000,000']);
     // The last: 999,950 past the first row, at 50 a page; › and Last disabled
     await read(vm.click_last);
     assert.deepStrictEqual([asks.at(-1), vm.range_text], ['documents 999950 50', '999,951–1,000,000 of 1,000,000']);
-    assert.deepStrictEqual(await pager_of(data_browser, vm), ['‹‹ First', '‹', '› disabled', 'Last ›› disabled The last page: 999,951–1,000,000']);
+    assert.deepStrictEqual(await pager_of(data_browser, vm), ['‹‹ First', '‹', '› disabled', 'Last ›› disabled 999,951–1,000,000']);
     // A page between: every button
     await read(vm.page_go, -1);
-    assert.deepStrictEqual([asks.at(-1), await pager_of(data_browser, vm)], ['documents 999900 50', ['‹‹ First', '‹', '›', 'Last ›› The last page: 999,951–1,000,000']]);
+    assert.deepStrictEqual([asks.at(-1), await pager_of(data_browser, vm)], ['documents 999900 50', ['‹‹ First', '‹', '›', 'Last ›› 999,951–1,000,000']]);
     await read(vm.click_first);
     assert.deepStrictEqual([asks.at(-1), vm.range_text], ['documents 0 50', '1–50 of 1,000,000']);
 
     // The last page cut at 4 MB: Last is where it begins, and › reads the rest of it
     found.cut = 20;
     await read(vm.click_last);
-    assert.deepStrictEqual([asks.at(-1), vm.range_text, await pager_of(data_browser, vm)], ['documents 999950 50', '999,951–999,970 of 1,000,000', ['‹‹ First', '‹', '›', 'Last ›› disabled The last page: 999,951–1,000,000']]);
+    assert.deepStrictEqual([asks.at(-1), vm.range_text, await pager_of(data_browser, vm)], ['documents 999950 50', '999,951–999,970 of 1,000,000', ['‹‹ First', '‹', '›', 'Last ›› disabled 999,951–1,000,000']]);
     await read(vm.page_go, 1);
     assert.deepStrictEqual([asks.at(-1), vm.range_text], ['documents 999970 50', '999,971–999,990 of 1,000,000']);
     found.cut = null;
@@ -253,7 +259,7 @@ test('First and Last: disabled on the first and the last page, only where the ro
     found.counted = true;
     vm.mode = 'find';
     await read(vm.find);
-    assert.deepStrictEqual([vm.range_text, await pager_of(data_browser, vm)], ['1–30 of 30', ['‹‹ First disabled', '‹ disabled', '› disabled', 'Last ›› disabled The last page: 1–30']]);
+    assert.deepStrictEqual([vm.range_text, await pager_of(data_browser, vm)], ['1–30 of 30', ['‹‹ First disabled', '‹ disabled', '› disabled', 'Last ›› disabled 1–30']]);
     found.count = 0;
     await read(vm.find);
     assert.deepStrictEqual([vm.range_text, await pager_of(data_browser, vm)], ['0 rows', ['‹‹ First disabled', '‹ disabled', '› disabled', 'Last ›› disabled']]);
@@ -294,7 +300,7 @@ test('Last with rows deleted or added since they were counted: the page that hol
     asks.length = 0;
     await read(vm.click_last);
     assert.deepStrictEqual([asks, vm.error, vm.range_text], [['documents 999950', 'documents 999850'], '', '999,851–999,900 of 999,900']);
-    assert.deepStrictEqual(await pager_of(data_browser, vm), ['‹‹ First', '‹', '› disabled', 'Last ›› disabled The last page: 999,851–999,900']);
+    assert.deepStrictEqual(await pager_of(data_browser, vm), ['‹‹ First', '‹', '› disabled', 'Last ›› disabled 999,851–999,900']);
     // Deleted down to 30: the first page is the last
     await read(vm.click_first);
     found.count = 30;
@@ -336,7 +342,7 @@ test('Last with rows deleted or added since they were counted: the page that hol
     found.count = 20;
     asks.length = 0;
     await read(vm.page_go, 1);
-    assert.deepStrictEqual([asks, vm.range_text], [['aggregate 50'], 'none past 50']);
+    assert.deepStrictEqual([asks, vm.range_text], [['aggregate 50'], 'No more rows']);
 });
 
 // The component's data, its props, its computed parts and its methods on one object, as Vue

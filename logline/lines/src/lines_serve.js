@@ -31,7 +31,7 @@ function lines_serve(config)
             // The reason goes to the log, where whoever runs Logline reads it; a machine is told
             // that it did not work, and nothing of this host's insides
             log_say(config.uid, 'lines_error', {method: req.method, path: req.url, reason: error.message});
-            send_json(res, 500, {error: 'Logline could not take that: its log says why'});
+            send_json(res, 500, {error: 'Request failed, see the log of Logline'});
         });
     });
     // The first batch waits for the first try, so it is not the one batch that could be stored
@@ -219,7 +219,7 @@ async function days_forget(app, req, res)
         return;
     }
     if (app.forgetting) {
-        send_json(res, 409, {error: 'days are being dropped already: ask again once that is done'});
+        send_json(res, 409, {error: 'Busy: deleting days'});
         return;
     }
     app.forgetting = true;

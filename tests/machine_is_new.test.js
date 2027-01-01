@@ -22,9 +22,9 @@ test('a machine only named so far opens on the line to run there, and on its Ove
     page.remote_select_named('vps2');
     assert.strictEqual(page.route_page, '/remotes/vps2/install');
     const fresh = head_of(remote_page, page);
-    assert.deepStrictEqual(fresh.state_pill, {tone: 'idle', text: 'not connected yet'});
+    assert.deepStrictEqual(fresh.state_pill, {tone: 'idle', text: 'Not connected'});
     assert.strictEqual(fresh.down, null, 'nothing is wrong with it');
-    assert.deepStrictEqual([fresh.line_title, fresh.seen_said], ['VPS in Helsinki', 'its agent has not dialled in yet']);
+    assert.deepStrictEqual([fresh.line_title, fresh.line_system, fresh.line_seen], ['VPS in Helsinki', '', '']);
     assert.deepStrictEqual(fresh.tabs_shown.map(v => v.key), ['install', 'services', 'databases', 'logs', 'settings']);
     assert.deepStrictEqual(fresh.tabs_more.map(v => v.key), ['configure']);
 
@@ -33,7 +33,7 @@ test('a machine only named so far opens on the line to run there, and on its Ove
     assert.strictEqual(page.route_page, '/remotes/server');
     const away = head_of(remote_page, page);
     assert.strictEqual(away.state_pill.tone, 'bad');
-    assert.match(away.down, /^Not linked since .*10:20/);
+    assert.match(away.down, /^Offline since .*10:20/);
     assert.deepStrictEqual(away.tabs_shown.map(v => v.key), ['overview', 'services', 'databases', 'logs', 'settings']);
     assert.deepStrictEqual(away.tabs_more.map(v => v.key), ['configure', 'install']);
     assert.strictEqual(page.tallies.remotes.text, '1 offline', 'the one that went');
@@ -49,53 +49,54 @@ test('every list says it is not connected yet, and nothing of it is red', async 
 
     const list = component_drive(remotes_pane, {state});
     const row = list.cards.find(v => v.name === 'vps2');
-    assert.deepStrictEqual([row.pill, row.pill_tone, row.line, row.tone], ['not connected yet', 'idle', 'notes waits for it', '']);
-    assert.deepStrictEqual(list.foot.map(v => v.text), ['3 machines', '1 online', '1 offline', '1 not connected yet']);
+    assert.deepStrictEqual([row.pill, row.pill_tone, row.line, row.tone], ['Not connected', 'idle', 'VPS in Helsinki', '']);
+    assert.deepStrictEqual(list.foot.map(v => v.text), ['3 machines', '1 online', '1 offline', '1 not connected']);
     list.show = 'offline';
     assert.deepStrictEqual(list.cards.map(v => v.name), ['server']);
     list.show = 'new';
     assert.deepStrictEqual(list.cards.map(v => v.name), ['vps2']);
 
     const updates = component_drive(updates_page, {state});
-    assert.deepStrictEqual(updates.rows.filter(v => v.name === 'vps2').map(v => [v.pill, v.pill_tone, v.line, v.able]), [['not connected yet', 'idle', 'VPS in Helsinki', false]]);
-    assert.deepStrictEqual(updates.chips.filter(v => ['offline', 'new'].includes(v.value)).map(v => [v.label, v.count]), [['Offline', 1], ['Not connected yet', 1]]);
+    assert.deepStrictEqual(updates.rows.filter(v => v.name === 'vps2').map(v => [v.pill, v.pill_tone, v.line, v.able]), [['Not connected', 'idle', 'VPS in Helsinki', false]]);
+    assert.deepStrictEqual(updates.chips.filter(v => ['offline', 'new'].includes(v.value)).map(v => [v.label, v.count]), [['Offline', 1], ['Not connected', 1]]);
 
     const home = component_drive(home_pane, {state, tallies: {}});
     const cell = home.machine_cells.find(v => v.name === 'vps2');
-    assert.deepStrictEqual([cell.line, cell.tone, cell.light], ['not connected yet', '', 'dark']);
+    assert.deepStrictEqual([cell.line, cell.tone, cell.light], ['Not connected', '', 'dark']);
 
     const health = component_drive(health_pane, {state});
-    assert.deepStrictEqual(health.tiles.filter(v => v.label === 'Remotes').map(v => [v.well, v.all, v.wrong]), [[1, 3, 'server offline']]);
+    assert.deepStrictEqual(health.tiles.filter(v => v.label === 'Machines').map(v => [v.well, v.all, v.wrong]), [[1, 3, 'server offline']]);
     health.state = Object.assign({}, state, {health: {checked_at: NOW, counts: {}, areas: [{key: 'machines', rows: REMOTES.filter(v => v.name !== 'server').map(link_row)}]}});
-    assert.deepStrictEqual(health.tiles.filter(v => v.label === 'Remotes').map(v => [v.well, v.all, v.note, v.wrong]), [[1, 2, 'vps2 not connected yet', '']]);
+    assert.deepStrictEqual(health.tiles.filter(v => v.label === 'Machines').map(v => [v.well, v.all, v.note, v.wrong]), [[1, 2, 'vps2 not connected', '']]);
 
     const security = component_drive(security_pane, {state});
-    assert.strictEqual(security.line_of({remote: 'vps2', phase: 'offline', checking: false, at: null}, false), 'not connected yet');
+    assert.strictEqual(security.line_of({remote: 'vps2', phase: 'offline', checking: false, at: null}, false), 'Not connected');
 });
 
 test('Configure says nothing of it that it never said', async function () {
     const remote_configure = await component_from_page('remote_configure');
     const text = await text_of(remote_configure, {view: REMOTES[2], served: 1, answering: true});
-    assert.match(text, /Its agent has not dialled in yet: nothing can be asked of it until it does\./);
+    assert.match(text, / Agent Not connected /);
     for (const wrong of [/last said/, /update available/, /before builds were dated/, /Fetch it again|Update the agent/, /is not connected\./]) {
         assert.doesNotMatch(text, wrong);
     }
     const went = Object.assign({}, REMOTES[1], {agent_version: '1.40.0', machine: {can: [], node: 'v24.1.0', user: 'user', updates: null, uptime_ms: null}});
     const said = await text_of(remote_configure, {view: went, served: 1, answering: true});
-    assert.match(said, /This machine is not connected\. What is below is what it last said; nothing can be asked of it until its agent dials in again\./);
+    assert.match(said, / Version 1\.40\.0 .* Node v24\.1\.0 Runs as user /, 'what it last said');
+    assert.doesNotMatch(said, /Latency|Speed/, 'nothing that is asked of its link');
 
     // One that is away since before serviceman started has said nothing to this one
     const before = await text_of(remote_configure, {view: Object.assign({}, REMOTES[1], {left_at: null}), served: 1, answering: true});
-    assert.match(before, /This machine is not connected: nothing can be asked of it until its agent dials in again\./);
+    assert.match(before, / Agent Not connected /);
 });
 
 test('a service on it waits for it, and is not broken', async function () {
     const [service_note_said, service_state_word, service_trouble_said] = await imported('service_note_said', 'service_state_word', 'service_trouble_said');
     const notes = service('notes', 'vps2');
-    assert.strictEqual(service_state_word(notes, REMOTES), 'machine not connected yet');
+    assert.strictEqual(service_state_word(notes, REMOTES), 'machine not connected');
     assert.strictEqual(service_trouble_said(notes, REMOTES, NOW), '');
     const note = service_note_said(notes, REMOTES[2], NOW);
-    assert.deepStrictEqual([note.tone, note.title, note.text, note.action], ['idle', 'vps2 is not connected yet', 'serviceman takes it up there as soon as the machine dials in. The machine\'s page has the line to run there.', 'machine']);
+    assert.deepStrictEqual([note.tone, note.title, note.texts, note.action], ['idle', 'Machine not connected', ['Install the agent'], 'machine']);
     assert.strictEqual(service_state_word(service('shop', 'server'), REMOTES), 'machine offline');
 });
 

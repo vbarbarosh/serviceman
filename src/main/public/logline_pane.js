@@ -25,14 +25,14 @@ const logline_pane = {
         <state-pill :tone="state_tone_of(head.pill)" :text="head.text"/>
         <span class="muted">{{ head.detail }}</span>
         <span class="ll-state-acts">
-            <button v-if="(service !== null)" type="button" @click="$emit('select', service.name)">Its service page</button>
-            <button v-if="(logline === null)" type="button" class="primary" @click="click_say_where_it_is">Say where it is</button>
+            <button v-if="(service !== null)" type="button" @click="$emit('select', service.name)">Open service</button>
+            <button v-if="(logline === null)" type="button" class="primary" @click="click_say_where_it_is">Set up</button>
             <button v-else type="button" class="primary" @click="viewer_open">Open Logline ↗</button>
         </span>
     </div>
     <div v-if="(logline !== null)" class="card">
         <div class="card-head">
-            <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg>Where Logline is</h2>
+            <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg>Connection</h2>
             <button type="button" @click="click_change">Change</button>
         </div>
         <div class="card-body ll-body">
@@ -44,21 +44,33 @@ const logline_pane = {
                 <div>
                     <dt>Admin token</dt>
                     <dd>
-                        <span v-if="logline.admin_kept">kept in the Secrets library as <code>{{ logline.admin }}</code></span>
-                        <span v-else class="bad">not kept — remotes cannot be given tokens until it is</span>
+                        <span v-if="logline.admin_kept">secret <code>{{ logline.admin }}</code></span>
+                        <span v-else class="bad">missing: machines get no tokens</span>
                     </dd>
                 </div>
                 <div>
                     <dt>Viewer</dt>
-                    <dd><code v-if="(logline.ui !== null)">{{ logline.ui }}</code><span v-else class="muted">serviceman's own, at <code>{{ logline.viewer }}</code> of this page</span></dd>
+                    <dd><code v-if="(logline.ui !== null)">{{ logline.ui }}</code><span v-else>built-in, <code>{{ logline.viewer }}</code></span></dd>
+                </div>
+                <div v-if="(service !== null)">
+                    <dt>Service</dt>
+                    <dd>{{ service.name }}</dd>
+                </div>
+                <div v-if="(machine !== '')">
+                    <dt>Machine</dt>
+                    <dd>{{ machine }}</dd>
                 </div>
                 <div>
-                    <dt>On its machine</dt>
+                    <dt>Folder</dt>
                     <dd>
-                        <span v-if="(place === null)" class="muted"><span class="spin"/>looking…</span>
-                        <span v-else-if="(place_found === false)" class="muted">not known</span>
-                        <template v-else><code>{{ place.dir }}</code> on {{ place.remote }}, <span :class="((place.differs === 0) ? 'muted' : 'busy')">{{ place_says }}</span></template>
+                        <span v-if="(place === null)" class="muted"><span class="spin"/>Loading…</span>
+                        <span v-else-if="(place_found === false)" class="muted">unknown</span>
+                        <code v-else>{{ place.dir }}</code>
                     </dd>
+                </div>
+                <div v-if="place_found">
+                    <dt>Version</dt>
+                    <dd><span :class="{busy: (place.differs > 0)}">{{ place_says }}</span></dd>
                 </div>
             </dl>
             <p v-if="((place !== null) && (place_found === false))" class="muted">{{ place.error }}</p>
@@ -68,15 +80,14 @@ const logline_pane = {
          A card of its own only while there is something to put there, or a run to read -->
     <div v-if="((place_changed.length > 0) || (run !== null))" class="card">
         <div class="card-head">
-            <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5v.01M7 16.5v.01"/></svg>On its machine</h2>
-            <button v-if="(updating || (place_changed.length > 0))" type="button" class="primary" :disabled="updating" title="Put the files that differ on Logline's machine and start it again there" @click="update"><span v-if="updating" class="spin"/>{{ (updating ? 'Updating…' : 'Update Logline') }}</button>
+            <h2><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5v.01M7 16.5v.01"/></svg>Update</h2>
+            <button v-if="(updating || (place_changed.length > 0))" type="button" class="primary" :disabled="updating" title="Restarts Logline" data-words="Update Updating…" @click="update"><span v-if="updating" class="spin"/>{{ (updating ? 'Updating…' : 'Update') }}</button>
         </div>
         <div class="card-body ll-body">
             <template v-if="(place_changed.length > 0)">
-                <p><code>{{ place.dir }}</code> on {{ place.remote }}: <span class="busy">{{ place_says }}</span></p>
                 <ul class="logline-files">
-                    <li v-for="item of place_changed.slice(0, 8)" :key="item.path"><code>{{ item.path }}</code> <span class="muted">{{ (item.state === 'missing') ? 'not there' : 'older there' }}</span></li>
-                    <li v-if="(place_changed.length > 8)" class="muted">and {{ place_changed.length - 8 }} more</li>
+                    <li v-for="item of place_changed.slice(0, 8)" :key="item.path"><code>{{ item.path }}</code> <span class="muted">{{ (item.state === 'missing') ? 'missing' : 'differs' }}</span></li>
+                    <li v-if="(place_changed.length > 8)" class="muted">+{{ place_changed.length - 8 }} more</li>
                 </ul>
             </template>
             <template v-if="(run !== null)">
@@ -87,35 +98,35 @@ const logline_pane = {
         </div>
     </div>
     <logline-days v-if="(logline !== null)" :viewer="logline.viewer"/>
-    <!-- Each remote, how its sending stands, in a card: its title, the table, and what a remote's
-         own Logs tab does at its foot -->
+    <!-- Each machine, how its sending stands, in a card: its title, the table, and at its foot why
+         one could not be turned on -->
     <div class="card list-card">
-        <div class="card-head"><h2>Remotes <span class="muted">{{ rows.length }}</span></h2></div>
-        <data-table class="dt-banded" :columns="columns" :rows="rows" row_key="name" :on_row="(row => $emit('remote', row.name))" actions_label="Change" empty="No remotes yet. Logs come from remotes, where an agent runs: add a remote first.">
+        <div class="card-head"><h2>Machines <span class="muted">{{ rows.length }}</span></h2></div>
+        <data-table class="dt-banded" :columns="columns" :rows="rows" row_key="name" :on_row="(row => $emit('remote', row.name))" actions_label="Change" empty="No machines">
             <template #cell="{row, column}">
-                <button v-if="(column.key === 'name')" type="button" class="link" :title="('The Logs tab of ' + row.title)" @click="$emit('remote', row.name)">{{ row.title }}</button>
+                <button v-if="(column.key === 'name')" type="button" class="link" @click="$emit('remote', row.name)">{{ row.title }}</button>
                 <state-pill v-else-if="(column.key === 'stage')" :tone="state_tone_of(row.stage.pill)" :text="row.stage.text" :title="row.stage.detail"/>
                 <template v-else-if="(column.key === 'sent')">{{ row.sent }}</template>
                 <span v-else-if="(column.key === 'waiting')" :class="{busy: row.behind}">{{ row.waiting }}</span>
                 <span v-else-if="(column.key === 'last')" :class="{bad: row.held}">{{ row.last }}</span>
             </template>
             <template #actions="{row}">
-                <button v-if="row.off" type="button" :disabled="busy" @click="send(row.name)">Send its logs</button>
+                <button v-if="row.off" type="button" :disabled="busy" @click="send(row.name)">Turn on</button>
             </template>
         </data-table>
-        <div class="dt-foot list-foot"><span :class="{bad}">{{ note || 'A remote is switched off on its own Logs tab, where it is asked twice: what is written while it is off is never sent.' }}</span></div>
+        <div v-if="(note !== '')" class="dt-foot list-foot"><span :class="{bad}">{{ note }}</span></div>
     </div>
-    <under-page :at="['where']" name="Where Logline is">
+    <under-page :at="['where']" name="Connection">
         <logline-where-form :logline="logline" @saved="saved" @cancel="leave"/>
         <!-- Taking it away is asked where it is changed: nothing on Logline itself is touched -->
         <section v-if="(logline !== null)" class="card ll-away">
-            <h2>Take Logline away</h2>
-            <p>No remote sends a line until it is back, and what is written meanwhile is never sent. Logline itself, and what it keeps, stay as they are.</p>
+            <h2>Disconnect Logline</h2>
+            <p>Lines written while disconnected are never sent</p>
             <div class="row-of">
-                <button v-if="(asking_away === false)" type="button" class="danger" @click="asking_away = true">Take it away…</button>
+                <button v-if="(asking_away === false)" type="button" class="danger" @click="asking_away = true">Disconnect…</button>
                 <template v-else>
-                    <button type="button" class="danger" :disabled="busy" @click="click_take_it_away">Take it away</button>
-                    <button type="button" :disabled="busy" @click="asking_away = false">Keep it</button>
+                    <button type="button" class="danger" :disabled="busy" @click="click_take_it_away">Disconnect</button>
+                    <button type="button" :disabled="busy" @click="asking_away = false">Cancel</button>
                 </template>
                 <span v-if="(away_error !== '')" class="bad" role="status">{{ away_error }}</span>
             </div>
@@ -131,7 +142,7 @@ const logline_pane = {
             busy: false,
             note: '',
             bad: false,
-            // Whether Take it away was pressed once, and why it could not be done
+            // Whether Disconnect… was pressed once, and why it could not be done
             asking_away: false,
             away_error: '',
 
@@ -145,10 +156,10 @@ const logline_pane = {
         // The Remotes table's columns, each that may fold with when
         columns: function () {
             return [
-                {key: 'name', label: 'Remote', wraps: true},
+                {key: 'name', label: 'Machine', wraps: true},
                 {key: 'stage', label: 'Status'},
                 {key: 'sent', label: 'Sent', fold: 1, hide: v => (v.sent === '')},
-                {key: 'waiting', label: 'Waiting', fold: 2, hide: v => (v.waiting === '')},
+                {key: 'waiting', label: 'Queued', fold: 2, hide: v => (v.waiting === '')},
                 {key: 'last', label: 'Last sent', fold: 3, hide: v => (v.last === '')},
             ];
         },
@@ -162,9 +173,9 @@ const logline_pane = {
         // How the Logline there stands beside the one serviceman carries
         place_says: function () {
             if (this.place.differs === 0) {
-                return 'the same as the one serviceman carries';
+                return 'up to date';
             }
-            return `${this.place.differs} ${(this.place.differs === 1) ? 'file differs' : 'files differ'} from the one serviceman carries`;
+            return `${this.place.differs} ${(this.place.differs === 1) ? 'file differs' : 'files differ'}`;
         },
         updating: function () {
             return (this.run !== null) && (this.run.phase === 'running');
@@ -182,18 +193,21 @@ const logline_pane = {
             const host = viewer_host(this.logline);
             return this.state.services.find(v => (v.publish !== undefined) && (v.publish !== null) && (v.publish.hosts || []).includes(host)) || null;
         },
-        // One word for how Logline stands, and a sentence for why
+        // The machine the service Logline is runs on, as its config names it; '' where it names none
+        machine: function () {
+            return (this.service === null) ? '' : remote_title(this.state.remotes, this.service.remotes);
+        },
+        // How Logline stands, and how many machines send to it
         head: function () {
             if (this.logline === null) {
-                return {pill: 'failed', text: 'Not set', detail: 'Nobody has said where Logline is: no remote sends anything until somebody does.'};
+                return {pill: 'failed', text: 'Not set up', detail: ''};
             }
             const sending = this.state.remotes.filter(v => v.logline.logs === 'all').length;
-            const sending_text = `${sending} of ${this.state.remotes.length} ${(this.state.remotes.length === 1) ? 'remote sends' : 'remotes send'} to it`;
+            const detail = `${sending} of ${this.state.remotes.length} machines sending`;
             if (this.service === null) {
-                return {pill: 'running', text: 'Set', detail: sending_text};
+                return {pill: 'running', text: 'Set up', detail};
             }
-            const where = remote_title(this.state.remotes, this.service.remotes);
-            return {pill: service_dot(this.service, this.state.remotes), text: service_state_word(this.service, this.state.remotes), detail: `${sending_text} · runs as ${this.service.name}${(where === '') ? '' : ` on ${where}`}`};
+            return {pill: service_dot(this.service, this.state.remotes), text: service_state_word(this.service, this.state.remotes), detail};
         },
         rows: function () {
             const now = Date.now();
@@ -252,12 +266,12 @@ const logline_pane = {
                 run_line(run, held);
                 if (run.phase === 'running') {
                     run.phase = 'failed';
-                    run.said = 'the answer stopped before the end';
+                    run.said = 'Connection lost';
                 }
             }
             catch {
                 run.phase = 'failed';
-                run.said = 'the answer never came back';
+                run.said = 'No response';
             }
             await this.place_read();
         },
@@ -275,7 +289,7 @@ const logline_pane = {
                 }
             }
             catch {
-                this.report('the answer never came back — the page says what landed within a second', true);
+                this.report('No response, checking…', true);
             }
             finally {
                 this.busy = false;
@@ -286,10 +300,10 @@ const logline_pane = {
             this.bad = bad;
         },
         click_say_where_it_is: function () {
-            page_under.open(['where'], 'Where Logline is');
+            page_under.open(['where'], 'Connection');
         },
         click_change: function () {
-            page_under.open(['where'], 'Where Logline is');
+            page_under.open(['where'], 'Connection');
         },
         click_take_it_away: async function () {
             this.busy = true;
@@ -297,7 +311,7 @@ const logline_pane = {
             try {
                 const answer = await fetch('/api/v1/logline', {method: 'PUT', body: JSON.stringify({endpoint: ''})});
                 if (answer.ok === false) {
-                    throw new Error((await answer.json().catch(() => ({}))).error || `serviceman answered ${answer.status}`);
+                    throw new Error((await answer.json().catch(() => ({}))).error || `HTTP ${answer.status}`);
                 }
                 this.asking_away = false;
                 this.saved();

@@ -7,7 +7,6 @@
 //     shown      whether something is open
 //     lost       whether what is open is not on its list
 //     trouble    why its list could not be read, or ''; with lost, what is said of the one lost
-//     list       the list's name, for the way back: Tokens, Processes
 //
 // Emits: back
 const under_room = {
@@ -16,10 +15,10 @@ const under_room = {
     <article v-if="shown" class="list under-wait">
         <div v-if="(lost || (trouble !== ''))" class="card under-lost">
             <p v-if="(trouble !== '')" :class="{bad: (lost === false)}">{{ trouble }}</p>
-            <p v-else>It is not in {{ list }} any more, or never was.</p>
-            <button type="button" @click="$emit('back')">Back to {{ list }}</button>
+            <p v-else>Not found</p>
+            <button type="button" @click="$emit('back')">Back</button>
         </div>
-        <p v-else class="muted under-reading"><span class="spin"/>reading…</p>
+        <p v-else class="muted under-reading"><span class="spin"/>Loading…</p>
     </article>
 </div>
 `,
@@ -27,7 +26,6 @@ const under_room = {
         shown: {type: Boolean, required: true},
         lost: {type: Boolean, required: true},
         trouble: {type: String, default: ''},
-        list: {type: String, required: true},
     },
     emits: ['back'],
 };

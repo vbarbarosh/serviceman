@@ -6,7 +6,7 @@ laptop, where serviceman runs, without cloning the repository, zipping it or set
 
 ## Expected
 
-She opens **Services**, presses **From GitHub** and pastes the address the browser shows for the
+She opens **Services**, presses **GitHub** and pastes the address the browser shows for the
 repository. Enter goes on to the name, `games`, filled in from it, and Enter again makes the app: it
 answers at `games.localhost`. The repository has no `index.html` at its top, so the app opens on a
 list of her games, each by the name of its folder, and a click opens the game.

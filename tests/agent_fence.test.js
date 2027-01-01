@@ -86,7 +86,7 @@ test('a terminal is a fenced token\'s when it opened it in the folders it has no
         assert.match(String(await new Promise(v => agent_term_join({name, fence: asked}).on('error', v))), refused);
     }
     assert.deepStrictEqual(await agent_term_start('work', 80, 24, undefined, undefined, fence), {name: 'work', created: false});
-    await assert.rejects(agent_term_start('work', 80, 24, undefined, undefined, Object.assign({}, fence, {folders: ['~/taxes']})), /^Error: the terminal work was opened when its token had other folders: end it, and open it again$/);
+    await assert.rejects(agent_term_start('work', 80, 24, undefined, undefined, Object.assign({}, fence, {folders: ['~/taxes']})), /^Error: Terminal work has other folders: end it first$/);
     await assert.rejects(agent_term_start('away', 80, 24, undefined, '~/taxes', fence), /^Error: there is no folder .*\/taxes in the fence$/);
     assert.deepStrictEqual((await agent_term_list()).items.map(v => [v.name, v.fence]), [['plain', null], ['work', fence]]);
 });
@@ -267,8 +267,8 @@ test('a machine that cannot make a fence says why, and the command that mends it
     assert.match(failed.said, / no fence on this machine: no map; no network$/);
     assert.match(String(failed.command), /^null$|^for p in /);
     fs.unlinkSync(path.join(bin, 'python3'));
-    assert.deepStrictEqual(await agent_fence_check({folders: ['~/notes'], internet: false}), {said: 'python3, which runs the fence, is not on this machine', command: 'sudo apt-get update && sudo apt-get install -y python3'});
-    await assert.rejects(agent_term_start('work', 80, 24, undefined, undefined, {token: 'a1', folders: ['~/notes'], internet: false}), /^Error: python3, which runs the fence, is not on this machine: sudo apt-get update && sudo apt-get install -y python3$/);
+    assert.deepStrictEqual(await agent_fence_check({folders: ['~/notes'], internet: false}), {said: 'python3 not installed', command: 'sudo apt-get update && sudo apt-get install -y python3'});
+    await assert.rejects(agent_term_start('work', 80, 24, undefined, undefined, {token: 'a1', folders: ['~/notes'], internet: false}), /^Error: python3 not installed: sudo apt-get update && sudo apt-get install -y python3$/);
 });
 
 test('a machine whose ai-box a fence cannot ask for a box says why, and the command that mends it', async function (t) {

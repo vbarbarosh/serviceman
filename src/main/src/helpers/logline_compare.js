@@ -36,7 +36,7 @@ function tree_hashes(remote, dir)
                 }
                 const item = object_from_line(line);
                 if (item === null) {
-                    stream.destroy(new Error(`${remote.name} said a line of ${dir} that is no JSON object`));
+                    stream.destroy(new Error(`Invalid response from ${remote.name}: ${dir}`));
                     return;
                 }
                 if ((item.type === 'file') && (typeof item.sha256 === 'string')) {
@@ -53,7 +53,7 @@ function tree_hashes(remote, dir)
         stream.on('error', reject);
         stream.on('end', function () {
             if ((failed !== null) || (done === false)) {
-                reject(new Error(`${dir} on ${remote.name} cannot be read${(failed === null) ? '' : `: ${failed}`}`));
+                reject(new Error(`Failed to read ${dir} on ${remote.name}${(failed === null) ? '' : `: ${failed}`}`));
                 return;
             }
             resolve(hashes);

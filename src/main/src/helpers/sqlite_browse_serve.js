@@ -65,9 +65,9 @@ function refusal_of(remote)
 {
     const refusal = node_sqlite_refusal_of((remote.state.resources === null) ? null : remote.state.resources.node);
     if (refusal !== null) {
-        return `the agent on ${remote.name} runs ${refusal}`;
+        return `Agent on ${remote.name}: ${refusal}`;
     }
-    return `the agent on ${remote.name} is from before SQLite files are read: it updates itself, and its page says how`;
+    return `Agent on ${remote.name} is outdated`;
 }
 
 module.exports = sqlite_browse_serve;

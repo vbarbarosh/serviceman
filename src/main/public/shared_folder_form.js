@@ -1,4 +1,5 @@
 import control_call from './control_call.js';
+import form_icons from './form_icons.js';
 import machine_tile from './machine_tile.js';
 import shared_mount_fields from './shared_mount_fields.js';
 import step_frame from './step_frame.js';
@@ -12,34 +13,35 @@ import step_frame from './step_frame.js';
 // cancel
 const shared_folder_form = {
     template: `
-<step-frame title="New shared folder" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create folder" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="create">
+<step-frame title="New shared folder" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="create">
     <template #name>
         <div class="sf-field">
             <label for="sf-name">Name</label>
             <input id="sf-name" ref="name" v-model.trim="name" class="sf-mono" placeholder="media" spellcheck="false">
-            <p class="sf-hint">small letters, digits and hyphens</p>
+            <p class="sf-hint">a-z 0-9 -</p>
         </div>
     </template>
     <template #where>
-        <div class="machine-cards" role="radiogroup" aria-label="The first machine it is mounted on">
+        <div class="machine-cards" role="radiogroup" aria-label="Machine">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === remote)" :disabled="item.away" :title="((item.away && (item.why === '')) ? 'offline' : item.why)" @click="remote = item.value"/>
             <button type="button" role="radio" class="machine-card" :class="{on: (remote === '')}" :aria-checked="(remote === '')" @click="remote = ''">
                 <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></span>
-                <b>Not mounted yet</b><span class="muted">mount it later, on its page</span>
+                <b>Do not mount</b><span class="muted">mount later</span>
             </button>
         </div>
         <shared-mount-fields v-if="(remote !== '')" v-model:path="path" v-model:mode="access" :remote="remote"/>
     </template>
     <template #check>
         <div class="check-rows">
-            <div class="check-row"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="cr-text"><span class="mono">{{ name }}</span><span class="muted">kept encrypted in the home, on {{ home_title }}</span></span><button type="button" class="link" @click="step = 0">Change</button></div>
-            <div class="check-row"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><span class="cr-text"><span>{{ (remote === '') ? 'Not mounted yet' : ('Mounted on ' + remote) }}</span><span v-if="(remote !== '')" class="muted">{{ path || '…' }}, {{ access_words }}</span></span><button type="button" class="link" @click="step = 1">Change</button></div>
+            <div v-for="row of check_rows" :key="row.key" class="check-row">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/>
+                <span class="cr-text"><span>{{ row.title }}</span><span class="muted">{{ row.text }}</span></span>
+                <button type="button" class="link" @click="step = row.step">Change</button>
+            </div>
         </div>
     </template>
     <template #summary>
-        <p class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="mono">{{ name || 'no name yet' }}</span></p>
-        <p class="sum-line"><span>kept encrypted in the home, on {{ home_title }}</span></p>
-        <p class="sum-line"><span>{{ (remote === '') ? 'not mounted yet' : (remote + ' · ' + (path || '…') + ', ' + access_words) }}</span></p>
+        <p v-for="row of sum_rows" :key="row.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span class="sum-name">{{ row.name }}</span><span :class="{mono: row.mono}">{{ row.value }}</span></p>
     </template>
     <template #note>
         <span class="bad">{{ note }}</span>
@@ -59,24 +61,43 @@ const shared_folder_form = {
     computed: {
         steps: function () {
             return [
-                {key: 'name', name: 'Name', says: `Its files are kept encrypted in the home, on ${this.home_title}.`, answer: this.name},
-                {key: 'where', name: 'Machine', says: 'Every machine that mounts it sees the same folder.', answer: (this.remote === '') ? 'not mounted yet' : this.remote},
-                {key: 'check', name: 'Review', says: '', answer: ''},
+                {key: 'name', name: 'Name', answer: this.name},
+                {key: 'where', name: 'Machine', answer: (this.remote === '') ? 'not mounted' : this.remote},
+                {key: 'check', name: 'Review', answer: ''},
             ];
+        },
+        check_rows: function () {
+            return [
+                {key: 'name', step: 0, title: 'Name', icon: form_icons.label, text: this.name || 'no name'},
+                {key: 'where', step: 1, title: 'Machine', icon: form_icons.machine, text: (this.remote === '') ? 'not mounted' : `${this.remote}, ${this.path}, ${this.access_words}`},
+            ];
+        },
+        // The same on one page, a value a line: [{key, name, icon, value, mono}]
+        sum_rows: function () {
+            const out = [
+                {key: 'name', name: 'Name', icon: form_icons.label, value: this.name || 'no name', mono: (this.name !== '')},
+                {key: 'storage', name: 'Storage', icon: form_icons.lock, value: `${this.home_title}, encrypted`, mono: false},
+                {key: 'machine', name: 'Machine', icon: form_icons.machine, value: this.remote || 'not mounted', mono: false},
+            ];
+            if (this.remote !== '') {
+                out.push({key: 'path', name: 'Folder', icon: form_icons.folder, value: this.path || 'none', mono: (this.path !== '')});
+                out.push({key: 'mode', name: 'Mode', icon: form_icons.mode, value: this.access_words, mono: false});
+            }
+            return out;
         },
         step_ok: function () {
             const key = this.steps[Math.min(this.step, this.steps.length - 1)].key;
             const is_page = (this.mode === 'page');
             if ((is_page || (key === 'name')) && (/^[a-z0-9][a-z0-9-]*$/.test(this.name) === false)) {
-                return {ok: false, why: 'A name of small letters, digits and hyphens first'};
+                return {ok: false, why: 'Name required: a-z 0-9 -'};
             }
             if ((is_page || (key === 'where')) && (this.remote !== '') && (this.path === '')) {
-                return {ok: false, why: 'Its folder on that machine first'};
+                return {ok: false, why: 'Folder required'};
             }
             return {ok: true, why: ''};
         },
         access_words: function () {
-            return (this.access === 'rw') ? 'read and write' : 'read only';
+            return (this.access === 'rw') ? 'read-write' : 'read-only';
         },
     },
     methods: {
@@ -109,7 +130,7 @@ const shared_folder_form = {
                     await control_call(`/api/v1/shared-folders/folders/${encodeURIComponent(this.name)}/mounts/${encodeURIComponent(this.remote)}`, 'PUT', {path: this.path, mode: this.access});
                 }
                 catch (error) {
-                    refused = `${this.name} is made, and not mounted on ${this.remote}: ${error.message}`;
+                    refused = `Mount failed on ${this.remote}: ${error.message}`;
                 }
             }
             this.$emit('made', refused);

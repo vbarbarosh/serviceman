@@ -6,10 +6,10 @@ import machine_is_new from './machine_is_new.js';
 function remote_state_text(remote)
 {
     if (remote.phase !== 'online') {
-        return machine_is_new(remote) ? 'not connected yet' : 'offline';
+        return machine_is_new(remote) ? 'Not connected' : 'offline';
     }
     if ((remote.unanswered !== null) && (remote.unanswered !== undefined)) {
-        return `not answering · ${format_ms(remote.unanswered.ms)}`;
+        return `No response, ${format_ms(remote.unanswered.ms)}`;
     }
     return `online · ${(remote.latency_ms === null) ? '…' : `${remote.latency_ms}ms`}`;
 }

@@ -9,9 +9,7 @@ const TERMINALS_POLL_MS = 5000;
 const RECONNECT_TRIES = 30;
 const RECONNECT_MS = 1000;
 
-const NO_ANSWER = 'the answer never came back';
-
-const NAMES = new Intl.ListFormat('en-GB');
+const NO_ANSWER = 'No response';
 
 // The row of a machine's terminals, as a terminal app has it: a tab each, × on each, + after; and
 // under it what × asks before it ends a program too
@@ -23,12 +21,12 @@ const term_tabs = {
     template: `
 <div class="term-tabs" role="tablist">
     <div v-for="item of items" :key="item.name" class="term-tab" :class="{on: (item.name === pick)}" role="tab" :aria-selected="(item.name === pick)">
-        <button type="button" class="term-tab-name" :title="kept_said(item)" @click="$emit('pick', item.name)">{{ label(item.name) }} <span v-if="item.fence" class="tag">fenced</span></button>
-        <button type="button" class="term-tab-end" :disabled="(ending === item.name)" :title="('End ' + label(item.name))" :aria-label="('End ' + label(item.name))" @click="$emit('end', item.name)">
+        <button type="button" class="term-tab-name" :title="kept_said(item)" @click="$emit('pick', item.name)">{{ label(item.name) }} <span v-if="item.fence" class="tag">sandboxed</span></button>
+        <button type="button" class="term-tab-end" :disabled="(ending === item.name)" :aria-label="('Close ' + label(item.name))" title="Close" @click="$emit('end', item.name)">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
     </div>
-    <button type="button" class="term-tab-add" title="A new terminal, kept running on the machine" aria-label="A new terminal" @click="$emit('create')">
+    <button type="button" class="term-tab-add" title="New terminal" aria-label="New terminal" @click="$emit('create')">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
     </button>
     <span v-if="(error !== null)" class="bad">{{ error }}</span>
@@ -38,8 +36,8 @@ const term_tabs = {
 </div>
 <div v-if="(asking !== null)" class="term-ask" role="alert">
     <div>
-        <span><code v-if="(asking.running.length > 0)" :title="asking.running.join(', ')">{{ asking.running[0] }}</code> {{ asked_words }}</span>
-        <button type="button" class="danger" @click="$emit('end_yes')">{{ asked_yes }}</button>
+        <span>Close {{ label(asking.name) }}?<template v-if="(asking.running.length > 0)"> Kills <code :title="asking.running.join(', ')">{{ asking.running[0] }}</code></template><template v-if="(asking.running.length > 1)"> +{{ asking.running.length - 1 }}</template></span>
+        <button type="button" class="danger" @click="$emit('end_yes')">Close</button>
         <button type="button" @click="$emit('end_no')">Cancel</button>
     </div>
 </div>
@@ -47,20 +45,6 @@ const term_tabs = {
     components: {'command-copy': command_copy},
     props: ['items', 'pick', 'machine', 'error', 'commands', 'asking', 'ending'],
     emits: ['pick', 'end', 'end_yes', 'end_no', 'create'],
-    computed: {
-        // What the question says after the program it names: the others are counted
-        asked_words: function () {
-            const count = this.asking.running.length;
-            const where = this.label(this.asking.name);
-            if (count === 0) {
-                return `What runs in ${where}, if anything does, ends with it.`;
-            }
-            return (count === 1) ? `is running in ${where}, and ends with it.` : `and ${count - 1} more are running in ${where}, and end with it.`;
-        },
-        asked_yes: function () {
-            return ['End it', 'End both'][this.asking.running.length] || 'End all';
-        },
-    },
     methods: {
         // The terminals + makes are numbered, and read as a terminal app's tabs do
         label: function (name) {
@@ -68,12 +52,12 @@ const term_tabs = {
         },
         // A fenced one says whose it is and what it sees (terminals_seen)
         kept_said: function (item) {
-            const said = [`Kept running on ${this.machine}`];
+            const said = ['Persistent'];
             if (item.opened_with !== undefined) {
-                said.push(`Opened with the token "${item.opened_with}"`);
+                said.push(`Token: ${item.opened_with}`);
             }
             if (item.fence) {
-                said.push(`It sees ${NAMES.format(item.fence.folders.concat('the machine\'s programs', item.fence.internet ? 'the internet' : []))}, nothing else${item.fence.ai_box ? ', and opens ai-box\'s boxes on those folders' : ''}`);
+                said.push(`Access: ${item.fence.folders.concat(item.fence.internet ? 'internet' : [], item.fence.ai_box ? 'ai-box' : []).join(', ')}`);
             }
             return said.join('\n');
         },
@@ -89,18 +73,16 @@ const remote_shell = {
 <terminal v-if="(url !== null)" id="detail" :key="url" class="term-card" :url="url" :theme="theme" :restart="false" @ended="closed">
     <template #head>
         <div>
-            <p class="muted term-lead">Terminals kept running on {{ view.name }}: + opens one, × ends one.</p>
             <term-tabs :items="shown" :pick="pick" :machine="view.name" :error="error" :commands="picked_commands" :asking="ask_shown" :ending="ending" @pick="pick = $event" @end="click_end" @end_yes="click_end_yes" @end_no="click_end_no" @create="create"/>
         </div>
     </template>
 </terminal>
 <article v-else id="detail" class="terminal term-card">
     <div>
-        <p class="muted term-lead">Terminals kept running on {{ view.name }}: + opens one, × ends one.</p>
         <term-tabs :items="shown" :pick="pick" :machine="view.name" :error="(none ? error : null)" :commands="picked_commands" :asking="ask_shown" :ending="ending" @pick="pick = $event" @end="click_end" @end_yes="click_end_yes" @end_no="click_end_no" @create="create"/>
     </div>
-    <p v-if="none" class="muted">No terminals on {{ view.name }}: + opens one, and it keeps running when the page closes.</p>
-    <unread-note v-else reading="opening…" :trouble="trouble" @again="again"/>
+    <p v-if="none" class="muted">No terminals</p>
+    <unread-note v-else reading="Opening…" :trouble="trouble" @again="again"/>
 </article>
 `,
     components: {'term-tabs': term_tabs, terminal, 'unread-note': unread_note},
@@ -145,9 +127,9 @@ const remote_shell = {
         // Why there is no terminal to show, '' while it is only on its way
         trouble: function () {
             if (this.pick !== null) {
-                return (this.unjoined === '') ? '' : `The terminal could not be opened: ${this.unjoined}`;
+                return (this.unjoined === '') ? '' : `Failed to open the terminal: ${this.unjoined}`;
             }
-            return (this.error === null) ? '' : `The terminals could not be read: ${this.error}`;
+            return (this.error === null) ? '' : `Failed to load terminals: ${this.error}`;
         },
         // What joins the terminal shown by hand, once the list has heard of it
         picked_commands: function () {

@@ -19,7 +19,7 @@ function machine_facts_of(hardware)
     const blocks = [
         {title: 'Processor', facts: processor_facts_of(hardware.cpu || {}, board)},
         {title: 'Memory', facts: memory_facts_of(hardware.memory || {})},
-        ...gpus.map((v, i) => ({title: numbered('Video card', i, gpus.length), facts: gpu_facts_of(v)})),
+        ...gpus.map((v, i) => ({title: numbered('GPU', i, gpus.length), facts: gpu_facts_of(v)})),
         {title: 'Motherboard', facts: board_facts_of(board)},
         {title: 'Disks', facts: list_of(hardware.disks).map(disk_fact_of).concat(list_of(hardware.raids).map(raid_fact_of))},
         {title: 'Network', facts: list_of(hardware.networks).map(network_fact_of)},
@@ -38,7 +38,7 @@ function processor_facts_of(cpu, board)
 {
     const threads = cpu.threads ? plural(cpu.threads, '# thread', '# threads') : null;
     const kinds = (cpu.cores_fast && cpu.cores_small) ? `${cpu.cores_fast} performance, ${cpu.cores_small} efficient` : null;
-    const mhz_max = cpu.mhz_max ? `at most ${ghz_said(cpu.mhz_max)}` : null;
+    const mhz_max = cpu.mhz_max ? `max ${ghz_said(cpu.mhz_max)}` : null;
     return [
         fact_of('Model', [cpu.model]),
         cpu.is_virtual ? fact_of('Virtual machine', [maker_and(board.vendor, board.product) || 'yes']) : null,
@@ -60,7 +60,7 @@ function memory_facts_of(memory)
     const modules = list_of(memory.modules);
     const installed = modules.reduce((sum, v) => sum + (v.bytes || 0), 0);
     const total = memory.total ? size_short(memory.total) : null;
-    const bytes_max = memory.bytes_max ? `at most ${size_short(memory.bytes_max)}` : null;
+    const bytes_max = memory.bytes_max ? `max ${size_short(memory.bytes_max)}` : null;
     return [
         (installed > 0) ? fact_of('Installed', [size_short(installed), total && `${total} usable`]) : fact_of('Total', [total]),
         ...modules.map((v, i) => fact_of(`Module ${i + 1}`, [v.bytes && size_short(v.bytes), v.kind, module_speed_said(v), maker_and(v.maker, v.part), v.slot])),
@@ -134,7 +134,7 @@ function battery_facts_of(battery)
     const wh = (battery.wh && battery.wh_made_for) ? `${battery.wh} of ${battery.wh_made_for} Wh` : null;
     return [
         fact_of('Model', [maker_and(battery.maker, battery.model), battery.technology]),
-        fact_of('Holds', [battery.health && `${battery.health}% of new`, wh]),
+        fact_of('Health', [battery.health && `${battery.health}% of new`, wh]),
         fact_of('Cycles', [battery.cycles]),
     ];
 }

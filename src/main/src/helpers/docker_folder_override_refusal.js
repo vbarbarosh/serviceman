@@ -12,7 +12,7 @@ function docker_folder_override_refusal(text, cwd, remote)
     if ((text === null) || (text.split('\n')[0].trimEnd() === docker_folder_marks.override)) {
         return null;
     }
-    return `${cwd} on ${remote} has a compose.override.yaml of its own: serviceman writes a picked database into one of that name and does not write over yours. Move what it holds into compose.yaml, then pick again.`;
+    return `compose.override.yaml already exists in ${cwd} on ${remote}: merge it into compose.yaml`;
 }
 
 module.exports = docker_folder_override_refusal;

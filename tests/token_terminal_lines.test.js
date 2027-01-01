@@ -404,7 +404,7 @@ async function use_of(name)
 {
     const {made, running} = rig;
     const {rows} = await call('GET', `/api/v1/tokens/${made.item.id}/uses?limit=200&each=1`, null, running.owner);
-    return rows.find(v => ((v.did === 'join the terminal') && (v.what === name)));
+    return rows.find(v => ((v.did === 'join terminal') && (v.what === name)));
 }
 
 // The recordings of a terminal being made now

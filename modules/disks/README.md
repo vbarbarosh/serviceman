@@ -12,7 +12,7 @@ handler that asks the host to **read** the list. The host gives the read, mounts
 the base, and decides who may ask.
 
 serviceman is the first host: its Disks tab of a machine is this component, and the read is `df`
-run over there by the machine's agent. **What takes the space**, on the list or on a disk's row,
+run over there by the machine's agent. **Disk usage**, on the list, and **Usage**, on a disk's row,
 counts that disk's folders and shows them biggest first, each with its share; a click on a folder
 opens the folders inside it, from the same count: the machine keeps what its one walk found in
 every folder, for an hour after it was last asked for, and **Refresh** walks the disk anew. Above them it says what the count cannot see: the

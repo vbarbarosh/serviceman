@@ -12,25 +12,25 @@ const TIMEOUT_MS = 20000;
 async function health_of_firewall(app, remote)
 {
     if (remote_can(remote, 'ufw') === false) {
-        return {state: 'none', text: 'not asked', detail: 'Its agent is from before the firewall.'};
+        return {state: 'none', text: 'unknown', detail: 'Agent too old'};
     }
     let answer;
     try {
         answer = await remote_call(app, remote, 'ufw', {argv: ['status']}, TIMEOUT_MS);
     }
     catch (error) {
-        return {state: 'none', text: 'not asked', detail: error.message};
+        return {state: 'none', text: 'unknown', detail: error.message};
     }
     const text = `${answer.stderr}\n${answer.stdout}`.trim();
     if ((answer.ok === false) && /not found|No such file/.test(answer.stderr)) {
-        return {state: 'none', text: 'no ufw', detail: 'ufw is not installed there.'};
+        return {state: 'none', text: 'no ufw', detail: null};
     }
     if (answer.ok === false) {
-        const why = /sudo:.*(password|no tty|askpass)/.test(text) ? 'ufw needs root, and sudo there asks for a password: give it a root agent.' : (reason_from_answer(answer) || `ufw ended with ${answer.code}`);
-        return {state: 'none', text: 'cannot ask', detail: why};
+        const why = /sudo:.*(password|no tty|askpass)/.test(text) ? 'Root agent required' : (reason_from_answer(answer) || `ufw: exit code ${answer.code}`);
+        return {state: 'none', text: 'unknown', detail: why};
     }
     if (/^Status: active/m.test(answer.stdout) === false) {
-        return {state: 'warn', text: 'off', detail: 'ufw is installed and off: every port the machine listens on is open to whoever reaches it.'};
+        return {state: 'warn', text: 'off', detail: 'No listening port is blocked'};
     }
     const rules = rules_count(answer.stdout);
     return {state: 'ok', text: `on, ${rules} ${(rules === 1) ? 'rule' : 'rules'}`, detail: null};

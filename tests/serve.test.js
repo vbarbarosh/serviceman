@@ -66,7 +66,7 @@ test('a service that already runs is given an address, and nothing else is done 
 
         const started = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/rockpool/start', method: 'POST'});
         assert.strictEqual(started.status, 400);
-        assert.match(JSON.parse(started.body).error, /runs somewhere else; serviceman gives it an address, nothing more/);
+        assert.match(JSON.parse(started.body).error, /^External: not run by serviceman$/);
 
         // It goes down: the address stays, because serviceman cannot bring it back
         far.close();
@@ -144,7 +144,7 @@ test('restart stops it and starts it again as one ask, and waits for its own sto
         // The kinds serviceman does not run are refused the same way start and stop are
         const refused = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/elsewhere/restart', method: 'POST'});
         assert.strictEqual(refused.status, 400);
-        assert.match(JSON.parse(refused.body).error, /runs somewhere else/);
+        assert.match(JSON.parse(refused.body).error, /^External: not run by serviceman$/);
 
         const wrong = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/quiet/restart'});
         assert.strictEqual(wrong.status, 405);
@@ -167,7 +167,7 @@ test('a restart pressed while it starts ends with a new start running, and whoev
     }
     try {
         const first = service_ensure_running(running.app, service).then(() => 'up', e => e.message);
-        await wait_until(() => /^waiting for an answer/.test(String(service.state.doing)), 10000);
+        await wait_until(() => /^waiting for 127\.0\.0\.1:/.test(String(service.state.doing)), 10000);
         assert.strictEqual(service_phase(service), 'starting');
 
         // Pressed twice, and a visitor in the middle of it: one stop, one new start, and all
@@ -176,7 +176,7 @@ test('a restart pressed while it starts ends with a new start running, and whoev
         const visitor = fetch_host({port: running.port, host: 'slow.test', path: '/'});
         await restarts;
         assert.strictEqual(service_phase(service), 'running', 'it runs the new start, not stopped for good');
-        assert.strictEqual(await first, 'slow: it was stopped before it answered', 'whoever waited on the start it cut is told so, not left waiting');
+        assert.strictEqual(await first, 'slow: stopped during start', 'whoever waited on the start it cut is told so, not left waiting');
         const answer = await visitor;
         assert.strictEqual(answer.status, 200, answer.body);
         assert.strictEqual(answer.body, 'up');
@@ -410,18 +410,18 @@ test('the control page lists the services and starts and stops them', async func
         for (const wrong of ['/nothing-here', '/routes', '/log', '/services/ghost', '/services/one/nothing', '/remotes/ghost', '/services/one/settings/more', '/remotes/vps1/files/more', '/remotes/ghost/shell/work', '/remotes/vps1/shell/a.b', '/remotes/vps1/shell/work/more', '/remotes/updates/files', '/docs/reference/config/more']) {
             const missing = await fetch_host({port: running.control_port, host: '127.0.0.1', path: wrong});
             assert.strictEqual(missing.status, 404, wrong);
-            assert.match(missing.body, /No such page/, wrong);
+            assert.match(missing.body, /<h1>Not found<\/h1>/, wrong);
             assert.match(missing.body, /<a href="\/">Home<\/a>/, `${wrong}: the way out`);
         }
 
         // An old link to a thing that went: what is not there, and the list it was on
         for (const [wrong, said, list] of [
-            ['/services/ghost/logs', 'No service is called ghost: it was removed or renamed, or never was', '<a href="/services">Services</a>'],
-            ['/remotes/ghost', 'No machine is called ghost: it was removed or renamed, or never was', '<a href="/remotes">Remotes</a>'],
-            ['/databases/ghost', 'No database server is called ghost: it was removed or renamed, or never was', '<a href="/databases">Databases</a>'],
+            ['/services/ghost/logs', 'No service named ghost', '<a href="/services">Services</a>'],
+            ['/remotes/ghost', 'No machine named ghost', '<a href="/remotes">Remotes</a>'],
+            ['/databases/ghost', 'No database server named ghost', '<a href="/databases">Databases</a>'],
             ['/services/one/nothing', '/services/one/nothing', '<a href="/services">Services</a>'],
             ['/services/new/zip', '/services/new/zip', '<a href="/services">Services</a>'],
-            ['/services/<b>', 'No service is called %3Cb%3E: it was removed or renamed, or never was', '<a href="/services">Services</a>'],
+            ['/services/<b>', 'No service named %3Cb%3E', '<a href="/services">Services</a>'],
         ]) {
             const missing = await fetch_host({port: running.control_port, host: '127.0.0.1', path: encodeURI(wrong)});
             assert.strictEqual(missing.status, 404, wrong);
@@ -560,7 +560,7 @@ test('a folder for storage is made before the container starts, and a changed de
         assert.strictEqual(status.phase, 'running');
         assert.strictEqual(status.error, null);
         assert.strictEqual(status.doing, null);
-        assert.ok(status.said.includes('making the container from demo/app'));
+        assert.ok(status.said.includes('creating container from demo/app'));
 
         const view = (await state_read(running)).services.find(v => v.name === 'app');
         assert.deepStrictEqual(view.storage, [
@@ -694,19 +694,19 @@ test('the download of an image is a step with a name, and the page waiting says 
     try {
         const visit = fetch_host({port: running.port, host: 'heavy.test', path: '/'});
         // The percentage the page shows is read off docker's own lines, layer by layer
-        await wait_until(() => /so far/.test(service.state.progress_text || ''));
+        await wait_until(() => /MB/.test(service.state.progress_text || ''));
         const status = await fetch_host({port: running.port, host: 'heavy.test', path: '/__serviceman__/status.json'});
         const seen = JSON.parse(status.body);
-        assert.match(seen.doing, /^Downloading far\/slow:1 — \d+%$/, 'the step, and how far it is — not `starting` for four minutes');
-        assert.match(seen.progress_text, /layers left · [0-9.]+MB so far/, 'and the numbers behind it, counted in layers docker has named');
+        assert.match(seen.doing, /^Pulling far\/slow:1: \d+%$/, 'the step, and how far it is — not `starting` for four minutes');
+        assert.match(seen.progress_text, /^\d+\/\d+ layers · [0-9.]+MB/, 'and the numbers behind it, counted in layers docker has named');
         assert.ok((seen.progress > 0) && (seen.progress <= 1), `a bar can be drawn from ${seen.progress}`);
-        assert.ok(seen.said.includes('the image far/slow:1 is not on this machine yet — downloading it'));
+        assert.ok(seen.said.includes('docker pull far/slow:1'));
         assert.ok(seen.said.some(v => /Downloading \[/.test(v)) === false, 'and the layer lines themselves are not shown: they are a wall, not a status');
 
         assert.strictEqual((await visit).status, 200);
         assert.strictEqual(service.state.doing, null, 'the step is over when the download is');
         assert.strictEqual(service.state.progress, null);
-        assert.ok(service.state.said.includes('making the container from far/slow:1'));
+        assert.ok(service.state.said.includes('creating container from far/slow:1'));
         assert.ok(running.app.log_lines.some(v => /\[image_pull_end_ok\] service=heavy image=far\/slow:1 remote=vps1/.test(v)));
         assert.ok(running.app.log_lines.some(v => /\[agent_call_stdout\] a1b2c3d4e5f6: Downloading/.test(v)), 'every line docker printed over there is in the log here, as it printed it');
     }
@@ -836,7 +836,7 @@ test('an app behind a wall that cannot start is answered: the wall did not start
         const time0 = Date.now();
         const page = await fetch_host({port: running.port, host: 'echo.test', path: '/', headers: {accept: 'text/html'}, token: null});
         assert.strictEqual(page.status, 502, page.body);
-        assert.match(page.body, /gate did not start/, 'a browser sees the wall did not start, as it would of any service');
+        assert.match(page.body, /<h1>gate failed to start<\/h1>/, 'a browser sees the wall did not start, as it would of any service');
         assert.ok((Date.now() - time0) < 5000, `said at once, not after the start's whole wait (${Date.now() - time0}ms)`);
         // How the wall stands is still answered at its own address; this machine is told why
         let status = null;
@@ -847,10 +847,10 @@ test('an app behind a wall that cannot start is answered: the wall did not start
             }
         }
         assert.strictEqual(status.phase, 'failed');
-        assert.match(status.error, /its program ended \(code 3\) before anything answered/);
+        assert.match(status.error, /^gate: exited with code 3 before a response on /);
         const api = await fetch_host({port: running.port, host: 'echo.test', path: '/api'});
-        assert.strictEqual(api.status, 502, 'and a request that is no page is told the wall did not start');
-        assert.match(api.body, /gate did not start/);
+        assert.strictEqual(api.status, 502, 'and a request that is no page is told the wall failed to start');
+        assert.match(api.body, /<h1>gate failed to start<\/h1>/);
         assert.ok(running.app.log_lines.every(v => /serviceman_error/.test(v) === false), 'no request broke');
         assert.strictEqual(running.app.service_by_name.echo.state.requests, 0, 'the service behind it untouched');
     }
@@ -1204,7 +1204,7 @@ test('a slow answer of the service itself is cut at request_timeout', async func
         assert.strictEqual(quick.status, 200);
         const cut = await fetch_host({port: running.port, host: 'drag.test', path: '/slow/2000'});
         assert.strictEqual(cut.status, 504);
-        assert.match(cut.body, /did not answer in time/);
+        assert.match(cut.body, /<h1>Timeout<\/h1>/);
     }
     finally {
         await running.close();
@@ -1362,7 +1362,7 @@ test('one hostname is shared by services on different path prefixes', async func
         assert.strictEqual(said.phase, 'running');
         // The story of that start, kept for the page that waited on it. What follows depends
         // on how long it took — a slow one also carries what it was waiting for.
-        assert.ok(said.said.includes('making the container from demo/one'));
+        assert.ok(said.said.includes('creating container from demo/one'));
         assert.ok(said.said.includes('serviceman-one'));
 
         const stranger = await fetch_host({port: running.port, host: 'tools.test', path: '/three'});
@@ -1444,7 +1444,7 @@ test('the config is read, checked, saved and applied from the control page', asy
         assert.strictEqual(outcome.ok, true);
         assert.strictEqual(outcome.restart_needed, false);
         assert.ok(outcome.notes.some(v => /extra: new service/.test(v)));
-        assert.ok(outcome.notes.some(v => /site: removed from the config/.test(v)));
+        assert.ok(outcome.notes.some(v => /^site: removed/.test(v)));
         assert.strictEqual(fs.readFileSync(running.config_path, 'utf8'), next_text);
         assert.strictEqual(fs.statSync(running.config_path).mode & 0o777, 0o600, 'the editor\'s save kept the mode');
 
@@ -1531,7 +1531,7 @@ test('a service is created, reshaped and removed through the control api', async
             service: {name: 'keeper', type: 'docker', remote: 'vps1', publish: {host: 'keeper.test', port: 8080}, image: 'demo/keeper', policy: {stop_after_idle: '30m'}},
         })});
         assert.strictEqual(reshaped.status, 200);
-        assert.ok(JSON.parse(reshaped.body).notes.some(v => /keeper: the definition changed/.test(v)));
+        assert.ok(JSON.parse(reshaped.body).notes.some(v => /keeper: definition changed/.test(v)));
         assert.strictEqual(file_json().services[0].policy.stop_after_idle, '30m');
 
         const nonsense = await fetch_host({port: running.control_port, path: '/api/v1/services/keeper', method: 'PUT', body: JSON.stringify({
@@ -1609,8 +1609,8 @@ test('a container whose port answers nothing never counts as ready, and the log 
         const answer = await fetch_host({port: running.port, host: 'deaf.test', path: '/'});
         assert.strictEqual(answer.status, 502);
         assert.strictEqual(service_phase(service), 'failed', 'the port opened, so a socket probe would have called it ready');
-        assert.match(service.state.last_error, /nothing answered on 127\.0\.0\.1:\d+ — .* — is publish.port \(5000\) the port it listens on inside\?/);
-        assert.ok(running.app.log_lines.some(v => /\[service_start_end_error\] \d+\.\d{3}s service=deaf instance=1 failures=\d+ reason="nothing answered on /.test(v)));
+        assert.match(service.state.last_error, /^No response on 127\.0\.0\.1:\d+: .*, check publish\.port \(5000\)$/);
+        assert.ok(running.app.log_lines.some(v => /\[service_start_end_error\] \d+\.\d{3}s service=deaf instance=1 failures=\d+ reason="No response on /.test(v)));
     }
     finally {
         delete process.env.SERVICEMAN_TEST_SLAM;
@@ -1661,7 +1661,7 @@ test('a page of a failed service asks again by itself, a page of a wrong address
     try {
         const browser = await fetch_host({port: running.port, host: 'deaf.test', path: '/', headers: {accept: 'text/html'}});
         assert.strictEqual(browser.status, 502);
-        assert.match(browser.body, /Asking again in 2s/);
+        assert.match(browser.body, /Retry in 2s/);
         assert.match(browser.body, /id="now"/);
         assert.match(browser.body, /localStorage.getItem\('serviceman.theme'\)/);
         assert.match(browser.body, /id="theme"/);
@@ -1700,7 +1700,7 @@ test('the Docker tab lists a machine\'s containers, starts and stops one, opens 
 
         // A shell in any container of the machine, the one the Docker tab picked
         const shell = await shell_talk(running.control_port, null, ['ls\n'], `remote=vps1&container=${'a'.repeat(64)}`);
-        assert.match(shell.notes[0], /^a shell in container aaaaaaaaaaaa on vps1$/);
+        assert.match(shell.notes[0], /^Container aaaaaaaaaaaa on vps1$/);
         assert.match(shell.text, /# a{64} \$ ls/);
         const odd = await shell_talk(running.control_port, null, [], 'remote=vps1&container=nope');
         assert.match(odd.notes[0], /is not a container id/);
@@ -1736,13 +1736,13 @@ test('a shell is opened in the container of a running service', async function (
     ], {agent_env: {DOCKER_HOST: `unix://${socket_path}`}});
     try {
         const cold = await shell_talk(running.control_port, 'boxy', []);
-        assert.match(cold.notes[0], /not running — start it first/);
+        assert.match(cold.notes[0], /^boxy is not running$/);
 
         const warm = await fetch_host({port: running.port, host: 'boxy.test', path: '/'});
         assert.strictEqual(warm.status, 200);
 
         const shell = await shell_talk(running.control_port, 'boxy', ['whoami\n']);
-        assert.match(shell.notes[0], /a shell in serviceman-boxy/);
+        assert.match(shell.notes[0], /^Container serviceman-boxy on /);
         assert.match(shell.text, /# serviceman-boxy \$ /);
         assert.match(shell.text, /whoami/);
         assert.strictEqual(Object.keys(api.state.execs).length, 1);
@@ -1753,10 +1753,10 @@ test('a shell is opened in the container of a running service', async function (
         assert.ok(api.state.resizes.some(v => /h=30&w=100/.test(v)));
 
         const flat = await shell_talk(running.control_port, 'site', []);
-        assert.match(flat.notes[0], /has no container of its own/);
+        assert.match(flat.notes[0], /^No container$/);
 
         const ghost = await shell_talk(running.control_port, 'ghost', []);
-        assert.match(ghost.notes[0], /no service named ghost/);
+        assert.match(ghost.notes[0], /^No service named ghost$/);
     }
     finally {
         api.close();
@@ -1939,7 +1939,7 @@ test('an app folder takes a new version and keeps its data/', async function () 
         // Nothing waits beside it: refused, and nothing touched
         const nothing = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/replace', method: 'POST'});
         assert.strictEqual(nothing.status, 409);
-        assert.match(JSON.parse(nothing.body).error, /no new version waits at/);
+        assert.match(JSON.parse(nothing.body).error, /^No new version at /);
     }
     finally {
         await running.close();
@@ -1995,7 +1995,7 @@ test('an app folder takes a new version as a zip sent by PUT, and keeps its data
         assert.match(JSON.parse(no_run.body).error, /appdir\.zip has no bin\/run/);
         const not_zip = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/zip', method: 'PUT', body: Buffer.from('not a zip at all')});
         assert.strictEqual(not_zip.status, 400);
-        assert.match(JSON.parse(not_zip.body).error, /is not a zip/);
+        assert.match(JSON.parse(not_zip.body).error, /Not a zip$/);
         const empty = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/zip', method: 'PUT'});
         assert.strictEqual(empty.status, 400);
         assert.match(JSON.parse(empty.body).error, /the body is empty/);
@@ -2070,7 +2070,7 @@ test('a zip sent while another is on its way is refused, and the first goes in w
         const statuses = answers.map(v => v.status);
         assert.deepStrictEqual(statuses.slice().sort(), [200, 409], answers.map(v => v.body).join('\n'));
         const refused = answers.find(v => v.status === 409);
-        assert.match(JSON.parse(refused.body).error, /^appdir is busy (checking its new version|sending its new version to \S+|taking its new version): try again when it is done$/);
+        assert.match(JSON.parse(refused.body).error, /^Busy: (checking|sending|installing) the new version$/);
         const won = (statuses[0] === 200) ? 'v2' : 'v3';
         const now = await fetch_host({port: running.port, host: 'appdir.test', path: '/'});
         assert.strictEqual(now.body, `${won} configured, data: none`);
@@ -2112,14 +2112,14 @@ test('a sender that hangs up while its zip goes to the machine stops it, and the
         const req = http.request({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/zip', method: 'PUT', headers: {host: '127.0.0.1', authorization: `Bearer ${fetch_host.OWNER_TOKEN}`, 'content-length': zip.length}});
         req.on('error', function () {});
         req.end(zip);
-        while (/^sending/.test(String(service.state.work)) === false) {
+        while (/^uploading/.test(String(service.state.work)) === false) {
             await timers.setTimeout(2);
         }
         req.destroy();
         while ((service.state.work !== null) || running.app.log_lines.every(v => /\[service_zip_end_/.test(v) === false)) {
             await timers.setTimeout(10);
         }
-        assert.ok(running.app.log_lines.some(v => /\[service_zip_end_error\] service=appdir reason=.*the sender hung up/.test(v)), running.app.log_lines.filter(v => /zip/.test(v)).join('\n'));
+        assert.ok(running.app.log_lines.some(v => /\[service_zip_end_error\] service=appdir reason="Upload interrupted, app unchanged"/.test(v)), running.app.log_lines.filter(v => /zip/.test(v)).join('\n'));
         const still = await fetch_host({port: running.port, host: 'appdir.test', path: '/'});
         assert.strictEqual(still.body, 'v1 configured, data: none', 'never swapped');
         assert.strictEqual(fs.existsSync(path.join(folder, 'build')), false);
@@ -2180,7 +2180,7 @@ test('the page calls a secret\'s name wrong exactly when the secrets door refuse
         for (const name of names) {
             const answer = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/secrets', method: 'POST', body: JSON.stringify({name, value: 'x'})});
             const said = (answer.status === 200) ? '' : JSON.parse(answer.body).error;
-            assert.strictEqual(said, (secret_name_said(name) === '') ? '' : 'a name of letters, digits, - . and _ is required', `${JSON.stringify(name)}: the door answers ${answer.status}, the page says ${JSON.stringify(secret_name_said(name))}`);
+            assert.strictEqual(said, (secret_name_said(name) === '') ? '' : 'Invalid name: letters, digits, - . and _ only', `${JSON.stringify(name)}: the door answers ${answer.status}, the page says ${JSON.stringify(secret_name_said(name))}`);
         }
         // What the door kept is what the page called right, each name once
         const kept = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/secrets'});
@@ -2196,7 +2196,7 @@ test('the page calls a secret\'s name wrong exactly when the secrets door refuse
             assert.strictEqual(secret_name_said(name), '');
         }
         assert.strictEqual(secret_name_said(' credentials '), '');
-        assert.strictEqual(secret_name_said('db password'), 'A secret\'s name is letters, digits, - . and _ only, starting with a letter or a digit.');
+        assert.strictEqual(secret_name_said('db password'), 'a-z A-Z 0-9 - . _, starting with a letter or a digit');
     }
     finally {
         await running.close();
@@ -2217,20 +2217,20 @@ test('a secret the door refuses stays in the form as it was typed, and the door\
         const form = component_drive(Object.assign({}, secret_form, {computed: Object.assign({}, secret_form.computed, {value_ok: () => ({ok: true, why: ''})})}), {});
         Object.assign(form, {name: 'google oauth', value});
         await form.save();
-        assert.deepStrictEqual({name: form.name, value: form.value, note: form.note, busy: form.busy}, {name: 'google oauth', value, note: 'a name of letters, digits, - . and _ is required', busy: false});
+        assert.deepStrictEqual({name: form.name, value: form.value, note: form.note, busy: form.busy}, {name: 'google oauth', value, note: 'Invalid name: letters, digits, - . and _ only', busy: false});
         assert.deepStrictEqual(form.emitted, [], 'and nothing is kept');
 
         // Put right, it is kept, and only then is the form left, for the list to say so
         form.name = 'google-oauth';
         await form.save();
         assert.deepStrictEqual({name: form.name, note: form.note, busy: form.busy}, {name: 'google-oauth', note: '', busy: false});
-        assert.deepStrictEqual(form.emitted.map(v => [v[0], v[1].said, v[1].kept.global]), [['made', 'google-oauth is kept', [{name: 'google-oauth', length: value.length, given_to: []}]]]);
+        assert.deepStrictEqual(form.emitted.map(v => [v[0], v[1].said, v[1].kept.global]), [['made', 'google-oauth saved', [{name: 'google-oauth', length: value.length, given_to: []}]]]);
 
         // serviceman away: that is said too, and nothing typed is lost
         await running.close();
         Object.assign(form, {name: 'later', value, emitted: []});
         await form.save();
-        assert.deepStrictEqual({name: form.name, value: form.value, note: form.note, busy: form.busy, emitted: form.emitted}, {name: 'later', value, note: 'the answer never came back', busy: false, emitted: []});
+        assert.deepStrictEqual({name: form.name, value: form.value, note: form.note, busy: form.busy, emitted: form.emitted}, {name: 'later', value, note: 'No response', busy: false, emitted: []});
     }
     finally {
         page_fetch_end();
@@ -2251,7 +2251,7 @@ test('a service\'s secret the door refuses is said in the door\'s words, and its
     try {
         const value = 'a long value typed by hand '.repeat(20);
         const rows = [secret_row('credentials', 'kept first', ''), secret_row('db password', value, ''), secret_row('later', 'not asked yet', '')];
-        assert.strictEqual(await secret_rows_write('ticker', rows, []), 'the secret db password: a name of letters, digits, - . and _ is required');
+        assert.strictEqual(await secret_rows_write('ticker', rows, []), 'Failed to save db password: Invalid name: letters, digits, - . and _ only');
         assert.deepStrictEqual(rows.map(v => [v.name, v.value, v.kept, v.length]), [['credentials', '', true, 10], ['db password', value, false, 0], ['later', 'not asked yet', false, 0]]);
         assert.deepStrictEqual(await secrets_kept(running), ['ticker/credentials:10'], 'the one before it is kept, the refused one and the one after it are not');
 
@@ -2260,7 +2260,7 @@ test('a service\'s secret the door refuses is said in the door\'s words, and its
         await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/secrets', method: 'POST', body: JSON.stringify({name: 'library-one', value: 'from the library'})});
         rows[1].name = 'db-password';
         rows.push(secret_row('copied', '', 'library-one'), secret_row('lost', '', 'library-two'));
-        assert.strictEqual(await secret_rows_write('ticker', rows, []), 'the secret lost: nothing is kept under library-two');
+        assert.strictEqual(await secret_rows_write('ticker', rows, []), 'Failed to save lost: No secret library-two');
         assert.deepStrictEqual(rows.map(v => [v.name, v.value, v.copy_from, v.kept, v.length]), [['credentials', '', '', true, 10], ['db-password', '', '', true, value.length], ['later', '', '', true, 13], ['copied', '', '', true, 16], ['lost', '', 'library-two', false, 0]]);
         assert.deepStrictEqual(await secrets_kept(running), ['ticker/copied:16', 'ticker/credentials:10', 'ticker/db-password:540', 'ticker/later:13']);
 
@@ -2280,10 +2280,10 @@ test('a service\'s secret the door refuses is said in the door\'s words, and its
         // waits for the next Save
         await running.close();
         const late = [secret_row('late', value, '')];
-        assert.strictEqual(await secret_rows_write('ticker', late, []), 'the secret late: the answer never came back');
+        assert.strictEqual(await secret_rows_write('ticker', late, []), 'Failed to save late: No response');
         assert.deepStrictEqual([late[0].value, late[0].kept], [value, false]);
         const still = [{name: 'copied'}];
-        assert.strictEqual(await secret_rows_write('ticker', late, still), 'taking the secret copied away: the answer never came back');
+        assert.strictEqual(await secret_rows_write('ticker', late, still), 'Failed to remove copied: No response');
         assert.deepStrictEqual(still, [{name: 'copied'}]);
     }
     finally {
@@ -2313,7 +2313,7 @@ test('an app folder whose new version cannot be configured runs the version befo
         await fetch_host({port: running.port, host: 'appdir.test', path: '/'});
         const replaced = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/replace', method: 'POST'});
         assert.strictEqual(replaced.status, 502);
-        assert.match(JSON.parse(replaced.body).error, /the version before is back and runs: .*v2 cannot be set up here/);
+        assert.match(JSON.parse(replaced.body).error, /^Update failed, old version restored: install failed: v2 cannot be set up here$/);
         assert.strictEqual(service_phase(service), 'running', 'the version before is started');
         const view = view_from_service(service);
         assert.deepStrictEqual([view.gave_up, view.error], [false, null], 'nothing is wrong with what runs now');
@@ -2429,7 +2429,7 @@ test('an app folder in its restart pause takes a new version, and bin/run waits 
         fs.writeFileSync(path.join(`${folder}.new`, 'bin', 'run'), `#!/bin/sh\necho "run v2" >> ${story}\nexec ${process.execPath} server.js\n`, {mode: 0o755});
         const replaced = fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/replace', method: 'POST'});
         await wait_until(() => fs.readFileSync(story, 'utf8').includes('configure begin'), 10000);
-        assert.strictEqual(service.state.doing, 'taking its new version');
+        assert.strictEqual(service.state.doing, 'installing the new version');
         const again = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/appdir/replace', method: 'POST'});
         assert.strictEqual(again.status, 409, 'a second replace waits for the first');
         // A visitor while it is set up waits for it, and gets the new version
@@ -2589,7 +2589,7 @@ test('a service that cannot start is tried twice, and then left alone until some
         assert.strictEqual(second.status, 502);
         assert.strictEqual(service.state.failures, 2);
         assert.ok(service.state.gave_up_at !== null, 'twice is enough');
-        assert.match(service.state.last_error, /stopped trying after 2 starts in a row that failed/);
+        assert.match(service.state.last_error, /gave up after 2 failed starts/);
         assert.ok(running.app.log_lines.some(v => /\[service_gave_up\] service=broken tries=2/.test(v)));
 
         // A third request costs nothing: no start, no work, the same answer
@@ -2624,7 +2624,7 @@ test('an install that fails leaves no folder behind, and the next one starts fro
     try {
         const cold = await fetch_host({port: running.port, host: 'writer.test', path: '/'});
         assert.strictEqual(cold.status, 502);
-        assert.match(service.state.last_error, /the install line failed/);
+        assert.match(service.state.last_error, /^writer: install failed: /);
         assert.strictEqual(fs.existsSync(dir), false, 'half an install is worse than none: the folder went');
 
         // The reason it failed is gone; the next try starts from nothing and works
@@ -2660,7 +2660,7 @@ test('what was made for a program goes with the program; what it was pointed at 
         assert.strictEqual(fs.existsSync(path.join(running.agent_dir, 'services', folder)), false, 'the folder made for it is gone');
         assert.ok(running.app.log_lines.some(v => /\[program_folder_removed\] service=made cwd=made\.[0-9a-f]{8}/.test(v)));
         assert.ok(fs.existsSync(path.join(kept, 'server.js')), 'the folder it was pointed at is untouched');
-        assert.ok(running.app.log_lines.some(v => /\[service_stop_begin\] service=kept .*removed from the config/.test(v)), 'a program that is removed is stopped, never left as an orphan');
+        assert.ok(running.app.log_lines.some(v => /\[service_stop_begin\] service=kept .*reason=removed/.test(v)), 'a program that is removed is stopped, never left as an orphan');
     }
     finally {
         await running.close();
@@ -2761,12 +2761,12 @@ test('while a program is being fetched the page is told so, and reads what the f
         assert.strictEqual(view_from_service(service).doing, null, 'nothing is being done to it');
 
         const asked = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/writer/update', method: 'POST'});
-        assert.strictEqual(JSON.parse(asked.body).doing, 'fetching the program', 'the answer to the click already says what is happening');
+        assert.strictEqual(JSON.parse(asked.body).doing, 'installing', 'the answer to the click already says what is happening');
 
         // The phase is `stopped` the whole way through, which is why the page has this to read
         await wait_until(() => view_from_service(service).said.includes('Cloning into .'), 20000);
         const mid = view_from_service(service);
-        assert.strictEqual(mid.doing, 'fetching the program');
+        assert.strictEqual(mid.doing, 'installing');
         assert.strictEqual(mid.phase, 'stopped');
 
         await wait_until(() => view_from_service(service).doing === null, 20000);
@@ -2787,7 +2787,7 @@ test('a service with nothing to fetch says so, and nothing happens to it', async
     try {
         const asked = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/whoami/update', method: 'POST'});
         assert.strictEqual(asked.status, 400);
-        assert.match(JSON.parse(asked.body).error, /no install line: there is nothing to fetch again/);
+        assert.match(JSON.parse(asked.body).error, /^No install command$/);
     }
     finally {
         await running.close();
@@ -2972,9 +2972,9 @@ test('a program that fails before it answers fails its start at once, says how i
     ]);
     const broken = running.app.service_by_name.broken;
     try {
-        await assert.rejects(service_ensure_running(running.app, running.app.service_by_name.homeless), /its program ended \(no exit code\) before anything answered on /);
+        await assert.rejects(service_ensure_running(running.app, running.app.service_by_name.homeless), /exited with an unknown code before a response on /);
         const time0 = Date.now();
-        await assert.rejects(service_ensure_running(running.app, broken), /its program ended \(code 126\) before anything answered on .* is it executable\?/);
+        await assert.rejects(service_ensure_running(running.app, broken), /exited with code 126 before a response on .*, command not executable/);
         assert.ok((Date.now() - time0) < 10000, `failed at once, not after start_timeout (${Date.now() - time0}ms)`);
         await wait_until(() => broken.state.gave_up_at !== null, 10000);
         assert.ok(running.app.log_lines.some(v => /\[program_restart_wait\] service=broken in=1\.000s restart=1/.test(v)));
@@ -3070,8 +3070,8 @@ test('a program waiting to be started again is not started once it is out of the
 
         await app_apply_config(running.app, config_from_json(config_json([Object.assign({}, services[1], {command: `${process.execPath} -e "setInterval(function () {}, 1000);"`})]), __dirname));
         assert.strictEqual(gone.state.instances[0].restart_timer, null, 'a removed program is not started again, as a service nobody has');
-        assert.ok(running.app.log_lines.some(v => /\[program_restart_cancel\] service=gone instance=1 restart=1 reason="the service was removed from the config"/.test(v)));
-        assert.ok(running.app.log_lines.some(v => /\[config_change\] change="gone: removed from the config — stopped/.test(v)));
+        assert.ok(running.app.log_lines.some(v => /\[program_restart_cancel\] service=gone instance=1 restart=1 reason=removed$/.test(v)));
+        assert.ok(running.app.log_lines.some(v => /\[config_change\] change="gone: removed, stopped/.test(v)));
         assert.strictEqual(edited.state.instances[0].restart_timer, null, 'the old definition is not started as an object nothing reaches');
         await wait_until(() => service_phase(running.app.service_by_name.edited) === 'running', 10000);
         assert.strictEqual(running.app.log_lines.filter(v => /\[service_start_begin\] service=edited /.test(v)).length, 2, 'the new definition starts as its own policy says, and only it');
@@ -3198,7 +3198,7 @@ test('a pull is refused for a service that is not made from an image', async fun
         assert.strictEqual(written.status, 400);
         const shell = await fetch_host({port: running.control_port, host: '127.0.0.1', path: '/api/v1/services/quiet/pull', method: 'POST'});
         assert.strictEqual(shell.status, 400);
-        assert.match(JSON.parse(shell.body).error, /not made from an image/);
+        assert.match(JSON.parse(shell.body).error, /^No image to pull$/);
     }
     finally {
         await running.close(true);

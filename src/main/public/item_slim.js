@@ -46,7 +46,7 @@ const item_slim = {
                 </span>
             </template>
             <span v-else class="item-menu-wrap">
-                <button type="button" class="tab on" :aria-expanded="(menu === 'tabs')" title="Every tab of the page" @click="click_tabs">{{ (tab_now === null) ? 'Tabs' : tab_now.label }}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+                <button type="button" class="tab on" :aria-expanded="(menu === 'tabs')" title="Tabs" @click="click_tabs">{{ (tab_now === null) ? 'Tabs' : tab_now.label }}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
                 <span v-if="(menu === 'tabs')" class="item-menu" role="menu">
                     <button v-for="item of tabs_all" :key="item.key" type="button" role="menuitem" :class="{on: (tab === item.key)}" @click="click_tab(item.key)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/>{{ item.label }}</button>
                 </span>

@@ -47,10 +47,10 @@ test('an app\'s form gives it the video card beside /dev/kvm, and a Save says it
 
     const both = Object.assign({}, GIVEN, {devices: ['/dev/kvm', 'gpu']});
     const cases = [
-        [PHONE, ['gpu'], ['video card added']],
-        [both, ['/dev/kvm'], ['video card removed']],
+        [PHONE, ['gpu'], ['GPU added']],
+        [both, ['/dev/kvm'], ['GPU removed']],
         [both, ['gpu'], ['device /dev/kvm removed']],
-        [GIVEN, ['gpu'], ['device /dev/kvm removed', 'video card added']],
+        [GIVEN, ['gpu'], ['device /dev/kvm removed', 'GPU added']],
         [both, ['gpu', '/dev/kvm'], []],
     ];
     for (const [entry, devices, said] of cases) {
@@ -97,10 +97,10 @@ test('a new app\'s form and the one that changes it have the tick beside the ima
     const {template} = await component_from_file('service_form.js', 'service_form');
     const [made] = template.match(/<template v-if="\(m\.image !== ''\)">\s*<label>User<\/label>[^]*?<\/template>/);
     assert.match(made, /<input type="checkbox" v-model="m\.devices" value="\/dev\/kvm">/);
-    assert.match(made, /<input type="checkbox" v-model="m\.devices" value="gpu"> given the video card, where there is one/);
+    assert.match(made, /<input type="checkbox" v-model="m\.devices" value="gpu"> GPU<\/label>/);
     const [changed] = template.match(/<template v-if="\(way_on\('image'\) && is_shown\('runs', 'devices'\)\)">[^]*?<\/template>/);
     assert.match(changed, /<input v-model="m\.devices" type="checkbox" value="\/dev\/kvm">/);
-    assert.match(changed, /<input v-model="m\.devices" type="checkbox" value="gpu"> the video card, where there is one/);
+    assert.match(changed, /<input v-model="m\.devices" type="checkbox" value="gpu"> GPU<\/label>/);
     for (const form of [made, changed]) {
         // Each on a line of its own: side by side the second would stand as the first one's
         assert.strictEqual(form.match(/<label class="check wide"><input /g).length, 2);
@@ -119,9 +119,9 @@ test('a new app\'s form and the one that changes it have the tick beside the ima
 test('an app\'s Settings warn where its machine does not give it the device', async function () {
     const cases = [
         [{devices: {'/dev/kvm': 'open'}}, ''],
-        [{devices: {'/dev/kvm': 'closed'}}, 'vps1 keeps /dev/kvm closed: its page opens it, or says how'],
-        [{devices: {}}, 'vps1 has no /dev/kvm'],
-        [{devices: null}, 'the agent on vps1 is from before it gave one: it updates itself within a minute'],
+        [{devices: {'/dev/kvm': 'closed'}}, 'vps1: /dev/kvm is disabled'],
+        [{devices: {}}, 'vps1: no /dev/kvm'],
+        [{devices: null}, 'vps1: agent too old'],
         [null, ''],
     ];
     for (const [machine, said] of cases) {
@@ -138,10 +138,10 @@ test('an app\'s Settings warn where its machine does not give it the device', as
 test('an app\'s Settings say where its machine has no video card for it, and warn of none', async function () {
     const cases = [
         [{devices: {gpu: 'open'}}, ''],
-        [{devices: {gpu: 'closed'}}, 'vps1 keeps its video card closed: its page opens it, or says how'],
-        [{devices: {gpu: 'none'}}, 'vps1 has no video card for an app: it computes on the processor there'],
-        [{devices: {'/dev/kvm': 'open'}}, 'the agent on vps1 is from before it gave one: it updates itself within a minute'],
-        [{devices: null}, 'the agent on vps1 is from before it gave one: it updates itself within a minute'],
+        [{devices: {gpu: 'closed'}}, 'vps1: GPU is disabled'],
+        [{devices: {gpu: 'none'}}, 'vps1: no GPU'],
+        [{devices: {'/dev/kvm': 'open'}}, 'vps1: agent too old'],
+        [{devices: null}, 'vps1: agent too old'],
         [null, ''],
     ];
     for (const [machine, said] of cases) {
@@ -153,15 +153,15 @@ test('an app\'s Settings say where its machine has no video card for it, and war
 });
 
 test('a machine\'s card says its /dev/kvm is open, closed or not there, and nothing where nobody can say or nothing runs in a container', async function () {
-    assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'open'}, can: CAN}), 'Virtualization /dev/kvm open to apps');
-    assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'closed'}, can: CAN}), 'Virtualization /dev/kvm closed to apps · Open it · By hand');
-    assert.strictEqual(await fact_of({devices: {}, can: CAN}), 'Virtualization no /dev/kvm here to give an app');
+    assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'open'}, can: CAN}), 'Virtualization /dev/kvm enabled');
+    assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'closed'}, can: CAN}), 'Virtualization /dev/kvm disabled Enable Manual');
+    assert.strictEqual(await fact_of({devices: {}, can: CAN}), 'Virtualization none');
     assert.strictEqual(await fact_of({devices: null, can: CAN}), '');
     assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'open'}, docker: null, can: CAN}), '');
 
     // No root half, one whose agent is from before the press, and a machine that is away
     for (const [can, phase] of [[['device_open'], 'online'], [['root'], 'online'], [null, 'online'], [CAN, 'offline']]) {
-        assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'closed'}, can}, phase), 'Virtualization /dev/kvm closed to apps · By hand');
+        assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'closed'}, can}, phase), 'Virtualization /dev/kvm disabled Manual');
     }
 });
 
@@ -169,13 +169,13 @@ test('a machine\'s card says its /dev/kvm is open, closed or not there, and noth
 // one it is given to nobody
 test('a machine\'s card says its video card by its nodes, and ROCm\'s closed beside an open one', async function () {
     const cases = [
-        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open'}, 'Video card /dev/dri/renderD128 open to apps'],
-        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/dri/renderD129': 'open', '/dev/kfd': 'open'}, 'Video card /dev/dri/renderD128 , /dev/dri/renderD129 , /dev/kfd open to apps'],
-        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/kfd': 'closed'}, 'Video card /dev/dri/renderD128 open to apps · /dev/kfd for ROCm, closed to apps · Open it · By hand'],
-        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/dri/renderD129': 'closed', '/dev/kfd': 'closed'}, 'Video card /dev/dri/renderD128 open to apps · /dev/dri/renderD129 , /dev/kfd closed to apps · Open it · By hand'],
-        [{gpu: 'closed'}, CARD, 'Video card /dev/dri/renderD128 , /dev/kfd closed to apps · Open it · By hand'],
-        [{gpu: 'closed'}, {'/dev/dri/renderD128': 'closed', '/dev/kfd': 'open'}, 'Video card /dev/dri/renderD128 closed to apps · Open it · By hand'],
-        [{gpu: 'none'}, {}, 'Video card none here to give an app'],
+        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open'}, 'GPU /dev/dri/renderD128 enabled'],
+        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/dri/renderD129': 'open', '/dev/kfd': 'open'}, 'GPU /dev/dri/renderD128 enabled /dev/dri/renderD129 enabled /dev/kfd enabled'],
+        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/kfd': 'closed'}, 'GPU /dev/dri/renderD128 enabled /dev/kfd ROCm, disabled Enable Manual'],
+        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/dri/renderD129': 'closed', '/dev/kfd': 'closed'}, 'GPU /dev/dri/renderD128 enabled /dev/dri/renderD129 disabled /dev/kfd disabled Enable Manual'],
+        [{gpu: 'closed'}, CARD, 'GPU /dev/dri/renderD128 disabled /dev/kfd disabled Enable Manual'],
+        [{gpu: 'closed'}, {'/dev/dri/renderD128': 'closed', '/dev/kfd': 'open'}, 'GPU /dev/dri/renderD128 disabled Enable Manual'],
+        [{gpu: 'none'}, {}, 'GPU none'],
         // An agent from before it, and one from before any device
         [{'/dev/kvm': 'open'}, null, ''],
         [null, null, ''],
@@ -184,7 +184,7 @@ test('a machine\'s card says its video card by its nodes, and ROCm\'s closed bes
         assert.strictEqual(await fact_of({devices, gpu_nodes, can: CAN}, 'online', 'gpu'), said, JSON.stringify([devices, gpu_nodes]));
     }
     assert.strictEqual(await fact_of({devices: {gpu: 'open'}, gpu_nodes: {'/dev/dri/renderD128': 'open'}, docker: null, can: CAN}, 'online', 'gpu'), '');
-    assert.strictEqual(await fact_of({devices: {gpu: 'closed'}, gpu_nodes: CARD, can: ['device_open']}, 'online', 'gpu'), 'Video card /dev/dri/renderD128 , /dev/kfd closed to apps · By hand');
+    assert.strictEqual(await fact_of({devices: {gpu: 'closed'}, gpu_nodes: CARD, can: ['device_open']}, 'online', 'gpu'), 'GPU /dev/dri/renderD128 disabled /dev/kfd disabled Manual');
 });
 
 // It has a line of its own, by a state in place of open and closed, and a By hand of its own: no press of
@@ -194,24 +194,24 @@ test('a machine\'s card says its NVIDIA card on a line of its own, and offers th
     const closed = {'nvidia.com/gpu=all': 'closed'};
     const cases = [
         [open, '', 'nvidia.com/gpu=all Available'],
-        [{'/dev/dri/renderD128': 'open', ...open}, '', '/dev/dri/renderD128 open to apps nvidia.com/gpu=all Available'],
-        [closed, 'toolkit', 'nvidia.com/gpu=all NVIDIA Container Toolkit missing · By hand'],
-        [closed, 'file', 'nvidia.com/gpu=all CDI file outdated · By hand'],
-        [closed, 'cdi', 'nvidia.com/gpu=all CDI disabled · By hand'],
+        [{'/dev/dri/renderD128': 'open', ...open}, '', '/dev/dri/renderD128 enabled nvidia.com/gpu=all Available'],
+        [closed, 'toolkit', 'nvidia.com/gpu=all NVIDIA Container Toolkit missing Manual'],
+        [closed, 'file', 'nvidia.com/gpu=all CDI file outdated Manual'],
+        [closed, 'cdi', 'nvidia.com/gpu=all CDI disabled Manual'],
         [closed, 'engine', 'nvidia.com/gpu=all Docker 25 required'],
-        [{'/dev/dri/renderD128': 'open', ...closed}, 'toolkit', '/dev/dri/renderD128 open to apps nvidia.com/gpu=all NVIDIA Container Toolkit missing · By hand'],
-        [{'/dev/dri/renderD128': 'closed', ...closed}, 'engine', '/dev/dri/renderD128 closed to apps · Open it · By hand nvidia.com/gpu=all Docker 25 required'],
+        [{'/dev/dri/renderD128': 'open', ...closed}, 'toolkit', '/dev/dri/renderD128 enabled nvidia.com/gpu=all NVIDIA Container Toolkit missing Manual'],
+        [{'/dev/dri/renderD128': 'closed', ...closed}, 'engine', '/dev/dri/renderD128 disabled Enable Manual nvidia.com/gpu=all Docker 25 required'],
         // ROCm's node is given beside a card's alone, and NVIDIA's is none of those
-        [{'/dev/dri/renderD128': 'closed', '/dev/kfd': 'open', ...open}, '', '/dev/dri/renderD128 closed to apps · Open it · By hand nvidia.com/gpu=all Available'],
+        [{'/dev/dri/renderD128': 'closed', '/dev/kfd': 'open', ...open}, '', '/dev/dri/renderD128 disabled Enable Manual nvidia.com/gpu=all Available'],
         // A reason of an agent newer than this page, and one that is none
         [closed, 'another', 'nvidia.com/gpu=all Unavailable'],
         [closed, null, 'nvidia.com/gpu=all Unavailable'],
     ];
     for (const [gpu_nodes, nvidia_lacks, said] of cases) {
         const gpu = Object.values(gpu_nodes).includes('open') ? 'open' : 'closed';
-        assert.strictEqual(await fact_of({devices: {gpu}, gpu_nodes, nvidia_lacks, can: CAN}, 'online', 'gpu'), `Video card ${said}`, JSON.stringify([gpu_nodes, nvidia_lacks]));
+        assert.strictEqual(await fact_of({devices: {gpu}, gpu_nodes, nvidia_lacks, can: CAN}, 'online', 'gpu'), `GPU ${said}`, JSON.stringify([gpu_nodes, nvidia_lacks]));
     }
-    assert.strictEqual(await fact_of({devices: {gpu: 'closed'}, gpu_nodes: closed, nvidia_lacks: 'engine', docker: 'podman 4.0.3', can: CAN}, 'online', 'gpu'), 'Video card nvidia.com/gpu=all Podman 4.1 required');
+    assert.strictEqual(await fact_of({devices: {gpu: 'closed'}, gpu_nodes: closed, nvidia_lacks: 'engine', docker: 'podman 4.0.3', can: CAN}, 'online', 'gpu'), 'GPU nvidia.com/gpu=all Podman 4.1 required');
 });
 
 // Nothing a machine says is in them
@@ -279,10 +279,10 @@ test('the press asks serviceman for the device, waits for the status to say it i
     card.view.machine.gpu_nodes = {'/dev/dri/renderD128': 'open', '/dev/kfd': 'open'};
     assert.notStrictEqual(card.parts_text, before_press);
 
-    answer = {ok: false, status: 502, json: async () => ({error: 'remote vps1: no udevadm is on this machine'})};
+    answer = {ok: false, status: 502, json: async () => ({error: 'vps1: udevadm not installed'})};
     const refused = await device_of({devices: {'/dev/kvm': 'closed'}, can: CAN}, '/dev/kvm');
     await refused.open();
-    assert.deepStrictEqual([refused.busy, refused.error], [false, 'remote vps1: no udevadm is on this machine']);
+    assert.deepStrictEqual([refused.busy, refused.error], [false, 'vps1: udevadm not installed']);
 });
 
 // The form of an app on vps1, whose machine is as given

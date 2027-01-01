@@ -49,10 +49,10 @@ test('rules are added from the form, listed as ufw keeps them, and refused when 
     // Wrong input is said before ufw is asked; a rule it has already is said by ufw
     const refused = [
         [{action: 'open', port: '22'}, /an action is one of/],
-        [{action: 'allow', port: '99999'}, /a port is a number from 1 to 65535/],
-        [{action: 'allow', port: '80;reboot'}, /a port is a number/],
-        [{action: 'allow', port: '80,443'}, /needs tcp or udp/],
-        [{action: 'allow', port: '80', from: 'the office'}, /from is an address or a network/],
+        [{action: 'allow', port: '99999'}, /^Invalid port: /],
+        [{action: 'allow', port: '80;reboot'}, /^Invalid port: /],
+        [{action: 'allow', port: '80,443'}, /^Port ranges need tcp or udp$/],
+        [{action: 'allow', port: '80', from: 'the office'}, /^Invalid address: /],
         [{action: 'allow', port: '80', comment: 'it\'s mine'}, /no '/],
     ];
     for (const [form, said] of refused) {
@@ -61,7 +61,7 @@ test('rules are added from the form, listed as ufw keeps them, and refused when 
         assert.match(answer.body.error, said);
     }
     const again = await call(running, 'POST', '/firewall/rules', {action: 'allow', port: '22', proto: 'tcp'});
-    assert.deepStrictEqual([again.status, again.body.error], [409, 'ufw has this rule already']);
+    assert.deepStrictEqual([again.status, again.body.error], [409, 'Rule already exists']);
     assert.strictEqual((await call(running, 'POST', '/firewall/rules', {command: '--force reset'})).status, 400, 'only a rule comes back through the list');
 });
 
@@ -88,7 +88,7 @@ test('a rule is deleted by what it is, comes back with its undo, and one that ch
     assert.deepStrictEqual(again.body.rules.map(v => v.command), ['limit 22/tcp', command, 'deny 25/tcp']);
 
     const missing = await call(running, 'POST', '/firewall/rules/delete', {command: 'allow 9/tcp'});
-    assert.deepStrictEqual([missing.status, /the list has changed/.test(missing.body.error)], [409, true]);
+    assert.deepStrictEqual([missing.status, /^Rule no longer exists: allow 9\/tcp$/.test(missing.body.error)], [409, true]);
 });
 
 test('the firewall is turned on and off, and says its defaults while it is on', async function (t) {
@@ -137,9 +137,9 @@ test('the ports come from the host, as it reads them; a host that has none says 
     const running = await serve(t, idle, async () => ({items, commands: ['ss -tulpn']}));
     assert.deepStrictEqual((await call(running, 'GET', '/firewall/ports')).body, {items, commands: ['ss -tulpn']});
     const failing = await serve(t, idle, async function () {
-        throw new Error('ui1 is not connected');
+        throw new Error('ui1 is offline');
     });
-    assert.deepStrictEqual(await call(failing, 'GET', '/firewall/ports'), {status: 502, body: {error: 'ui1 is not connected'}});
+    assert.deepStrictEqual(await call(failing, 'GET', '/firewall/ports'), {status: 502, body: {error: 'ui1 is offline'}});
     const none = await serve(t, idle);
     assert.strictEqual((await call(none, 'GET', '/firewall/ports')).status, 501);
 });
@@ -149,7 +149,7 @@ test('a machine without ufw, and one where sudo wants a password, say so', async
     assert.deepStrictEqual((await call(missing, 'GET', '/firewall')).body.installed, false);
     const locked = await serve(t, () => ({ok: false, code: 1, stdout: '', stderr: 'sudo: a password is required'}));
     const answer = await call(locked, 'GET', '/firewall');
-    assert.deepStrictEqual([answer.status, /give it a root agent/.test(answer.body.error)], [502, true]);
+    assert.deepStrictEqual([answer.status, /^ufw needs root: install the root agent$/.test(answer.body.error)], [502, true]);
 });
 
 // The module under /firewall, over this machine's ufw: the fake with a state of its own, or the real

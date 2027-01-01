@@ -231,15 +231,15 @@ test('create that fails half way leaves nothing behind, and the plain folder whe
 test('create refuses what it cannot do: a bad name, a target outside the home, a size above the free space, a second one', async function () {
     const machine = fake_machine({disk_free: 10*GB});
     const cases = [
-        [{name: '../etc'}, 400, /up to 40 small letters/],
-        [{owner: 'nobody-here'}, 400, /no user called "nobody-here"/],
+        [{name: '../etc'}, 400, /^Invalid name: /],
+        [{owner: 'nobody-here'}, 400, /^No user nobody-here$/],
         [{target: '/etc/projects'}, 400, /inside \/home\/user/],
         [{target: '/home/user'}, 400, /inside \/home\/user/],
-        [{target: '/home/user/../root/x'}, 400, /full path/],
+        [{target: '/home/user/../root/x'}, 400, /^Not an absolute path$/],
         [{size: '1M'}, 400, /at least 64 MB/],
-        [{size: 'lots'}, 400, /a size is bytes/],
+        [{size: 'lots'}, 400, /^Invalid size: /],
         [{key: 'short'}, 400, /16 to 4096/],
-        [{size: '20G'}, 409, /more than the 10 GB free/],
+        [{size: '20G'}, 409, /^Not enough space: 20 GB needed, 10 GB free$/],
     ];
     for (const [over, status, said] of cases) {
         const answer = await ask(machine, Object.assign({}, CREATE, over));
@@ -250,11 +250,11 @@ test('create refuses what it cannot do: a bad name, a target outside the home, a
     assert.ok(machine.ran.every(v => v === 'cryptsetup --version'), 'nothing was run for any of them');
     const bare = fake_machine({no_cryptsetup: true});
     const missing = await ask(bare, CREATE);
-    assert.deepStrictEqual([missing.status, missing.error], [501, 'cryptsetup is not on this machine: sudo apt-get install cryptsetup-bin']);
+    assert.deepStrictEqual([missing.status, missing.error], [501, 'cryptsetup not installed: sudo apt-get install cryptsetup-bin']);
     assert.deepStrictEqual(bare.files, {});
     await ask(machine, Object.assign({}, CREATE, {size: '1G'}));
     const twice = await ask(machine, Object.assign({}, CREATE, {size: '1G'}));
-    assert.deepStrictEqual([twice.status, twice.error], [409, 'there is a volume called "projects" already']);
+    assert.deepStrictEqual([twice.status, twice.error], [409, 'Volume projects already exists']);
 });
 
 test('a target with a link in it is refused, by the link: nothing is made, handed over or mounted where it leads', async function (t) {
@@ -262,7 +262,7 @@ test('a target with a link in it is refused, by the link: nothing is made, hande
     fs.symlinkSync(machine.outside, path.join(machine.home, 'l'));
     const answer = await ask_real(machine, {target: path.join(machine.home, 'l', 'sbin')});
     assert.deepStrictEqual([answer.ok, answer.status], [false, 409]);
-    assert.strictEqual(answer.error, `${path.join(machine.home, 'l')} is a link to ${machine.outside}; a volume opens only at a folder with no link on the way to it`);
+    assert.strictEqual(answer.error, `${path.join(machine.home, 'l')} is a symlink to ${machine.outside}`);
     assert.strictEqual(fs.existsSync(path.join(machine.outside, 'sbin')), false, 'no folder was made outside the home');
     assert.deepStrictEqual(machine.ran, ['cryptsetup --version'], 'nothing was formatted, opened or mounted');
     assert.deepStrictEqual((await ask_real(machine, {action: 'list'})).items, []);
@@ -275,7 +275,7 @@ test('a target with a link in it that holds files: the folder it leads to is not
     fs.writeFileSync(path.join(machine.outside, 'etc-ssh', 'sshd_config'), 'PasswordAuthentication no\n');
     const answer = await ask_real(machine, {target: path.join(machine.home, 'l', 'etc-ssh')});
     assert.deepStrictEqual([answer.ok, answer.status], [false, 409]);
-    assert.match(answer.error, /is a link to .*; a volume opens only at a folder with no link on the way to it$/);
+    assert.match(answer.error, / is a symlink to \/.*\/usr-local$/);
     assert.deepStrictEqual(fs.readdirSync(machine.outside), ['etc-ssh'], 'not renamed aside');
     assert.deepStrictEqual(fs.readdirSync(path.join(machine.outside, 'etc-ssh')), ['sshd_config']);
     assert.strictEqual(machine.ran.some(v => v.startsWith('cp ')), false);
@@ -286,9 +286,9 @@ test('a link the owner made on purpose is refused all the same, and a home that 
     fs.mkdirSync(path.join(machine.home, 'big'));
     fs.symlinkSync(path.join(machine.home, 'big'), path.join(machine.home, 'projects'));
     const direct = await ask_real(machine, {target: path.join(machine.home, 'projects')});
-    assert.deepStrictEqual([direct.status, direct.error], [409, `${path.join(machine.home, 'projects')} is a link to ${path.join(machine.home, 'big')}; a volume opens only at a folder with no link on the way to it`]);
+    assert.deepStrictEqual([direct.status, direct.error], [409, `${path.join(machine.home, 'projects')} is a symlink to ${path.join(machine.home, 'big')}`]);
     const ghost = await ask_real(machine, {owner: 'ghost', target: path.join(machine.root, 'home', 'ghost', 'projects')});
-    assert.deepStrictEqual([ghost.status, ghost.error], [409, `${path.join(machine.root, 'home', 'ghost')}, the home of ghost, is not there`]);
+    assert.deepStrictEqual([ghost.status, ghost.error], [409, `No home folder: ${path.join(machine.root, 'home', 'ghost')}`]);
     assert.deepStrictEqual(machine.ran, ['cryptsetup --version', 'cryptsetup --version']);
 });
 
@@ -334,7 +334,7 @@ test('open after a reboot, the target a link by then: refused under its row, by 
     fs.rmdirSync(target);
     fs.symlinkSync(machine.outside, target);
     const answer = await ask_real(machine, {action: 'open'});
-    assert.deepStrictEqual([answer.ok, answer.status, answer.error], [false, 409, `${target} is a link to ${machine.outside}; a volume opens only at a folder with no link on the way to it`]);
+    assert.deepStrictEqual([answer.ok, answer.status, answer.error], [false, 409, `${target} is a symlink to ${machine.outside}`]);
     assert.deepStrictEqual(machine.ran, [], 'the key was not tried and nothing was mounted');
     assert.deepStrictEqual((await ask_real(machine, {action: 'list'})).items.map(v => v.state), ['closed']);
     // The link taken away again, it opens as before
@@ -368,15 +368,15 @@ test('close, then open with the key: closed waits, a wrong key is a 403 open or 
     assert.deepStrictEqual(list.items.map(v => [v.name, v.state, v.used]), [['projects', 'closed', null]]);
     assert.deepStrictEqual(machine.listable, ['/var/lib/serviceman', '/var/lib/serviceman/volumes'], 'its owner may list the files through the link');
     const wrong = await ask(machine, {action: 'open', name: 'projects', key: 'not-the-key-at-all!!'});
-    assert.deepStrictEqual([wrong.status, wrong.code, wrong.error], [403, 'wrong_key', 'the key does not open "projects"']);
+    assert.deepStrictEqual([wrong.status, wrong.code, wrong.error], [403, 'wrong_key', 'Wrong key']);
     const opened = await ask(machine, {action: 'open', name: 'projects', key: KEY});
     assert.deepStrictEqual([opened.state, opened.already, opened.used], ['open', false, GB]);
     const again = await ask(machine, {action: 'open', name: 'projects', key: KEY});
     assert.strictEqual(again.already, true);
     const wrong_again = await ask(machine, {action: 'open', name: 'projects', key: 'not-the-key-at-all!!'});
-    assert.deepStrictEqual([wrong_again.status, wrong_again.code, wrong_again.error], [403, 'wrong_key', 'the key does not open "projects"']);
+    assert.deepStrictEqual([wrong_again.status, wrong_again.code, wrong_again.error], [403, 'wrong_key', 'Wrong key']);
     const unknown = await ask(machine, {action: 'open', name: 'nothing', key: KEY});
-    assert.deepStrictEqual([unknown.status, unknown.error], [404, 'there is no volume called "nothing"']);
+    assert.deepStrictEqual([unknown.status, unknown.error], [404, 'No volume named nothing']);
 });
 
 test('open refuses to hide files that are in the folder while it is closed', async function () {
@@ -386,7 +386,7 @@ test('open refuses to hide files that are in the folder while it is closed', asy
     machine.folders['/home/user/projects'] = ['written-while-closed.txt'];
     const answer = await ask(machine, {action: 'open', name: 'projects', key: KEY});
     assert.strictEqual(answer.status, 409);
-    assert.match(answer.error, /has files of its own \(written-while-closed\.txt\)/);
+    assert.match(answer.error, / is not empty: written-while-closed\.txt$/);
 });
 
 test('close is refused while a process or a container holds the volume, and says who', async function () {
@@ -403,7 +403,7 @@ test('delete: only a closed one; its file, its json and its empty folder go', as
     const machine = fake_machine();
     await ask(machine, CREATE);
     const open = await ask(machine, {action: 'delete', name: 'projects'});
-    assert.deepStrictEqual([open.ok, open.status, open.error], [false, 409, '"projects" is open; close it first']);
+    assert.deepStrictEqual([open.ok, open.status, open.error], [false, 409, 'Volume projects is open: close it first']);
     assert.strictEqual(machine.files['/var/lib/serviceman/volumes/projects.img'], 20*GB, 'nothing went');
     await ask(machine, {action: 'close', name: 'projects'});
     const deleted = await ask(machine, {action: 'delete', name: 'projects'});
@@ -412,7 +412,7 @@ test('delete: only a closed one; its file, its json and its empty folder go', as
     assert.strictEqual(machine.folders['/home/user/projects'], undefined);
     assert.deepStrictEqual((await ask(machine, {action: 'list'})).items, []);
     const again = await ask(machine, {action: 'delete', name: 'projects'});
-    assert.deepStrictEqual([again.status, again.error], [404, 'there is no volume called "projects"']);
+    assert.deepStrictEqual([again.status, again.error], [404, 'No volume named projects']);
 });
 
 test('delete keeps a folder that got files while the volume was closed, and says so', async function () {
@@ -455,10 +455,10 @@ test('grow while open: the file, the loop device, the mapping and ext4, with no 
     ]);
     assert.ok(machine.inputs.every(v => v === null));
     const smaller = await ask(machine, {action: 'grow', name: 'projects', size: '10G'});
-    assert.deepStrictEqual([smaller.status, smaller.error], [400, '"projects" is 40 GB already; a volume only grows']);
+    assert.deepStrictEqual([smaller.status, smaller.error], [400, 'Shrink not supported: volume is 40 GB']);
     await ask(machine, {action: 'close', name: 'projects'});
     const closed = await ask(machine, {action: 'grow', name: 'projects', size: '80G'});
-    assert.deepStrictEqual([closed.status, closed.error], [409, '"projects" grows only while it is open']);
+    assert.deepStrictEqual([closed.status, closed.error], [409, 'Volume projects is closed: open it first']);
 });
 
 test('a key travels only over TLS, a socket file, this machine or the tailnet', function () {

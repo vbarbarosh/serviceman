@@ -47,7 +47,7 @@ test('a program whose machine or folder cannot be told yet says why, and opens n
     // Only a tag: the machine is picked when it starts
     const tagged = program_place(view_of('/srv/app', ['#eu']), remotes);
     assert.strictEqual(tagged.remote, null);
-    assert.match(tagged.why, /#eu, picked when it starts/);
+    assert.strictEqual(tagged.why, 'Not running');
 
     // A tag, but running: its machine is known
     assert.strictEqual(program_place(view_of('/srv/app', ['#eu'], [{phase: 'running', remote: 'vps2'}]), remotes).remote.name, 'vps2');
@@ -58,5 +58,5 @@ test('a program whose machine or folder cannot be told yet says why, and opens n
     assert.strictEqual(program_place(view_of('app.1234', ['vps1']), remotes).remote, null);
 
     // A machine the remotes do not have
-    assert.match(program_place(view_of('/srv/app', ['laptop']), remotes).why, /laptop is not one of serviceman's machines/);
+    assert.strictEqual(program_place(view_of('/srv/app', ['laptop']), remotes).why, 'Unknown machine: laptop');
 });

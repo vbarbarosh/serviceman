@@ -14,23 +14,23 @@ function database_public_url(app, server, database)
 {
     const engine = database_engines.find(v => v.value === server.engine);
     if (server.phase !== 'up') {
-        throw new Error(`${server.name} is not up: see Databases`);
+        throw new Error(`${server.name} is not running`);
     }
     const user = server.users[database];
     if (user === undefined) {
-        throw new Error(`${server.name} has no database ${database} made by serviceman`);
+        throw new Error(`No database ${database} on ${server.name}`);
     }
     const forward = app.config.forwards.find(v => (v.database === server.name) && (v.to.host === '0.0.0.0'));
     if (forward === undefined) {
-        throw new Error(`${server.name} has no public port: open one on its page in Databases`);
+        throw new Error(`No public port on ${server.name}`);
     }
     if (forward.off) {
-        throw new Error(`${server.name}'s public port is set aside: turn it on in Forwards`);
+        throw new Error(`Public port of ${server.name} disabled`);
     }
     const remote = app.remote_by_name[server.remote];
     const address = (remote === undefined) ? null : remote_addresses(remote).public;
     if (address === null) {
-        throw new Error(`${server.remote} has no public address serviceman knows: its agent says none, and it dials in from a private one`);
+        throw new Error(`No public address of ${server.remote}`);
     }
     const host = address.includes(':') ? `[${address}]` : address;
     const query = forward.tls ? `?tls=true&tlsCAFile=${server.name}-ca.pem` : '';

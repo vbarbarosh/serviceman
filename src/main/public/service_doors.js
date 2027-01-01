@@ -12,8 +12,8 @@ import under_page from './under_page.js';
 
 const COLUMNS = [
     {key: 'host', label: 'Address'},
-    {key: 'title', label: 'At the door of', fold: 1},
-    {key: 'auth', label: 'In front', fold: 2},
+    {key: 'title', label: 'Machine', fold: 1},
+    {key: 'auth', label: 'Auth', fold: 2},
     {key: 'state', label: 'Status', phone: 'state'},
 ];
 
@@ -33,29 +33,29 @@ const service_doors = {
     <p v-if="(note !== '')" class="bad">{{ note }}</p>
     <section v-if="(rows.length === 0)" class="card svc-set-card">
         <div class="svc-set-head">
-            <b title="The names that a machine's door answers for it, open to anyone or behind a wall">${ICON}Public addresses</b>
+            <b>${ICON}Public addresses</b>
             <span class="svc-set-acts"><button type="button" class="add" @click="click_new_address"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>address</button></span>
         </div>
     </section>
     <data-table v-else :columns="COLUMNS" :rows="rows" :total="rows.length" :row_key="row_key" :row_class="row_class" :on_row="(row => $emit('door', door_key(row)))" framed title="Public addresses" :foot="foot">
-        <template #head_acts><button type="button" class="link dt-head-act" @click="click_new_address"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New address</button></template>
+        <template #head_acts><button type="button" class="link dt-head-act" @click="click_new_address"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Address</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'host')" :icon="DOOR_ICON" :name="row.host" :line="line_of(row)" :tone="({bad: 'bad', busy: 'warn'}[row.state.tone] || '')" mono/>
             <template v-else-if="(column.key === 'title')">{{ row.title }}</template>
-            <template v-else-if="(column.key === 'auth')"><state-pill v-if="(row.auth !== null)" tone="acc" :text="row.auth"/><span v-else class="muted">nothing<span class="dt-ph-words"> in front</span></span></template>
+            <template v-else-if="(column.key === 'auth')"><state-pill v-if="(row.auth !== null)" tone="acc" :text="row.auth"/><span v-else class="muted">no<span class="dt-ph-words"> auth</span></span></template>
             <state-pill v-else :tone="row.state.tone" :text="row.state.text" :title="row.state.hint"/>
         </template>
         <template #actions="{row, ask}">
-            <a v-if="(row.url !== null)" role="menuitem" :href="row.url" target="_blank" rel="noopener">Visit it ↗</a>
+            <a v-if="(row.url !== null)" role="menuitem" :href="row.url" target="_blank" rel="noopener">Open ↗</a>
             <template v-if="(row.pattern === null)">
-                <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Answer again</button>
-                <button v-else type="button" title="Not answered for now, and kept for later" :disabled="busy" @click="turn(row, false)">Set aside</button>
-                <button type="button" class="danger" :disabled="busy" @click="ask('Forget ' + row.host + '? The door of ' + row.title + ' answers it no more.', 'Forget it', () => drop(row))">Forget it…</button>
+                <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Enable</button>
+                <button v-else type="button" :disabled="busy" @click="turn(row, false)">Disable</button>
+                <button type="button" class="danger" :disabled="busy" @click="ask('Remove ' + row.host + '?', 'Remove', () => drop(row))">Remove…</button>
             </template>
         </template>
     </data-table>
     <under-page :at="['addresses', 'new']" name="New address">
-        <door-form title="New address" create_label="Add the address" :state="state" :to="view.name" @cancel="leave" @saved="leave"/>
+        <door-form title="New address" create_label="Add" :state="state" :to="view.name" @cancel="leave" @saved="leave"/>
     </under-page>
 </div>
 `,
@@ -106,7 +106,7 @@ const service_doors = {
             const out = [{text: `${this.rows.length} ${(this.rows.length === 1) ? 'address' : 'addresses'}`, tone: ''}];
             const need = this.rows.filter(v => ['bad', 'busy'].includes(v.state.tone)).length;
             if (need > 0) {
-                out.push({text: `${need} ${(need === 1) ? 'needs' : 'need'} you`, tone: 'bad'});
+                out.push({text: `${need} ${(need === 1) ? 'issue' : 'issues'}`, tone: 'bad'});
             }
             return out;
         },
@@ -129,7 +129,7 @@ const service_doors = {
             if (['bad', 'busy'].includes(row.state.tone)) {
                 return row.state.hint;
             }
-            return (row.pattern === null) ? '' : `by the one rule for every app under ${row.pattern}`;
+            return (row.pattern === null) ? '' : `wildcard ${row.pattern}`;
         },
         click_new_address: function () {
             page_under.open(['addresses', 'new'], 'New address');

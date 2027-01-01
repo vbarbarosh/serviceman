@@ -17,9 +17,9 @@ const volumes_pane = {
 <article id="detail" class="list">
     <!-- No count here: the page has two lists, and each says its own -->
     <page-head category="storage"/>
-    <data-table :columns="columns" :rows="rows" :rows_all="volumes" :known="known" :trouble="trouble" :row_key="row_key" :under="['folders']" :name_of="(row => row.name)" framed title="Folders kept" :total="volumes.length" :foot="foot" :empty_icon="STORAGE_ICON" empty_title="Nothing is kept yet" empty="A folder kept for a service survives its restarts; a service's own settings are where a path is added." @again="load">
+    <data-table :columns="columns" :rows="rows" :rows_all="volumes" :known="known" :trouble="trouble" :row_key="row_key" :under="['folders']" :name_of="(row => row.name)" framed title="Volumes" :total="volumes.length" :foot="foot" :empty_icon="STORAGE_ICON" empty_title="No volumes" @again="load">
         <template #tools>
-            <input v-model.trim="filter" type="search" placeholder="Find a folder, a service or a machine" aria-label="Find a folder by its path, its service or its machine" spellcheck="false">
+            <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter volumes" spellcheck="false">
             <span class="dt-chips">
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="$emit('only', (chip.value === '' ? null : chip.value))">
                     <span v-if="chip.away" class="dot failed"/>
@@ -34,7 +34,7 @@ const volumes_pane = {
             <template v-else-if="(column.key === 'kept')">
                 <div v-for="user of row.used_by" :key="(user.service + user.at)" class="row-of">
                     <button type="button" class="link" @click="$emit('select', user.service)">{{ user.service }}</button>
-                    <span class="muted">at <code>{{ user.at }}</code>{{ user.readonly ? ' · read only' : '' }}</span>
+                    <span class="muted">→ <code>{{ user.at }}</code>{{ user.readonly ? ' read-only' : '' }}</span>
                 </div>
             </template>
         </template>
@@ -62,15 +62,15 @@ const volumes_pane = {
         // services a line of their own
         columns: function () {
             return [
-                {key: 'name', label: 'Folder'},
-                {key: 'kept', label: 'Kept for', fold: 2, hide: v => (v.used_by.length === 0), phone: 'row'},
-                {key: 'on', label: 'Remote', fold: 3},
+                {key: 'name', label: 'Name'},
+                {key: 'kept', label: 'Used by', fold: 2, hide: v => (v.used_by.length === 0), phone: 'row'},
+                {key: 'on', label: 'Machine', fold: 3},
             ];
         },
-        // The footer: how many folders, on how many machines
+        // The footer: how many volumes, on how many machines
         foot: function () {
             const machines = new Set(this.volumes.map(v => v.machine)).size;
-            return [{text: `${this.volumes.length} ${(this.volumes.length === 1) ? 'folder' : 'folders'}`, tone: ''}, {text: `on ${machines} ${(machines === 1) ? 'machine' : 'machines'}`, tone: ''}];
+            return [{text: `${this.volumes.length} ${(this.volumes.length === 1) ? 'volume' : 'volumes'}`, tone: ''}, {text: `${machines} ${(machines === 1) ? 'machine' : 'machines'}`, tone: ''}];
         },
         show: function () {
             return ((this.remote === null) || (this.remote === undefined)) ? '' : this.remote;
@@ -120,12 +120,12 @@ const volumes_pane = {
         },
         kind_text: function (item) {
             if (item.kind === 'kept') {
-                return 'a folder under the agent';
+                return 'agent folder';
             }
             if (item.kind === 'app') {
-                return 'an app\'s own, kept through a new version';
+                return 'app data';
             }
-            return (item.kind === 'volume') ? 'a docker volume' : 'a folder';
+            return (item.kind === 'volume') ? 'Docker volume' : 'folder';
         },
         remote_title: function (name) {
             const found = this.state.remotes.find(v => v.name === name);
@@ -138,7 +138,7 @@ const volumes_pane = {
                 this.known = true;
             }
             catch (error) {
-                this.trouble = `The folders kept could not be read: ${error.message}`;
+                this.trouble = `Failed to load volumes: ${error.message}`;
             }
         },
     },

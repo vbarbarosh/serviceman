@@ -139,7 +139,7 @@ test('a disk that takes no recording leaves the terminal as it is: the use says 
     assert.strictEqual(app.log_lines.filter(v => v.includes(`[terminal_commands_error] token=${TOKEN_ID} use=${work.use.id} reason=`)).length, 1);
 
     // What was entered is in the history all the same, whose folder is another
-    assert.deepStrictEqual((await history_read(app)).map(v => [v.did, v.what]), [['type in the terminal', 'ls']]);
+    assert.deepStrictEqual((await history_read(app)).map(v => [v.did, v.what]), [['type in terminal', 'ls']]);
 
     // Whoever asks for the recording is told why there is none
     token_use_add(app, TOKEN_ID, work.use);
@@ -240,9 +240,9 @@ test('a line entered is a use of its own in the history, never folded in with th
     await token_terminals_close(work.app);
     const rows = await history_read(work.app);
     assert.deepStrictEqual(rows.map(v => [v.did, v.what.length, v.times, v.outcome, v.change, v.remote, v.asked.term, v.terminal]), [
-        ['type in the terminal', 1001, 1, 'ok', true, 'vps1', 'work', work.use.id],
-        ['type in the terminal', 8, 1, 'ok', true, 'vps1', 'work', work.use.id],
-        ['type in the terminal', 8, 1, 'ok', true, 'vps1', 'work', work.use.id],
+        ['type in terminal', 1001, 1, 'ok', true, 'vps1', 'work', work.use.id],
+        ['type in terminal', 8, 1, 'ok', true, 'vps1', 'work', work.use.id],
+        ['type in terminal', 8, 1, 'ok', true, 'vps1', 'work', work.use.id],
     ]);
     assert.strictEqual((await history_read(work.app, 'npm type')).length, 2);
     assert.ok(fs.readFileSync(path.join(work.dir, 'commands.log'), 'utf8').includes(long), 'the whole of it is in commands.log');

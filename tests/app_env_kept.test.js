@@ -106,18 +106,18 @@ test('a kept variable is typed over or taken away on the app\'s page, where noth
 
     // Only what is kept, and only what can be
     const cases = [
-        [{name: 'APP_TOKEN', value: 'x'}, 404, 'no variable APP_TOKEN is kept for notes'],
-        [{name: 'APP_URL', value: 'two\nlines'}, 400, 'APP_URL: a value is one line, and this one has a line break or a zero byte in it'],
-        [{name: 'APP_URL', value: 8080}, 400, 'APP_URL: a value is a text, or null to take the variable away'],
-        [{name: 'APP_URL', value: 'k'.repeat(9000)}, 413, 'the variables of notes are above 8192 bytes: that is the most an app keeps'],
-        [{name: 'APP_URL', value: 'x', service: 'shop'}, 404, 'no service named shop'],
-        [{name: 'APP_URL', value: 'x', service: ''}, 404, 'no service named '],
+        [{name: 'APP_TOKEN', value: 'x'}, 404, 'No variable APP_TOKEN'],
+        [{name: 'APP_URL', value: 'two\nlines'}, 400, 'APP_URL: line breaks not allowed'],
+        [{name: 'APP_URL', value: 8080}, 400, 'APP_URL: text or null required'],
+        [{name: 'APP_URL', value: 'k'.repeat(9000)}, 413, 'Env too large: over 8192 bytes'],
+        [{name: 'APP_URL', value: 'x', service: 'shop'}, 404, 'No service named shop'],
+        [{name: 'APP_URL', value: 'x', service: ''}, 404, 'No service named '],
     ];
     for (const [more, status, error] of cases) {
         assert.deepStrictEqual(await save(more), {status, body: {error}});
     }
-    rig.app.service_by_name.notes.state.work = 'taking its new version';
-    assert.deepStrictEqual(await save({name: 'APP_URL', value: 'x'}), {status: 409, body: {error: 'notes is busy taking its new version: try again when it is done'}});
+    rig.app.service_by_name.notes.state.work = 'installing the new version';
+    assert.deepStrictEqual(await save({name: 'APP_URL', value: 'x'}), {status: 409, body: {error: 'Busy: installing the new version'}});
     rig.app.service_by_name.notes.state.work = null;
     assert.deepStrictEqual(env_kept(rig), {notes: {APP_URL: URL_2}});
     assert.strictEqual(rig.app.log_lines.some(v => v.includes('three.example.com')), false);
@@ -146,5 +146,5 @@ test('an app whose machine went back to an older agent does not start without it
     await rig.call('POST', '/api/v1/services/notes/start');
     const service = rig.app.service_by_name.notes;
     await rig.until(() => ((service.state.last_error || '') !== ''), 'it is refused');
-    assert.match(service.state.last_error, /the agent on vps1 is from before the variables kept for an app — its page says how it updates/);
+    assert.match(service.state.last_error, /^Agent on vps1 is outdated$/);
 });

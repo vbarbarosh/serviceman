@@ -25,14 +25,14 @@ const READ_EVERY_MS = 5000;
 const processes = {
     template: `
 <article class="procs-pane">
-    <items-view ref="list" live :base="base" module="processes" :offline="offline" :connected_at="connected_at" :name_of="program_of" gone="It has ended: these are its last numbers." @answer="answer_read">
+    <items-view ref="list" live :base="base" module="processes" :offline="offline" :connected_at="connected_at" :name_of="program_of" gone="Ended, last values" @answer="answer_read">
         <template #cell-command="{item, more}"><code>{{ (more ? program_of(item) : item.command) }}</code></template>
         <template #details="{item}">
             <div>
-                <dt>Started by</dt>
+                <dt>Parent</dt>
                 <dd>
                     <button v-if="(parent_of(item) !== null)" type="button" class="link" @click="process_open(parent_of(item))">{{ program_of(parent_of(item)) }}</button>
-                    <template v-else>{{ ((item.ppid === 0) ? 'the kernel' : 'a process that is gone') }}</template>
+                    <template v-else>{{ ((item.ppid === 0) ? 'kernel' : 'ended') }}</template>
                     <span v-if="(item.ppid > 0)" class="muted"> pid {{ item.ppid }}</span>
                 </dd>
             </div>
@@ -41,10 +41,10 @@ const processes = {
                 <dd><code class="proc-command">{{ item.command }}</code></dd>
             </div>
             <div v-if="(children_of(item).length > 0)" class="wide">
-                <dt>It started {{ children_of(item).length }} {{ plural(children_of(item).length, 'process', 'processes') }}</dt>
+                <dt>Children, {{ children_of(item).length }}</dt>
                 <dd class="proc-children">
                     <span v-for="child of children_of(item).slice(0, CHILDREN_SHOWN)" :key="child.pid"><button type="button" class="link" :title="child.command" @click="process_open(child)">{{ program_of(child) }}</button> <span class="muted">{{ child.pid }}</span></span>
-                    <span v-if="(children_of(item).length > CHILDREN_SHOWN)" class="muted">and {{ children_of(item).length - CHILDREN_SHOWN }} more, under it in the tree</span>
+                    <span v-if="(children_of(item).length > CHILDREN_SHOWN)" class="muted">+{{ children_of(item).length - CHILDREN_SHOWN }}</span>
                 </dd>
             </div>
         </template>
@@ -52,7 +52,7 @@ const processes = {
             <div v-if="(items.length > 0)" class="procs-summary">
                 <span>{{ items.length }} {{ plural(items.length, 'process', 'processes') }}</span>
                 <span>{{ users_of(items) }} {{ plural(users_of(items), 'user', 'users') }}</span>
-                <span :title="cpu_title">CPU {{ cpu_share(items) }}% of {{ cores }} {{ plural(cores, 'core', 'cores') }}<template v-if="(window_ms === null)"> · lifetime averages</template></span>
+                <span :title="cpu_title">CPU {{ cpu_share(items) }}% of {{ cores }} {{ plural(cores, 'core', 'cores') }}</span>
                 <span>RSS {{ format_bytes(rss_of(items)) }}</span>
                 <span v-if="(matches !== null)">{{ matches }} {{ plural(matches, 'match', 'matches') }}</span>
             </div>
@@ -77,9 +77,9 @@ const processes = {
     computed: {
         cpu_title: function () {
             if (this.window_ms === null) {
-                return 'This agent is older and reports what ps does: each process\'s average over its whole life.';
+                return 'Old agent: average since the process started';
             }
-            return `What each process used over the ${this.window_ms} ms before the list was read; 100% is one whole core.`;
+            return `Over ${this.window_ms} ms. 100% is one core`;
         },
     },
     methods: {

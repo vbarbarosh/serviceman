@@ -11,14 +11,14 @@
 //     made   the folder serviceman made for its install line, null while there is none
 function service_keeps_said(model, home, made)
 {
-    const kept = model.volumes.map(v => v.target).filter(v => v !== '').join(', ');
+    const kept = model.volumes.map(v => v.target).filter(v => v !== '');
     const lines = [];
     if (model.type === 'docker') {
-        if (kept === '') {
-            lines.push('nothing kept: its files go with its container', 'it is made again when what it runs or keeps changes');
+        if (kept.length === 0) {
+            lines.push('no volumes', 'files are lost when the container is recreated');
         }
         else {
-            lines.push(`keeps ${kept}`);
+            lines.push(...kept.map(v => `volume ${v}`));
         }
         return {folder: null, lines, warn: ''};
     }
@@ -27,27 +27,23 @@ function service_keeps_said(model, home, made)
     const folder = folder_of(model, home, own ? made : '');
     const app_folder = (model.command === 'bin/run') && model.cwd.startsWith('/');
     const inside = (model.image !== '');
-    lines.push(app_folder ? `keeps ${model.cwd}/data/ through a new version` : `its files stay in ${folder.path}${folder.words}`);
-    const says = inside ? [] : ['It runs on the machine itself, and a restart takes nothing away.'];
+    lines.push(app_folder ? `${model.cwd}/data/ kept on update` : `files in ${folder.path}${folder.words}`);
 
     // An update line works in the folder as it is (program_install_here)
     if (own && (model.update === '')) {
-        lines.push('emptied when it installs itself again');
-        says.push('That folder is emptied when it installs itself again.');
+        lines.push('emptied on reinstall');
+        folder.says = 'Emptied on reinstall';
     }
     if (app_folder) {
-        says.push('A new version takes the place of everything there but data/.');
+        folder.says = 'An update replaces everything except data/';
     }
-    folder.says = says.join(' ');
 
     if (inside === false) {
-        return {folder, lines, warn: (kept === '') ? '' : `${kept} is not kept: kept paths work only in an image`};
+        return {folder, lines, warn: (kept.length === 0) ? '' : 'Volumes need an image'};
     }
-    if (kept !== '') {
-        lines.push(`keeps ${kept}`);
-    }
+    lines.push(...kept.map(v => `volume ${v}`));
     if (app_folder === false) {
-        lines.push('all else it writes goes with its container');
+        lines.push('other files are lost when the container is recreated');
     }
     return {folder, lines, warn: ''};
 }
@@ -57,14 +53,14 @@ function service_keeps_said(model, home, made)
 function folder_of(model, home, made)
 {
     if (model.cwd.startsWith('/')) {
-        return {path: model.cwd, words: ''};
+        return {path: model.cwd, words: '', says: ''};
     }
     if (made === null) {
-        return {path: '', words: 'a folder serviceman makes for it'};
+        return {path: '', words: 'new folder', says: ''};
     }
     const name = (model.cwd === '') ? made : model.cwd;
     const tail = (name === '') ? '' : `/${name}`;
-    return (home === null) ? {path: `services${tail}`, words: ', in its agent\'s folder'} : {path: `${home}${tail}`, words: ''};
+    return {path: `${(home === null) ? 'services' : home}${tail}`, words: '', says: ''};
 }
 
 export default service_keeps_said;

@@ -35,11 +35,11 @@ const sqlite_browse = {
                     <button type="button" class="link" @click="$emit('remote', place.remote)">{{ title }}</button>
                     <code class="sqb-path">{{ place.path }}</code>
                     <span v-if="(about !== null)">{{ size_text }}</span>
-                    <span v-if="(about !== null)" class="muted">read only</span>
+                    <span v-if="(about !== null)" class="muted">read-only</span>
                 </div>
             </div>
             <div class="item-acts">
-                <button type="button" title="The folder it is in, in the machine's Files" @click="click_its_folder"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="FOLDER_ICON"/>Its folder</button>
+                <button type="button" @click="click_its_folder"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="FOLDER_ICON"/>Folder</button>
             </div>
         </div>
     </div>
@@ -104,7 +104,7 @@ const sqlite_browse = {
                 // A file locked for a moment is no refusal: the module says it, and reads again
                 if ((answer.ok === false) && (answer.status !== 409)) {
                     this.about = null;
-                    this.refusal = body.error || `serviceman answered ${answer.status}`;
+                    this.refusal = body.error || `HTTP ${answer.status}`;
                     return;
                 }
                 this.about = answer.ok ? body : null;

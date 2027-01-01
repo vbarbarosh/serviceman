@@ -11,7 +11,7 @@ import https_off_of from './https_off_of.js';
 const tailnet_link = {
     template: `
 <a v-if="(url !== '')" class="app-tailnet" :class="{http: (https_off !== null)}" :href="url" target="_blank" rel="noopener" :title="title"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>tailnet :{{ own.port }}<template v-if="(https_off !== null)"> · http</template></a>
-<span v-else-if="((own !== null) && (own.error !== null))" class="app-tailnet bad" :title="('Port ' + own.port + ' does not listen: ' + own.error + '. Tried again every minute.')">tailnet :{{ own.port }} {{ (/EADDRINUSE/.test(own.error) ? 'taken' : 'closed') }}</span>
+<span v-else-if="((own !== null) && (own.error !== null))" class="app-tailnet bad" :title="('Port ' + own.port + ': ' + own.error)">tailnet :{{ own.port }} {{ (/EADDRINUSE/.test(own.error) ? 'taken' : 'closed') }}</span>
 `,
     props: {
         state: {type: Object, required: true},
@@ -31,8 +31,8 @@ const tailnet_link = {
         },
         // Where it opens, and why over http where it does
         title: function () {
-            const where = `On every device of your tailnet, nothing to set up: ${this.url}`;
-            return (this.https_off === null) ? where : `${where}\nhttp only: ${this.https_off.why}. ${this.https_off.fix}`;
+            const where = `Tailnet: ${this.url}`;
+            return (this.https_off === null) ? where : `${where}\nhttp only: ${this.https_off.why}`;
         },
     },
 };

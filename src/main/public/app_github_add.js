@@ -18,12 +18,12 @@ import step_frame from './step_frame.js';
 // Emits: made(said), what was answered; cancel
 const app_github_add = {
     template: `
-<step-frame title="An app from GitHub" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the app" busy_label="Taking it from GitHub…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
+<step-frame title="GitHub app" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create" busy_label="Downloading…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #repository>
         <div class="sf-field">
-            <label for="app-new-github">Its address</label>
+            <label for="app-new-github">URL</label>
             <input id="app-new-github" ref="address" v-model.trim="address" class="sf-mono" :class="{wrong: is_address_wrong}" inputmode="url" placeholder="https://github.com/you/games" spellcheck="false" autocomplete="off" autocapitalize="none" aria-describedby="app-new-github-hint" :aria-invalid="is_address_wrong" @keydown.enter="go_on">
-            <p id="app-new-github-hint" class="sf-hint" :class="{bad: is_address_wrong}">{{ is_address_wrong ? address_wrong : 'as the browser shows it; the address of a folder in it takes that folder alone' }}</p>
+            <p v-show="is_address_wrong" id="app-new-github-hint" class="sf-hint bad">{{ address_wrong }}</p>
         </div>
         <div class="sf-field">
             <label for="app-new-github-token">Token</label>
@@ -35,7 +35,7 @@ const app_github_add = {
         <app-name-field :model-value="name" :wrong="name_wrong" :suffix="suffix" placeholder="games" @update:model-value="name_typed = $event" @enter="go_on"/>
     </template>
     <template #summary>
-        <p v-for="line of lines" :key="line.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/><span>{{ line.text }}<template v-if="(line.note !== '')">, {{ line.note }}</template></span></p>
+        <p v-for="line of lines" :key="line.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/><span class="sum-name">{{ line.title }}</span><span>{{ line.text }}</span></p>
     </template>
     <template #note>
         <span class="bad">{{ note }}</span>
@@ -55,8 +55,8 @@ const app_github_add = {
     computed: {
         steps: function () {
             return [
-                {key: 'repository', name: 'Repository', says: 'Its pages ready to open: they are served as they are, nothing is built.', answer: this.repository},
-                {key: 'name', name: 'Name', says: 'Its address is named after it.', answer: this.name},
+                {key: 'repository', name: 'Repository', answer: this.repository},
+                {key: 'name', name: 'Name', answer: this.name},
             ];
         },
         // What the address names (github_address_parse), or null
@@ -79,9 +79,9 @@ const app_github_add = {
         },
         address_wrong: function () {
             if (this.address === '') {
-                return 'A repository first';
+                return 'Repository required';
             }
-            return (this.given === null) ? 'An address on GitHub, like https://github.com/you/games' : '';
+            return (this.given === null) ? 'Bad GitHub URL' : '';
         },
         // Said in red once something is typed; an empty one is said beside Next
         is_address_wrong: function () {
@@ -100,13 +100,16 @@ const app_github_add = {
             const wait = this.waits.find(v => ((this.mode === 'page') || (v.key === this.steps[this.step].key)));
             return (wait === undefined) ? {ok: true, why: ''} : {ok: false, why: wait.text};
         },
-        // What it comes to, a line a step
+        // What it comes to, a name and its value a line
         lines: function () {
             const words = (this.given === null) ? [] : this.given.words;
-            return [
-                {key: 'repository', icon: ICONS.repository, text: this.repository || 'No repository yet', note: words.join('/')},
-                {key: 'name', icon: ICONS.name, text: this.name || 'No name yet', note: (this.name === '') ? '' : `opens at ${app_host_of(this.name, this.suffix)}`},
-            ];
+            const out = [{key: 'repository', icon: ICONS.repository, title: 'Repository', text: this.repository || 'None'}];
+            if (words.length > 0) {
+                out.push({key: 'path', icon: ICONS.folder, title: 'Path', text: words.join('/')});
+            }
+            out.push({key: 'name', icon: ICONS.name, title: 'Name', text: this.name || 'None'});
+            out.push({key: 'address', icon: ICONS.address, title: 'Address', text: (this.name === '') ? 'None' : app_host_of(this.name, this.suffix)});
+            return out;
         },
     },
     methods: {
@@ -159,6 +162,8 @@ const app_github_add = {
 const ICONS = {
     repository: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4-6 3-11 6"/>',
     name: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+    address: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+    folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
 };
 
 export default app_github_add;

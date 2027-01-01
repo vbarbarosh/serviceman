@@ -23,10 +23,10 @@ const RE_PHP = /\.php$/i;
 
 // The forms of a new app that ask more than its files, each a page at /services/new/<its key>
 const FORMS = {
-    'file-browser': 'A file browser',
-    github: 'An app from GitHub',
-    php: 'A PHP app',
-    socket: 'An app on a socket',
+    'file-browser': 'File browser',
+    github: 'GitHub app',
+    php: 'PHP app',
+    socket: 'Socket app',
 };
 
 // Nothing on its way, and nothing said of what went: every one sent starts from it
@@ -50,13 +50,13 @@ const service_drop = {
         <div class="app-drop" :class="{over: dragging, busy: sending}" role="button" tabindex="0" @click="pick_for(null)" @keyup.enter="pick_for(null)" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="dropped">
             <span class="app-drop-icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
             <span class="app-drop-text">
-                <b>Drop a .zip, a folder, an .html page or a .php file</b>
-                <span class="muted">or click to pick one; it answers at an address of its own at once</span>
+                <b>Drop zip, folder, .html, .php</b>
+                <span class="muted">or click to browse</span>
             </span>
             <span class="app-drop-ways">
-                <button type="button" title="The pages of a public repository on GitHub, by its address" @click.stop="click_form('github')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>From GitHub</button>
-                <button type="button" :title="socket_way_title" @click.stop="click_form('socket')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>An app on a socket</button>
-                <button type="button" title="serviceman's File Manager over one folder of a machine of yours, opened on it" @click.stop="click_form('file-browser')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>A file browser</button>
+                <button type="button" @click.stop="click_form('github')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>GitHub</button>
+                <button type="button" @click.stop="click_form('socket')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>Socket</button>
+                <button type="button" @click.stop="click_form('file-browser')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>File browser</button>
             </span>
         </div>
     </div>
@@ -64,21 +64,22 @@ const service_drop = {
          for a new app when an app's New version asked for it -->
     <input ref="zip" type="file" accept=".zip,application/zip,.html,.htm,text/html,.php" hidden @change="picked">
     <div v-if="(sent !== null)" class="card app-sent" :class="{bad: (sent.error !== '')}">
-        <p v-if="sent.busy" class="muted"><span class="spin"/>{{ sent.name }}: {{ (sent.doing ? sent.doing : 'sending ' + format_bytes(sent.bytes)) }}…</p>
+        <p v-if="sent.busy" class="muted"><span class="spin"/>{{ sent.name }}: {{ (sent.doing ? sent.doing : 'Uploading ' + format_bytes(sent.bytes)) }}…</p>
         <template v-else-if="(sent.error !== '')">
             <p class="bad">{{ sent.error }}</p>
             <pre v-if="(sent.said.length > 0)" class="svc-note-lines">{{ sent.said.join('\\n') }}</pre>
         </template>
         <template v-else>
-            <p v-if="(sent.socket !== undefined)" class="app-sent-head"><span class="dot"></span><b>{{ sent.name }}</b> is added: it answers once your app listens on its socket</p>
-            <p v-else class="app-sent-head"><span class="dot running"></span><b>{{ sent.name }}</b> {{ sent.made ? 'is ready' : 'has its new version' }}</p>
+            <p v-if="(sent.socket !== undefined)" class="app-sent-head"><span class="dot"></span><b>{{ sent.name }}</b> Waiting for the socket</p>
+            <p v-else class="app-sent-head"><span class="dot running"></span><b>{{ sent.name }}</b> {{ sent.made ? 'Ready' : 'Updated' }}</p>
             <p class="app-sent-link"><a :href="sent.link" target="_blank" rel="noopener">{{ sent.link }}</a><a class="button primary" :href="sent.link" target="_blank" rel="noopener">Open</a></p>
-            <p v-if="((sent.other !== '') && names_on)" class="muted">and on this computer: <a :href="sent.other" target="_blank" rel="noopener">{{ sent.other }}</a></p>
-            <p v-else-if="(sent.other !== '')" class="muted">its name outside, once your tailnet or a machine's door answers it: <code>{{ sent.other }}</code></p>
-            <p v-if="(tailnet_of(sent.name) !== '')" class="muted app-sent-tailnet">on every device of your tailnet: <a :href="tailnet_of(sent.name)" target="_blank" rel="noopener">{{ tailnet_of(sent.name) }}</a><span v-if="(https_off !== null)" class="app-http-why"> · http only: {{ https_off.why }}</span></p>
+            <p v-if="((sent.other !== '') && names_on)" class="muted">Local: <a :href="sent.other" target="_blank" rel="noopener">{{ sent.other }}</a></p>
+            <p v-else-if="(sent.other !== '')" class="muted">Public address: <code>{{ sent.other }}</code></p>
+            <p v-if="(tailnet_of(sent.name) !== '')" class="muted app-sent-tailnet">Tailnet: <a :href="tailnet_of(sent.name)" target="_blank" rel="noopener">{{ tailnet_of(sent.name) }}</a></p>
+            <p v-if="((tailnet_of(sent.name) !== '') && (https_off !== null))" class="muted">HTTP only: {{ https_off.why }}</p>
             <template v-if="(sent.socket !== undefined)">
-                <p class="app-sent-socket">Set your app to listen on <code>{{ sent.socket }}</code>{{ (sent.remote ? ' on ' + sent.remote : '') }} <button type="button" @click="copy(sent.socket)">{{ (copied === sent.socket ? 'Copied' : 'Copy') }}</button></p>
-                <p class="muted">Your app makes that file when it starts listening{{ ((sent.remote || (sent.socket.startsWith(state_folder + '/') === false)) ? '' : '; serviceman has made its folder, in the ' + state_folder + '/ beside its bin/run') }}. Until then the address answers 502.</p>
+                <p class="app-sent-socket">Socket: <code>{{ sent.socket }}</code> <button type="button" data-words="Copy Copied" @click="copy(sent.socket)">{{ (copied === sent.socket ? 'Copied' : 'Copy') }}</button></p>
+                <p class="muted">Machine: {{ sent.remote || 'serviceman host' }}</p>
             </template>
         </template>
     </div>
@@ -110,10 +111,6 @@ const service_drop = {
         return {FORMS, dragging: false, target: null, sent: null, php_given: null, copied: null};
     },
     computed: {
-        // What An app on a socket does, in its title
-        socket_way_title: function () {
-            return `Its program listens on a socket file, in serviceman's ${this.state_folder}/ folder or on a machine of yours; serviceman gives it an address`;
-        },
         sending: function () {
             return (this.sent !== null) && this.sent.busy;
         },
@@ -229,7 +226,7 @@ const service_drop = {
                 return;
             }
             if (given.several !== undefined) {
-                this.sent = Object.assign({}, SENT_NONE, {error: `${given.several} things were dropped at once: drop one, a .zip, a folder or an .html page. Files that go together go as their folder.`});
+                this.sent = Object.assign({}, SENT_NONE, {error: 'One item at a time'});
                 return;
             }
 
@@ -261,10 +258,10 @@ const service_drop = {
         // the version before is back, with what the one that failed printed
         give_own: async function (given, app, bytes) {
             const {name} = app;
-            this.sent = Object.assign({}, SENT_NONE, {name, bytes, busy: true, doing: `sending ${format_bytes(bytes)}, then putting it in place and starting it`});
+            this.sent = Object.assign({}, SENT_NONE, {name, bytes, busy: true, doing: `Uploading ${format_bytes(bytes)}`});
             try {
                 if ((given.file !== undefined) && file_is_page(given.file)) {
-                    throw new Error(`${given.file.name}: ${name} runs from its own folder, so its new version is a .zip of that folder, or the folder itself.`);
+                    throw new Error(`${name}: zip or folder only`);
                 }
                 const kept = (given.folder === undefined) ? given : {folder: given.folder.filter(v => v.path.split('/')[1] !== 'data')};
                 await app_files_put(`/api/v1/services/${encodeURIComponent(name)}/zip`, kept);

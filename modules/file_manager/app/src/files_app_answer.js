@@ -33,14 +33,14 @@ async function files_app_answer(req, res, ctx)
     const url = new URL(req.url, 'http://files-app.invalid');
     const reading = (req.method === 'GET') || (req.method === 'HEAD');
     if ((reading === false) && (origin_allowed(req.headers) === false)) {
-        send_json(res, 403, {error: `a change is taken from this app's own page only, and ${JSON.stringify(String(req.headers.origin))} is another`});
+        send_json(res, 403, {error: 'Cross-site request refused'});
         return;
     }
     const api = RE_API.exec(url.pathname);
     if (api !== null) {
         const ready = await online(ctx.remote);
         if (ready === false) {
-            send_json(res, 503, {error: 'the agent in this app did not start: the app\'s log says why'});
+            send_json(res, 503, {error: 'Agent failed to start'});
             return;
         }
         await file_manager_serve(req, res, {disk: ctx.disk, tail: (api[1] === undefined) ? '' : api[1], log: ctx.log, name: 'files', sandbox: true});
@@ -91,7 +91,7 @@ function file_send(res, file)
 {
     fs.readFile(file, function (error, body) {
         if (error) {
-            send_json(res, 404, {error: `the page's file ${path.basename(file)} is not in the app`});
+            send_json(res, 404, {error: `Missing file: ${path.basename(file)}`});
             return;
         }
         res.writeHead(200, {'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store'});

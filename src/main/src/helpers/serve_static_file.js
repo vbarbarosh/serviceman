@@ -10,17 +10,17 @@ async function serve_static_file(app, service, req, res, prefix)
 {
     const mount = (prefix === undefined) ? '' : prefix;
     if ((req.method !== 'GET') && (req.method !== 'HEAD')) {
-        render_error_page(res, 405, 'Only GET is served here', `${service.name} is a folder of files`);
+        render_error_page(res, 405, 'Method not allowed', req.method);
         return;
     }
     const pathname = pathname_from_url(req.url);
     if (pathname === null) {
-        render_error_page(res, 400, 'The address cannot be read', req.url);
+        render_error_page(res, 400, 'Invalid address', req.url);
         return;
     }
     const target = path.resolve(service.root, `.${pathname}`);
     if ((target !== service.root) && (target.startsWith(`${service.root}${path.sep}`) === false)) {
-        render_error_page(res, 403, 'Outside the folder of this service', pathname);
+        render_error_page(res, 403, 'Access denied', pathname);
         return;
     }
     const found = await stat_or_null(target);
@@ -48,7 +48,7 @@ async function serve_static_file(app, service, req, res, prefix)
         }
 
         // serviceman's own page has a Home to go to; what a service has at / is its own business
-        render_error_page(res, 404, 'No such page', pathname, {home: (service.home === true)});
+        render_error_page(res, 404, 'Not found', pathname, {home: (service.home === true)});
         return;
     }
     await send_file(res, target, req, folders_of(service));
@@ -90,7 +90,7 @@ async function send_file(res, file_path, req, folders)
 {
     const found = await stat_or_null(file_path);
     if ((found === null) || (found.isFile() === false)) {
-        render_error_page(res, 404, 'No such page', path.basename(file_path));
+        render_error_page(res, 404, 'Not found', path.basename(file_path));
         return;
     }
     if ((folders !== null) && /\.(js|html)$/.test(file_path)) {

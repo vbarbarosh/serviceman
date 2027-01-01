@@ -22,20 +22,19 @@ test('the apps that reach a database are there to tick, the others say why not',
     assert.deepStrictEqual(page.vm.cards.map(v => `${v.name}: ${v.disabled ? v.why : 'tick'} ${v.env}`), [
         'thumbs: tick MONGODB_URL',
         'reports: tick MONGODB_URL',
-        'shop: has it already MONGODB_URL',
-        'box: on vps2, in a container: a forward there is out of its reach MONGODB_URL',
-        'mail: on laptop: its port is not brought there; + a machine under Reached from brings it MONGODB_URL',
-        'docs: a page: nothing serviceman starts MONGODB_URL',
-        'wiki: already running elsewhere: nothing serviceman starts MONGODB_URL',
+        'shop: already added MONGODB_URL',
+        'box: unreachable from a container MONGODB_URL',
+        'mail: no port forward MONGODB_URL',
+        'docs: static files MONGODB_URL',
+        'wiki: external MONGODB_URL',
     ]);
     page.props.server = server_make({forwards: [Object.assign({}, server.forwards[0], {off: true})]});
     await nextTick();
-    assert.strictEqual(page.vm.cards.find(v => (v.name === 'thumbs')).why, 'on vps2: its forward there is set aside');
+    assert.strictEqual(page.vm.cards.find(v => (v.name === 'thumbs')).why, 'forward disabled');
 });
 
-// Those to tick first, those that have it next, ticked and fixed under the name each finds it in,
-// and the button says to whom it goes
-test('what is ticked is what the button gives it to', async function (t) {
+// Those to tick first, those that have it next, ticked and fixed under the name each finds it in
+test('what is ticked is what Add gives it to', async function (t) {
     const server = server_make();
     const database = Object.assign({}, server.databases[0], {envs: {shop: 'MONGODB_URL', mail: 'ORDERS_URL'}});
     const page = await give_live(t, {server, database, services: [service('shop', 'shell', 'vps1', 'machine'), service('thumbs', 'shell', 'vps1', 'machine'), service('mail', 'shell', 'laptop', 'machine'), service('reports', 'docker', 'vps1', 'container')]});
@@ -45,12 +44,12 @@ test('what is ticked is what the button gives it to', async function (t) {
         'shop: ticked fixed MONGODB_URL',
         'mail: ticked fixed ORDERS_URL',
     ]);
-    assert.deepStrictEqual([page.vm.can_give, page.vm.give_label, page.vm.said], [false, 'Give it', 'Tick the apps to give it to']);
+    assert.deepStrictEqual([page.vm.can_give, page.vm.picked, page.vm.said], [false, [], 'Pick an app']);
     page.vm.change_app('thumbs');
     page.vm.change_app('reports');
-    assert.deepStrictEqual([page.vm.can_give, page.vm.give_label, page.vm.said], [true, 'Give it to 2 apps', 'thumbs, reports have it from their next start']);
+    assert.deepStrictEqual([page.vm.can_give, page.vm.picked, page.vm.said], [true, ['thumbs', 'reports'], 'Restart to apply']);
     page.vm.change_app('reports');
-    assert.deepStrictEqual([page.vm.give_label, page.vm.said], ['Give it to thumbs', 'thumbs has it from its next start']);
+    assert.deepStrictEqual([page.vm.picked, page.vm.said], [['thumbs'], 'Restart to apply']);
 
     // Given it meanwhile, on its Data tab: it is not given it again
     page.props.database = Object.assign({}, database, {envs: Object.assign({}, database.envs, {thumbs: 'MONGODB_URL'})});
@@ -61,16 +60,16 @@ test('what is ticked is what the button gives it to', async function (t) {
     page.props.database = database;
     page.props.server = server_make({online: false});
     await nextTick();
-    assert.deepStrictEqual([page.vm.picked, page.vm.can_give, page.vm.said], [['thumbs'], false, 'vps1 is offline: it can be given once it is back']);
+    assert.deepStrictEqual([page.vm.picked, page.vm.can_give, page.vm.said], [['thumbs'], false, 'Machine offline']);
 });
 
 test('with nobody to give it to, it says how that is', async function (t) {
     const server = server_make();
     const page = await give_live(t, {server, database: server.databases[0], services: [service('shop', 'shell', 'vps1', 'machine')]});
-    assert.strictEqual(page.vm.said, 'Every app that reaches it has it already');
+    assert.strictEqual(page.vm.said, 'Already used by every app');
     page.props.services = [service('mail', 'shell', 'laptop', 'machine')];
     await nextTick();
-    assert.strictEqual(page.vm.said, 'No app reaches it now: each one says why');
+    assert.strictEqual(page.vm.said, 'No app can connect');
     page.props.services = [];
     await nextTick();
     assert.deepStrictEqual([page.vm.cards, page.vm.said], [[], '']);
@@ -99,12 +98,12 @@ test('a refusal half way says who has it, and a try again gives it to nobody twi
     }
     await page.vm.click_give();
     assert.deepStrictEqual(asks.splice(0), ['PUT thumbs MONGODB_URL_2', 'PUT reports MONGODB_URL']);
-    assert.strictEqual(page.vm.error, 'thumbs finds it in MONGODB_URL_2; then: reports is being changed');
+    assert.strictEqual(page.vm.error, 'Added: thumbs. Failed: reports is being changed');
     assert.deepStrictEqual([page.vm.picked, page.vm.busy, page.emitted], [['reports', 'notes'], false, [['changed']]]);
     refused = '';
     await page.vm.click_give();
     assert.deepStrictEqual(asks, ['PUT reports MONGODB_URL', 'PUT notes MONGODB_URL']);
-    assert.deepStrictEqual(page.emitted.at(-1), ['given', 'reports finds it in MONGODB_URL; notes finds it in MONGODB_URL, from their next start.']);
+    assert.deepStrictEqual(page.emitted.at(-1), ['given', 'Added: reports, notes. Restart to apply']);
 });
 
 async function give_live(t, props)

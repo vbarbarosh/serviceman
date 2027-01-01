@@ -57,10 +57,10 @@ describe('Token tells what an agent did with it, even once revoked | stories', f
         const page = await history_open();
         assert.deepStrictEqual(page.vm.rows.map(v => `${token_use_name(v)} · ${v.remote} · ${token_use_answer(v).text}`), [
             'GET /api/v1/secrets · null · refused',
-            'Read the file: /etc/hostname · vps1 · refused',
-            `Write the file: ${notes}/2026/plan.md · vps1 · 200`,
-            `Make the folder: ${notes}/2026 · vps1 · 200`,
-            `List the folder: ${notes} · vps1 · 200`,
+            'Read file: /etc/hostname · vps1 · refused',
+            `Write file: ${notes}/2026/plan.md · vps1 · 200`,
+            `Create folder: ${notes}/2026 · vps1 · 200`,
+            `List folder: ${notes} · vps1 · 200`,
         ]);
         assert.ok(page.vm.rows.every(v => ((v.agent === 'coding-agent/2.1') && (v.from === '127.0.0.1') && Number.isInteger(v.ms) && (Date.now() - Date.parse(v.at) < 60000))));
         assert.deepStrictEqual(page.vm.chips.map(v => `${v.label} ${v.count}`), ['All 5', 'Changes 2', 'Refused 2', 'Failed 0']);

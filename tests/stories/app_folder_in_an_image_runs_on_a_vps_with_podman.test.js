@@ -56,7 +56,7 @@ describe('App folder in an image runs on a VPS with podman | stories', function 
 
         const refused = await rig.visit('notes.localhost', '/hello');
         assert.strictEqual(refused.status, 502);
-        assert.match(refused.body, /podman on vps1 has no catatonit, .*sudo apt install catatonit/);
+        assert.match(refused.body, /catatonit missing on vps1: sudo apt install catatonit/);
         assert.deepStrictEqual(podman_lines_read(v => (v[0] === 'pull') || (v[0] === 'run')), []);
         assert.deepStrictEqual(fs.readdirSync(folder), ['bin']);
 

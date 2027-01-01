@@ -19,9 +19,9 @@ test('a delete waits minutes for the machine, a listing seconds', async function
 test('a machine\'s answer to a file that is no JSON object fails the write and names the machine', async function () {
     for (const said of ['oops, not json', 'null', '"in"']) {
         const disk = disk_whose_machine_says(said);
-        await assert.rejects(disk.write('/home/user', 'a.txt', stream.Readable.from([Buffer.from('a')])), {message: 'vps1: the machine said of the file what is no JSON object'}, said);
-        await assert.rejects(disk.part_write('/home/user', 'a.txt', 'abcdefgh', 0, stream.Readable.from([Buffer.from('a')])), {message: 'the machine said of the file what is no JSON object'}, said);
-        await assert.rejects(disk.write_tar('/home/user', stream.Readable.from([Buffer.from('a')])), {message: 'the machine said of the file what is no JSON object'}, said);
+        await assert.rejects(disk.write('/home/user', 'a.txt', stream.Readable.from([Buffer.from('a')])), {message: 'vps1: Invalid response from the machine'}, said);
+        await assert.rejects(disk.part_write('/home/user', 'a.txt', 'abcdefgh', 0, stream.Readable.from([Buffer.from('a')])), {message: 'Invalid response from the machine'}, said);
+        await assert.rejects(disk.write_tar('/home/user', stream.Readable.from([Buffer.from('a')])), {message: 'Invalid response from the machine'}, said);
     }
     const disk = disk_whose_machine_says('{"path":"/home/user/a.txt","size":1}\n');
     assert.deepStrictEqual(await disk.write('/home/user', 'a.txt', stream.Readable.from([Buffer.from('a')])), {path: '/home/user/a.txt', size: 1});
@@ -37,9 +37,9 @@ test('a write given up after its last byte is ended on the machine with the erro
         const answer = disk[args[0]](...args.slice(1), source);
         source.end('a');
         await new Promise(v => sent.at(-1).on('finish', v));
-        source.destroy(new Error('nothing moved for 30s'));
-        await assert.rejects(answer, {message: 'nothing moved for 30s'});
-        assert.strictEqual(sent.at(-1).errored.message, 'nothing moved for 30s');
+        source.destroy(new Error('Stalled for 30s'));
+        await assert.rejects(answer, {message: 'Stalled for 30s'});
+        assert.strictEqual(sent.at(-1).errored.message, 'Stalled for 30s');
     }
 });
 

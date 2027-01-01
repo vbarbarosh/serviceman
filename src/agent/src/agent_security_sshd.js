@@ -73,13 +73,13 @@ async function failures_read(base, how)
         }
     });
     if (answer.killed) {
-        return {error: `the journal took longer than ${READ_TIMEOUT_MS/1000} s to read`};
+        return {error: `Journal timeout after ${READ_TIMEOUT_MS/1000}s`};
     }
     if (answer.ok === false) {
         return {error: `journalctl: ${answer.stderr.split('\n')[0] || `it ended with ${answer.code}`}`};
     }
     if ((how.root === false) && /not seeing messages from other users|insufficient permissions|No journal files were opened/i.test(answer.stderr)) {
-        return {error: `the journal shows this user only its own lines; ${how.why}`};
+        return {error: `Journal limited to own lines: ${how.why}`};
     }
     return sign_in_failures_from_counts(counts, HOURS);
 }
@@ -94,7 +94,7 @@ async function sign_ins_read(base, how)
         return null;
     }
     if (how.root === false) {
-        return {error: `the journal is root's to read; ${how.why}`};
+        return {error: `Journal needs root: ${how.why}`};
     }
     const counts = new Map();
     function take(line) {
@@ -112,7 +112,7 @@ async function sign_ins_read(base, how)
     }
     // journalctl --grep that finds nothing ends with 1, and says nothing
     if (answer.killed) {
-        return {error: `the journal took longer than ${READ_TIMEOUT_MS/1000} s to read`};
+        return {error: `Journal timeout after ${READ_TIMEOUT_MS/1000}s`};
     }
     if ((answer.ok === false) && (answer.stderr !== '')) {
         return {error: `journalctl: ${answer.stderr.split('\n')[0]}`};

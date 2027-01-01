@@ -16,7 +16,7 @@ function token_use_answer(use)
         return {tone: 'run', text: (use.upgrade === null) ? String(use.status) : 'joined'};
     }
     if (use.status === null) {
-        return {tone: 'busy', text: 'no answer'};
+        return {tone: 'busy', text: 'no response'};
     }
     return {tone: 'busy', text: (use.upgrade === null) ? String(use.status) : 'not joined'};
 }

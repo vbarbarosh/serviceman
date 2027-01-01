@@ -73,7 +73,7 @@ test('a long stream keeps its last lines, and a reader is told how many went', f
     const answer = answer_kept();
     stream_read(stream, answer);
     const lines = lines_of(answer);
-    assert.deepStrictEqual(lines[0], {text: '… the first 3 lines are not kept'});
+    assert.deepStrictEqual(lines[0], {text: '… 3 earlier lines dropped'});
     assert.deepStrictEqual([lines[1], lines[lines.length - 1], lines.length], [{text: '3'}, {text: '5002'}, 5001]);
 });
 

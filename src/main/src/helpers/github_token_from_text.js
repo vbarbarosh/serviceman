@@ -10,7 +10,7 @@ function github_token_from_text(text)
         return null;
     }
     if (RE_TOKEN.test(out) === false) {
-        throw Object.assign(new Error('the token has a space or a character in it that no token of GitHub\'s has: copy it again, and nothing beside it'), {status: 400, token: true});
+        throw Object.assign(new Error('Invalid GitHub token'), {status: 400, token: true});
     }
     return out;
 }

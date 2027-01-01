@@ -10,63 +10,63 @@ const token_line_said = require('./token_line_said');
 //     what({found, query, asked})   found the groups of `re`, query the address's, asked the
 //                                   fields kept of the body (token_use_asked)
 const ROUTES = [
-    {method: 'GET', re: /^\/api\/v1\/status$/, did: 'read the status'},
-    {method: 'GET', re: /^\/api\/v1\/remotes\/[^/]+\/metrics$/, did: 'read the charts'},
-    {method: 'GET', re: /^\/api\/v1\/remotes\/[^/]+\/uptime$/, did: 'read the uptime'},
-    {method: 'GET', re: /^\/api\/v1\/remotes\/[^/]+\/ports$/, did: 'read the ports'},
-    {method: 'PUT', re: /^\/api\/v1\/services\/([^/]+)\/zip$/, did: 'send a new version', what: v => route_param(v.found[1])},
-    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'send the app', what: v => route_param(v.found[1])},
-    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/socket$/, did: 'add an app on a socket', what: v => route_param(v.found[1])},
-    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/folder$/, did: 'put the app on a machine', what: app_put_said},
-    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/env$/, did: 'set the variables of the app', what: v => route_param(v.found[1])},
-    {method: 'DELETE', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'remove the app', what: v => route_param(v.found[1])},
-    {method: 'POST', re: /^\/api\/v1\/services\/([^/]+)\/start$/, did: 'start the app', what: v => route_param(v.found[1])},
-    {method: 'POST', re: /^\/api\/v1\/services\/([^/]+)\/stop$/, did: 'stop the app', what: v => route_param(v.found[1])},
-    {method: 'GET', re: /^\/api\/v1\/apps$/, did: 'list the apps'},
-    {method: 'GET', re: /^\/api\/v1\/forwards$/, did: 'read the forwards'},
-    {method: 'PUT', re: /^\/api\/v1\/forwards$/, did: 'write the forwards', what: v => forwards_said(v.asked.forwards)},
-    {method: 'GET', re: /^\/api\/v1\/(?:shell|streams\/[^/]+)$/, did: 'join the terminal', what: v => word_of(v.asked.term, v.query.get('term'))},
+    {method: 'GET', re: /^\/api\/v1\/status$/, did: 'read status'},
+    {method: 'GET', re: /^\/api\/v1\/remotes\/[^/]+\/metrics$/, did: 'read charts'},
+    {method: 'GET', re: /^\/api\/v1\/remotes\/[^/]+\/uptime$/, did: 'read uptime'},
+    {method: 'GET', re: /^\/api\/v1\/remotes\/[^/]+\/ports$/, did: 'read ports'},
+    {method: 'PUT', re: /^\/api\/v1\/services\/([^/]+)\/zip$/, did: 'upload version', what: v => route_param(v.found[1])},
+    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'upload app', what: v => route_param(v.found[1])},
+    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/socket$/, did: 'add socket app', what: v => route_param(v.found[1])},
+    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/folder$/, did: 'deploy app', what: app_put_said},
+    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/env$/, did: 'set env', what: v => route_param(v.found[1])},
+    {method: 'DELETE', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'remove app', what: v => route_param(v.found[1])},
+    {method: 'POST', re: /^\/api\/v1\/services\/([^/]+)\/start$/, did: 'start app', what: v => route_param(v.found[1])},
+    {method: 'POST', re: /^\/api\/v1\/services\/([^/]+)\/stop$/, did: 'stop app', what: v => route_param(v.found[1])},
+    {method: 'GET', re: /^\/api\/v1\/apps$/, did: 'list apps'},
+    {method: 'GET', re: /^\/api\/v1\/forwards$/, did: 'read forwards'},
+    {method: 'PUT', re: /^\/api\/v1\/forwards$/, did: 'write forwards', what: v => forwards_said(v.asked.forwards)},
+    {method: 'GET', re: /^\/api\/v1\/(?:shell|streams\/[^/]+)$/, did: 'join terminal', what: v => word_of(v.asked.term, v.query.get('term'))},
 ];
 const MODULE_ROUTES = {
     disks: [
-        {method: 'GET', re: /^$/, did: 'read the disks'},
-        {method: 'GET', re: /^\/usage$/, did: 'count what takes the space', what: v => v.query.get('path')},
-        {method: 'GET', re: /^\/usage\/progress$/, did: 'see how the count goes', what: v => v.query.get('path')},
+        {method: 'GET', re: /^$/, did: 'read disks'},
+        {method: 'GET', re: /^\/usage$/, did: 'disk usage', what: v => v.query.get('path')},
+        {method: 'GET', re: /^\/usage\/progress$/, did: 'disk usage progress', what: v => v.query.get('path')},
     ],
     docker: [
-        {method: 'GET', re: /^(?:\/containers)?$/, did: 'read the containers'},
+        {method: 'GET', re: /^(?:\/containers)?$/, did: 'read containers'},
     ],
     file_manager: [
-        {method: 'GET', re: /^$/, did: 'list the folder', what: v => word_of(v.query.get('path'), '~')},
-        {method: 'GET', re: /^\/file(\/.*)$/, did: 'read the file', what: v => route_param(v.found[1])},
-        {method: 'GET', re: /^\/tar$/, did: 'read as a tar', what: files_sent},
-        {method: 'GET', re: /^\/watch$/, did: 'watch the folder', what: v => v.query.get('path')},
-        {method: 'GET', re: /^\/room$/, did: 'read the room left', what: v => v.query.get('path')},
-        {method: 'POST', re: /^\/mkdir$/, did: 'make the folder', what: v => v.asked.path},
+        {method: 'GET', re: /^$/, did: 'list folder', what: v => word_of(v.query.get('path'), '~')},
+        {method: 'GET', re: /^\/file(\/.*)$/, did: 'read file', what: v => route_param(v.found[1])},
+        {method: 'GET', re: /^\/tar$/, did: 'download tar', what: files_sent},
+        {method: 'GET', re: /^\/watch$/, did: 'watch folder', what: v => v.query.get('path')},
+        {method: 'GET', re: /^\/room$/, did: 'free space', what: v => v.query.get('path')},
+        {method: 'POST', re: /^\/mkdir$/, did: 'create folder', what: v => v.asked.path},
         {method: 'POST', re: /^\/rename$/, did: 'rename', what: v => pair_of(v.asked.from, v.asked.to)},
         {method: 'POST', re: /^\/delete$/, did: 'delete', what: v => v.asked.path},
-        {method: 'POST', re: /^\/upload$/, did: 'write the file', what: file_sent},
-        {method: 'POST', re: /^\/upload\/tar$/, did: 'write the files of a tar', what: v => v.query.get('dir')},
-        {method: 'GET', re: /^\/upload\/part$/, did: 'see which parts are in', what: file_sent},
-        {method: 'POST', re: /^\/upload\/part$/, did: 'write a part', what: file_sent},
-        {method: 'POST', re: /^\/upload\/finish$/, did: 'finish the file', what: file_sent},
-        {method: 'POST', re: /^\/upload\/cancel$/, did: 'give up the file', what: file_sent},
+        {method: 'POST', re: /^\/upload$/, did: 'write file', what: file_sent},
+        {method: 'POST', re: /^\/upload\/tar$/, did: 'extract tar', what: v => v.query.get('dir')},
+        {method: 'GET', re: /^\/upload\/part$/, did: 'list parts', what: file_sent},
+        {method: 'POST', re: /^\/upload\/part$/, did: 'write part', what: file_sent},
+        {method: 'POST', re: /^\/upload\/finish$/, did: 'finish upload', what: file_sent},
+        {method: 'POST', re: /^\/upload\/cancel$/, did: 'cancel upload', what: file_sent},
     ],
     packages: [
-        {method: 'GET', re: /^$/, did: 'read the packages'},
+        {method: 'GET', re: /^$/, did: 'read packages'},
     ],
     processes: [
-        {method: 'GET', re: /^$/, did: 'read the processes'},
+        {method: 'GET', re: /^$/, did: 'read processes'},
     ],
     terminal: [
-        {method: 'GET', re: /^$/, did: 'list the terminals'},
-        {method: 'POST', re: /^$/, did: 'make a terminal', what: v => v.asked.name},
-        {method: 'POST', re: /^\/([^/]+)\/signal$/, did: 'send a signal to the terminal', what: v => signal_of(route_param(v.found[1]), v.asked.signal)},
-        {method: 'POST', re: /^\/([^/]+)\/end$/, did: 'end the terminal', what: v => route_param(v.found[1])},
-        {method: 'POST', re: /^\/([^/]+)\/join$/, did: 'ask to join the terminal', what: v => route_param(v.found[1])},
+        {method: 'GET', re: /^$/, did: 'list terminals'},
+        {method: 'POST', re: /^$/, did: 'create terminal', what: v => v.asked.name},
+        {method: 'POST', re: /^\/([^/]+)\/signal$/, did: 'signal terminal', what: v => signal_of(route_param(v.found[1]), v.asked.signal)},
+        {method: 'POST', re: /^\/([^/]+)\/end$/, did: 'end terminal', what: v => route_param(v.found[1])},
+        {method: 'POST', re: /^\/([^/]+)\/join$/, did: 'request terminal', what: v => route_param(v.found[1])},
     ],
     vulnerabilities: [
-        {method: 'GET', re: /^$/, did: 'read the CVEs that hit it'},
+        {method: 'GET', re: /^$/, did: 'read CVEs'},
     ],
 };
 
@@ -74,12 +74,12 @@ const MODULE_ROUTES = {
 // token had no right to; what '' for one done to no thing of its own
 //
 //     token_use_said({method: 'POST', path: '/api/v1/remotes/vps1/fs/mkdir', asked: {path: '~/notes'}})
-//     {did: 'make the folder', what: '~/notes'}
+//     {did: 'create folder', what: '~/notes'}
 function token_use_said(use)
 {
     // A line entered has the address of the terminal it was entered in (token_line_add)
     if ((use.typed !== undefined) && (use.typed !== null)) {
-        return {did: 'type in the terminal', what: token_line_said(use.typed)};
+        return {did: 'type in terminal', what: token_line_said(use.typed)};
     }
     const method = (use.method === 'HEAD') ? 'GET' : use.method;
     const [pathname, search] = path_split(use.path);
@@ -92,7 +92,7 @@ function token_use_said(use)
             continue;
         }
         const query = new URLSearchParams(search);
-        const did = ((route.did === 'list the folder') && (query.get('tree') === '1')) ? 'list the whole tree' : route.did;
+        const did = ((route.did === 'list folder') && (query.get('tree') === '1')) ? 'list tree' : route.did;
         const asked = ((use.asked === undefined) || (use.asked === null)) ? {} : use.asked;
         const what = (route.what === undefined) ? null : route.what({found, query, asked});
         return {did, what: word_of(what, '')};

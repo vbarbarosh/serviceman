@@ -24,7 +24,7 @@ async function control_token_sweep(app, id)
         if (reason !== null) {
             app.control_token_live.delete(item);
             log_event(app, 'control_token_cut', {token: item.label, right: item.right.right, remote: item.right.remote, reason});
-            item.live.use.cut = ((reason === 'revoked') || (reason === 'rotated')) ? `the token was ${reason}` : `the token ${reason}`;
+            item.live.use.cut = `token ${reason}`;
             item.socket.destroy();
         }
     }
@@ -79,13 +79,13 @@ async function forwards_set_aside(app, id, token)
 function forward_refusal(item, token)
 {
     if (token === undefined) {
-        return 'its token was revoked';
+        return 'token revoked';
     }
     if (token.rights.includes('forwards') === false) {
-        return 'its token may no longer write the forwards';
+        return 'token has no right to forwards';
     }
     const refused = forward_token_refusal(item, token);
-    return (refused === null) ? null : `its token ${refused}`;
+    return (refused === null) ? null : `token ${refused}`;
 }
 
 module.exports = control_token_sweep;

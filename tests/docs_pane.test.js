@@ -14,10 +14,10 @@ const GROUPS = [
 test('the book opens the section\'s topic, in a tab of its own where something is not saved', async function () {
     const doc_link = (await import(path.join(PUBLIC, 'doc_link.js'))).default;
     const book = component_drive(doc_link, {topic: 'load-tests'});
-    assert.deepStrictEqual([book.href, book.said], ['/docs/load-tests', 'Documentation: Load tests']);
+    assert.deepStrictEqual([book.href, book.said], ['/docs/load-tests', 'Docs: Load tests']);
     assert.match(doc_link.template, /^\n<a class="doc-link" :href="href" :title="said" :aria-label="said" :target="\(apart \? '_blank' : null\)"><svg /);
     const apart = component_drive(doc_link, {topic: 'config', apart: true});
-    assert.strictEqual(apart.said, 'Documentation: Config, in a new tab: what you typed here is not saved yet');
+    assert.strictEqual(apart.said, 'Docs: Config (new tab)');
 });
 
 test('Documentation lists the sections as Home does, then the longer docs', async function (t) {
@@ -56,7 +56,7 @@ test('an address with no doc is lost, and serviceman away is said, not taken for
     await pane.go('nothing');
     assert.deepStrictEqual([pane.lost, pane.trouble], [true, '']);
     await pane.go('tokens');
-    assert.deepStrictEqual([pane.lost, pane.trouble], [false, 'serviceman is not answering']);
+    assert.deepStrictEqual([pane.lost, pane.trouble], [false, 'serviceman: no response']);
     await pane.go('reference/config');
     assert.deepStrictEqual([pane.lost, pane.trouble], [false, 'the disk is gone']);
 });

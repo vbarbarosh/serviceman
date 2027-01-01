@@ -84,8 +84,8 @@ test('a path that holds files, or has another file system on it, is refused in i
     machine.mounts.push({point: '/srv/disk', type: 'ext4', source: '/dev/sdb1', options: ['rw']});
     const answer = await agent_shared(OPTIONS, {action: 'apply', table: table_of([{folder: 'media', path: '/srv/site', mode: 'rw'}, {folder: 'docs', path: '/srv/disk', mode: 'rw'}, {folder: 'logs', path: '/srv/logs', mode: 'ro'}])}, null, machine.system);
     assert.deepStrictEqual(answer.items.map(v => v.state), ['not_empty', 'taken', 'mounted']);
-    assert.match(answer.items[0].error, /\/srv\/site has files of its own \(index\.html, style\.css\)/);
-    assert.match(answer.items[1].error, /another file system on it \(ext4\)/);
+    assert.match(answer.items[0].error, /^\/srv\/site is not empty: index\.html, style\.css$/);
+    assert.match(answer.items[1].error, /^\/srv\/disk is already a mount point \(ext4\)$/);
     assert.deepStrictEqual(machine.folders['/srv/site'], ['index.html', 'style.css']);
 });
 
@@ -109,10 +109,10 @@ test('a path with a link in it is refused in its row, by the link: nothing is ma
     const plain = path.join(world.home, 'media');
     // What the link leads to is refused when written out; the link took it there all the same
     const written = await agent_shared(OPTIONS, {action: 'apply', table: table_of([{folder: 'media', path: '/usr/local/sbin', mode: 'rw'}])}, null, world.machine.system);
-    assert.deepStrictEqual([written.status, written.error], [400, '/usr/local/sbin is under /usr, the system\'s own']);
+    assert.deepStrictEqual([written.status, written.error], [400, 'System folder: /usr']);
     const answer = await agent_shared(OPTIONS, {action: 'apply', table: table_of([{folder: 'media', path: linked, mode: 'rw'}, {folder: 'docs', path: plain, mode: 'rw'}])}, null, world.machine.system);
     assert.deepStrictEqual(answer.items.map(v => v.state), ['error', 'mounted']);
-    assert.strictEqual(answer.items[0].error, `${path.join(world.home, 'l')} is a link to ${world.outside}; a shared folder is mounted only at a path with no link in it`);
+    assert.strictEqual(answer.items[0].error, `${path.join(world.home, 'l')} is a symlink to ${world.outside}`);
     assert.deepStrictEqual(fs.readdirSync(world.outside), [], 'no folder was made where the link leads');
     assert.deepStrictEqual(world.machine.ran.filter(v => v.argv[1] === 'mount').map(v => v.argv[v.argv.length - 1]), [plain]);
     // The row says why whenever it is asked, and the minute's own look mounts nothing there either
@@ -131,7 +131,7 @@ test('a link put on the path while juicefs is fetched is seen before anything is
         world.machine.files[file] = 'the archive';
     };
     const answer = await agent_shared(OPTIONS, {action: 'apply', table: table_of([{folder: 'media', path: point, mode: 'rw'}])}, null, world.machine.system);
-    assert.deepStrictEqual(answer.items.map(v => [v.state, v.error]), [['error', `${path.join(world.home, 'late')} is a link to ${world.outside}; a shared folder is mounted only at a path with no link in it`]]);
+    assert.deepStrictEqual(answer.items.map(v => [v.state, v.error]), [['error', `${path.join(world.home, 'late')} is a symlink to ${world.outside}`]]);
     assert.deepStrictEqual(fs.readdirSync(world.outside), []);
     assert.deepStrictEqual(world.machine.ran.filter(v => v.argv[1] === 'mount'), []);
 });
@@ -200,7 +200,7 @@ test('a home that is away fails the mount in its row, and the minute mounts it o
 
 test('a juicefs archive whose sum is not the release\'s is not run, and nothing is mounted', async function () {
     const machine = fake_shared_machine({archive_sum: 'e'.repeat(64)});
-    await assert.rejects(agent_shared(OPTIONS, {action: 'apply', table: table_of([{folder: 'media', path: '/srv/media', mode: 'rw'}])}, null, machine.system), /is not the one juicefs released: its sha256 is e{64}/);
+    await assert.rejects(agent_shared(OPTIONS, {action: 'apply', table: table_of([{folder: 'media', path: '/srv/media', mode: 'rw'}])}, null, machine.system), /^Error: Checksum mismatch: juicefs-.*\.tar\.gz, e{64}/);
     assert.strictEqual(machine.files[`${DIR}/bin/juicefs-1.4.2`], undefined);
     assert.strictEqual(machine.ran.some(v => v.argv[1] === 'mount'), false);
     const odd = fake_shared_machine({arch: 'riscv64'});

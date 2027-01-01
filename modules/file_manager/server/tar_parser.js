@@ -279,7 +279,7 @@ function name_checked(text)
     }
     const parts = text.split('/').filter(v => (v !== '') && (v !== '.'));
     if (parts.includes('..')) {
-        throw tar_error('ETARNAME', `${JSON.stringify(text)} walks out of the folder the tar is sent to`);
+        throw tar_error('ETARNAME', `Path outside the folder: ${JSON.stringify(text)}`);
     }
     return parts.join('/');
 }

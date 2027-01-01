@@ -30,7 +30,7 @@ test('a command that prints no more is given up ten minutes after its last line'
     t.mock.timers.tick(9*MINUTE);
     assert.strictEqual(machine.waits(), 1);
     t.mock.timers.tick(MINUTE);
-    await assert.rejects(answer, /^Error: remote vps1 did not answer within 10m 0s$/);
+    await assert.rejects(answer, /^Error: No response from vps1 in 10m 0s$/);
     assert.strictEqual(machine.waits(), 0);
 });
 
@@ -41,8 +41,8 @@ test('what another service\'s command prints keeps nobody waiting', async functi
     t.mock.timers.tick(9*MINUTE);
     await machine.say('photos', 'f6e5d4c3b2a1: Downloading 1MB/2MB');
     t.mock.timers.tick(MINUTE);
-    await assert.rejects(answer, /did not answer within 10m/);
-    await assert.rejects(silent, /did not answer within 10m/);
+    await assert.rejects(answer, /^Error: No response from vps1 in 10m 0s$/);
+    await assert.rejects(silent, /^Error: No response from vps1 in 10m 0s$/);
 });
 
 // vps1 on a link of its own, its clock in the test's hands: {call, say, reply, waits}

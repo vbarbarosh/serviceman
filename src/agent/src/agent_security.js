@@ -13,8 +13,8 @@ const path = require('path');
 const READ_TIMEOUT_MS = 20000;
 const OS_RELEASE = ['/etc/os-release', '/usr/lib/os-release'];
 // What the agent's user cannot read is the root half's to read; said at the end of why not
-const ROOT_NONE = 'the root half reads it';
-const ROOT_OLD = 'the root half here is older than this check and updates itself within half a minute';
+const ROOT_NONE = 'no root agent';
+const ROOT_OLD = 'root agent is outdated, updates in 30s';
 
 // What this machine shows of how safe it is, for serviceman's Security page: the system and
 // when its updates end, whether apt installs updates by itself, what Docker publishes and on
@@ -44,7 +44,7 @@ async function sshd_read(options)
         return Object.assign({root: true}, answer);
     }
     catch (error) {
-        return Object.assign({root: false}, await agent_security_sshd(options, {root: false, why: `the root half failed: ${error.message}`}));
+        return Object.assign({root: false}, await agent_security_sshd(options, {root: false, why: `Root agent failed: ${error.message}`}));
     }
 }
 
@@ -96,7 +96,7 @@ async function docker_read(options)
     }
     let timer = null;
     const late = new Promise(function (resolve, reject) {
-        timer = setTimeout(() => reject(new Error(`no answer in ${READ_TIMEOUT_MS/1000} s`)), READ_TIMEOUT_MS);
+        timer = setTimeout(() => reject(new Error(`timeout after ${READ_TIMEOUT_MS/1000}s`)), READ_TIMEOUT_MS);
     });
     try {
         return docker_published_from_list(await Promise.race([docker_api.json(socket, '/containers/json'), late]));

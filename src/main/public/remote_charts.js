@@ -62,7 +62,7 @@ const remote_charts = {
 <section class="ov-charts" :class="{loading}" @mouseleave="hover_leave">
     <div class="ov-charts-head">
         <b>History</b>
-        <span v-if="old" class="muted ov-charts-note">Charts need agent 1.9 or newer; this machine runs {{ (view.agent_version || 'an older one') }}. <button type="button" class="link" @click="$emit('tab', 'configure')">Update it in Configure →</button></span>
+        <span v-if="old" class="muted ov-charts-note">Needs agent 1.9+, has {{ (view.agent_version || 'an older one') }} <button type="button" class="link" @click="$emit('tab', 'configure')">Update →</button></span>
         <span v-else class="ov-charts-note"><span :class="((error === null) ? 'muted' : 'bad')">{{ note }}</span></span>
         <charts-range-switch v-if="(old === false)" :view="view" :range="charts.range" @range="$emit('range', $event)"/>
     </div>
@@ -134,19 +134,19 @@ const remote_charts = {
                 return this.error;
             }
             if (this.data === null) {
-                return 'reading the machine\'s history…';
+                return 'Loading…';
             }
             if (this.data.away) {
-                return `as the machine said it at ${clock_of(this.data.until)} — it is offline now`;
+                return `offline, last data ${clock_of(this.data.until)}`;
             }
             if ((this.data.points.length === 0) && (this.data.range === '10m')) {
-                return 'nothing from servermon in the last ten minutes';
+                return 'No data for 10 min';
             }
             if (this.data.points.length === 0) {
-                return 'nothing written yet: the first numbers come half a minute after its agent starts';
+                return 'No data';
             }
             const range = CHARTS_RANGES.find(v => v.value === this.data.range);
-            return (range === undefined) ? '' : `the last ${range.said}`;
+            return (range === undefined) ? '' : `last ${range.said}`;
         },
         // The charts this machine has. Its last beat tells of its video card before the numbers are
         // read, so the charts stand where they will; a span may know of a card that is gone since

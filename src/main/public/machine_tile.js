@@ -8,7 +8,7 @@ const machine_tile = {
     <span v-if="(item.dot !== '')" class="mc-dot" :class="item.dot" :title="((item.dot === 'on') ? 'online' : 'offline')"/>
     <b :title="item.title">{{ item.title }}</b>
     <span v-for="line of item.lines" :key="line" class="muted">{{ line }}</span>
-    <span v-if="(item.meter !== null)" class="mc-meter" :title="(Math.round(item.meter.used*100) + '% of its memory used')"><i :class="{low: item.meter.low}" :style="{width: ((item.meter.used*100) + '%')}"/></span>
+    <span v-if="(item.meter !== null)" class="mc-meter" :title="(Math.round(item.meter.used*100) + '% memory')"><i :class="{low: item.meter.low}" :style="{width: ((item.meter.used*100) + '%')}"/></span>
 </button>
 `,
     props: {

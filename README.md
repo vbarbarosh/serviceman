@@ -59,7 +59,7 @@ modules' by `bin/build-pages`.
 - [Config](docs/config.md) — every field of serviceman.json, the three kinds of service, the policies
 - [How it works](docs/how-it-works.md) — what happens between the knock and the page
 - [The log](docs/logs.md) — one shape per line, and how to read a trace back to its cause
-- [Remotes](docs/remotes.md) — carry services on another machine, with an agent that dials in
+- [Machines](docs/remotes.md) — carry services on another machine, with an agent that dials in
 - [Shared folders](docs/shared-folders.md) — one folder on every machine, at a path of each one's own, read-write or read-only, encrypted
 - [Databases](docs/databases.md) — a MySQL, a PostgreSQL or a MongoDB on a machine at a click, empty or filled with a sample; an app picks one of its databases, Adminer opens on it; a CouchDB for a wall that gives each user a database
 - [Mounts](docs/mounts.md) — a folder of one machine, or serviceman's own data/, mounted on another, read-only or read-write, over the agents' links
@@ -100,13 +100,12 @@ A kind of items also says how a page shows them: `key`, the field or fields that
 `duration`, `ago`, `percent` (with `full`, where its bar is full), `share` (`of` the field it is
 a share of) and `flag` (`yes`, `no`), `fold` the order columns fold in on a narrow screen, the
 lowest first, `none` what an empty cell says; `search`, the fields typed words are looked for
-in, and `find`, what the find box calls an item (`a package`); `tree`, `{id, parent}`, the
-fields that put each item under another; `group`, the field items stand together by, each group
-a branch of the tree with its items under it; `sort`, the order it starts in. The page's
-`items_view.js` draws every module's lists from them, the same way everywhere: a find box,
-Refresh and the commands to copy, a header that sorts, a tree that folds, and a page of its own
-for each item, at an address of its own (`/remotes/<name>/processes/231`), with every column on
-it. A module draws a cell itself only where it says more than its `as`, adds to an item's page
+in; `tree`, `{id, parent}`, the fields that put each item under another; `group`, the field items
+stand together by, each group a branch of the tree with its items under it; `sort`, the order it
+starts in. The page's `items_view.js` draws every module's lists from them, the same way
+everywhere: a find box, Refresh and the commands to copy, a header that sorts, a tree that folds,
+and a page of its own for each item, at an address of its own (`/remotes/<name>/processes/231`),
+with every column on it. A module draws a cell itself only where it says more than its `as`, adds to an item's page
 what it alone knows of it, and reads its items itself where its commands change them under the
 hand.
 

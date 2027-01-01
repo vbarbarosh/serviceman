@@ -26,7 +26,7 @@ async function github_ask(given, what, token, signal)
     catch (error) {
         // fetch says "fetch failed", and what failed in its cause
         const why = (error.cause === undefined) ? error : error.cause;
-        throw failure(502, `GitHub could not be reached: ${why.message || why.code}`);
+        throw failure(502, `GitHub unreachable: ${why.message || why.code}`);
     }
     const json = json_from_text(text);
     if (answer.ok && (json !== null)) {
@@ -49,18 +49,18 @@ function refusal(name, answer, said, token)
         return failure(429, plural(minutes, `GitHub answers no more questions with the token for ${name} for a minute`, `GitHub answers no more questions with the token for ${name} for # minutes`));
     }
     if (answer.status === 401) {
-        return failure(400, `GitHub does not take the token for ${name}: it expired, was taken back, or was not copied whole`, true);
+        return failure(400, `GitHub token invalid or expired`, true);
     }
     if ((answer.status === 403) && (token !== null)) {
-        return failure(400, `GitHub refused the token for ${name}, which has to read its contents: ${said}`, true);
+        return failure(400, `GitHub token has no access to ${name}: ${said}`, true);
     }
     if (answer.status === 404) {
-        return failure(404, (token === null) ? `GitHub has no public repository ${name}: a private one needs a token` : `GitHub has no repository ${name} that this token may read: check the name, and that the token has this repository, with Contents: Read-only`, true);
+        return failure(404, (token === null) ? `No public repository ${name}: a private one needs a token` : `No access to ${name}: token needs Contents: Read-only`, true);
     }
     if (answer.status === 409) {
-        return failure(409, `${name} is empty: it has no commit yet`);
+        return failure(409, `Repository ${name} is empty`);
     }
-    return failure(502, `GitHub answered ${answer.status} for ${name}: try again in a while`);
+    return failure(502, `GitHub: HTTP ${answer.status} for ${name}`);
 }
 
 // How long GitHub asks to be left alone, null when it does not: too many questions are answered

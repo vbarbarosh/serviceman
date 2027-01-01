@@ -17,34 +17,34 @@ const FOLDER_ICON = '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1
 
 // The folders a machine's agent reads besides its containers, while its logs are sent: a row
 // each, with the service its lines are about and whether it can be read. A click on a row goes to
-// the folder's own page, where it is changed; Add a folder is a page too, both under the machine's
+// the folder's own page, where it is changed; Add folder is a page too, both under the machine's
 // Logs tab, /remotes/<name>/logs/folders.
 //
 //     view   the machine, as the status has it
 const log_folders = {
     template: `
 <div class="log-folders">
-    <data-table :columns="COLUMNS" :rows="rows" :total="rows.length" row_key="path" :under="['folders']" :note="note" :note_bad="(note !== '')" :row_class="(row => ((row.state.tone === 'bad') ? 'dt-bad' : ''))" framed title="Folders" :foot="foot" empty="None. Every file in a folder here is read besides its containers, a line at a time, from the moment it is added.">
-        <template #head_acts><button type="button" class="link dt-head-act" @click="click_add_a_folder"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a folder</button></template>
+    <data-table :columns="COLUMNS" :rows="rows" :total="rows.length" row_key="path" :under="['folders']" :note="note" :note_bad="(note !== '')" :row_class="(row => ((row.state.tone === 'bad') ? 'dt-bad' : ''))" framed title="Folders" :foot="foot" empty="No folders">
+        <template #head_acts><button type="button" class="link dt-head-act" @click="click_add_a_folder"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add folder</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'path')" :icon="FOLDER_ICON" :name="row.path" :line="row.why" tone="bad" mono/>
             <code v-else-if="(column.key === 'service_now')">{{ row.service_now }}</code>
             <state-pill v-else :tone="row.state.tone" :text="row.state.text"/>
         </template>
         <template #actions="{row, ask}">
-            <button type="button" class="danger" :disabled="busy" @click="ask('Stop reading ' + row.path + '? The files stay as they are, and so do their lines in Logline.', 'Stop reading it', () => drop(row))">Stop reading it…</button>
+            <button type="button" class="danger" :disabled="busy" @click="ask('Remove ' + row.path + '? Files are kept', 'Remove', () => drop(row))">Remove…</button>
         </template>
         <template #details="{row}">
             <div v-if="(row.link !== null)">
-                <dt>Its lines</dt>
-                <dd><a :href="row.link" target="_blank" rel="noopener">in Logline ↗</a></dd>
+                <dt>Logs</dt>
+                <dd><a :href="row.link" target="_blank" rel="noopener">Logline ↗</a></dd>
             </div>
         </template>
         <template #page="{row}">
             <log-folder-form :key="row.path" :remote="view.name" :dirs="view.logline.dirs" :folder="row" @cancel="leave" @saved="saved"/>
         </template>
     </data-table>
-    <under-page :at="['folders', 'new']" name="Add a folder">
+    <under-page :at="['folders', 'new']" name="Add folder">
         <log-folder-form :remote="view.name" :dirs="view.logline.dirs" @cancel="leave" @saved="leave"/>
     </under-page>
 </div>
@@ -79,7 +79,7 @@ const log_folders = {
     },
     methods: {
         click_add_a_folder: function () {
-            page_under.open(['folders', 'new'], 'Add a folder');
+            page_under.open(['folders', 'new'], 'Add folder');
         },
         leave: function () {
             page_under.leave();
@@ -109,10 +109,10 @@ function state_of(view, path)
     }
     const status = view.logline.status;
     if ((status === null) || (status.collecting === false)) {
-        return {tone: 'idle', text: 'not read yet', why: ''};
+        return {tone: 'idle', text: 'pending', why: ''};
     }
     const why = (status.dir_errors === undefined) ? undefined : status.dir_errors[path];
-    return (why === undefined) ? {tone: 'run', text: 'reading', why: ''} : {tone: 'bad', text: 'cannot be read', why};
+    return (why === undefined) ? {tone: 'run', text: 'reading', why: ''} : {tone: 'bad', text: 'failed', why};
 }
 
 export default log_folders;

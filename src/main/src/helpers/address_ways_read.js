@@ -81,7 +81,7 @@ function lookup(name)
 {
     let timer = null;
     const late = new Promise(function (resolve) {
-        timer = setTimeout(resolve, LOOKUP_MS, {addresses: [], error: `no answer in ${LOOKUP_MS/1000} s`});
+        timer = setTimeout(resolve, LOOKUP_MS, {addresses: [], error: `timeout after ${LOOKUP_MS/1000}s`});
     });
     const asked = dns.promises.lookup(name, {all: true}).then(function (found) {
         return {addresses: found.map(v => v.address), error: null};

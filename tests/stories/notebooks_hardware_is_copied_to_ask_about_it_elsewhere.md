@@ -10,7 +10,7 @@ and its BIOS.
 He opens the notebook's page. Its **Machine** card says it in blocks: the processor, the memory, both
 video cards, the board, the network, the battery, and how many things are on USB and PCI. The fast card is
 there with its name and its driver, and it is asleep: the page does not wake it to look. He presses
-**Copy to clipboard** and pastes the text into his question. It has every block, the folded ones too, and
+**Copy** and pastes the text into his question. It has every block, the folded ones too, and
 no serial number and no address of a network card. An hour later the notebook is closed, somebody asks for
 its BIOS, and the page still has it.
 

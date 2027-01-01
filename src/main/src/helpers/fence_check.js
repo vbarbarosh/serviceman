@@ -10,14 +10,14 @@ async function fence_check(app, name, fence)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        return {said: `no remote named ${JSON.stringify(name)}`, command: null};
+        return {said: `No machine named ${JSON.stringify(name)}`, command: null};
     }
     if (remote.state.phase !== 'online') {
-        return {said: 'it is not connected now: whether it can make a fence is seen once it is', command: null};
+        return {said: 'Machine offline, sandbox support unknown', command: null};
     }
     const before = fence_before(remote, fence);
     if (before !== null) {
-        return {said: `its agent is from before ${before}: its page says how it updates`, command: null};
+        return {said: 'Agent is outdated', command: null};
     }
     try {
         return await remote_call(app, remote, 'fence_check', fence, CHECK_TIMEOUT_MS);

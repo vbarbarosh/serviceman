@@ -30,7 +30,7 @@ async function app_env_put(app, name, changes)
 {
     const service = app.service_by_name[name];
     if (service === undefined) {
-        throw app_folder_put.failure(404, 'check', `no app named ${name}`);
+        throw app_folder_put.failure(404, 'check', `No app named ${name}`);
     }
     const remote = taken_check(app, service);
     app_env_check(app, remote, service, changes);
@@ -40,7 +40,7 @@ async function app_env_put(app, name, changes)
 
     // The zip of a new version is not taken meanwhile, nor a second change
     app.files_sending.add(name);
-    service.state.work = 'taking its new variables';
+    service.state.work = 'updating env';
     service.state.doing = service.state.work;
     try {
         if (is_service_up(service)) {
@@ -65,13 +65,13 @@ async function app_env_put(app, name, changes)
 function taken_check(app, service)
 {
     if (service.type !== 'shell') {
-        throw app_folder_put.failure(409, 'check', `${service.name} is no program: only one keeps variables`);
+        throw app_folder_put.failure(409, 'check', `No env: ${service.name} is not a program`);
     }
     if (app.files_sending.has(service.name)) {
-        throw app_folder_put.failure(409, 'check', `${service.name} is taking a zip now: send them again when that is over`);
+        throw app_folder_put.failure(409, 'check', 'Busy: upload in progress');
     }
     if (service.state.work !== null) {
-        throw app_folder_put.failure(409, 'check', `${service.name} is busy ${service.state.work}: try again when it is done`);
+        throw app_folder_put.failure(409, 'check', `Busy: ${service.state.work}`);
     }
     const out = remote_from_instance(app, service, service.state.instances[0]);
     if (out.state.phase !== 'online') {
@@ -85,14 +85,14 @@ async function start_with(app, service, changes)
     const before = service_env_kept.change(app, service, changes);
     doors_tell(app);
     try {
-        await service_restart(app, service, 'its variables were changed');
+        await service_restart(app, service, 'env changed');
     }
     catch (error) {
         // Read first: what it printed of the new ones is masked while they are the ones kept
         const said = await service_start_said(app, service, SAID_LINES);
         const back_error = await start_before(app, service, before);
-        const back = (back_error === null) ? 'and runs with the ones before again' : `nor with the ones before again (${reason_said(service, back_error)})`;
-        throw Object.assign(app_folder_put.failure(502, 'start', `${service.name} did not start with its new variables, ${back}: ${reason_said(service, error.message)}`, said), {kept: (back_error === null) ? 'old' : null});
+        const back = (back_error === null) ? 'old env restored' : `and with the old env (${reason_said(service, back_error)})`;
+        throw Object.assign(app_folder_put.failure(502, 'start', `Start failed with the new env, ${back}: ${reason_said(service, error.message)}`, said), {kept: (back_error === null) ? 'old' : null});
     }
 }
 
@@ -100,12 +100,12 @@ async function start_with(app, service, changes)
 async function start_before(app, service, before)
 {
     if (app.service_by_name[service.name] === undefined) {
-        return 'it is not in the config any more';
+        return 'removed from the config';
     }
     service_env_kept.write(app, service.name, before);
     doors_tell(app);
     try {
-        await service_restart(app, service, 'its new variables failed');
+        await service_restart(app, service, 'start failed with the new env');
         return null;
     }
     catch (error) {

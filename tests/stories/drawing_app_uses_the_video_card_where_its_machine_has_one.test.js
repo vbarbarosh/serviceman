@@ -64,10 +64,10 @@ describe('Drawing app uses the video card where its machine has one | stories', 
         assert.strictEqual(await page_of(rig, 'drawing'), 'A cat on the processor');
 
         // The press on the machine's page, and the page after it; what draws meanwhile goes on
-        assert.strictEqual(await page_said(rig), 'Video card /dev/dri/renderD128 closed to apps · Open it · By hand');
+        assert.strictEqual(await page_said(rig), 'GPU /dev/dri/renderD128 disabled Enable Manual');
         const opened = await rig.call('POST', '/api/v1/remotes/desktop/devices/open', {device: 'gpu'});
         assert.deepStrictEqual([opened.status, opened.body], [200, {remote: 'desktop', devices: {gpu: 'open'}}]);
-        assert.strictEqual(await page_said(rig), 'Video card /dev/dri/renderD128 open to apps');
+        assert.strictEqual(await page_said(rig), 'GPU /dev/dri/renderD128 enabled');
         assert.strictEqual(await page_of(rig, 'drawing'), 'A cat on the processor');
         await asleep(rig, 'drawing');
         assert.strictEqual(await page_of(rig, 'drawing'), 'A cat on the video card');

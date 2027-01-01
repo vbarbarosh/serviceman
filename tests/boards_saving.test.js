@@ -29,12 +29,12 @@ test('Boards: a refusal takes the page back to what serviceman has, and says why
     pane.vm.board_change('home', 'apps', ['mail']);
     pane.vm.board_change('home', 'machines', ['vps1']);
     await pane.answer(200, {ok: true});
-    await pane.answer(400, {error: 'no remote named vps1'});
+    await pane.answer(400, {error: 'No machine named vps1'});
     assert.deepStrictEqual([pane.apps(), pane.vm.boards[0].machines], [['mail'], []]);
-    assert.deepStrictEqual(pane.vm.said, {text: 'Not saved', tone: 'bad', why: 'no remote named vps1', board: 'home', part: 'machines'});
+    assert.deepStrictEqual(pane.vm.said, {text: 'Save failed', tone: 'bad', why: 'No machine named vps1', board: 'home', part: 'machines'});
     pane.vm.board_change('home', 'apps', []);
     await pane.answer(null);
-    assert.deepStrictEqual([pane.apps(), pane.vm.said.why, pane.vm.busy], [['mail'], 'the answer never came back', false]);
+    assert.deepStrictEqual([pane.apps(), pane.vm.said.why, pane.vm.busy], [['mail'], 'No response', false]);
 });
 
 // Its page opens before serviceman has it, and takes apps at once: refused, there is no board
@@ -45,7 +45,7 @@ test('Boards: a new board refused with an app on it already is said on the list'
     pane.vm.board_change('apps', 'apps', ['mail']);
     await pane.answer(400, {error: 'the disk is full'});
     assert.deepStrictEqual(pane.vm.boards.map(v => v.name), ['home']);
-    assert.deepStrictEqual([pane.vm.note, pane.vm.bad, pane.vm.said], ['Not saved: the disk is full', true, null]);
+    assert.deepStrictEqual([pane.vm.note, pane.vm.bad, pane.vm.said], ['Save failed: the disk is full', true, null]);
 });
 
 // The page asks how everything is each second: an answer that set out before a save ended says
@@ -68,9 +68,9 @@ test('Boards: an app dropped on a board\'s row goes last on it, and one it has s
     const pane = await pane_of(t, ['mail', 'notes']);
     pane.vm.app_put('site', pane.vm.boards[0]);
     await pane.answer(200, {ok: true});
-    assert.deepStrictEqual([pane.apps(), pane.vm.note, pane.vm.bad], [['mail', 'notes', 'site'], 'site is on home', false]);
+    assert.deepStrictEqual([pane.apps(), pane.vm.note, pane.vm.bad], [['mail', 'notes', 'site'], 'Added to home', false]);
     pane.vm.app_put('mail', pane.vm.boards[0]);
-    assert.deepStrictEqual([pane.apps(), pane.vm.note, pane.puts.length], [['mail', 'notes', 'site'], 'mail is on home already', 1]);
+    assert.deepStrictEqual([pane.apps(), pane.vm.note, pane.puts.length], [['mail', 'notes', 'site'], 'Already on home', 1]);
 });
 
 // The Boards page over one board, home, with `apps` on it. Each write waits for `answer`: a

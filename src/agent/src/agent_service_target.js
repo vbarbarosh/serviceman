@@ -263,7 +263,7 @@ function answers_http(target, slow)
         });
         asking.setTimeout(ASK_MS, function () {
             resolve(slow);
-            asking.destroy(new Error('no answer in time'));
+            asking.destroy(new Error('timeout'));
         });
         asking.on('error', function () {
             resolve(false);

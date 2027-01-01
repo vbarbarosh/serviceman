@@ -46,23 +46,23 @@ test('a machine open to harm is red where to mend it, orange where to look, and 
     assert.deepStrictEqual(checks.map(v => v.key), KEYS);
     const by = Object.fromEntries(checks.map(v => [v.key, [v.state, v.text, v.tab]]));
     assert.deepStrictEqual(by, {
-        open: ['bad', '5432 · Docker', 'docker'],
+        open: ['bad', '5432', 'docker'],
         firewall: ['ok', 'on', 'firewall'],
         ssh: ['bad', 'passwords on', 'shell'],
         updates: ['warn', '3 security', 'configure'],
         auto: ['warn', 'off', 'shell'],
-        system: ['bad', '20.04 · ended', null],
-        vulnerabilities: ['none', 'not read', null],
+        system: ['bad', '20.04, unsupported', null],
+        vulnerabilities: ['none', 'unknown', null],
     });
     const open = checks[0].detail;
-    assert.match(open, /5432\/tcp \(PostgreSQL's port\) published by Docker for db \(postgres:16\): answered from outside/);
-    assert.match(open, /3000\/tcp: open from inside, yet no answer from outside/, 'a firewall in front of it is said, not hidden');
+    assert.match(open, /5432\/tcp: PostgreSQL, Docker db \(postgres:16\), open from outside/);
+    assert.match(open, /3000\/tcp: no response from outside/, 'a firewall in front of it is said, not hidden');
     assert.doesNotMatch(open, /8080/, 'kept out inside and silent outside: nothing to say');
-    assert.match(open, /41641\/udp held by tailscaled · 99: let in; not knocked/, 'listed, yet not counted: tailscale\'s port is meant to be open');
-    assert.match(open, /Knocked from serviceman at 203\.0\.113\.7: 2 answered, 2 silent\./);
-    assert.match(checks[2].detail, /PasswordAuthentication yes \(as sshd -T says them\)/);
-    assert.match(checks[2].detail, /3,412 failed sign-in tries in the last 24 hours .* from 312 addresses; most from 192\.0\.2\.4 \(412\)/);
-    assert.match(checks[5].detail, /standard support ended 2025-05-29\. Extended security support \(Ubuntu Pro\) runs to 2030-04-02/);
+    assert.match(open, /41641\/udp: tailscaled · 99, let in, not tested/, 'listed, yet not counted: tailscale\'s port is meant to be open');
+    assert.match(open, /Tested from outside: 2 open, 2 no response\nAddress: 203\.0\.113\.7$/);
+    assert.match(checks[2].detail, /^PasswordAuthentication yes\nRead from: sshd -T\n/);
+    assert.match(checks[2].detail, /Failed sign-ins, 24 h: 3,412 from 312 addresses\nMost from: 192\.0\.2\.4 \(412\)/);
+    assert.match(checks[5].detail, /Support ended: 2025-05-29\nExtended support \(Ubuntu Pro\): until 2030-04-02/);
 });
 
 test('a machine kept well is green, and a port meant to be open is no harm', function () {
@@ -71,8 +71,8 @@ test('a machine kept well is green, and a port meant to be open is no harm', fun
         facts: facts({}),
     });
     const checks = security_checks(seen, {pending: 0, security: 0, reboot: false}, NOW);
-    assert.deepStrictEqual(checks.map(v => [v.state, v.text]), [['ok', '22 · 443 · 80'], ['ok', 'on'], ['ok', 'keys only'], ['ok', 'up to date'], ['ok', 'on'], ['ok', '24.04'], ['none', 'not read']]);
-    assert.match(checks[2].detail, /No failed sign-in try in the last 24 hours/);
+    assert.deepStrictEqual(checks.map(v => [v.state, v.text]), [['ok', '22, 443, 80'], ['ok', 'on'], ['ok', 'keys only'], ['ok', 'up to date'], ['ok', 'on'], ['ok', '24.04'], ['none', 'unknown']]);
+    assert.match(checks[2].detail, /Failed sign-ins, 24 h: none/);
 });
 
 // Nobody knocked (no public address known): the inside decides, and a port nothing keeps out
@@ -82,28 +82,29 @@ test('unknocked, a port is open when nothing inside keeps it out now', function 
     const seen = seen_of({
         rows: [row(8080, 'tcp', {verdict: Object.assign(verdict('closed', 'once on: kept out by the default'), {now: false})}), row(9000, 'tcp', {address: '100.64.0.20', reach: 'network', verdict: verdict('open', 'let in')})],
         firewall: off,
-        knocked: {addresses: [], nat: false, skipped: 'no public address of this machine is known: its interfaces have none, and its agent dials in from a private one'},
+        knocked: {addresses: [], nat: false, skipped: 'no public address'},
     });
     const checks = security_checks(seen, null, NOW);
     assert.deepStrictEqual([checks[0].state, checks[0].text], ['warn', '8080']);
-    assert.match(checks[0].detail, /8080\/tcp: once on: kept out by the default; not knocked/);
-    assert.match(checks[0].detail, /Not knocked from outside: no public address/);
+    assert.match(checks[0].detail, /8080\/tcp: once on: kept out by the default, not tested/);
+    assert.match(checks[0].detail, /Not tested from outside: no public address/);
     assert.deepStrictEqual([checks[1].state, checks[1].text], ['warn', 'off']);
-    assert.deepStrictEqual([checks[3].state, checks[3].text], ['none', 'not counted']);
+    assert.deepStrictEqual([checks[3].state, checks[3].text], ['none', 'unknown']);
 });
 
 // What could not be read is grey and says why, never a guess: an agent from before the check,
 // ports and firewall that did not answer, sshd's files root's alone, a release with no end said
 test('what cannot be read is grey, and says why', function () {
-    const older = security_checks(seen_of({facts: null, errors: {facts: 'its agent is from before the security check', ports: 'its agent is from before the port list', firewall: 'ufw needs root, and sudo on that machine asked for a password: give it a root agent'}, rows: [], firewall: null}), null, NOW);
-    assert.deepStrictEqual(older.map(v => [v.state, v.text]), [['none', 'not read'], ['none', 'cannot ask'], ['none', 'not read'], ['none', 'not counted'], ['none', 'not read'], ['none', 'not read'], ['none', 'not read']]);
-    assert.match(older[1].detail, /sudo on that machine asked for a password/);
+    const older = security_checks(seen_of({facts: null, errors: {facts: 'Agent too old', ports: 'Agent too old', firewall: 'ufw needs root: install the root agent'}, rows: [], firewall: null}), null, NOW);
+    assert.deepStrictEqual(older.map(v => [v.state, v.text]), Array(7).fill(['none', 'unknown']));
+    assert.strictEqual(older[0].detail, 'Agent too old');
+    assert.match(older[1].detail, /^ufw needs root: install the root agent$/);
     const unread = ssh({read: null, error: '/etc/ssh/sshd_config.d/50-cloud-init.conf: permission denied; the root half reads it', password: null, kbd_interactive: null, use_pam: null, root_login: null});
     const session = security_checks(seen_of({facts: facts({root: false, ssh: unread, failures: {error: 'needs the root half: the journal shows this user only its own lines'}, auto_updates: null, os: {id: 'debian', version: null, name: 'Debian GNU/Linux trixie/sid', codename: 'trixie', eol: null, eol_extended: null}})}), null, NOW);
-    assert.deepStrictEqual([session[2].state, session[2].text], ['none', 'needs root half']);
+    assert.deepStrictEqual([session[2].state, session[2].text], ['none', 'root agent required']);
     assert.match(session[2].detail, /50-cloud-init\.conf: permission denied/);
-    assert.match(session[2].detail, /Failed sign-in tries not counted: needs the root half/);
-    assert.deepStrictEqual([session[4].state, session[4].text], ['none', 'not apt']);
+    assert.match(session[2].detail, /Failed sign-ins: needs the root half/);
+    assert.deepStrictEqual([session[4].state, session[4].text], ['none', 'no apt']);
     assert.deepStrictEqual([session[5].state, session[5].text], ['none', 'debian']);
     const none = security_checks(seen_of({facts: facts({ssh: {installed: false, read: null, error: null, password: null, kbd_interactive: null, use_pam: null, root_login: null, ports: []}, failures: null})}), null, NOW);
     assert.deepStrictEqual([none[2].state, none[2].text], ['ok', 'no sshd']);
@@ -119,7 +120,7 @@ test('a part the answer lacks, or has as something else, is grey and says so, an
         for (const part of ['ssh', 'auto_updates', 'os']) {
             const checks = security_checks(seen_of({facts: facts({[part]: wrong})}), null, NOW);
             const found = checks[{ssh: 2, auto_updates: 4, os: 5}[part]];
-            assert.deepStrictEqual([found.state, found.text, found.detail, found.tab, found.mend], ['none', 'not read', unread(part), null, null], `${part}: ${JSON.stringify(wrong)}`);
+            assert.deepStrictEqual([found.state, found.text, found.detail, found.tab, found.mend], ['none', 'unknown', unread(part), null, null], `${part}: ${JSON.stringify(wrong)}`);
             assert.strictEqual(checks.filter((v, i) => v.state !== whole[i][0]).length, 1, 'the other checks say what they said');
         }
         // What only adds a line to a check, or a button: the check stands, the line says why not
@@ -129,24 +130,24 @@ test('a part the answer lacks, or has as something else, is grey and says so, an
         }
     }
     const empty = security_checks(seen_of({facts: {}}), null, NOW);
-    assert.deepStrictEqual(empty.map(v => [v.state, v.text]), [['ok', 'nothing'], ['ok', 'on'], ['none', 'not read'], ['none', 'not counted'], ['none', 'not read'], ['none', 'not read'], ['none', 'not read']]);
+    assert.deepStrictEqual(empty.map(v => [v.state, v.text]), [['ok', 'none'], ['ok', 'on'], ['none', 'unknown'], ['none', 'unknown'], ['none', 'unknown'], ['none', 'unknown'], ['none', 'unknown']]);
     assert.deepStrictEqual(security_checks(seen_of({facts: facts({ssh: null})}), null, NOW)[2].detail, unread('ssh'));
     const meant = security_checks(seen_of({facts: facts({auto_updates: null, os: null})}), null, NOW);
-    assert.deepStrictEqual([meant[4].text, meant[5].text], ['not apt', 'not known'], 'null is the agent\'s word for a machine with none');
+    assert.deepStrictEqual([meant[4].text, meant[5].detail], ['no apt', 'No /etc/os-release'], 'null is the agent\'s word for a machine with none');
 
     // sshd read, yet no word on passwords; a release whose last day is no day
     const silent = security_checks(seen_of({facts: facts({ssh: {installed: true, read: 'files'}, os: {id: 'ubuntu', version: '24.04', name: 'Ubuntu 24.04', eol: 'soon'}})}), null, NOW);
-    assert.deepStrictEqual([silent[2].state, silent[2].text, silent[5].state, silent[5].text], ['none', 'not read', 'none', 'not read']);
+    assert.deepStrictEqual([silent[2].state, silent[2].text, silent[5].state, silent[5].text], ['none', 'unknown', 'none', 'unknown']);
 
     // Passwords on, and counts that are no counts: the check is red all the same, each count says why not
     for (const wrong of [5, 'on', true, [], {}, {count: 3}, {users: 5}]) {
         const found = security_checks(seen_of({can_mend: true, facts: facts({ssh: ssh({password: true}), failures: wrong, sign_ins: wrong})}), null, NOW)[2];
         assert.deepStrictEqual([found.state, found.text, found.mend.confirm], ['bad', 'passwords on', null], JSON.stringify(wrong));
-        assert.ok(found.detail.includes(`\nFailed sign-in tries not counted: ${unread('failures')}\nSign-ins not counted: ${unread('sign_ins')}\n`), found.detail);
+        assert.ok(found.detail.includes(`\nFailed sign-ins: ${unread('failures')}\nSign-ins: ${unread('sign_ins')}\n`), found.detail);
     }
 
     function unread(part) {
-        return `its agent's answer has no ${part} part this check can read`;
+        return `Bad agent response: no ${part}`;
     }
 });
 
@@ -155,9 +156,9 @@ test('passwords by keyboard-interactive count as passwords; a release ending wit
     const checks = security_checks(seen_of({facts: facts({ssh: ssh({password: false, kbd_interactive: true, use_pam: true, root_login: 'yes'}), os: {id: 'ubuntu', version: '22.04', name: 'Ubuntu 22.04.5 LTS', codename: 'jammy', eol: '2027-06-01', eol_extended: '2032-04-09'}})}), null, january);
     assert.deepStrictEqual([checks[2].state, checks[2].text], ['bad', 'passwords on']);
     assert.match(checks[2].detail, /KbdInteractiveAuthentication yes with UsePAM yes/);
-    assert.deepStrictEqual([checks[5].state, checks[5].text], ['warn', '22.04 · ends Jun 2027']);
+    assert.deepStrictEqual([checks[5].state, checks[5].text], ['warn', '22.04, ends Jun 2027']);
     const keys = security_checks(seen_of({facts: facts({ssh: ssh({root_login: 'yes'})})}), null, NOW);
-    assert.match(keys[2].detail, /Root may sign in, with a key/);
+    assert.match(keys[2].detail, /Root login: key only/);
 });
 
 test('a knock says answered where something listens, refused where nothing does', async function () {
@@ -239,8 +240,8 @@ test('Refresh looks at every machine, and the status carries what it found', asy
 // status, and went on costing it after the machine had left, until serviceman was restarted.
 test('a machine that answers the security check with something else is not read, and the status goes on for every machine', async function (t) {
     const running = await serviceman_start(t);
-    const not_facts = 'its agent answered the security check with something that is not its facts';
-    const no_part = 'its agent\'s answer has no ssh part this check can read';
+    const not_facts = 'Bad agent response: no security facts';
+    const no_part = 'Bad agent response: no ssh';
     const said = {methods: ['security'], value: {}};
     const socket = await agent_fake(running.control_port, said);
     t.after(() => socket.destroy());
@@ -249,14 +250,14 @@ test('a machine that answers the security check with something else is not read,
     const shapes = [{value: {}, why: no_part}, {value: null, why: not_facts}, {value: 'on', why: not_facts}, {value: 5, why: not_facts}, {value: [], why: not_facts}, {value: undefined, why: not_facts}, {value: {ssh: 5}, why: no_part}, {value: {ssh: null, firewall: 'on'}, why: no_part}];
     for (const shape of shapes) {
         const checks = await checks_looked(shape.value);
-        assert.deepStrictEqual(checks.filter(v => ['ssh', 'auto', 'system'].includes(v.key)).map(v => [v.state, v.text]), [['none', 'not read'], ['none', 'not read'], ['none', 'not read']], JSON.stringify(shape.value));
+        assert.deepStrictEqual(checks.filter(v => ['ssh', 'auto', 'system'].includes(v.key)).map(v => [v.state, v.text]), [['none', 'unknown'], ['none', 'unknown'], ['none', 'unknown']], JSON.stringify(shape.value));
         assert.strictEqual(checks.find(v => v.key === 'ssh').detail, shape.why, JSON.stringify(shape.value));
     }
     // Its port list answered so too: no list of ports is ports not read, never no port open
     said.methods.push('port_list');
     for (const value of [{}, null, 'on', undefined]) {
         const open = (await checks_looked(value)).find(v => v.key === 'open');
-        assert.deepStrictEqual([open.state, open.text, open.detail], ['none', 'not read', 'Its ports could not be read: its agent answered the port list with something that is not its ports'], JSON.stringify(value));
+        assert.deepStrictEqual([open.state, open.text, open.detail], ['none', 'unknown', 'Bad agent response: no port list'], JSON.stringify(value));
     }
     // The machine leaves: its last look stays, and so does everybody's status
     socket.destroy();
@@ -285,7 +286,7 @@ test('a look no checks can be made of costs that machine its row, and is said on
     const app = running.app;
     app.security.seen.set('vps1', seen_of({rows: null}));
     app.security.seen.set('vps2', seen_of({}));
-    const why = 'what it answered could not be read: Cannot read properties of null (reading \'filter\')';
+    const why = 'Bad agent response: Cannot read properties of null (reading \'filter\')';
     for (const pathname of ['/api/v1/status', '/api/v1/status', '/api/v1/security', '/api/v1/status']) {
         const answer = await answer_read(running, pathname);
         const rows = (pathname === '/api/v1/status') ? answer.security.rows : answer.rows;
@@ -312,26 +313,26 @@ test('a check its root half can mend has a button, one it cannot opens the tab t
     const sign_ins = {days: 30, users: [{user: 'admin', key: 47, password: 0, other: 0}, {user: 'deploy', key: 0, password: 3, other: 0}], more: 0};
     const open = security_checks(seen_of({can_mend: true, facts: facts({ssh: ssh({password: true}), sign_ins, auto_updates: {installed: false, on: false, setting: null}})}), null, NOW);
     const ssh_open = open.find(v => v.key === 'ssh');
-    assert.deepStrictEqual([ssh_open.state, ssh_open.tab, ssh_open.mend.key, ssh_open.mend.label], ['bad', null, 'ssh_passwords_off', 'Turn passwords off']);
-    assert.match(ssh_open.detail, /\nSigned in over the last 30 days: admin: 47 by key; deploy: 3 by password\.\nTurn passwords off: PasswordAuthentication no and KbdInteractiveAuthentication no in \/etc\/ssh\/sshd_config\.d\/00-no-passwords\.conf/);
-    assert.strictEqual(ssh_open.mend.confirm, 'deploy signed in with a password in the last 30 days and never with a key: ssh will shut them out. serviceman\'s Shell stays open. Turn passwords off?');
+    assert.deepStrictEqual([ssh_open.state, ssh_open.tab, ssh_open.mend.key, ssh_open.mend.label], ['bad', null, 'ssh_passwords_off', 'Disable passwords']);
+    assert.match(ssh_open.detail, /\nSign-ins, 30 days: admin, 47 by key\nSign-ins, 30 days: deploy, 3 by password\nFix: PasswordAuthentication no, KbdInteractiveAuthentication no in \/etc\/ssh\/sshd_config\.d\/00-no-passwords\.conf/);
+    assert.strictEqual(ssh_open.mend.confirm, 'Locks out of ssh: deploy. No key used in 30 days');
     const auto = open.find(v => v.key === 'auto');
-    assert.deepStrictEqual([auto.state, auto.tab, auto.mend.key, auto.mend.label], ['warn', null, 'auto_updates_on', 'Turn on']);
+    assert.deepStrictEqual([auto.state, auto.tab, auto.mend.key, auto.mend.label], ['warn', null, 'auto_updates_on', 'Enable']);
 
     const keys = security_checks(seen_of({can_mend: true, facts: facts({ssh: ssh({password: true}), sign_ins: {days: 30, users: [{user: 'admin', key: 47, password: 0, other: 0}], more: 0}})}), null, NOW);
     assert.strictEqual(keys.find(v => v.key === 'ssh').mend.confirm, null, 'nobody is shut out: no question');
 
     const shut = security_checks(seen_of({can_mend: true, facts: facts({own_file: true})}), null, NOW).find(v => v.key === 'ssh');
-    assert.deepStrictEqual([shut.state, shut.text, shut.mend.key, shut.mend.label], ['ok', 'keys only', 'ssh_passwords_on', 'Allow passwords again']);
-    assert.match(shut.detail, /Passwords are off by \/etc\/ssh\/sshd_config\.d\/00-no-passwords\.conf, the file Turn passwords off writes\.$/);
+    assert.deepStrictEqual([shut.state, shut.text, shut.mend.key, shut.mend.label], ['ok', 'keys only', 'ssh_passwords_on', 'Allow passwords']);
+    assert.match(shut.detail, /Set by: \/etc\/ssh\/sshd_config\.d\/00-no-passwords\.conf$/);
     assert.strictEqual(security_checks(seen_of({can_mend: true}), null, NOW).find(v => v.key === 'ssh').mend, null, 'keys only by another file: nothing to undo');
 
     const older = security_checks(seen_of({can_mend: false, facts: facts({ssh: ssh({password: true})})}), null, NOW).find(v => v.key === 'ssh');
     assert.deepStrictEqual([older.tab, older.mend], ['shell', null]);
-    assert.match(older.detail, /By hand, in its Shell \(its agent is from before a click mends it\): PasswordAuthentication no/);
+    assert.match(older.detail, /\nAgent too old\nFix: PasswordAuthentication no/);
     const rootless = security_checks(seen_of({can_mend: true, facts: facts({root: false, ssh: ssh({password: true}), auto_updates: {installed: true, on: false, setting: '0'}})}), null, NOW);
     assert.deepStrictEqual(rootless.filter(v => v.mend !== null), [], 'no root half: nothing to click');
-    assert.match(rootless.find(v => v.key === 'ssh').detail, /\(a click needs the root agent, and it has none\)/);
+    assert.match(rootless.find(v => v.key === 'ssh').detail, /\nNo root agent\nFix: /);
 });
 
 // The mend is refused for a mend it does not know and a machine it does not have; a machine
@@ -349,9 +350,9 @@ test('a mend is refused for what it does not know, and a machine with no root ha
         const unknown = await control(control_port, 'POST', '/api/v1/security/mend', {remote: 'ui1', mend: 'rm -rf /'});
         assert.deepStrictEqual([unknown.status, unknown.body.error], [400, 'mend is one of ssh_passwords_off, ssh_passwords_on, auto_updates_on']);
         const nobody = await control(control_port, 'POST', '/api/v1/security/mend', {remote: 'ghost', mend: 'ssh_passwords_off'});
-        assert.deepStrictEqual([nobody.status, nobody.body.error], [404, 'no remote named "ghost"']);
+        assert.deepStrictEqual([nobody.status, nobody.body.error], [404, 'No machine named "ghost"']);
         const rootless = await control(control_port, 'POST', '/api/v1/security/mend', {remote: 'ui1', mend: 'ssh_passwords_off'});
-        assert.deepStrictEqual([rootless.status, rootless.body.error], [502, 'remote ui1: a click mends this only through the root agent, and this machine has none; its page says how to install it, or its Shell does it by hand']);
+        assert.deepStrictEqual([rootless.status, rootless.body.error], [502, 'ui1: No root agent']);
         assert.strictEqual(app.security.mending.size, 0);
         assert.ok(app.log_lines.some(v => /\[security_mend_error\] remote=ui1 mend=ssh_passwords_off reason=/.test(v)), 'the refusal is in the log');
     }

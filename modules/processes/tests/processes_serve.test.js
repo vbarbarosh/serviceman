@@ -57,10 +57,10 @@ test('processes: a read that fails says why, with its status or 502', async func
         running.close();
     }
     const refused = await serve(function () {
-        throw Object.assign(new Error('vps1 is not connected'), {status: 409});
+        throw Object.assign(new Error('vps1 is offline'), {status: 409});
     });
     try {
-        assert.deepStrictEqual(await fetch_json(refused.base, 'GET'), {status: 409, body: {error: 'vps1 is not connected'}});
+        assert.deepStrictEqual(await fetch_json(refused.base, 'GET'), {status: 409, body: {error: 'vps1 is offline'}});
     }
     finally {
         refused.close();
@@ -70,8 +70,8 @@ test('processes: a read that fails says why, with its status or 502', async func
 test('processes: any other door or method is a 404, and the machine is not asked', async function () {
     const running = await serve(() => ANSWER);
     try {
-        assert.deepStrictEqual(await fetch_json(`${running.base}/other`, 'GET'), {status: 404, body: {error: 'no such door: /other'}});
-        assert.deepStrictEqual(await fetch_json(running.base, 'POST'), {status: 404, body: {error: 'no such door: '}});
+        assert.deepStrictEqual(await fetch_json(`${running.base}/other`, 'GET'), {status: 404, body: {error: 'Not found: /other'}});
+        assert.deepStrictEqual(await fetch_json(running.base, 'POST'), {status: 404, body: {error: 'Not found: '}});
         assert.strictEqual(running.asked(), 0);
     }
     finally {

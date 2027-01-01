@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li><a href="remotes.html">Remotes</a></li>
+<li><a href="remotes.html">Machines</a></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -788,7 +788,7 @@ version before it is gone, replaced whole, so a visitor meets one version or the
 half of each.</p>
 <p>What failed is an answer too, marked as an error: one sentence the agent can act on, never a
 stack. When serviceman refused the app, the sentence is serviceman&#39;s own:</p>
-<pre><code>serviceman answered 400: notes.zip has no index.html, at its top or in its one folder: a page starts with it.
+<pre><code>serviceman answered 400: notes.zip has no index.html
 serviceman answered 403: the token &quot;a box&quot; may not send an app of files
 </code></pre>
 <p>A token kept to the apps it makes (<a href="#the-token">The token</a>, below) sends under its own names and
@@ -831,14 +831,14 @@ its own.</p>
 <h2 id="the-token"><a class="anchor" href="#the-token" aria-hidden="true" tabindex="-1">#</a>The token</h2>
 <p>On serviceman&#39;s page, <strong>Tokens</strong>, <strong>New token</strong>, step by step: <strong>Label</strong>, which says
 whose it is (<code>the box of the notes project</code>); <strong>Rights</strong>, <strong>Create</strong> in <strong>Apps</strong>; <strong>Machines</strong>, the one
-its apps may run on; then <strong>Review</strong>, and <strong>Make the token</strong>. It is shown once, so copy it then: only its
+its apps may run on; then <strong>Review</strong>, and <strong>Create</strong>. It is shown once, so copy it then: only its
 hash is kept. <strong>Rotate…</strong> gives it a new value and <strong>Revoke…</strong> ends it at once,
 as for any token (<a href="deploy.html#a-token-for-every-caller">A token for every caller</a>).</p>
 <p><strong>Create</strong> also lets the box put up an app that runs on that machine, in a container
 (<a href="config.html#an-app-put-on-a-machine-in-one-call">by one call</a>), with the machine&#39;s video card where the
 call asks for it and there is one (<a href="config.html#the-video-card">The video card</a>). <code>app_send</code> sends pages
-alone, and the right <code>apps</code> is enough for those: ticked by itself under <strong>The rights one by one</strong>, with
-<strong>only the apps it makes</strong> under it, as it is for a new token, it wants no machine.</p>
+alone, and the right <code>apps</code> is enough for those: ticked by itself under <strong>Custom rights</strong>, with
+<strong>own apps only</strong> under it, as it is for a new token, it wants no machine.</p>
 <p>An <code>apps</code> token sends an app of files, a new one or a new version, adds an app on a socket
 (<code>PUT /api/v1/apps/&lt;name&gt;/socket</code>) on a machine it sees alone and at the socket named after the
 app, and lists the apps it may send to (<code>GET /api/v1/apps</code>). An app of files touches no machine,
@@ -846,14 +846,14 @@ and the token no secret and no other kind of service. Give each box a token of i
 <a href="deploy.html#what-each-token-did">its history</a> has every send with how it was answered, the log names
 the token of each (<code>control_token_used token=&quot;the box of the notes project&quot;</code>), and one box is
 stopped without the others.</p>
-<p><strong>Create</strong>, or <strong>only the apps it makes</strong> ticked under a right, keeps the token to its own. A name
+<p><strong>Create</strong>, or <strong>own apps only</strong> ticked under a right, keeps the token to its own. A name
 serviceman has not seen makes the app and goes on the token&#39;s list; a name on that list takes the
 new version. Every other name is an app someone else has, the owner&#39;s or another token&#39;s,
 or a service of another kind, and is refused with a <code>403</code> before its zip is read, the app left
 as it was. The list is kept with the token in <code>data/control_tokens.json</code>, so a restart keeps it.
 A rename of the app on its <strong>Settings</strong> carries the name on the list; an app removed leaves it,
 and the same name made again later is its new maker&#39;s. The token&#39;s row says it:
-<code>apps create: notes, board</code>, or <code>none made yet</code>.</p>
+<code>apps create: notes, board</code>, or <code>apps create (none yet)</code>.</p>
 <p>Without the tick, or with <strong>Write</strong>, an <code>apps</code> token sends under any name: a
 name serviceman has for an app of files is that app, and the send replaces it, whoever made it.
 What it makes goes on its list all the same, so <strong>Create</strong> pressed later on its page, and saved, keeps

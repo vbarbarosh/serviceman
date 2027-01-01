@@ -20,7 +20,7 @@ describe('VPS added only to watch shows its numbers | stories', function () {
         const token = crypto.randomBytes(16).toString('hex');
         const added = await rig.call('POST', '/api/v1/remotes', {remote: {name: 'vps1', token}});
         assert.strictEqual(added.status, 200);
-        assert.deepStrictEqual(added.body.notes, ['remote vps1: new remote, waiting for its agent to dial in']);
+        assert.deepStrictEqual(added.body.notes, ['machine vps1: new, not connected yet']);
         assert.deepStrictEqual((await rig.call('GET', '/api/v1/status')).body.remotes.map(v => [v.name, v.phase]), [['vps1', 'offline']]);
 
         // The command Connect gives, run on the VPS in the home folder: systemd is told to keep
@@ -74,7 +74,7 @@ describe('VPS added only to watch shows its numbers | stories', function () {
         });
         const stranger = rig.machine_start({token: crypto.randomBytes(16).toString('hex'), argv: ['--once']});
         await stranger.ended;
-        assert.ok(stranger.lines.some(v => /refused the link: 403 no remote in the config holds that token/.test(v)), stranger.lines.join('\n'));
+        assert.ok(stranger.lines.some(v => /refused the connection: 403 unknown token/.test(v)), stranger.lines.join('\n'));
         assert.deepStrictEqual((await rig.call('GET', '/api/v1/status')).body.remotes.map(v => [v.name, v.phase]), [['vps1', 'offline']]);
         assert.ok(rig.lines.some(v => /\[remote_refused\] from=127\.0\.0\.1 reason=unknown_token/.test(v)), 'the log says who was refused');
     });

@@ -72,7 +72,7 @@ test('apps.localhost is a page of every app, each at its name on this computer',
     assert.ok(page.body.includes(`href="//tools.example.com:${port}/board"`), 'one with no name here: the one it has, its path too');
     assert.ok(page.body.indexOf('board') < page.body.indexOf('Notes'), 'by name');
     assert.ok(page.body.includes(`href="//proxy.localhost:${port}/"`), 'a service of another kind too, at its own name here');
-    assert.ok(page.body.includes('data-words="[&quot;already running&quot;,&quot;proxy&quot;]"'), 'found by its kind');
+    assert.ok(page.body.includes('data-words="[&quot;external&quot;,&quot;proxy&quot;]"'), 'found by its kind');
     assert.strictEqual((await fetch_host({port, host: 'apps.localhost', path: '/more'})).status, 404, 'the page is / alone');
     assert.strictEqual((await fetch_host({port, host: 'apps.example.com', path: '/'})).status, 200, 'the domain\'s page stays');
 
@@ -120,7 +120,7 @@ if [ "$1" = "ip" ]; then echo ${TAILNET.ip}; else echo '{"Self": {"DNSName": "${
     for (const name of [TAILNET.name, 'serviceman', TAILNET.ip]) {
         const page = await fetch_host({port, host: `${name}:${port}`, path: '/'});
         assert.strictEqual(page.status, 200, name);
-        assert.match(page.body, /3 apps on every device of your tailnet/);
+        assert.match(page.body, /3 apps on the tailnet/);
         assert.ok(page.body.includes(`href="//${name}:${notes}/"`), `${name}: notes at its own port`);
         assert.ok(page.body.includes(`href="//${name}:${board}/"`), `${name}: board at its own port`);
         assert.ok(page.body.includes('<b>proxy</b><span class="host">no port</span>'), 'a service with no port of its own: said, opening nothing');
@@ -133,16 +133,16 @@ if [ "$1" = "ip" ]; then echo ${TAILNET.ip}; else echo '{"Self": {"DNSName": "${
     const page = await fetch_host({port, host: TAILNET.name, path: '/'});
     assert.ok(page.body.includes(`href="//${TAILNET.name}:${notes}/"`));
     assert.strictEqual(page.body.includes(`:${board}/"`), false, 'no link to a port that does not listen');
-    assert.match(page.body, new RegExp(`<div class="cell off"[^>]*>.*port ${board}.*its port is taken`));
+    assert.match(page.body, new RegExp(`<div class="cell off"[^>]*>.*port ${board}.*port in use`));
 
 });
 
 // The words of an empty page, each way
 test('a page of apps with no app says where one comes from', function () {
     const app = {services: [], app_ports_here: {}, tailnet_cert: {context: null, error: null}, config: config_from_json({control: {host: 'serviceman.localhost'}, services: []}, '/srv')};
-    assert.match(render_apps_page(app, {way: 'domain', domain: 'apps.test'}, 'apps.test'), /0 apps under apps\.test.*No app here yet: one sent to serviceman under apps\.test lands here/s);
-    assert.match(render_apps_page(app, {way: 'here', domain: null}, 'apps.localhost:3000'), /0 apps on this computer.*No app here yet: one dropped on serviceman's Services page lands here/s);
-    assert.match(render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000'), /0 apps on every device of your tailnet/);
+    assert.match(render_apps_page(app, {way: 'domain', domain: 'apps.test'}, 'apps.test'), /0 apps under apps\.test.*<p class="none">No apps<\/p>/s);
+    assert.match(render_apps_page(app, {way: 'here', domain: null}, 'apps.localhost:3000'), /0 apps on this computer.*<p class="none">No apps<\/p>/s);
+    assert.match(render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000'), /0 apps on the tailnet/);
 });
 
 // On the tailnet the apps open at their own ports, over http while tailscale gives no
@@ -150,15 +150,15 @@ test('a page of apps with no app says where one comes from', function () {
 test('on the tailnet, a page of apps says why its apps open over http', function () {
     const app = {services: [], app_ports_here: {}, tailnet_cert: {context: null, error: '500 Internal Server Error: your Tailscale account does not support getting TLS certs'}, config: config_from_json({control: {host: 'serviceman.localhost'}, services: []}, '/srv')};
     const page = render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000');
-    assert.match(page, /<p class="http-why">They open over http: HTTPS is off for your tailnet\. <a href="https:\/\/login\.tailscale\.com\/admin\/dns" target="_blank" rel="noopener">Turn HTTPS on in Tailscale/);
+    assert.match(page, /<p class="http-why">HTTP only: HTTPS disabled for the tailnet <a href="https:\/\/login\.tailscale\.com\/admin\/dns" target="_blank" rel="noopener">Enable HTTPS ↗/);
     assert.doesNotMatch(render_apps_page(app, {way: 'here', domain: null}, 'apps.localhost:3000'), /<p class="http-why">/);
     // Said on the Tailscale page alone ("apps": {"http_said": false}): nothing here, and back at once
     app.config.apps.http_said = false;
-    assert.doesNotMatch(render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000'), /<p class="http-why">|over http/);
+    assert.doesNotMatch(render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000'), /<p class="http-why">|HTTP only/);
     app.config.apps.http_said = true;
-    assert.match(render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000'), /<p class="http-why">They open over http: HTTPS is off/);
+    assert.match(render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000'), /<p class="http-why">HTTP only: HTTPS disabled for the tailnet/);
     app.tailnet_cert.error = 'tailscale is down';
-    assert.match(render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000'), /They open over http: tailscale gives no certificate\.<\/p>/);
+    assert.match(render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000'), /HTTP only: No certificate from tailscale<\/p>/);
     app.tailnet_cert = {context: {}, error: null};
     assert.doesNotMatch(render_apps_page(app, {way: 'tailnet', domain: null}, '100.64.0.20:3000'), /<p class="http-why">/);
 });

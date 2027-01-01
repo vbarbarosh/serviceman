@@ -5,7 +5,7 @@ const service_ensure_running = require('./service_ensure_running');
 async function service_wake(app, service)
 {
     if (is_held_off(app, service)) {
-        throw new Error(`${service.name} was stopped by hand: its Start puts it back on`);
+        throw new Error(`${service.name} is stopped`);
     }
     return await service_ensure_running(app, service);
 }

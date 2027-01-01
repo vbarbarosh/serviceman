@@ -15,17 +15,18 @@ const STOPPED = 'it was stopped by hand';
 //     remotes   the machines' views, as the status has them
 //
 //     [{kind: 'going', tone: 'acc', icon: 'going', title: 'Moving to vps1',
-//       steps: [{text: 'Fetch the image', state: 'done', said: '', copy: null, lines: []},
-//               {text: 'Stop on laptop', state: 'now', said: '4s', copy: null, lines: []},
-//               {text: 'Copy the files', state: 'next', said: '', copy: null, lines: []}]},
+//       steps: [{text: 'Pull image', state: 'done', said: '', waits: '', copy: null, lines: []},
+//               {text: 'Stop on laptop', state: 'now', said: '4s', waits: '', copy: null, lines: []},
+//               {text: 'Copy files', state: 'next', said: '', waits: '', copy: null, lines: []}]},
 //      {kind: 'left', machine: 'laptop', can_delete: true, tone: 'acc', icon: 'moved',
-//       title: 'Moved to vps1', text: 'Its old files are still on laptop · 126MB',
+//       title: 'Moved to vps1', texts: ['Old files on laptop: 126MB'],
 //       paths: ['/srv/notes'], paths_more: 0}]
 //
 // kind is going, back (on its way back), failed, moved (there, with nothing left behind) or left;
 // machine the one something is left on, '' for the other kinds; icon a kind's, its own but where
-// what was left is the news that it moved; tone as service_note_said has it. Of a step, copy is what
-// is on its way there, as the page draws every copy, and lines what it printed there.
+// what was left is the news that it moved; tone as service_note_said has it. Of a step, said is how
+// long it has taken, waits what it waits for, copy what is on its way there, as the page draws every
+// copy, and lines what it printed there.
 function service_move_said(view, remotes)
 {
     const {going, ended, left} = view.move;
@@ -55,15 +56,16 @@ function going_note(view)
     const {from, to, step, steps} = going;
     const copy = copy_known(view.copy);
     const texts = {
-        images: 'Fetch the image',
+        images: 'Pull image',
         stopping: `Stop on ${from}`,
-        copying: 'Copy the files',
+        copying: 'Copy files',
         setting: `Set up on ${to}`,
         starting: `Start on ${to}`,
     };
     const unpacks = (copy !== null) && (copy.unit === 'layer') && (copy.ratio === 1);
     const shown = {
-        said: said_join([unpacks ? 'unpacking' : '', going.said, took_said(going)]),
+        said: said_join([unpacks ? 'unpacking' : '', took_said(going)]),
+        waits: reason_said(going.said, going),
         copy,
         lines: ['setting', 'starting'].includes(step) ? view.said.slice(-LINES_SHOWN) : [],
     };
@@ -72,19 +74,19 @@ function going_note(view)
 }
 
 //     after   how many steps after the one under way it comes: below 0 it is done
-//     shown   what the one under way shows: said, copy and lines
+//     shown   what the one under way shows: said, waits, copy and lines
 function step_make(text, after, shown)
 {
     if (after === 0) {
         return Object.assign({text, state: 'now'}, shown);
     }
-    return {text, state: (after < 0) ? 'done' : 'next', said: '', copy: null, lines: []};
+    return {text, state: (after < 0) ? 'done' : 'next', said: '', waits: '', copy: null, lines: []};
 }
 
 function back_note(going)
 {
     const reason = (going.reason === STOPPED) ? '' : reason_said(going.reason, going);
-    return note_make({kind: 'back', tone: 'busy', title: `Moving back to ${going.from}`, text: said_join([reason, going.said, took_said(going)])});
+    return note_make({kind: 'back', tone: 'busy', title: said_join([`Rolling back to ${going.from}`, took_said(going)]), texts: [reason, reason_said(going.said, going)]});
 }
 
 // What is on its way, or null. Of an image nothing is known until its first layer is named, and that an
@@ -104,7 +106,7 @@ function took_said(going)
 
 function said_join(parts)
 {
-    return parts.filter(v => (v !== '')).join(' · ');
+    return parts.filter(v => (v !== '')).join(', ');
 }
 
 function failed_note(name, ended)
@@ -115,9 +117,9 @@ function failed_note(name, ended)
     // A reason may open with the service's name, for the log: here it stands right under that name
     const reason = ended.reason.replace(`${name}: `, '');
     if (reason === STOPPED) {
-        return note_make({kind: 'failed', tone: 'idle', title: `Move to ${to} cancelled · still on ${from}`});
+        return note_make({kind: 'failed', tone: 'idle', title: `Move to ${to} cancelled`, texts: [`Still on ${from}`]});
     }
-    return note_make({kind: 'failed', tone: 'bad', title: `Not moved to ${to} · still on ${from}`, text: reason_said(reason, ended), lines});
+    return note_make({kind: 'failed', tone: 'bad', title: `Move to ${to} failed`, texts: [reason_said(reason, ended), `Still on ${from}`], lines});
 }
 
 //     moved   'Moved to vps1' where the move that left this is the news, '' where it is old
@@ -125,8 +127,9 @@ function left_note(item, moved, remotes)
 {
     const {machine, paths} = item;
     const online = remotes.some(v => (v.name === machine) && (v.phase === 'online'));
-    const what = said_join([`${(item.error === '') ? 'Its old files' : 'Its copied files'} are still on ${machine}`, (item.bytes > 0) ? format_bytes(item.bytes) : '']);
-    const why = said_join([(item.error === '') ? '' : `Not deleted: ${item.error}`, online ? '' : `${machine} is offline`]);
+    const what = `${(item.error === '') ? 'Old files' : 'Copied files'} on ${machine}`;
+    const size = (item.bytes > 0) ? format_bytes(item.bytes) : '';
+    const why = [(item.error === '') ? '' : `Delete failed: ${item.error}`, online ? '' : `${machine} is offline`];
     return note_make({
         kind: 'left',
         machine,
@@ -134,15 +137,15 @@ function left_note(item, moved, remotes)
         tone: (moved === '') ? 'idle' : 'acc',
         icon: (moved === '') ? 'left' : 'moved',
         title: (moved === '') ? what : moved,
-        text: (moved === '') ? why : said_join([what, why]),
+        texts: [(moved === '') ? size : what + ((size === '') ? '' : `: ${size}`)].concat(why),
         paths: paths.slice(0, PATHS_SHOWN),
         paths_more: Math.max(0, paths.length - PATHS_SHOWN),
     });
 }
 
-function note_make(note)
+function note_make({texts = [], ...note})
 {
-    return Object.assign({icon: note.kind, machine: '', can_delete: false, text: '', steps: [], paths: [], paths_more: 0, lines: []}, note);
+    return Object.assign({icon: note.kind, machine: '', can_delete: false, steps: [], paths: [], paths_more: 0, lines: []}, note, {texts: texts.filter(v => (v !== ''))});
 }
 
 // A reason as a line of its own; one that begins with the name of a machine keeps it as it is

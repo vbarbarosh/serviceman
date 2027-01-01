@@ -24,9 +24,9 @@ const docs_pane = {
             </a>
         </div>
     </section>
-    <p v-if="(list_trouble !== '')" class="bad">The longer docs could not be listed: {{ list_trouble }}</p>
+    <p v-if="(list_trouble !== '')" class="bad">Failed to load the docs: {{ list_trouble }}</p>
     <under-page v-if="(at !== '')" :at="steps" :name="name" :lost="lost" :trouble="trouble">
-        <p v-if="(doc === null)" class="muted under-reading"><span class="spin"/>reading…</p>
+        <p v-if="(doc === null)" class="muted under-reading"><span class="spin"/>Loading…</p>
         <doc-page v-else :doc="doc" :shelves="shelves" @pick="$emit('pick', $event)"/>
     </under-page>
 </article>
@@ -125,14 +125,14 @@ const docs_pane = {
 async function doc_get(path)
 {
     const answer = await fetch(`/api/v1/docs${path}`, {cache: 'no-store'}).catch(function () {
-        throw new Error('serviceman is not answering');
+        throw new Error('serviceman: no response');
     });
     const loaded = await answer.json();
     if (answer.status === 404) {
         return null;
     }
     if (answer.ok === false) {
-        throw new Error(loaded.error || `serviceman answered ${answer.status}`);
+        throw new Error(loaded.error || `HTTP ${answer.status}`);
     }
     return loaded;
 }

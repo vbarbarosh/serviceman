@@ -1,4 +1,3 @@
-import clock_of from '../../clock_of.js';
 import command_copy from '../../command_copy.js';
 import data_table from '../../data_table.js';
 import firewall_ports from './firewall_ports.js';
@@ -24,33 +23,33 @@ import under_trouble from '../../under_trouble.js';
 // as the module lists them, so its columns are the page's own.
 const PORT_COLUMNS = [
     {key: 'port', label: 'Port'},
-    {key: 'reach', label: 'Reachable from · address', fold: 2},
+    {key: 'reach', label: 'Access', fold: 2},
     {key: 'firewall', label: 'Firewall', wraps: true},
-    {key: 'held', label: 'Held by', fold: 1, hide: v => (v.held === '')},
+    {key: 'held', label: 'Process', fold: 1, hide: v => (v.held === '')},
 ];
 
 // Which ports the list shows: all of them, those others can reach, or those only this machine can
 const SHOWS = [
     {value: 'all', label: 'All'},
-    {value: 'beyond', label: 'Reachable from outside'},
-    {value: 'local', label: 'This machine only'},
+    {value: 'beyond', label: 'External'},
+    {value: 'local', label: 'Local'},
 ];
 
 // Why Close is not offered on a port a container publishes
-const DOCKER_SAID = 'Docker publishes it on this address, and its rules come before ufw\'s: publish it on 127.0.0.1 or the tailnet address instead, in its docker run or compose file';
+const DOCKER_SAID = 'Docker bypasses ufw. Publish on 127.0.0.1 or the tailnet address instead';
 
 const firewall = {
     template: `
 <article class="fw">
     <under-trouble :text="trouble"/>
     <div v-if="(state === null)" class="card fw-card">
-        <b v-if="bad">The firewall was not read.</b>
-        <p :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ (note === '' ? 'Asking the machine for its firewall…' : note) }}</p>
+        <b v-if="bad">Failed to load the firewall</b>
+        <p :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ (note === '' ? 'Loading…' : note) }}</p>
         <div v-if="bad"><button type="button" :disabled="(busy || offline)" @click="read">Refresh</button></div>
     </div>
     <div v-else-if="(state.installed === false)" class="card fw-card">
-        <b>ufw is not on this machine.</b>
-        <p class="muted">Install it in its Shell, then read again: <code>sudo apt-get install ufw</code></p>
+        <b>ufw is not installed</b>
+        <p class="muted">Install: <code>sudo apt-get install ufw</code></p>
         <div><button type="button" :disabled="offline" @click="read">Refresh</button></div>
     </div>
     <template v-else>
@@ -58,16 +57,16 @@ const firewall = {
              Refresh at its right end -->
         <div class="card fw-state">
             <span class="st-pill" :class="(state.active ? 'run' : 'idle')"><i aria-hidden="true"/>{{ (state.active ? 'on' : 'off') }}</span>
-            <span class="fw-cut" :title="defaults_text">{{ defaults_text }}</span>
+            <span class="fw-defaults"><span v-for="line of defaults_lines" :key="line">{{ line }}</span></span>
             <span v-if="(note !== '')" class="fw-cut" :class="(bad ? 'bad' : 'muted')" :title="note"><span v-if="busy" class="spin"/>{{ note }}</span>
             <div class="list-acts">
-                <button type="button" :class="{primary: (state.active === false)}" :disabled="(busy || offline)" @click="switch_to(state.active ? 'disable' : 'enable')">{{ (state.active ? 'Turn off' : 'Turn on') }}</button>
+                <button type="button" :class="{primary: (state.active === false)}" :disabled="(busy || offline)" data-words="Turn&nbsp;on Turn&nbsp;off" @click="switch_to(state.active ? 'disable' : 'enable')">{{ (state.active ? 'Turn off' : 'Turn on') }}</button>
                 <button type="button" class="icon-button" title="Refresh" aria-label="Refresh" :disabled="(busy || offline)" @click="read"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg></button>
             </div>
         </div>
         <!-- Turning it on with nothing to let ssh in closes ssh; the host says what still reaches it -->
         <div v-if="(state.ssh_open === false && state.active === false)" class="card fw-warn">
-            <span><b>No rule lets ssh (22) in.</b> Turned on like this, the firewall closes ssh to this machine.<template v-if="(stays !== '')">{{ (' ' + stays) }}</template></span>
+            <span><b>No rule for SSH (22)</b> Turning on blocks SSH<template v-if="(stays !== '')">{{ ('. ' + stays) }}</template></span>
             <button type="button" :disabled="(busy || offline)" @click="ssh_allow">Allow 22/tcp</button>
         </div>
         <firewall-undo v-if="(undo !== null)" :rule="undo" :busy="(busy || offline)" @undo="undo_run" @close="undo = null"/>
@@ -76,24 +75,23 @@ const firewall = {
         <template v-if="(ports !== null)">
             <div class="fw-tiles">
                 <div class="card fw-tile" :class="{hot: (counts.open > 0)}">
-                    <span class="muted">Open to the internet</span>
+                    <span class="muted">Public</span>
                     <b>{{ counts.open }}</b>
-                    <small class="muted">a public address, and nothing keeps it out</small>
+                    <small class="muted">not blocked</small>
                 </div>
                 <div class="card fw-tile" :class="{warm: (counts.network > 0)}">
-                    <span class="muted">Open on a network</span>
+                    <span class="muted">Private</span>
                     <b>{{ counts.network }}</b>
-                    <small class="muted">a private network or the tailnet</small>
+                    <small class="muted">private network or tailnet</small>
                 </div>
                 <div class="card fw-tile">
-                    <span class="muted">Kept out by the firewall</span>
+                    <span class="muted">Blocked</span>
                     <b>{{ counts.closed }}</b>
-                    <small class="muted">it listens, and nobody outside gets to it</small>
                 </div>
                 <div class="card fw-tile">
-                    <span class="muted">This machine only</span>
+                    <span class="muted">Local</span>
                     <b>{{ counts.local }}</b>
-                    <small class="muted">loopback: nothing outside can knock</small>
+                    <small class="muted">loopback</small>
                 </div>
             </div>
         </template>
@@ -101,48 +99,48 @@ const firewall = {
             <div class="card-head"><h2>Listening ports <span :class="(ports_bad ? 'bad' : 'muted')"><span v-if="ports_reading" class="spin"/>{{ ports_note }}</span></h2></div>
             <template v-if="(ports !== null)">
                 <div class="list-tools">
-                    <input v-model="query" type="search" class="find-box" placeholder="Find a port" title="by its number or by the program that holds it" spellcheck="false" aria-label="Find a port by its number or by the program that holds it">
+                    <input v-model="query" type="search" class="find-box" placeholder="Filter" title="Port or process" spellcheck="false" aria-label="Filter">
                     <span class="dt-chips">
                         <button v-for="option of SHOWS" :key="option.value" type="button" class="chip" :class="{on: (show === option.value)}" @click="show = option.value">{{ option.label }} <span class="muted">{{ show_count(option.value) }}</span></button>
                     </span>
                     <span class="list-right"><command-copy :commands="ports.commands"/></span>
                 </div>
-                <data-table class="fw-ports dt-banded" :columns="PORT_COLUMNS" :rows="shown" :rows_all="port_rows" :row_key="port_step" :under="['ports']" :name_of="port_name" :note="note" :note_bad="bad" :row_class="port_class" :empty="(port_rows.length === 0 ? 'This machine listens on no port.' : 'No port matches.')" actions_label="Change">
+                <data-table class="fw-ports dt-banded" :columns="PORT_COLUMNS" :rows="shown" :rows_all="port_rows" :row_key="port_step" :under="['ports']" :name_of="port_name" :note="note" :note_bad="bad" :row_class="port_class" :empty="(port_rows.length === 0 ? 'No listening ports' : 'No matches')" actions_label="Change">
                     <template #cell="{row, column}">
                         <template v-if="(column.key === 'port')"><span class="fw-port">{{ (row.port === 0 ? '*' : row.port) }}</span><span class="muted">/{{ row.proto }}</span></template>
-                        <template v-else-if="(column.key === 'reach')"><span class="pill" :class="row.reach.tone">{{ row.reach.text }}</span> <code class="muted">{{ row.addresses.join(' ') }}</code></template>
+                        <template v-else-if="(column.key === 'reach')"><span class="pill" :class="row.reach.tone">{{ row.reach.text }}</span><div v-for="address of row.addresses" :key="address"><code class="muted">{{ address }}</code></div></template>
                         <span v-else-if="(column.key === 'firewall')" :class="verdict_class(row)" :title="(row.verdict.rule === null ? '' : ('ufw ' + row.verdict.rule.command))">{{ row.verdict.text }}</span>
-                        <span v-else class="muted">{{ row.held }}</span>
+                        <template v-else><div v-for="user of row.users" :key="user" class="muted">{{ user }}</div></template>
                     </template>
                     <template #actions="{row}">
                         <span v-if="(pending[row.key] !== undefined)" class="muted"><span class="spin"/>{{ pending[row.key] }}</span>
                         <button v-else-if="(row.verdict.kind === 'closed')" type="button" :disabled="(busy || offline)" :title="('ufw allow ' + row.port + '/' + row.proto)" @click="port_allow(row)">Allow</button>
                         <button v-else-if="(row.verdict.kind === 'open' && closable(row))" type="button" :disabled="(busy || offline)" :title="('Delete ufw ' + row.verdict.rule.command)" @click="port_close(row)">Close</button>
-                        <span v-else-if="row.verdict.docker" class="muted" :title="DOCKER_SAID">published by Docker</span>
-                        <span v-else-if="(row.verdict.kind === 'open')" class="muted" title="Let in by the default policy or by a wider rule: change the rules below">by a rule below</span>
+                        <span v-else-if="row.verdict.docker" class="muted" :title="DOCKER_SAID">Docker</span>
+                        <span v-else-if="(row.verdict.kind === 'open')" class="muted" title="Default policy or a wider rule">other rule</span>
                     </template>
                     <template #details="{row}">
                         <div v-if="(row.verdict.rule !== null)">
-                            <dt>The rule for it</dt>
+                            <dt>Rule</dt>
                             <dd><button type="button" class="link" @click="rule_open(row.verdict.rule)"><code>ufw {{ rule_name(row.verdict.rule) }}</code></button></dd>
                         </div>
                         <div v-if="row.verdict.docker" class="wide">
-                            <dt>How to close it</dt>
-                            <dd>{{ DOCKER_SAID }}.</dd>
+                            <dt>How to close</dt>
+                            <dd>{{ DOCKER_SAID }}</dd>
                         </div>
                     </template>
                     <template #page><firewall-undo v-if="(undo !== null)" :rule="undo" :busy="(busy || offline)" @undo="undo_run" @close="undo = null"/></template>
                 </data-table>
-                <div v-if="(addresses !== null && addresses.length > 0)" class="dt-foot list-foot fw-at">This machine is at <code v-for="address of addresses" :key="address">{{ address }}</code></div>
+                <div v-if="(addresses !== null && addresses.length > 0)" class="dt-foot list-foot fw-at"><span>{{ ((addresses.length === 1) ? 'Address' : 'Addresses') }}</span><span><code v-for="address of addresses" :key="address">{{ address }}</code></span></div>
             </template>
         </div>
-        <items-view title="Rules" :items="rules" module="firewall" kind="rules" :under="['rules']" :name_of="rule_name" :step="rule_step" :said="note" :said_bad="bad" :empty="('No rules. ' + (state.active ? 'Only what the defaults allow gets through.' : 'Add one, then turn the firewall on.'))" actions_label="Change">
+        <items-view title="Rules" :items="rules" module="firewall" kind="rules" :under="['rules']" :name_of="rule_name" :step="rule_step" :said="note" :said_bad="bad" empty="No rules" actions_label="Change">
             <template #head_acts><button type="button" class="link dt-head-act" :disabled="offline" @click="click_new_rule"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New rule</button></template>
             <template #cell-action="{item, more}">
                 <code v-if="more">ufw {{ rule_name(item) }}</code>
                 <template v-else><span class="fw-action" :class="('fw-' + item.action)" :title="('ufw ' + item.command)">{{ item.action }}</span> <span v-if="(item.direction === 'out')" class="muted">out</span></template>
             </template>
-            <template #details="{item}"><div><dt>Action</dt><dd><span class="fw-action" :class="('fw-' + item.action)">{{ item.action }}</span> {{ ((item.direction === 'out') ? 'what goes out' : 'what comes in') }}</dd></div></template>
+            <template #details="{item}"><div><dt>Action</dt><dd><span class="fw-action" :class="('fw-' + item.action)">{{ item.action }}</span> {{ ((item.direction === 'out') ? 'outgoing' : 'incoming') }}</dd></div></template>
             <template #cell-port="{item}">{{ port_text(item) }}</template>
             <template #cell-from="{item}">{{ from_text(item) }}</template>
             <template #cell-to="{item}"><span class="muted">{{ to_text(item) }}</span></template>
@@ -223,22 +221,20 @@ const firewall = {
         // Why neither a port's page nor a rule's can be shown
         trouble: function () {
             if (this.state === null) {
-                return this.bad ? `The firewall was not read: ${this.note}` : '';
+                return this.bad ? `Failed to load the firewall: ${this.note}` : '';
             }
             if (this.state.installed === false) {
-                return 'ufw is not on this machine.';
+                return 'ufw is not installed';
             }
-            return ((page_under.at[0] === 'ports') && (this.ports === null) && this.ports_bad) ? `The ports were not read: ${this.ports_note}` : '';
+            return ((page_under.at[0] === 'ports') && (this.ports === null) && this.ports_bad) ? `Failed to load ports: ${this.ports_note}` : '';
         },
         rules: function () {
             return (this.state === null) ? [] : this.state.rules.filter(v => this.deleting.includes(v.command) === false);
         },
-        defaults_text: function () {
-            if ((this.state === null) || (this.state.defaults === null)) {
-                return ((this.state !== null) && (this.state.active === false)) ? 'Rules are kept, and apply once it is on' : '';
-            }
+        // ufw says its defaults only while it is on
+        defaults_lines: function () {
             const d = this.state.defaults;
-            return `In: ${d.incoming || '?'} by default · out: ${d.outgoing || '?'}`;
+            return (d === null) ? [] : [`Default in: ${d.incoming || 'unknown'}`, `Default out: ${d.outgoing || 'unknown'}`];
         },
     },
     watch: {
@@ -266,7 +262,7 @@ const firewall = {
             await Promise.all([this.ask('GET', '', null, ''), this.ports_read()]);
         },
         ports_read: async function () {
-            this.ports_note = 'reading…';
+            this.ports_note = 'Loading…';
             this.ports_bad = false;
             this.ports_reading = true;
             try {
@@ -278,7 +274,7 @@ const firewall = {
                     return;
                 }
                 this.ports = ports;
-                this.ports_note = `${ports.items.length} ${(ports.items.length === 1) ? 'socket' : 'sockets'} · read ${clock_of(Date.now(), Date.now(), {seconds: true})}`;
+                this.ports_note = `${ports.items.length} ${(ports.items.length === 1) ? 'socket' : 'sockets'}`;
             }
             catch (error) {
                 this.ports_note = error.message;
@@ -308,13 +304,13 @@ const firewall = {
         },
         // A rule for this port alone, from anywhere
         port_allow: async function (row) {
-            this.pending[row.key] = 'allowing…';
+            this.pending[row.key] = 'Allowing…';
             await this.ask('POST', '/rules', {action: 'allow', direction: 'in', port: String(row.port), proto: row.proto}, `Allowed ${row.port}/${row.proto}`);
             delete this.pending[row.key];
         },
         // The rule that lets it in goes, with Undo
         port_close: async function (row) {
-            this.pending[row.key] = 'closing…';
+            this.pending[row.key] = 'Closing…';
             await this.remove(row.verdict.rule);
             delete this.pending[row.key];
         },
@@ -366,7 +362,7 @@ const firewall = {
         undo_run: async function () {
             const undo = this.undo;
             this.undo = null;
-            await this.ask('POST', '/rules', undo, 'Put back');
+            await this.ask('POST', '/rules', undo, 'Restored');
         },
         switch_to: async function (action) {
             await this.ask('POST', `/${action}`, null, (action === 'enable') ? 'Turned on' : 'Turned off');
@@ -374,7 +370,7 @@ const firewall = {
         // One call to the module: its answer is the firewall as it is now
         ask: async function (method, tail, body, said) {
             this.busy = true;
-            this.note = (method === 'GET') ? '' : 'Writing on the machine…';
+            this.note = (method === 'GET') ? '' : 'Applying…';
             this.bad = false;
             try {
                 const answer = await fetch(`${this.base}${tail}`, {method, cache: 'no-store', body: (body === null) ? undefined : JSON.stringify(body)});
@@ -402,7 +398,7 @@ const firewall = {
                 return rule.app;
             }
             if (rule.port === null) {
-                return 'every port';
+                return 'all ports';
             }
             return (rule.proto === null) ? rule.port : `${rule.port}/${rule.proto}`;
         },

@@ -15,17 +15,18 @@ const EXPOSURE = {
 //     addresses  the machine's own addresses, null when its agent does not say
 //     firewall   the module's answer: {installed, active, defaults, rules}, or null
 //
-//     -> [{key, port, proto, state, held, addresses, docker, reach: {exposure, text, tone},
+//     -> [{key, port, proto, state, held, users, addresses, docker, reach: {exposure, text, tone},
 //          verdict: {kind: open | closed | local | unknown, text, rule, now, docker}}]
 function firewall_ports(items, addresses, firewall)
 {
     const by_key = new Map();
     for (const item of items) {
-        const held = item.users.map(v => `${v.name} · ${v.pid}`).join(', ');
+        const users = item.users.map(v => `${v.name} · ${v.pid}`);
+        const held = users.join(', ');
         const key = `${item.proto}|${item.port}|${held}`;
         const reach = port_reach(item.address, addresses);
         if (by_key.has(key) === false) {
-            by_key.set(key, {key, port: item.port, proto: item.proto.replace(/6$/, ''), state: item.state, held, addresses: [], docker: null, reach});
+            by_key.set(key, {key, port: item.port, proto: item.proto.replace(/6$/, ''), state: item.state, held, users, addresses: [], docker: null, reach});
         }
         const row = by_key.get(key);
         row.addresses.push(item.address);
@@ -52,15 +53,15 @@ function firewall_ports(items, addresses, firewall)
 function verdict(row, firewall)
 {
     if (row.reach.exposure === 'local') {
-        return {kind: 'local', text: 'only from this machine', rule: null, now: true, docker: false};
+        return {kind: 'local', text: 'local', rule: null, now: true, docker: false};
     }
     // Docker lets in what it publishes by rules of its own, ahead of ufw's: no rule and no
     // default of the firewall has a say over it, on or off ("Docker and ufw" in Docker's docs)
     if (row.docker !== null) {
-        return {kind: 'open', text: 'let in by Docker, past ufw', rule: null, now: true, docker: true};
+        return {kind: 'open', text: 'open, bypasses ufw', rule: null, now: true, docker: true};
     }
     if ((firewall === null) || (firewall.installed === false)) {
-        return {kind: 'unknown', text: (firewall === null) ? '' : 'no ufw on this machine', rule: null, now: true, docker: false};
+        return {kind: 'unknown', text: (firewall === null) ? '' : 'no ufw', rule: null, now: true, docker: false};
     }
     const rules = firewall.rules.filter(v => rule_covers(v, row));
     const everyone = rules.find(v => v.from === 'any');
@@ -69,17 +70,17 @@ function verdict(row, firewall)
     if (everyone !== undefined) {
         out.kind = ((everyone.action === 'allow') || (everyone.action === 'limit')) ? 'open' : 'closed';
         out.rule = everyone;
-        out.text = (out.kind === 'open') ? ((everyone.action === 'limit') ? 'let in, slowed down' : 'let in') : 'kept out';
+        out.text = (out.kind === 'open') ? ((everyone.action === 'limit') ? 'limited' : 'allowed') : 'blocked';
     }
     else {
         // ufw keeps incoming out unless told otherwise; while it is off, its status does not say
         const policy = (firewall.defaults === null) ? 'deny' : (firewall.defaults.incoming || 'deny');
         out.kind = (policy === 'allow') ? 'open' : 'closed';
-        out.text = (out.kind === 'open') ? 'let in by the default' : 'kept out by the default';
+        out.text = (out.kind === 'open') ? 'allowed by default' : 'blocked by default';
     }
     const let_in = some.filter(v => (v.action === 'allow') || (v.action === 'limit')).map(v => v.from);
     if ((let_in.length > 0) && (out.kind === 'closed')) {
-        out.text += `, but from ${let_in.join(', ')}`;
+        out.text += `, except ${let_in.join(', ')}`;
     }
     // The tab's head says the firewall is off; the row says what it will do once on
     if (firewall.active === false) {
@@ -123,26 +124,26 @@ function port_reach(address, addresses)
 {
     const kind = ip_kind(address);
     if (kind === 'loopback') {
-        return {exposure: 'local', text: 'this machine only'};
+        return {exposure: 'local', text: 'local'};
     }
     if (kind === 'public') {
-        return {exposure: 'open', text: 'a public address'};
+        return {exposure: 'open', text: 'public'};
     }
     if (kind === 'tailnet') {
-        return {exposure: 'network', text: 'the tailnet'};
+        return {exposure: 'network', text: 'tailnet'};
     }
     if ((kind === 'private') || (kind === 'link')) {
-        return {exposure: 'network', text: (kind === 'link') ? 'the link-local network' : 'a private network'};
+        return {exposure: 'network', text: (kind === 'link') ? 'link-local' : 'private'};
     }
     // A group's datagrams are sent on the network around; routers do not carry them in from the internet
     if ((kind === 'multicast') || (kind === 'broadcast')) {
-        return {exposure: 'network', text: (kind === 'multicast') ? 'a multicast group' : 'a broadcast'};
+        return {exposure: 'network', text: (kind === 'multicast') ? 'multicast' : 'broadcast'};
     }
     if ((addresses === null) || (addresses.length === 0)) {
-        return {exposure: 'open', text: 'every address'};
+        return {exposure: 'open', text: 'all addresses'};
     }
     const open = addresses.some(v => ip_kind(v) === 'public');
-    return {exposure: open ? 'open' : 'network', text: 'every address'};
+    return {exposure: open ? 'open' : 'network', text: 'all addresses'};
 }
 
 // What kind of address a socket is bound to, from the text ss prints: every address, this

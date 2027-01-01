@@ -45,7 +45,7 @@ test('a document is written as the shell writes it, and read back as it was', as
 
     assert.deepStrictEqual([document._id, document.at, document.big, document.n, document.tags, document['two words'], null, '', true, undefined, document.ts].map(v => mongo_cell_of(v)), [
         {text: '6b08111da665b663b25ba166', kind: 'id', title: 'ObjectId(\'6b08111da665b663b25ba166\')'},
-        {text: '2026-11-26T10:59:41.480Z', kind: 'date', title: 'a date, UTC'},
+        {text: '2026-11-26T10:59:41.480Z', kind: 'date', title: 'date, UTC'},
         {text: '9007199254740993', kind: 'number', title: 'NumberLong(\'9007199254740993\')'},
         {text: '5', kind: 'number', title: ''},
         {text: '["x", "y"]', kind: 'array', title: '2 items'},
@@ -53,7 +53,7 @@ test('a document is written as the shell writes it, and read back as it was', as
         {text: 'null', kind: 'null', title: ''},
         {text: '""', kind: 'null', title: ''},
         {text: 'true', kind: 'bool', title: ''},
-        {text: '', kind: 'none', title: 'not in this document'},
+        {text: '', kind: 'none', title: 'missing'},
         {text: '{$timestamp: {t: 1, i: 2}}', kind: 'other', title: ''},
     ]);
     // A value too long for a line is written over many, and a cell keeps it on one

@@ -4,20 +4,20 @@ const sign_in_page = require('../src/web-terminal/src/sign_in_page');
 const test = require('node:test');
 const vm = require('vm');
 
-const REFUSED = 'That is not the token';
+const REFUSED = 'Invalid token';
 const PAGES = [
     {name: 'serviceman', html: page_of_serviceman},
-    {name: 'The terminal', html: sign_in_page},
+    {name: 'the terminal', html: sign_in_page},
 ];
 
 for (const page of PAGES) {
     test(`signing in to ${page.name}: what went wrong is said in words, never the browser's own`, async function () {
         const cases = [
-            {typed: '  ', answers: () => assert.fail('nothing to ask'), says: 'Paste the token first', focused: 2},
+            {typed: '  ', answers: () => assert.fail('nothing to ask'), says: 'Token required', focused: 2},
             {typed: 'sm_1', answers: () => json_of(401, {error: REFUSED}), says: REFUSED},
-            {typed: 'sm_1', answers: () => Promise.reject(new TypeError('Failed to fetch')), says: `${page.name} is not answering: try again once it is back`},
-            {typed: 'sm_1', answers: () => new Response('<html>Bad gateway</html>', {status: 502}), says: `${page.name} answered 502`},
-            {typed: 'sm_1', answers: () => json_of(500, {}), says: `${page.name} answered 500`},
+            {typed: 'sm_1', answers: () => Promise.reject(new TypeError('Failed to fetch')), says: `No response from ${page.name}`},
+            {typed: 'sm_1', answers: () => new Response('<html>Bad gateway</html>', {status: 502}), says: 'HTTP 502'},
+            {typed: 'sm_1', answers: () => json_of(500, {}), says: 'HTTP 500'},
             {typed: ' sm_1 ', answers: () => json_of(200, {}), says: '', reloads: 1},
         ];
         for (const item of cases) {

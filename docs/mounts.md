@@ -7,18 +7,19 @@ own; the files stay where they are.
 
 The page is **Mounts**, on Home beside Shared folders. **New mount** asks step by step, or on one
 page: **From**, the machine the folder is on and the folder; **To**, the machine it is mounted on
-and where, the two drawn as cards joined by an arrow, and the mode, read and write or read only;
-**Review**, with a label of its own. Both folders are
+and where, the two drawn as cards joined by an arrow, and the mode, read-write or read-only;
+**Review**, with a label of its own, unique among the mounts and made of the folder's name when it
+is left empty. Both folders are
 [picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list) of those the machine has,
 and a place with files of its own is said there, since nothing is mounted over them. Each mount is a row: where it stands, what is wrong with it, what went through it.
 A click on a row opens the mount's own page, where both ends, the mode and the label are changed;
-**⋯** at its end sets it aside and back without retyping it, or **forgets it**, which takes it
-out of the config and unmounts it.
+**⋯** at its end has **Disable** and **Enable**, which take it off and back without retyping it, and
+**Remove…**, which takes it out of the config and unmounts it, its files kept.
 
 ## How it works
 
 No ssh and no key: the machines' agents are already there, and a mount goes from one to the
-other as a forward does ([Remotes](remotes.md#a-port-or-a-socket-from-one-machine-to-another)).
+other as a forward does ([Machines](remotes.md#a-port-or-a-socket-from-one-machine-to-another)).
 
 1. serviceman tells the machine at `to` its mounts, at its hello, after the config changes and on
    the minute.
@@ -56,18 +57,18 @@ machine's root. Mount the part that is needed (`logs`, not `.`) when that is eno
 
 ## What a row says
 
-| State          | What it means                                                                  |
-|----------------|--------------------------------------------------------------------------------|
-| mounted        | It is there, as the row says                                                   |
-| starting       | Told to the machine, not answered yet                                          |
-| set aside      | Written down, not mounted                                                      |
-| `vps1` offline | The machine it is mounted on is away; it is mounted once its agent dials in    |
-| agent too old  | An agent at either end is older than mounts; update it                         |
-| in use         | A changed mode waits for the processes that hold the path; the row names them  |
-| not empty      | The path holds files of its own, which the mount would hide; nothing is moved   |
-| path taken     | Another file system is mounted there                                           |
-| cannot mount   | The machine has no root half (`sudo bin/install-root` in the agent's folder)   |
-| failed         | sshfs said why, or sshfs is not there and apt could not install it; tried again every minute |
+| State           | What it means                                                                  |
+|-----------------|--------------------------------------------------------------------------------|
+| mounted         | It is there, as the row says                                                   |
+| starting        | Told to the machine, not answered yet                                          |
+| disabled        | Written down, not mounted                                                      |
+| machine offline | The machine it is mounted on is away, the row names it; it is mounted once its agent dials in |
+| agent too old   | An agent at either end is older than mounts; update it                         |
+| in use          | A changed mode waits for the processes that hold the path; the row names them  |
+| not empty       | The path holds files of its own, which the mount would hide; nothing is moved   |
+| path taken      | Another file system is mounted there                                           |
+| cannot mount    | The machine has no root half (`sudo bin/install-root` in the agent's folder)   |
+| failed          | sshfs said why, or sshfs is not there and apt could not install it; tried again every minute |
 
 A mounted row whose folder's machine is away says so: the folder answers nothing until it is
 back.

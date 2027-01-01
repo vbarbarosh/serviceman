@@ -176,7 +176,6 @@ test('a new docker image on one machine is made as its folder there; copies, a t
         return Object.assign({creating: true, what: 'docker', app_home: '/home/user/serviceman-agent/services', easy_name: 'grafana', m}, self);
     }
     assert.strictEqual(form.computed.image_folder.call(at({})), true);
-    assert.strictEqual(form.computed.image_folder_said.call(at({env: [{key: 1, name: 'GF_TITLE', value: 'x'}]})), 'written as services/grafana on vps1: compose.yaml, env, data/');
     assert.strictEqual(form.computed.image_folder.call(at({max: '3'})), false, 'copies run as docker run, as before');
     assert.strictEqual(form.computed.image_folder.call(at({places: [{key: 1, text: '#gpu'}]})), false, 'a tag');
     assert.strictEqual(form.computed.image_folder.call(at({places: [{key: 1, text: 'vps1'}, {key: 2, text: 'vps2'}]})), false, 'a list of machines');

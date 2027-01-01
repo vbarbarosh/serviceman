@@ -17,8 +17,8 @@ The folders live on one of your VPSes, their **home**. Two containers run there:
 Each machine mounts the folders with [JuiceFS](https://juicefs.com): it asks Redis for the
 names and Garage for the bytes, and keeps what it read in a cache of its own.
 
-**Set up the home** on the page picks a machine that is online and has docker, the agent's root
-half and a tailnet address. serviceman makes every password and key itself and keeps them in
+**Set up storage** on the page picks a machine that is online and has docker, the agent's root
+half and a tailnet address, and **Set up** makes it the home. serviceman makes every password and key itself and keeps them in
 `data/shared_folders.json`, mode 600; the page never sees one. Then the machine's root half:
 
 1. writes the configs under `/var/lib/serviceman/shared/home/`, root's alone;
@@ -44,7 +44,7 @@ mounted on its row. It
 belongs to the person whose agent runs on the home, by number: uid 1000 there is uid 1000 on
 every machine.
 
-**Mount on a machine…**, on a folder's page and behind the **⋯** at the end of its row, picks the machine, the path and the mode. serviceman sends the machine
+**Mount…**, on a folder's page and behind the **⋯** at the end of its row, picks the machine, the path and the mode. serviceman sends the machine
 its whole table of mounts, the way it sends the door table. The agent keeps the table, root's
 alone, and its root half mounts each folder:
 
@@ -62,7 +62,7 @@ A machine that is away keeps its row and is mounted the moment its agent dials i
 | State           | What it means                                                                 |
 |-----------------|-------------------------------------------------------------------------------|
 | mounted         | It is there, as the row says                                                  |
-| on its way      | Sent to the machine, not answered yet                                         |
+| pending         | Sent to the machine, not answered yet                                         |
 | waiting         | The machine is away, or the home is not set up yet                            |
 | in use          | A changed mode or folder waits for the processes that hold the path; its page names them and says the mode it still has |
 | not empty       | The path holds files of its own: the folder mounted there would hide them. Nothing is moved; empty it, or pick another path |

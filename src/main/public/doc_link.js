@@ -25,7 +25,7 @@ const doc_link = {
         },
         said: function () {
             const name = CATEGORIES.find(v => (v.key === this.topic)).name;
-            return this.apart ? `Documentation: ${name}, in a new tab: what you typed here is not saved yet` : `Documentation: ${name}`;
+            return this.apart ? `Docs: ${name} (new tab)` : `Docs: ${name}`;
         },
     },
 };

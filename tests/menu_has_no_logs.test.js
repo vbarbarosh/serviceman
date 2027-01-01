@@ -23,7 +23,7 @@ test('the ⋯ of a service and of a machine has no way to its lines: the Logs ta
 test('a machine\'s Logs tab opens its own lines in Logline, and the form that says where Logline is while nobody has', async function (t) {
     window_mocked(t);
     const remote_logline = await component_from_file('serviceman.js', 'remote_logline');
-    assert.match(remote_logline.template, /<button type="button" class="link" [^>]*@click="logline_open">Logline<\/button>/);
+    assert.match(remote_logline.template, /<button type="button" class="link ll-open" data-words="[^"]+" @click="logline_open">\{\{ \(view\.logline\.viewer === null\) \? 'Set up' : 'Open Logline ↗' \}\}<\/button>/);
     component_drive(remote_logline, {view: LAPTOP}).logline_open();
     assert.deepStrictEqual(window.opened, ['https://serviceman.example.com/logline/viewer/?label=remote%3Alaptop&range=24h']);
 

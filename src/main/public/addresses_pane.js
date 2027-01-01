@@ -18,7 +18,7 @@ const WAY_ICONS = {ok: '<path d="M5 12l5 5 9-10"/>', bad: '<path d="M6 6l12 12M1
 const WAY_TONES = {ok: 'run', bad: 'bad', unsure: 'warn', none: '', checking: ''};
 
 // Where a name is set, as the link says it
-const SET_IN_WORDS = {settings: 'Settings', every: 'Services', config: 'Config', doors: 'Doors'};
+const SET_IN_WORDS = {settings: 'Settings', every: 'Services', config: 'Config', doors: 'Domains'};
 
 // Every name a request can arrive on, one row each, and the service that answers it — through
 // serviceman's own door, an app's own port, or the door of a machine — with its whole way: who
@@ -29,22 +29,22 @@ const addresses_pane = {
 <article id="detail" class="list">
     <page-head category="addresses" :count="rows_all.length">
         <template #acts>
-            <button type="button" @click="$emit('doors', null)">Doors and door names</button>
+            <button type="button" @click="$emit('doors', null)">Domains</button>
         </template>
     </page-head>
     <https-off-note v-if="https_off_shown" :https_off="state.tailnet.https_off"/>
-    <p v-if="(ways_error !== '')" class="bad">Not checked whether each opens: {{ ways_error }}</p>
+    <p v-if="(ways_error !== '')" class="bad">Check failed: {{ ways_error }}</p>
     <p v-if="(note !== '')" class="bad">{{ note }}</p>
-    <data-table :columns="columns" :rows="rows" :rows_all="rows_all" :row_key="row_step" :row_class="row_class" :acts="(row => (row.remote !== null))" :under="[]" :name_of="(row => row.address)" :note="note" note_bad framed :total="rows_here.length" :foot="foot" :empty_icon="ADDRESSES_ICON" empty_title="No addresses yet" empty="An address shows up here once a service is published at a name, or a machine's door answers one.">
+    <data-table :columns="columns" :rows="rows" :rows_all="rows_all" :row_key="row_step" :row_class="row_class" :acts="(row => (row.remote !== null))" :under="[]" :name_of="(row => row.address)" :note="note" note_bad framed :total="rows_here.length" :foot="foot" :empty_icon="ADDRESSES_ICON" empty_title="No addresses">
         <template #tools>
-            <input v-model.trim="filter" type="search" placeholder="Find an address or a service" aria-label="Find an address by its name or its service" spellcheck="false">
+            <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter addresses" spellcheck="false">
             <span class="dt-chips">
-                <button v-if="(place_title !== null)" type="button" class="chip on" title="Show every address again" @click="$emit('only', null)"><span class="dt-chip-name">the door of {{ place_title }}</span> ×</button>
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     <span v-if="(chip.value === 'bad')" class="dot failed"/>
                     {{ chip.label }}
                     <span class="muted">{{ chip.count }}</span>
                 </button>
+                <button v-if="(place_title !== null)" type="button" class="chip on" title="Remove filter" @click="$emit('only', null)"><span class="dt-chip-name">{{ place_title }}</span> ×</button>
             </span>
         </template>
         <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New service</button></template>
@@ -52,26 +52,26 @@ const addresses_pane = {
             <span v-if="(column.key === 'address')" :title="way_mark_title(row)">
                 <name-cell :icon="WAY_ICONS[way_class(row)]" :tile="WAY_TONES[way_class(row)]" :name="row.address" :line="line_of(row, more)" :tone="WAY_TONES[way_class(row)]" mono/>
             </span>
-            <button v-else-if="(column.key === 'service')" type="button" class="link dt-state" title="The service's page" @click="$emit('select', row.service)"><span class="dot" :class="row.phase"/>{{ row.service_title }}</button>
+            <button v-else-if="(column.key === 'service')" type="button" class="link dt-state" @click="$emit('select', row.service)"><span class="dot" :class="row.phase"/>{{ row.service_title }}</button>
             <span v-else-if="(column.key === 'who')" :title="way_title(row)">{{ way_who(row) }}</span>
-            <button v-else-if="(column.key === 'set_in')" type="button" class="link" :title="set_in_title(row)" @click="set_in_open(row)">{{ set_in_words(row) }}</button>
+            <button v-else-if="(column.key === 'set_in')" type="button" class="link" @click="set_in_open(row)">{{ set_in_words(row) }}</button>
             <code v-else-if="(column.key === 'through')" :class="{muted: (row.remote === null)}">{{ row.through }}</code>
             <template v-else-if="(column.key === 'behind')">
                 <!-- On its page a door's name is put behind a wall, unless its service stands behind
                      one at every address -->
-                <select v-if="(more && (row.kind === 'door') && (row.service_auth === null))" class="behind-pick" aria-label="The wall its door asks before this name is answered" :value="((row.rule_auth === null) ? '' : row.rule_auth)" :disabled="busy" @change="guard(row, (($event.target.value === '') ? null : $event.target.value))">
-                    <option value="">nothing: anyone may reach it</option>
+                <select v-if="(more && (row.kind === 'door') && (row.service_auth === null))" class="behind-pick" aria-label="Auth" :value="((row.rule_auth === null) ? '' : row.rule_auth)" :disabled="busy" @change="guard(row, (($event.target.value === '') ? null : $event.target.value))">
+                    <option value="">None (public)</option>
                     <option v-for="item of walls" :key="item.name" :value="item.name">{{ item.name }}</option>
                 </select>
-                <span v-else-if="(row.behind !== null)" class="tag walled" :title="((more && (row.kind === 'door')) ? (row.service_title + ' stands behind ' + row.service_auth + ' at every address, as its Settings say') : '')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.behind }}</span>
-                <span v-else class="muted">{{ (more ? 'nothing — anyone may reach it' : '—') }}</span>
+                <span v-else-if="(row.behind !== null)" class="tag walled" :title="((more && (row.kind === 'door')) ? 'Auth on all addresses' : '')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ row.behind }}</span>
+                <span v-else class="muted">{{ (more ? 'none' : '—') }}</span>
             </template>
             <state-pill v-else-if="(column.key === 'on')" :tone="on_of(row).tone" :text="on_of(row).text"/>
         </template>
         <!-- A door's name is answered or set aside: serviceman's own always are answered -->
         <template #actions="{row}">
-            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Answer again</button>
-            <button v-else type="button" :title="('The door of ' + row.remote + ' answers it no more for now, and keeps it for later')" :disabled="busy" @click="turn(row, false)">Set aside</button>
+            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Enable</button>
+            <button v-else type="button" :disabled="busy" @click="turn(row, false)">Disable</button>
         </template>
     </data-table>
 </article>
@@ -91,11 +91,11 @@ const addresses_pane = {
         columns: function () {
             return [
                 {key: 'address', label: 'Address'},
-                {key: 'who', label: 'Who opens it', fold: 5},
-                {key: 'service', label: 'Goes to', fold: 4},
-                {key: 'set_in', label: 'Set in', fold: 3, phone: 'hide'},
-                {key: 'through', label: 'Arrives through', fold: 2, phone: 'hide'},
-                {key: 'behind', label: 'Behind', fold: 1, phone: 'hide'},
+                {key: 'who', label: 'Access', fold: 5},
+                {key: 'service', label: 'Service', fold: 4},
+                {key: 'set_in', label: 'Settings', fold: 3, phone: 'hide'},
+                {key: 'through', label: 'Via', fold: 2, phone: 'hide'},
+                {key: 'behind', label: 'Auth', fold: 1, phone: 'hide'},
                 {key: 'on', label: 'Status', phone: 'state'},
             ];
         },
@@ -107,13 +107,13 @@ const addresses_pane = {
             const bad = rows.filter(v => this.check_of(v) === 'bad').length;
             const unsure = rows.filter(v => this.check_of(v) === 'unsure').length;
             if (walled > 0) {
-                out.push({text: `${walled} behind a wall`, tone: ''});
+                out.push({text: `${walled} with auth`, tone: ''});
             }
             if (bad > 0) {
-                out.push({text: `${bad} not opening`, tone: 'bad'});
+                out.push({text: `${bad} unreachable`, tone: 'bad'});
             }
             if (unsure > 0) {
-                out.push({text: `${unsure} not sure`, tone: 'warn'});
+                out.push({text: `${unsure} unknown`, tone: 'warn'});
             }
             return out;
         },
@@ -198,9 +198,9 @@ const addresses_pane = {
             return [
                 {value: 'all', label: 'All', count: rows.length},
                 {value: 'serviceman', label: 'serviceman', count: rows.filter(v => v.remote === null).length},
-                {value: 'door', label: 'A remote’s door', count: rows.filter(v => v.remote !== null).length},
-                {value: 'behind', label: 'Behind a wall', count: rows.filter(v => v.behind !== null).length},
-                {value: 'bad', label: 'Not opening', count: rows.filter(v => this.check_of(v) === 'bad').length},
+                {value: 'door', label: 'Domains', count: rows.filter(v => v.remote !== null).length},
+                {value: 'behind', label: 'With auth', count: rows.filter(v => v.behind !== null).length},
+                {value: 'bad', label: 'Unreachable', count: rows.filter(v => this.check_of(v) === 'bad').length},
             ];
         },
     },
@@ -212,7 +212,7 @@ const addresses_pane = {
     },
     methods: {
         // Its step in the page's address: the address itself, a door's with the machine it is at,
-        // as Doors has it
+        // as Domains has it
         row_step: function (row) {
             return (row.kind === 'door') ? `${row.address}@${row.remote}` : row.address;
         },
@@ -251,10 +251,10 @@ const addresses_pane = {
                 url,
                 note,
                 service: (service === null) ? '' : service.name,
-                service_title: (service === null) ? 'no such service' : (service.title || service.name),
+                service_title: (service === null) ? 'service not found' : (service.title || service.name),
                 phase: (service === null) ? 'failed' : service_dot(service, this.state.remotes),
                 remote: (remote === null) ? null : remote.name,
-                through: (remote === null) ? `serviceman :${port}` : `the door of ${remote.title || remote.name}`,
+                through: (remote === null) ? `serviceman :${port}` : (remote.title || remote.name),
                 behind: (behind === undefined) ? null : behind,
                 off,
             };
@@ -317,10 +317,10 @@ const addresses_pane = {
             }
             const check = this.check_of(row);
             if (check === 'bad') {
-                return {tone: 'bad', text: 'not opening'};
+                return {tone: 'bad', text: 'unreachable'};
             }
             if (check === 'unsure') {
-                return {tone: 'busy', text: 'not sure'};
+                return {tone: 'busy', text: 'unknown'};
             }
             return {tone: 'run', text: 'on'};
         },
@@ -328,9 +328,9 @@ const addresses_pane = {
         way_mark_title: function (row) {
             const way = this.way_of(row);
             if (way === null) {
-                return (this.ways_error === '') ? 'Being checked' : 'Not checked';
+                return (this.ways_error === '') ? 'Checking…' : 'Not checked';
             }
-            const said = {ok: 'Opens', bad: 'Does not open', unsure: 'Not told by what serviceman could measure', none: 'Not checked'}[way.check];
+            const said = {ok: 'Reachable', bad: 'Unreachable', unsure: 'Unknown', none: 'Not checked'}[way.check];
             return (way.why === '') ? said : `${said}: ${way.why}`;
         },
         way_who: function (row) {
@@ -341,7 +341,7 @@ const addresses_pane = {
             if (way.who !== '') {
                 return way.who;
             }
-            return (way.check === 'none') ? 'not checked' : 'no one';
+            return (way.check === 'none') ? 'not checked' : 'nobody';
         },
         // What was measured, under the mark where it is not a tick; on its page, how it is found
         // as well
@@ -352,18 +352,18 @@ const addresses_pane = {
             }
             const parts = (way.check === 'ok') ? [] : [way.why];
             if (more) {
-                parts.push(`found by ${way.found}`);
+                parts.push(`checked by ${way.found}`);
             }
-            return parts.filter(v => v !== '').join(' · ');
+            return parts.filter(v => v !== '').join('\n');
         },
         way_title: function (row) {
             const way = this.way_of(row);
             if (way === null) {
-                return (this.ways_error === '') ? 'Being checked' : 'Not checked';
+                return (this.ways_error === '') ? 'Checking…' : 'Not checked';
             }
-            return `Found by ${way.found}`;
+            return `Checked by ${way.found}`;
         },
-        // Where the name is set: a door's names on Doors, an app's own port in the settings of every
+        // Where the name is set: a door's names on Domains, an app's own port in the settings of every
         // app, on Services, a name under the apps domain in the config, any other in its service's
         // settings
         set_in_of: function (row) {
@@ -379,19 +379,6 @@ const addresses_pane = {
         },
         set_in_words: function (row) {
             return SET_IN_WORDS[this.set_in_of(row)];
-        },
-        set_in_title: function (row) {
-            const set_in = this.set_in_of(row);
-            if (set_in === 'settings') {
-                return `The settings of ${row.service_title}, where its addresses are`;
-            }
-            if (set_in === 'every') {
-                return 'Services, at the settings of every app: serviceman gives each its own port, from the config\'s apps.ports up';
-            }
-            if (set_in === 'config') {
-                return 'The config, at the apps domain: every app is named under it';
-            }
-            return 'Its page on Doors, where the names a machine\'s door answers are set';
         },
         set_in_open: function (row) {
             const set_in = this.set_in_of(row);
@@ -413,7 +400,7 @@ const addresses_pane = {
                 const answer = await fetch('/api/v1/addresses/ways', {cache: 'no-store'});
                 const said = await answer.json();
                 if (answer.ok === false) {
-                    throw new Error(said.error || `serviceman answered ${answer.status}`);
+                    throw new Error(said.error || `HTTP ${answer.status}`);
                 }
                 this.ways = said.ways;
                 this.ways_error = '';

@@ -226,10 +226,10 @@ Even on this machine, and through the control socket, nothing gets in without a 
 - **An agent's token** is made on the page's **Tokens** tab, for an agent or a program: a
   label, the machines it sees, and its rights on them, given by section (the table below). A
   section stands at one of its levels, and the line beside it says what whoever holds the token
-  may then do, the same words as on the token's own page; **All: read only** puts every section
-  at Read and Terminals at None. **The rights one by one**, closed at the end of the form, are for a
-  script, which goes by their names, and for less than a level gives: a section given a part of
-  a level has none pressed, and its line says what that part is. A token keeps the rights it has
+  may then do, the same words as on the token's own page; **Read-only** puts every section
+  at Read and Terminals at None. **Custom rights**, closed at the end of the form, has them one by
+  one, for a script, which goes by their names, and for less than a level gives: a section given a
+  part of a level has none pressed, and its line says what that part is. A token keeps the rights it has
   until a level is pressed. The reads of its machines are `status`, `metrics`, `processes`, `ports`,
   `disks`, `packages`, `containers` and `vulnerabilities`. `files_read` lists, reads, downloads
   and watches the files of its machines within **its folders** (`~/projects`, `~/notes`,
@@ -246,7 +246,7 @@ Even on this machine, and through the control socket, nothing gets in without a 
   [A new version of an app folder](config.md#a-new-version-of-an-app-folder)): what it sends
   runs there as the app, so it is a key to those apps, and the answer to one that failed holds the
   last lines it printed. Ticked by itself it asks which app folders it
-  is for, **every app folder** a tick of its own (in the API, `services` left empty), and a
+  is for, **all app folders** a tick of its own (in the API, `services` left empty), and a
   service's page makes one for that service alone, **Make a token for …**, with the curl line
   beside it. `apps` sends an app of files, a new one or a new version
   (`PUT /api/v1/apps/<name>`, [An app sent to serviceman](config.md#an-app-sent-to-serviceman)):
@@ -279,26 +279,26 @@ Even on this machine, and through the control socket, nothing gets in without a 
   `data/control_tokens.json`. It never touches a secret, another machine, the config but the
   forwards between its machines and the apps it makes, or a service but those it may send to, and
   opens no other shell. A click on its row opens its page, with [what it did](#what-each-token-did).
-  Its label, machines (**every machine**, those added later too, is one tick), rights, folders
+  Its label, machines (**All machines**, those added later too, is one tick), rights, folders
   and apps are changed there in place, one **Save** for all of them, the token staying the same;
   **Rotate…** gives it a new value, copied once, the old one refused at once; **Revoke…** ends
   it. What a revoked or rotated token holds open is cut at once (an open shell, a folder watch,
   an upload half sent), and so is what an edit takes from it, an upload when `files` becomes
-  `files_read` among them; the forwards it asked for are set aside when it is revoked or may no
+  `files_read` among them; the forwards it asked for are disabled when it is revoked or may no
   longer hold them, `forwards` made `forwards_read` among them, saying whose they were. Its
   kept terminals go on running on their machines, out of its reach.
 
-The sections of the **Tokens** tab and the rights each level gives, as `POST /api/v1/tokens` and
+The sections of **Rights** and the rights each level gives, as `POST /api/v1/tokens` and
 `PUT /api/v1/tokens/<id>` take them in `rights`; a script names the rights it wants, any of
 them:
 
-| Section   | Read                                                                                            | In between                                                                         | Write                                                              |
-|-----------|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|--------------------------------------------------------------------|
-| Machines  | `status`, `metrics`, `processes`, `ports`, `disks`, `packages`, `containers`, `vulnerabilities` |                                                                                    | none: what changes a machine stays the owner's                     |
-| Files     | `files_read`, within its folders                                                                |                                                                                    | `files`, within its folders                                        |
-| Terminals | none: a shell writes                                                                            | **Fenced:** `terminals_fenced`, in its folders; `fence_with`: `internet`, `ai-box` | `terminals`                                                        |
-| Apps      | `apps_read`                                                                                     | **Create:** `apps` and `app_folders`, with `"apps_own": true`                      | `apps`, `app_folders` and `versions`, with `"apps_own": false`     |
-| Forwards  | `forwards_read`                                                                                 |                                                                                    | `forwards`                                                         |
+| Section   | Read                                                                                            | In between                                                                            | Write                                                          |
+|-----------|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|----------------------------------------------------------------|
+| Machines  | `status`, `metrics`, `processes`, `ports`, `disks`, `packages`, `containers`, `vulnerabilities` |                                                                                       | none: what changes a machine stays the owner's                 |
+| Files     | `files_read`, within its folders                                                                |                                                                                       | `files`, within its folders                                    |
+| Terminals | none: a shell writes                                                                            | **Sandboxed:** `terminals_fenced`, in its folders; `fence_with`: `internet`, `ai-box` | `terminals`                                                    |
+| Apps      | `apps_read`                                                                                     | **Create:** `apps` and `app_folders`, with `"apps_own": true`                         | `apps`, `app_folders` and `versions`, with `"apps_own": false` |
+| Forwards  | `forwards_read`                                                                                 |                                                                                       | `forwards`                                                     |
 
 A read alone is under the right that writes the same things, and that right holds it too: a
 token with `files`, `apps` or `forwards`, as every token made before the reads alone were,
@@ -387,7 +387,7 @@ A history is the owner's to read: no token reads one, its own among them.
 ### A fenced terminal
 
 A token with `terminals` has a whole shell: whatever the machine's user can read and do, it can. One
-with `terminals_fenced`, **Fenced** in the section Terminals, has a shell in a world of its own:
+with `terminals_fenced`, **Sandboxed** in the section Terminals, has a shell in a world of its own:
 
 | It has                                                                          | It does not see                                                          |
 |---------------------------------------------------------------------------------|--------------------------------------------------------------------------|
@@ -395,7 +395,7 @@ with `terminals_fenced`, **Fenced** in the section Terminals, has a shell in a w
 | The programs of `/usr`, to run, and what they need of `/etc`                    | What is installed in the home, `nvm`'s node or `~/.local/bin`            |
 | The processes it started                                                        | Any other process of the machine                                         |
 | A home and a `/tmp` of its own, in memory, empty at each start                  | Your keys and your ssh agent, `sudo`, docker, systemd                    |
-| The internet, when **the internet** is ticked, `"fence_with": ["internet"]`     | This machine's ports, those of the machines near it and of the tailnet   |
+| The internet, when **internet** is ticked, `"fence_with": ["internet"]`         | This machine's ports, those of the machines near it and of the tailnet   |
 | `~/ai-box/bin/run`, when it is ticked, `"fence_with": ["ai-box"]`               | podman, your own boxes ([ai-box from a fence](#ai-box-from-a-fence))     |
 
 So an agent that needs `sudo` or docker cannot work in one: it gets the whole of the terminals, or none.
@@ -406,7 +406,7 @@ hook in `.git`, a `package.json`. Look at what it changed before you do.
 Its folders are there already: one that is not is refused, with the `mkdir` that makes it. So is a
 whole home, since a fence around it would keep nothing apart. The token lists, joins, signals and ends
 the terminals of its own fence and no others, and what it does in them is recorded as below. On the
-machine's page they are among the rest, marked **fenced**, and say whose they are. Once the token's
+machine's page they are among the rest, marked **sandboxed**, and say whose they are. Once the token's
 folders or what is with them are changed, what it holds open is cut, and a terminal opened before that is
 refused to it until it is ended and opened again.
 
@@ -542,7 +542,7 @@ the control hostname over the service port.
 | `POST /api/v1/services/<name>/stop`      | Stop it now.                                    |
 | `POST /api/v1/services/<name>/update`    | Fetch the program again, then start it again.   |
 | `POST /api/v1/services/<name>/pull`      | Fetch its images again; remake what runs on an older one. |
-| `GET /api/v1/services/<name>/uptime?since=` | [When it ran](config.md#when-a-service-ran), slept or failed since a time in ms, and why. |
+| `GET /api/v1/services/<name>/uptime?since=` | [Uptime](config.md#when-a-service-ran): when it ran, slept or failed since a time in ms, and why. |
 | `GET /api/v1/apps`                       | The apps a caller may send to, or with `apps_read` see: [of files, on a socket](config.md#an-app-sent-to-serviceman), and [on a machine](config.md#an-app-put-on-a-machine-in-one-call). |
 | `PUT /api/v1/apps/<name>/folder?remote=&image=&devices=&beside=` | [An app put on a machine](config.md#an-app-put-on-a-machine-in-one-call), or its new version: the zip of its folder as the body, its variables in the header `X-App-Env`. |
 | `PUT /api/v1/apps/<name>/env`            | Set [the variables of an app](config.md#the-variables-of-an-app): `{"APP_URL": "https://example.com"}`, `null` to take one away. It answers their names. |

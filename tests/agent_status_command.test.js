@@ -24,7 +24,7 @@ test('a machine that is away gives the line of whoever runs its agent, to its pa
         remote.state.resources = (said === null) ? null : Object.assign({cpu: {count: 1, model: 'cpu'}, mem: {total: 1}, disk: {path: '/', total: 1, free: 1}}, said);
         assert.strictEqual(view_from_remote(remote).agent_status_command, command);
         await problems_check(app);
-        assert.strictEqual(app.problems.get('remote_offline:laptop').fix, `See that the machine is up and its agent runs: ${command} there.`);
+        assert.strictEqual(app.problems.get('remote_offline:laptop').fix, `Check there: ${command}`);
     }
 });
 

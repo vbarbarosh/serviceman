@@ -46,7 +46,7 @@ const PRELUDE = [
     '}',
     'function collection_of(name) {',
     '    if (db.getCollectionNames().includes(name) === false) {',
-    '        throw new Error(`no collection called ${name} in ${db.getName()}`);',
+    '        throw new Error(`No collection ${name} in ${db.getName()}`);',
     '    }',
     '    return db.getCollection(name);',
     '}',
@@ -324,15 +324,15 @@ function pipeline_read(text)
 {
     const out = value_read((String(text).trim() === '') ? '[]' : text, 'pipeline');
     if (Array.isArray(out) === false) {
-        throw Object.assign(new Error('the pipeline is a list of stages in brackets, [{$match: {…}}, {$group: {…}}]'), {status: 400});
+        throw Object.assign(new Error('Pipeline must be a list: [{$match: {…}}, {$group: {…}}]'), {status: 400});
     }
     for (const [i, stage] of out.entries()) {
         if ((stage === null) || (typeof stage !== 'object') || Array.isArray(stage) || (Object.keys(stage).length !== 1)) {
-            throw Object.assign(new Error(`the pipeline's stage ${i + 1} is a document of one stage, {$match: {…}}`), {status: 400});
+            throw Object.assign(new Error(`Stage ${i + 1} must be like {$match: {…}}`), {status: 400});
         }
         const name = Object.keys(stage)[0];
         if (WRITING_STAGES.includes(name)) {
-            throw Object.assign(new Error(`the pipeline's ${name} writes into the database: it is read here, and its documents are changed by their own buttons`), {status: 400});
+            throw Object.assign(new Error(`Read-only: ${name} writes`), {status: 400});
         }
     }
     return out;
@@ -346,7 +346,7 @@ async function answer_read(run, lines, ask)
     const printed = await run(script);
     const line = printed.split('\n').find(v => v.startsWith(ANSWER));
     if (line === undefined) {
-        throw Object.assign(new Error(`mongosh printed no answer: ${printed.trim().slice(0, 300) || 'nothing'}`), {status: 502});
+        throw Object.assign(new Error(`No output from mongosh: ${printed.trim().slice(0, 300) || 'empty'}`), {status: 502});
     }
     const answer = JSON.parse(line.slice(ANSWER.length));
     if (answer.error !== undefined) {
@@ -359,7 +359,7 @@ async function answer_read(run, lines, ask)
 function said_of(answer)
 {
     if (answer.code === 'MaxTimeMSExpired') {
-        return `it took longer than ${FIND_MS/1000} s, and MongoDB stopped it: a filter on a field with an index makes it quick`;
+        return `Timeout after ${FIND_MS/1000}s: filter by an indexed field`;
     }
     return answer.error;
 }
@@ -380,7 +380,7 @@ function text_read(text, what)
 {
     const out = value_read(text, what);
     if ((out === null) || (typeof out !== 'object') || Array.isArray(out)) {
-        throw Object.assign(new Error(`the ${what} is a document in braces, {…}`), {status: 400});
+        throw Object.assign(new Error(`${what} must be an object: {…}`), {status: 400});
     }
     return out;
 }

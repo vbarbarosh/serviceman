@@ -52,13 +52,13 @@ test('a picked database is its own user\'s URL, by name in a container, by port 
     assert.deepStrictEqual(database_env(app, laptop, orders, false), {MONGODB_URL: `mongodb://orders:${'o'.repeat(24)}@127.0.0.1:41339/orders`});
     assert.deepStrictEqual(database_env(app, laptop, {name: 'web', databases: []}, true), {});
     assert.deepStrictEqual(database_env(app, laptop, {name: 'page'}, true), {}, 'a service of a kind with no databases');
-    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-2', database: 'world', env: 'DATABASE_URL'}]}, true), /mysql-2 is on vps1, and its port is not brought to laptop: bring it there on its page in Databases/);
-    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-9', database: 'x', env: 'DATABASE_URL'}]}, true), /no database server is called mysql-9 now/);
-    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-3', database: 'x', env: 'DATABASE_URL'}]}, true), /mysql-3 is not up/);
-    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]}, true), /mysql-1 has no database shop made by serviceman/);
+    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-2', database: 'world', env: 'DATABASE_URL'}]}, true), /^Error: No forward of mysql-2 to laptop$/);
+    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-9', database: 'x', env: 'DATABASE_URL'}]}, true), /^Error: Database server missing: mysql-9$/);
+    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-3', database: 'x', env: 'DATABASE_URL'}]}, true), /^Error: mysql-3 is not running$/);
+    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]}, true), /^Error: Database missing: shop on mysql-1$/);
 
     // Removed since it was picked: who picked it, and where another is picked
-    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]}, true), {message: 'adminer picked shop on mysql-1, and mysql-1 has no database shop made by serviceman now: pick another in its Data tab'});
+    assert.throws(() => database_env(app, laptop, {name: 'adminer', databases: [{server: 'mysql-1', database: 'shop', env: 'DATABASE_URL'}]}, true), {message: 'Database missing: shop on mysql-1'});
 });
 
 // A server on another machine is reached by a program there at the port its forward listens on:
@@ -84,10 +84,10 @@ test('a database of another machine is reached through its forward, by a program
     const shop = {name: 'shop', databases: [{server: 'mongodb-1', database: 'orders', env: 'MONGODB_URL'}]};
     assert.deepStrictEqual(database_env(app, {name: 'vps2'}, shop, false), {MONGODB_URL: `mongodb://orders:${password}@127.0.0.1:27018/orders`});
     assert.deepStrictEqual(database_env(app, {name: 'vps1'}, shop, false), {MONGODB_URL: `mongodb://orders:${password}@127.0.0.1:41339/orders`});
-    assert.throws(() => database_env(app, {name: 'vps2'}, shop, true), /mongodb-1 is on vps1, its port brought to vps2's 127\.0\.0\.1, which a container does not reach: a program or an app folder there does/);
-    assert.throws(() => database_env(app, {name: 'desktop'}, shop, false), /mongodb-1 is on vps1, and its forward to desktop is set aside: turn it on in Forwards/);
-    assert.throws(() => database_env(app, {name: 'laptop'}, shop, false), /mongodb-1 is on vps1, and its port is not brought to laptop/, 'a socket file is no port');
-    assert.throws(() => database_env(app, {name: 'phone'}, shop, false), /its port is not brought to phone/, 'a forward of something else');
+    assert.throws(() => database_env(app, {name: 'vps2'}, shop, true), /^Error: mongodb-1 is at 127\.0\.0\.1 of vps2: unreachable from a container$/);
+    assert.throws(() => database_env(app, {name: 'desktop'}, shop, false), /^Error: Forward of mongodb-1 to desktop disabled$/);
+    assert.throws(() => database_env(app, {name: 'laptop'}, shop, false), /^Error: No forward of mongodb-1 to laptop$/, 'a socket file is no port');
+    assert.throws(() => database_env(app, {name: 'phone'}, shop, false), /^Error: No forward of mongodb-1 to phone$/, 'a forward of something else');
 });
 
 // The folders an app picked, as its config keeps them: kept for it, or a full path of its machine

@@ -89,7 +89,7 @@ test('where ssh takes passwords, who signed in over 30 days is counted, by key a
         {user: 'user', key: 1, password: 0, other: 0},
     ], more: 0});
     const as_user = await agent_security_sshd(machine.options, {root: false, why: 'the root half reads it'});
-    assert.deepStrictEqual(as_user.sign_ins, {error: 'the journal is root\'s to read; the root half reads it'});
+    assert.deepStrictEqual(as_user.sign_ins, {error: 'Journal needs root: the root half reads it'});
     fs.writeFileSync(path.join(machine.base, NO_PASSWORDS), 'PasswordAuthentication no\n');
     const shut = await agent_security_sshd(machine.options, {root: true});
     assert.deepStrictEqual([shut.ssh.password, shut.sign_ins, shut.own_file], [false, null, true]);
@@ -107,7 +107,7 @@ test('passwords go off by a file of their own, and come back when it goes', asyn
     assert.strictEqual(on.ssh.password, true);
     assert.strictEqual(fs.existsSync(path.join(machine.base, NO_PASSWORDS)), false);
     assert.deepStrictEqual(machine.asked('systemctl.asked'), ['try-reload-or-restart ssh.service', 'try-reload-or-restart ssh.service']);
-    await assert.rejects(agent_security_mend({}, machine.options, {mend: 'ssh_passwords_on'}), /00-no-passwords.conf is not there: serviceman did not turn passwords off here/);
+    await assert.rejects(agent_security_mend({}, machine.options, {mend: 'ssh_passwords_on'}), /^Error: Passwords not disabled by serviceman: no .*\/00-no-passwords\.conf$/);
 });
 
 // A unit called sshd, as on Red Hat's: reloaded by that name
@@ -120,12 +120,12 @@ test('ssh is reloaded by the name the machine gives it', async function (t) {
 // What sshd refuses, and a file that changes nothing, are taken out again: ssh goes on as it was
 test('a file sshd refuses, or that changes nothing, is taken out again', async function (t) {
     const refusing = machine_make(t, {refuse: true});
-    await assert.rejects(agent_security_mend({}, refusing.options, {mend: 'ssh_passwords_off'}), /^Error: sshd -t refused it: .*Bad configuration option: KbdInteractiveAuthentication; the file is taken out again, and ssh goes on as it was$/);
+    await assert.rejects(agent_security_mend({}, refusing.options, {mend: 'ssh_passwords_off'}), /^Error: sshd -t failed: .*Bad configuration option: KbdInteractiveAuthentication, SSH unchanged$/);
     assert.strictEqual(fs.existsSync(path.join(refusing.base, NO_PASSWORDS)), false);
     assert.deepStrictEqual(refusing.asked('systemctl.asked'), [], 'nothing reloaded');
 
     const deaf = machine_make(t, {deaf: true});
-    await assert.rejects(agent_security_mend({}, deaf.options, {mend: 'ssh_passwords_off'}), /sshd takes passwords even with the file/);
+    await assert.rejects(agent_security_mend({}, deaf.options, {mend: 'ssh_passwords_off'}), /^Error: Passwords still enabled by sshd_config, file removed$/);
     assert.strictEqual(fs.existsSync(path.join(deaf.base, NO_PASSWORDS)), false);
     assert.deepStrictEqual(deaf.asked('systemctl.asked').length, 2, 'reloaded with the file, and again without it');
 

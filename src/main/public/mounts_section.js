@@ -27,9 +27,9 @@ const mounts_section = {
         </template>
     </page-head>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table :columns="columns" :rows="mounts_shown" :rows_all="mounts" :total="mounts.length" row_key="label" :under="[]" :note="note" :note_bad="bad" :row_class="row_class" framed :foot="foot" :empty_icon="MOUNTS_ICON" empty_title="No mounts yet" empty="Mount a folder of one machine on another: serviceman's state on a server, read only, say.">
+    <data-table :columns="columns" :rows="mounts_shown" :rows_all="mounts" :total="mounts.length" row_key="label" :under="[]" :note="note" :note_bad="bad" :row_class="row_class" framed :foot="foot" :empty_icon="MOUNTS_ICON" empty_title="No mounts">
         <template #tools>
-            <input v-model.trim="filter" type="search" placeholder="Find a mount, a machine or a folder" aria-label="Find a mount by its name, its machines or its folders" spellcheck="false">
+            <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter mounts" spellcheck="false">
             <span class="dt-chips">
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     <span v-if="(chip.dot !== null)" class="dot" :class="chip.dot"/>
@@ -43,14 +43,14 @@ const mounts_section = {
             <name-cell v-if="(column.key === 'label')" :icon="MOUNTS_ICON" :name="row.label" :line="wrong_text(row)" :tone="(bad_of(row) ? 'bad' : '')"/>
             <template v-else-if="(column.key === 'from')"><b>{{ from_place(row.from) }}</b> <code>{{ from_text(row.from) }}</code></template>
             <template v-else-if="(column.key === 'to')"><b>{{ title_of(row.to.remote) }}</b> <code>{{ row.to.path }}</code></template>
-            <span v-else-if="(column.key === 'mode')" :class="(row.mode === 'rw' ? 'mount-rw' : 'muted')">{{ (row.mode === 'rw' ? 'read and write' : 'read only') }}</span>
-            <span v-else-if="(column.key === 'through')" class="muted">{{ through_text(row) }}</span>
+            <span v-else-if="(column.key === 'mode')" :class="(row.mode === 'rw' ? 'mount-rw' : 'muted')">{{ (row.mode === 'rw' ? 'read-write' : 'read-only') }}</span>
+            <template v-else-if="(column.key === 'through')"><div v-for="line of through_lines(row)" :key="line" class="muted">{{ line }}</div></template>
             <state-pill v-else-if="(column.key === 'now')" :tone="pill_of(row)" :text="word_of(row)"/>
         </template>
         <template #actions="{row, ask}">
-            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Mount again</button>
-            <button v-else type="button" title="Unmounted, its folder and its place kept for later" :disabled="busy" @click="turn(row, false)">Set aside</button>
-            <button type="button" class="danger" :disabled="busy" @click="ask('Forget ' + row.label + '? It is unmounted; the folder and what is in it stay where they are.', 'Forget it', () => drop(row))">Forget it…</button>
+            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Enable</button>
+            <button v-else type="button" :disabled="busy" @click="turn(row, false)">Disable</button>
+            <button type="button" class="danger" :disabled="busy" @click="ask('Remove ' + row.label + '? Files are kept', 'Remove', () => drop(row))">Remove…</button>
         </template>
         <template #page="{row}">
             <mount-form :key="row.label" :mount="row" :state="state" @cancel="leave" @saved="saved"/>
@@ -72,14 +72,14 @@ const mounts_section = {
             return this.state.mounts || [];
         },
         // Its name over what is wrong, the folder, where it is mounted, its mode, through what,
-        // its state; on a phone the folder and where it is mounted share a line
+        // its state; on a phone the folder and where it is mounted have a line each
         columns: function () {
             return [
                 {key: 'label', label: 'Name'},
-                {key: 'from', label: 'From', fold: 6, clip: true},
-                {key: 'to', label: 'To', fold: 5},
+                {key: 'from', label: 'From', fold: 6, clip: true, phone: 'row'},
+                {key: 'to', label: 'To', fold: 5, phone: 'row'},
                 {key: 'mode', label: 'Mode', fold: 4, phone: 'hide'},
-                {key: 'through', label: 'Through', fold: 3, phone: 'hide'},
+                {key: 'through', label: 'Traffic', fold: 3, phone: 'hide'},
                 {key: 'now', label: 'Status', phone: 'state'},
             ];
         },
@@ -87,7 +87,7 @@ const mounts_section = {
             return [
                 {value: 'all', label: 'All', dot: null, count: this.mounts.length},
                 {value: 'on', label: 'Mounted', dot: 'running', count: this.mounts.filter(v => (this.dot_of(v) === 'running')).length},
-                {value: 'bad', label: 'Needs you', dot: 'failed', count: this.mounts.filter(v => this.bad_of(v)).length},
+                {value: 'bad', label: 'Issues', dot: 'failed', count: this.mounts.filter(v => this.bad_of(v)).length},
             ];
         },
         // The mounts the chips and the find box leave
@@ -106,7 +106,7 @@ const mounts_section = {
             const wrong = this.mounts.filter(v => this.bad_of(v)).length;
             const out = [{text: `${this.mounts.length} ${(this.mounts.length === 1) ? 'mount' : 'mounts'}`, tone: ''}, {text: `${mounted} mounted`, tone: ''}];
             if (wrong > 0) {
-                out.push({text: `${wrong} ${(wrong === 1) ? 'needs' : 'need'} you`, tone: 'bad'});
+                out.push({text: `${wrong} ${(wrong === 1) ? 'issue' : 'issues'}`, tone: 'bad'});
             }
             return out;
         },
@@ -121,8 +121,8 @@ const mounts_section = {
         word_of: function (item) {
             const words = {
                 mounted: 'mounted',
-                aside: 'set aside',
-                away: `${this.title_of(item.to.remote)} offline`,
+                aside: 'disabled',
+                away: 'machine offline',
                 old: 'agent too old',
                 waiting: 'starting',
                 unmounted: 'not mounted',
@@ -164,19 +164,20 @@ const mounts_section = {
             if ((item.problem !== null) && (item.off === false)) {
                 return item.problem;
             }
-            return (item.error === null) ? '' : `last failure ${format_ms_ago(this.state.now - item.error_at)}: ${item.error}`;
+            return (item.error === null) ? '' : `failed ${format_ms_ago(this.state.now - item.error_at)}: ${item.error}`;
         },
-        through_text: function (item) {
+        // What went through it: how many are open, then the bytes each way
+        through_lines: function (item) {
             if (item.total === 0) {
-                return 'nothing yet';
+                return ['none'];
             }
-            return `${item.open} open · ↑ ${format_bytes(item.bytes_sent)} ↓ ${format_bytes(item.bytes_back)}`;
+            return [`${item.open} open`, `↑ ${format_bytes(item.bytes_sent)} ↓ ${format_bytes(item.bytes_back)}`];
         },
         title_of: function (name) {
             return remote_title_of(this.machines, name);
         },
         from_place: function (from) {
-            return from.here ? 'this host' : this.title_of(from.remote);
+            return from.here ? 'serviceman host' : this.title_of(from.remote);
         },
         from_text: function (from) {
             if (from.here) {

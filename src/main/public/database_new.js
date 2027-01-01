@@ -23,15 +23,15 @@ const ENGINES = {
 };
 const DATABASE_ICON = '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/><path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/>';
 const SERVER_ICON = '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>';
+const NAME_ICON = '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>';
+const ENV_ICON = '<path d="M8 4c-3 0-1 8-5 8 4 0 2 8 5 8M16 4c3 0 1 8 5 8-4 0-2 8-5 8"/>';
 const BOX_ICON = '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/>';
-// What Adminer is for each engine that has no Adminer of its own, on Review
-const ADMINER_NOTES = {couchdb: 'CouchDB has its own, Fauxton', mongodb: 'not for MongoDB: Adminer speaks SQL'};
 // What each engine is for, under its name on its tile
 const ENGINE_SAYS = {
-    postgresql: 'the usual pick; most apps speak it',
-    mysql: 'for apps made for it: WordPress, Matomo',
-    couchdb: 'documents and sync, over HTTP',
-    mongodb: 'JSON documents, for apps made for it',
+    postgresql: 'most apps',
+    mysql: 'WordPress, Matomo',
+    couchdb: 'documents, sync, HTTP',
+    mongodb: 'JSON documents',
 };
 
 // New database, step by step: the engine, its version and what it starts with; the machine its
@@ -41,9 +41,9 @@ const ENGINE_SAYS = {
 // its next start, as its Data tab would give it.
 const database_new = {
     template: `
-<step-frame title="New database" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create database" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('close')" @create="create">
+<step-frame title="New database" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('close')" @create="create">
     <template #engine>
-        <div class="kind-tiles" role="radiogroup" aria-label="Which database">
+        <div class="kind-tiles" role="radiogroup" aria-label="Engine">
             <button v-for="item of engines" :key="item.value" type="button" role="radio" class="kind-tile" :class="{on: (item.value === m.engine)}" :aria-checked="(item.value === m.engine)" @click="engine_pick(item.value)">
                 <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/></span>
                 <b>{{ item.label }}</b>
@@ -52,85 +52,80 @@ const database_new = {
         </div>
         <div class="sf-inline">
             <b>Version</b>
-            <span class="seg" role="group" aria-label="Its version">
+            <span class="seg" role="group" aria-label="Version">
                 <button v-for="v of engine_item.versions" :key="v" type="button" :class="{on: (v === m.version)}" :aria-pressed="(v === m.version)" @click="m.version = v">{{ v }}</button>
             </span>
-            <span class="muted">{{ engine_item.versions[0] }} is the newest</span>
+            <span class="muted">latest: {{ engine_item.versions[0] }}</span>
         </div>
         <template v-if="(engine_item.samples.length > 0)">
-            <h3 class="sf-sub">Start with</h3>
-            <div class="kind-tiles three" role="radiogroup" aria-label="What it starts with">
+            <h3 class="sf-sub">Initial data</h3>
+            <div class="kind-tiles three" role="radiogroup" aria-label="Initial data">
                 <button type="button" role="radio" class="kind-tile" :class="{on: (m.sample === '')}" :aria-checked="(m.sample === '')" @click="m.sample = ''">
                     <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
-                    <b>An empty database</b>
-                    <span class="muted">tables come from the app</span>
+                    <b>Empty</b>
                 </button>
                 <button v-for="item of engine_item.samples" :key="item.value" type="button" role="radio" class="kind-tile" :class="{on: (m.sample === item.value)}" :title="item.about" :aria-checked="(m.sample === item.value)" @click="m.sample = item.value">
                     <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/></span>
                     <b>{{ item.label }}</b>
-                    <span class="muted">a sample: {{ item.about.split(',')[0] }}</span>
+                    <span class="muted">sample: {{ item.about.split(',')[0].replace(/^an? /, '') }}</span>
                 </button>
             </div>
-            <p v-if="(m.sample !== '')" class="sf-hint">It comes in a server of its own, as the database <code>{{ sample_item.database }}</code>.</p>
+            <p v-if="(m.sample !== '')" class="sf-hint">New server, database <code>{{ sample_item.database }}</code></p>
         </template>
-        <p v-else-if="(m.engine === 'couchdb')" class="sf-hint">A CouchDB is one store: the app given it is its admin, and makes a database for each user its wall signs in.</p>
-        <p v-else-if="(m.engine === 'mongodb')" class="sf-hint">It starts empty: its collections come from the app.</p>
+        <p v-else-if="(m.engine === 'couchdb')" class="sf-hint">Apps get admin rights</p>
     </template>
     <template #machine>
-        <div class="machine-cards" role="radiogroup" aria-label="The machine its data stays on">
+        <div class="machine-cards" role="radiogroup" aria-label="Machine">
             <machine-tile v-for="item of machine_cards" :key="item.value" :item="item" :on="(item.value === m.remote)" :disabled="item.disabled" :title="item.why" @click="m.remote = item.value"/>
             <button type="button" class="machine-card mc-add" :class="{alone: (machine_cards.length === 0)}" :disabled="busy" @click="machine_add">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                <b>Add a machine</b>
-                <span class="muted">its agent dials in; you come back here with it picked</span>
+                <b>Add machine</b>
             </button>
         </div>
-        <p class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/><span>{{ server_says }}</span></p>
+        <p v-if="(m.remote !== '')" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/><span>{{ server_says }}</span></p>
     </template>
     <template #given>
-        <div v-if="(app_cards.length > 0)" class="sf-list" role="group" aria-label="The apps given it">
-            <label v-for="item of app_cards" :key="item.name" class="sf-li" :class="{on: m.given.includes(item.name), off: item.disabled}" :title="item.why">
-                <input v-model="m.given" type="checkbox" :value="item.name" :disabled="item.disabled" :aria-label="('Given to ' + item.title)">
+        <div v-if="(app_cards.length > 0)" class="sf-list" role="group" aria-label="Apps">
+            <label v-for="item of app_cards" :key="item.name" class="sf-li" :class="{on: m.given.includes(item.name), off: item.disabled}">
+                <input v-model="m.given" type="checkbox" :value="item.name" :disabled="item.disabled" :aria-label="item.title">
                 <b>{{ item.title }}</b>
                 <span class="muted">{{ item.line }}</span>
                 <span class="sf-li-end"><code v-if="m.given.includes(item.name)">{{ env_name }}</code><span v-else-if="item.disabled" class="muted">{{ item.why }}</span></span>
             </label>
         </div>
-        <p v-if="(app_cards.length === 0)" class="sf-hint">No app yet: an app picks it later, in its Data tab.</p>
+        <p v-if="(app_cards.length === 0)" class="sf-hint">No apps</p>
         <template v-else-if="(m.given.length > 0)">
-            <p class="sf-hint">{{ m.given[0] }} gets, at every start</p>
+            <p class="sf-hint">Env of {{ m.given[0] }}</p>
             <code class="db-url">{{ url_shown }}</code>
         </template>
-        <p v-else class="sf-hint">None is fine too: an app picks it later, in its Data tab; its password stays with serviceman.</p>
+        <p v-else class="sf-hint">Optional</p>
     </template>
     <template #check>
         <div v-if="((m.engine !== 'couchdb') && (m.sample === ''))" class="sf-field">
             <label for="db-new-name">Name</label>
             <input id="db-new-name" ref="name" v-model.trim="m.name" class="sf-mono" placeholder="orders" spellcheck="false" autocomplete="off" :class="{wrong: name_wrong}" @keydown.enter="create">
-            <p :class="['sf-hint', {bad: name_wrong}]">{{ name_wrong ? name_problem : 'small letters, digits and _; it gets a user of its own, named after it' }}</p>
+            <p :class="['sf-hint', {bad: name_wrong}]">{{ name_wrong ? name_problem : 'a-z 0-9 _' }}</p>
         </div>
-        <p v-else class="sf-hint">It is called <code>{{ database_name }}</code>{{ (m.engine === 'couchdb') ? ', the app given it its admin' : ', as its sample names it' }}.</p>
+        <p v-else class="sf-hint">Name: <code>{{ database_name }}</code></p>
         <template v-if="(mode === 'steps')">
             <div class="check-rows">
                 <div v-for="row of check_rows" :key="row.key" class="check-row">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/>
-                    <span class="cr-text"><span>{{ row.text }}</span><span v-if="(row.sub !== '')" class="muted">{{ row.sub }}</span></span>
+                    <span class="cr-text"><span>{{ row.title }}</span><span class="muted"><span v-for="value of row.values" :key="value" class="value-line">{{ value }}</span></span></span>
                     <button type="button" class="link" @click="step = row.step">Change</button>
                 </div>
             </div>
-            <h3 class="rest-title">The rest, as it is today</h3>
+            <h3 class="rest-title">Defaults</h3>
             <div class="rest-cards">
                 <div v-for="card of rest_cards" :key="card.id" class="rest-card">
                     <span class="muted">{{ card.title }}</span>
                     <b>{{ card.text }}</b>
-                    <span class="sf-hint">{{ card.note }}</span>
                 </div>
             </div>
         </template>
     </template>
     <template #summary>
-        <p v-for="row of check_rows" :key="row.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span>{{ row.text }}</span></p>
-        <p v-for="card of rest_cards" :key="card.id" class="sum-line"><span>{{ card.title }}: {{ card.text }}</span></p>
+        <p v-for="row of sum_rows" :key="row.name" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span class="sum-name">{{ row.name }}</span><span><span v-for="value of row.values" :key="value" class="value-line">{{ value }}</span></span></p>
     </template>
     <template #note>
         <span v-if="(said !== '')" class="muted"><span class="spin"/>{{ said }}</span>
@@ -143,7 +138,7 @@ const database_new = {
     props: {
         // What GET /api/v1/databases answers: {engines, machines, servers}
         view: {type: Object, required: true},
-        // What the form held when Add a machine left it, the machine made since picked; or null
+        // What the form held when Add machine left it, the machine made since picked; or null
         restore: {type: Object, default: null},
         // The apps ticked when it opens, and their machine: New database from an app's Data tab
         given: {type: Array, default: () => []},
@@ -217,20 +212,14 @@ const database_new = {
             return `${this.m.engine}-${number}`;
         },
         server_says: function () {
-            if (this.m.remote === '') {
-                return 'Its data stays on the machine picked, in a folder of its own.';
-            }
-            if (this.server !== null) {
-                return `It goes in ${this.server.name}, the ${this.engine_text} up on ${this.remote_title} already; its data stays there.`;
-            }
-            return `A ${this.engine_text} is brought up on ${this.remote_title} first, as ${this.server_name}, always up; its data stays there, in a folder of its own.`;
+            return (this.server === null) ? `New server ${this.server_name}` : `Server ${this.server.name}`;
         },
         steps: function () {
             return [
-                {key: 'engine', name: 'Engine', says: '', answer: this.engine_text},
-                {key: 'machine', name: 'Machine', says: 'Its data is kept on that machine, in a folder of its own.', answer: this.m.remote},
-                {key: 'given', name: 'Used by', says: `Each gets the database's URL as ${this.env_name} at its next start.`, answer: (this.m.given.length === 0) ? 'none yet' : this.m.given.join(', ')},
-                {key: 'check', name: (this.mode === 'steps') ? 'Review' : 'Name', says: '', answer: (this.name_problem === '') ? this.database_name : ''},
+                {key: 'engine', name: 'Engine', answer: this.engine_text},
+                {key: 'machine', name: 'Machine', answer: this.m.remote},
+                {key: 'given', name: 'Used by', answer: (this.m.given.length === 0) ? 'none' : this.m.given.join(', ')},
+                {key: 'check', name: (this.mode === 'steps') ? 'Review' : 'Name', answer: (this.name_problem === '') ? this.database_name : ''},
             ];
         },
         name_problem: function () {
@@ -238,10 +227,10 @@ const database_new = {
                 return '';
             }
             if (RE_DATABASE.test(this.m.name) === false) {
-                return 'A name of small letters, digits and _, a letter first, up to 32';
+                return 'a-z 0-9 _, letter first, max 32';
             }
             if ((this.server !== null) && this.server.databases.some(v => v.name.toLowerCase() === this.m.name)) {
-                return `${this.server.name} has a database called ${this.m.name} already`;
+                return `${this.m.name} already exists`;
             }
             return '';
         },
@@ -256,11 +245,11 @@ const database_new = {
                 return {ok: false, why: this.name_problem};
             }
             if (((key === 'machine') || (key === 'all')) && (this.m.remote === '')) {
-                return {ok: false, why: 'A machine online with docker first'};
+                return {ok: false, why: 'Machine with Docker required'};
             }
             const card = this.machine_cards.find(v => v.value === this.m.remote);
             if (((key === 'machine') || (key === 'all')) && (card !== undefined) && card.disabled) {
-                return {ok: false, why: `${this.remote_title} is ${card.why}: another machine`};
+                return {ok: false, why: `${this.remote_title}: ${card.why}`};
             }
             return {ok: true, why: ''};
         },
@@ -274,7 +263,7 @@ const database_new = {
                 const remote = remotes.find(v => v.name === item.remote) || {name: item.remote, title: item.title, phase: item.online ? 'online' : 'offline', left_at: null, machine: null};
                 const count = services.filter(v => (v.remotes !== undefined) && v.remotes.includes(item.remote)).length;
                 const card = machine_card(remote, kinds[item.remote], count);
-                const why = (item.online === false) ? '' : ((item.docker === false) ? 'with no docker its agent reaches' : '');
+                const why = (item.online === false) ? '' : ((item.docker === false) ? 'no Docker' : '');
                 if (why !== '') {
                     card.lines = [card.lines[0], why];
                     card.meter = null;
@@ -295,16 +284,15 @@ const database_new = {
             for (const service of services) {
                 const kind = service_kind(service);
                 const machine = ((service.remotes === undefined) || (service.remotes.length === 0)) ? '' : service.remotes[0];
-                const title = this.machine_title(machine);
                 let why = '';
                 if (service.type === 'files') {
-                    why = 'a page: it reads no variables';
+                    why = 'static files';
                 }
                 else if ((service.type !== 'docker') && (service.type !== 'shell')) {
-                    why = 'serviceman does not start it: it reads no variables';
+                    why = 'external';
                 }
                 else if (machine !== this.m.remote) {
-                    why = `on ${title}: given one of its own machine here, or one brought to it in its Data tab`;
+                    why = 'another machine';
                 }
                 cards.push({name: service.name, title: service.name, icon: kind.icon, line: `${kind.word} · ${machine || 'serviceman'}`, disabled: (why !== ''), why});
             }
@@ -316,7 +304,7 @@ const database_new = {
             const engine = ENGINES[this.m.engine];
             const app = (this.state === null) ? undefined : this.state.services.find(v => v.name === this.m.given[0]);
             const inside = (app === undefined) || (app.type === 'docker');
-            const port = ((this.server === null) || (this.server.port === null)) ? 'its port' : this.server.port;
+            const port = ((this.server === null) || (this.server.port === null)) ? 'port' : this.server.port;
             const host = inside ? `serviceman-db-${this.server_name}:${engine.port}` : `127.0.0.1:${port}`;
             if (this.m.engine === 'couchdb') {
                 return `${this.env_name}=${engine.scheme}://admin:••••••@${host}  COUCHDB_SECRET=••••••`;
@@ -327,16 +315,32 @@ const database_new = {
         check_rows: function () {
             const keys = this.steps.map(v => v.key);
             return [
-                {key: 'engine', step: keys.indexOf('engine'), icon: DATABASE_ICON, text: this.engine_text, sub: (this.m.sample === '') ? ((this.m.engine === 'couchdb') ? 'one store' : 'empty') : `filled with ${this.sample_item.label}`},
-                {key: 'machine', step: keys.indexOf('machine'), icon: machine_icons[this.kinds[this.m.remote]] || SERVER_ICON, text: (this.m.remote === '') ? 'No machine yet' : `On ${this.m.remote}`, sub: (this.server === null) ? `in a new server, ${this.server_name}, its data in a folder of its own` : `in ${this.server.name}, up there already`},
-                {key: 'given', step: keys.indexOf('given'), icon: BOX_ICON, text: (this.m.given.length === 0) ? 'Given to no app yet' : `Given to ${this.m.given.join(', ')}`, sub: (this.m.given.length === 0) ? '' : `as ${this.env_name}`},
+                {key: 'engine', step: keys.indexOf('engine'), title: 'Engine', icon: DATABASE_ICON, values: (this.m.sample === '') ? [this.engine_text] : [this.engine_text, this.sample_item.label]},
+                {key: 'machine', step: keys.indexOf('machine'), title: 'Machine', icon: machine_icons[this.kinds[this.m.remote]] || SERVER_ICON, values: [this.m.remote || 'none']},
+                {key: 'given', step: keys.indexOf('given'), title: 'Used by', icon: BOX_ICON, values: (this.m.given.length === 0) ? ['none'] : this.m.given},
             ];
+        },
+        // The same on one page, and what follows from it, a value a line: [{name, icon, values}]
+        sum_rows: function () {
+            const out = [
+                {name: 'Name', icon: NAME_ICON, values: [this.database_name || 'no name']},
+                {name: 'Engine', icon: DATABASE_ICON, values: [this.engine_text]},
+                {name: 'Data', icon: DATABASE_ICON, values: [this.sample_item.label || 'empty']},
+                {name: 'Machine', icon: machine_icons[this.kinds[this.m.remote]] || SERVER_ICON, values: [this.m.remote || 'none']},
+                {name: 'Server', icon: SERVER_ICON, values: [(this.server === null) ? `${this.server_name} (new)` : this.server.name]},
+                {name: 'Used by', icon: BOX_ICON, values: (this.m.given.length === 0) ? ['none'] : this.m.given},
+            ];
+            if (this.m.given.length > 0) {
+                out.push({name: 'Env', icon: ENV_ICON, values: [this.env_name]});
+            }
+            return out;
         },
         // The rest, as serviceman does it today
         rest_cards: function () {
             return [
-                {id: 'reach', title: 'Reached from', text: 'its machine only', note: 'its apps there; nothing outside'},
-                {id: 'adminer', title: 'Adminer', text: 'to look inside', note: ADMINER_NOTES[this.m.engine] || 'an app of its own, given it'},
+                {id: 'server', title: 'Server', text: (this.server === null) ? `${this.server_name} (new)` : this.server.name},
+                {id: 'user', title: 'User', text: this.database_name || '—'},
+                {id: 'reach', title: 'Access', text: 'local'},
             ];
         },
     },
@@ -373,7 +377,7 @@ const database_new = {
                 }
             });
         },
-        // New remote, and back here with every answer kept and the machine made picked
+        // New machine, and back here with every answer kept and the machine made picked
         machine_add: function () {
             this.$emit('machine', {kind: 'database', model: JSON.parse(JSON.stringify(this.m)), step: this.steps.findIndex(v => v.key === 'machine'), mode: this.mode});
         },
@@ -389,11 +393,11 @@ const database_new = {
                 const server = (this.server === null) ? await this.server_up() : this.server;
                 const database = this.database_name;
                 if ((this.m.sample === '') && (this.m.engine !== 'couchdb')) {
-                    this.said = `making ${database} in ${server.name}`;
+                    this.said = `Creating ${database}`;
                     await this.send('POST', `/api/v1/databases/${encodeURIComponent(server.name)}/databases`, {name: database});
                 }
                 for (const app of this.m.given) {
-                    this.said = `giving it to ${app}`;
+                    this.said = `Adding ${app}`;
                     await app_database_give(app, server.name, database, this.env_name);
                 }
                 this.said = '';
@@ -410,22 +414,22 @@ const database_new = {
         // A server of its engine on that machine, waited for while it says each step
         server_up: async function () {
             const name = this.server_name;
-            this.said = `${name}: on its way`;
+            this.said = `${name}: starting`;
             await this.send('POST', '/api/v1/databases', {name, engine: this.m.engine, version: this.m.version, remote: this.m.remote, sample: this.m.sample});
             for (;;) {
                 await new Promise(v => setTimeout(v, UP_EVERY_MS));
                 const view = await control_call('/api/v1/databases', 'GET');
                 const server = view.servers.find(v => v.name === name);
                 if (server === undefined) {
-                    throw new Error(`${name} is gone`);
+                    throw new Error(`${name} was removed`);
                 }
                 if (server.phase === 'failed') {
-                    throw new Error(`${name} did not come up: ${server.error}`);
+                    throw new Error(`${name} failed to start: ${server.error}`);
                 }
                 if (server.phase === 'up') {
                     return server;
                 }
-                this.said = `${name}: ${server.said || 'coming up'}`;
+                this.said = `${name}: ${server.said || 'starting'}`;
             }
         },
         // The app's entry with one more database in it, in the variable named for its engine
@@ -433,7 +437,7 @@ const database_new = {
         send: async function (method, url, body) {
             const answer = await fetch(url, {method, body: JSON.stringify(body)});
             if (answer.ok === false) {
-                throw new Error((await answer.json().catch(() => ({}))).error || `serviceman answered ${answer.status}`);
+                throw new Error((await answer.json().catch(() => ({}))).error || `HTTP ${answer.status}`);
             }
             return answer;
         },

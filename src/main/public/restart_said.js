@@ -17,19 +17,19 @@ function restart_said(restart, now)
     }
     const since = format_ms(Math.max(0, now - restart.asked_at));
     if (restart.phase === 'asking') {
-        return {text: 'Asking it to restart…', tone: '', underway: true};
+        return {text: 'Restarting…', tone: '', underway: true};
     }
     if (restart.phase === 'going') {
-        return {text: `Going down · ${since}: it said ${restart.by}`, tone: '', underway: true};
+        return {text: `Going down, ${since}`, tone: '', underway: true};
     }
     if (restart.phase === 'down') {
-        return {text: `Restarting · ${since}: waiting for its agent to dial in`, tone: '', underway: true};
+        return {text: `Restarting, ${since}`, tone: '', underway: true};
     }
     if (restart.phase === 'back') {
-        return {text: `Back after ${format_ms(restart.back_at - restart.down_at)} away: looking at it again`, tone: '', underway: true};
+        return {text: `Back after ${format_ms(restart.back_at - restart.down_at)}, checking…`, tone: '', underway: true};
     }
     if (restart.phase === 'done') {
-        return {text: `Restarted at ${clock_of(restart.back_at)}, away ${format_ms(restart.back_at - restart.down_at)}`, tone: 'ok', underway: false};
+        return {text: `Restarted ${clock_of(restart.back_at)}, down ${format_ms(restart.back_at - restart.down_at)}`, tone: 'ok', underway: false};
     }
     return {text: restart.error, tone: 'bad', underway: false};
 }

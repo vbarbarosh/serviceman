@@ -3,7 +3,6 @@ import app_files_pick from './app_files_pick.js';
 import app_files_send from './app_files_send.js';
 import app_folder_read from './app_folder_read.js';
 import app_setup_line from './app_setup_line.js';
-import app_setup_text from './app_setup_text.js';
 import app_zip_read from './app_zip_read.js';
 import brought_from_forwards from './brought_from_forwards.js';
 import brought_said from './brought_said.js';
@@ -44,73 +43,39 @@ import wall_select from './wall_select.js';
 // What a service can be, in the order the question is worth asking
 const KINDS = ['docker', 'shell', 'external', 'files'];
 
-const KIND_WORDS = {
-    docker: 'an agent runs it and stops it on the machine you name',
-    shell: 'a command line kept alive on a machine of yours',
-    external: 'serviceman only gives it an address, and never starts it',
-    files: 'a page or an app with no server: serviceman serves its folder itself',
-};
-
 const KIND_NAMES = {
-    docker: 'A docker image',
-    shell: 'A program',
-    external: 'Something already running',
-    files: 'A folder of files',
-};
-
-// What the short form makes: an image, an app folder, a program of one shape, or a proxy into
-// a socket file. bin/run serves it on PORT; bin/configure, then bin/build, for those it has, set
-// it up once before the first run. A proxy's app listens on a socket file serviceman passes every
-// request into; serviceman never starts or stops it.
-const SHORT_KINDS = ['docker', 'shell', 'external'];
-
-const SHORT_NAMES = {
-    docker: 'A docker image',
-    shell: 'An app folder',
-    external: 'A proxy',
-};
-
-const SHORT_WORDS = {
-    docker: 'an agent runs it and stops it on the machine you name',
-    shell: 'its folder or a .zip of it, with bin/run, from this computer',
-    external: 'its app listens on a socket file, in serviceman\'s own folder or on a machine; serviceman passes requests into it',
+    docker: 'Image',
+    shell: 'Command',
+    external: 'External',
+    files: 'Static files',
 };
 
 // What a new service can be, the first step's tiles: each the kind of service it makes (type), and
 // for a database the Databases page, where one is brought up. `like` is a service of that kind,
 // for its icon (service_kind); a database has its own.
 const WHAT = [
-    {key: 'docker', type: 'docker', name: 'Docker image', says: 'an image from a registry', like: {type: 'docker'}},
-    {key: 'app', type: 'shell', name: 'App folder', says: 'a folder with bin/run or compose.yaml', like: {type: 'shell', app_folder: {}}},
-    {key: 'program', type: 'shell', name: 'Program', says: 'a command kept alive', like: {type: 'shell', app_folder: null}},
-    {key: 'files', type: 'files', name: 'Folder of files', says: 'pages, no server', like: {type: 'files'}},
+    {key: 'docker', type: 'docker', name: 'Image', says: 'from a registry', like: {type: 'docker'}},
+    {key: 'app', type: 'shell', name: 'App folder', says: 'bin/run or compose.yaml', like: {type: 'shell', app_folder: {}}},
+    {key: 'program', type: 'shell', name: 'Command', says: 'kept running', like: {type: 'shell', app_folder: null}},
+    {key: 'files', type: 'files', name: 'Static files', says: 'no server', like: {type: 'files'}},
     {key: 'database', type: null, name: 'Database', says: 'PostgreSQL, MySQL…', like: null, icon: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/><path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/>'},
-    {key: 'socket', type: 'external', name: 'App on a socket', says: 'it listens on a file', like: {type: 'external', socket: 'x'}},
-    {key: 'external', type: 'external', name: 'Already running', says: 'only an address', like: {type: 'external', socket: null}},
+    {key: 'socket', type: 'external', name: 'Socket', says: 'Unix socket', like: {type: 'external', socket: 'x'}},
+    {key: 'external', type: 'external', name: 'External', says: 'address only', like: {type: 'external', socket: null}},
 ];
 
-// The second step of each, as its bar names it and asks it
-const SOURCE_STEP = {
-    docker: {name: 'Image', says: 'Its name on Docker Hub or a registry of yours.'},
-    app: {name: 'Folder', says: 'Its folder on this computer with bin/run or compose.yaml in it, or a .zip of it: serviceman copies it to its machine.'},
-    program: {name: 'Command', says: 'The line it is started with, kept alive on its machine.'},
-    files: {name: 'Folder', says: 'A folder of serviceman\'s own machine: serviceman serves its files itself, nothing runs.'},
-    socket: {name: 'Socket', says: 'The file its app listens on; serviceman passes every request into it.'},
-    external: {name: 'Upstream', says: 'Where it answers now; serviceman only gives it an address and passes requests on.'},
-};
+// The second step of each, by the name of what it asks
+const SOURCE_NAMES = {docker: 'Image', app: 'Folder', program: 'Command', files: 'Folder', socket: 'Socket', external: 'Upstream'};
 
-// What the machine step says when there is no machine yet, for each kind that runs on one
-const NO_MACHINE_SAYS = {
-    docker: 'A docker image runs on a machine of yours.',
-    app: 'An app folder runs on a machine of yours.',
-    program: 'A program runs on a machine of yours.',
-};
-
-// The icons of a machine, of a tag of machines and of a wall, the inside of a 24x24 stroked svg
+// The icons of a machine, of a name and a tag of machines, of a wall, an address, a port, a folder
+// and a command, the inside of a 24x24 stroked svg
 const MACHINE_ICON = '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>';
 const TAG_ICON = '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>';
 const SHIELD_ICON = '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>';
 const GLOBE_ICON = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>';
+const PORT_ICON = '<path d="M4 12h16M14 6l6 6-6 6"/>';
+const FOLDER_ICON = '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>';
+const COMMAND_ICON = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>';
+
 // The icons of the rest at their defaults: its data, when it runs, its copies
 const REST_ICONS = {
     keep: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/>',
@@ -136,13 +101,13 @@ const POLICY_DEFAULTS = {start: 'on_demand', restart: 'on_failure', stop_after_i
 // what a new one cannot do without; the rest open closed, on serviceman's defaults.
 const SECTIONS = [
     {id: 'name', title: 'Name', kinds: ['docker', 'shell', 'external', 'files'], must: true, icon: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'},
-    {id: 'runs', title: 'What runs', kinds: ['docker', 'shell', 'external', 'files'], must: true, icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>'},
-    {id: 'where', title: 'Where it runs', kinds: ['docker', 'shell', 'external'], must: true, icon: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/>'},
+    {id: 'runs', title: 'Runtime', kinds: ['docker', 'shell', 'external', 'files'], must: true, icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>'},
+    {id: 'where', title: 'Machine', kinds: ['docker', 'shell', 'external'], must: true, icon: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/>'},
     {id: 'address', title: 'Addresses', kinds: ['docker', 'shell', 'external', 'files'], must: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'},
-    {id: 'ports', title: 'Its port on another machine', kinds: ['shell'], must: false, icon: '<path d="M4 12h16M14 6l6 6-6 6"/>'},
+    {id: 'ports', title: 'Port forwards', kinds: ['shell'], must: false, icon: '<path d="M4 12h16M14 6l6 6-6 6"/>'},
     {id: 'keep', title: 'Storage and secrets', kinds: ['docker', 'shell'], must: false, icon: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/>'},
-    {id: 'policy', title: 'When it runs', kinds: ['docker', 'shell'], must: false, icon: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'},
-    {id: 'scale', title: 'Copies', kinds: ['docker'], must: false, icon: '<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/>'},
+    {id: 'policy', title: 'Lifecycle', kinds: ['docker', 'shell'], must: false, icon: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'},
+    {id: 'scale', title: 'Instances', kinds: ['docker'], must: false, icon: '<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/>'},
 ];
 
 // The cards of a docker service kept as a folder that its compose file holds instead: what it
@@ -178,14 +143,14 @@ const BESIDE = ['doors', 'github', 'script'];
 // More. The names and icons are those a new one is made with, but for its port on another machine
 const VARIABLES_ICON = '<path d="M8 21s-4-3-4-9 4-9 4-9M16 3s4 3 4 9-4 9-4 9M15 9l-6 6M9 9l6 6"/>';
 const SETTINGS_CARDS = {
-    runs: {title: 'What runs', icon: icon_of('runs'), more: KINDS},
-    policy: {title: 'When it runs', icon: icon_of('policy'), more: ['docker', 'shell']},
-    env: {title: 'Variables', icon: VARIABLES_ICON, more: []},
+    runs: {title: 'Runtime', icon: icon_of('runs'), more: KINDS},
+    policy: {title: 'Lifecycle', icon: icon_of('policy'), more: ['docker', 'shell']},
+    env: {title: 'Env', icon: VARIABLES_ICON, more: []},
     address: {title: 'Addresses', icon: icon_of('address'), more: []},
     name: {title: 'Name', icon: icon_of('name'), more: []},
-    scale: {title: 'Copies', icon: icon_of('scale'), more: ['docker']},
+    scale: {title: 'Instances', icon: icon_of('scale'), more: ['docker']},
     keep: {title: 'Storage and secrets', icon: icon_of('keep'), more: []},
-    ports: {title: 'Port on another machine', icon: icon_of('ports'), more: []},
+    ports: {title: 'Port forwards', icon: icon_of('ports'), more: []},
 };
 
 function icon_of(id)
@@ -193,9 +158,9 @@ function icon_of(id)
     return SECTIONS.find(v => (v.id === id)).icon;
 }
 
-const RESTART_OPTIONS = [{value: 'on_failure', label: 'when it fails'}, {value: 'always', label: 'always'}, {value: 'never', label: 'never'}];
+const RESTART_OPTIONS = [{value: 'on_failure', label: 'On failure'}, {value: 'always', label: 'Always'}, {value: 'never', label: 'Never'}];
 
-const START_LABELS = {on_demand: 'at the first visit', always: 'with serviceman'};
+const START_LABELS = {on_demand: 'On demand', always: 'Always on'};
 
 // How long the bar says that everything is saved
 const SAVED_MS = 3000;
@@ -309,138 +274,141 @@ const SETTINGS = `
         <slot v-if="BESIDE.includes(id)" :name="id" :asked="(led_to === id)" :tried="tried" :take="beside_take"/>
         <section v-else :id="('svc-' + id)" class="card svc-set-card">
             <div class="svc-set-head">
-                <b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="SETTINGS_CARDS[id].icon"/>{{ ((id === 'runs') && (m.type === 'files')) ? 'What it serves' : SETTINGS_CARDS[id].title }}</b>
+                <b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="SETTINGS_CARDS[id].icon"/>{{ ((id === 'runs') && (m.type === 'files')) ? 'Files' : SETTINGS_CARDS[id].title }}</b>
                 <span class="svc-set-acts">
-                    <button v-if="(id === 'env')" type="button" class="add" title="It is given to the program in its environment, at each start" @click="row_begin(m.env, {name: '', value: ''})">${PLUS_ICON}variable</button>
+                    <button v-if="(id === 'env')" type="button" class="add" @click="row_begin(m.env, {name: '', value: ''})">${PLUS_ICON}variable</button>
                     <button v-if="(id === 'address')" type="button" class="add" @click="row_begin(m.hosts, {text: ''})">${PLUS_ICON}address</button>
-                    <button v-if="((id === 'keep') && in_container)" type="button" class="add" title="A path in its container that stays when the container is made again: for a newer image, or when what it runs changes. All else it writes goes then" @click="row_begin(m.volumes, {source: '', target: '', readonly: false})">${PLUS_ICON}path</button>
-                    <button v-if="((id === 'keep') && (m.type === 'shell'))" type="button" class="add" title="The program reads one with: secrets &lt;name&gt;. They are its own, and never in the config" @click="row_begin(m.secrets, {name: '', value: '', copy_from: '', kept: false, length: 0})">${PLUS_ICON}secret</button>
-                    <button v-if="(id === 'ports')" type="button" class="add" title="Its port shows up on that machine, as a socket file or a port of its loopback; the agents carry it" @click="target_begin">${PLUS_ICON}machine</button>
-                    <seg-choice v-if="(id === 'scale')" :model-value="scaling_on" :class="{changed: news.max}" :options="[{value: false, label: 'one'}, {value: true, label: 'several'}]" label="Copies" @update:model-value="pool_set"/>
-                    <button v-if="SETTINGS_CARDS[id].more.includes(m.type)" type="button" :aria-expanded="String(more[id] === true)" :aria-label="((more[id] ? 'Less of ' : 'More of ') + SETTINGS_CARDS[id].title)" @click="more[id] = (more[id] !== true)">{{ more[id] ? 'Less' : 'More' }}</button>
+                    <button v-if="((id === 'keep') && in_container)" type="button" class="add" title="Kept when the container is recreated. Other files are lost" @click="row_begin(m.volumes, {source: '', target: '', readonly: false})">${PLUS_ICON}path</button>
+                    <button v-if="((id === 'keep') && (m.type === 'shell'))" type="button" class="add" title="Read with: secrets &lt;name&gt;" @click="row_begin(m.secrets, {name: '', value: '', copy_from: '', kept: false, length: 0})">${PLUS_ICON}secret</button>
+                    <button v-if="(id === 'ports')" type="button" class="add" title="Port or socket on another machine" @click="target_begin">${PLUS_ICON}machine</button>
+                    <seg-choice v-if="(id === 'scale')" :model-value="scaling_on" :class="{changed: news.max}" :options="[{value: false, label: 'One'}, {value: true, label: 'Multiple'}]" label="Instances" @update:model-value="pool_set"/>
+                    <button v-if="SETTINGS_CARDS[id].more.includes(m.type)" type="button" :aria-expanded="String(more[id] === true)" :aria-label="((more[id] ? 'Less of ' : 'More of ') + SETTINGS_CARDS[id].title)" data-words="More Less" @click="more[id] = (more[id] !== true)">{{ more[id] ? 'Less' : 'More' }}</button>
                 </span>
             </div>
 
             <div v-if="(id === 'runs')" class="svc-set-grid">
                 <template v-if="(m.type === 'shell')">
-                    <label title="On the machine itself, or in a container of a docker image, where its folder is /app">Runs in</label>
+                    <label title="In Docker the folder is /app">Runs in</label>
                     <div>
                         <div class="line">
-                            <seg-choice :model-value="way_on('image')" :class="{changed: (way_on('image') !== (model.image !== ''))}" :options="[{value: false, label: machine_itself}, {value: true, label: 'Docker'}]" label="Runs in" @update:model-value="way_set('image', $event)"/>
-                            <input v-if="way_on('image')" id="set-image" v-model.trim="m.image" :class="{changed: news.image, wrong: problems.image}" placeholder="node:26-alpine" aria-label="The docker image it runs in" ${AS_TYPED}>
+                            <seg-choice :model-value="way_on('image')" :class="{changed: (way_on('image') !== (model.image !== ''))}" :options="[{value: false, label: 'Machine'}, {value: true, label: 'Docker'}]" label="Runs in" @update:model-value="way_set('image', $event)"/>
+                            <input v-if="way_on('image')" id="set-image" v-model.trim="m.image" :class="{changed: news.image, wrong: problems.image}" placeholder="node:26-alpine" aria-label="Image" ${AS_TYPED}>
                         </div>
                         <p v-if="problems.image" class="bad">{{ problems.image }}</p>
                     </div>
-                    <label title="One shell expression, on one line or many: /bin/sh -c runs it as it is written">Command</label>
+                    <label title="/bin/sh -c">Command</label>
                     <div>
                         <code-lines :text="cmd.text" :marks="(cmd.text.includes('\\n') ? cmd_diff.marks : [])" label="Command" :placeholder="(m.argv || 'node server.js')" :class="{one: (cmd.text.includes('\\n') === false), changed: news.command, wrong: problems.command}" @update:text="cmd_text"/>
                         <p v-if="problems.command" class="bad">{{ problems.command }}</p>
                     </div>
-                    <label for="set-cwd" title="Its working directory">Folder</label>
+                    <label for="set-cwd">Folder</label>
                     <div>
                         <folder-field id="set-cwd" v-model="m.cwd" :class="{changed: news.cwd}" :base="cwd_base" :where="place_text(cwd_machine)" :none_says="cwd_none" use_row full :placeholder="folder_own" @found="cwd_found = $event"/>
                         <p v-if="(cwd_says !== null)" :class="cwd_says.tone">{{ cwd_says.text }}</p>
                     </div>
                 </template>
                 <template v-if="((m.type === 'docker') && m.compose)">
-                    <label title="Its compose file says what runs, with what, and what it keeps">Runs</label>
-                    <input value="docker compose up -d" readonly aria-label="What serviceman runs in its folder">
+                    <label>Runs</label>
+                    <input value="docker compose up -d" readonly aria-label="Runs">
                     <label for="set-cwd">Folder</label>
                     <input id="set-cwd" :value="m.cwd" readonly>
                 </template>
                 <template v-if="((m.type === 'docker') && (m.compose === false))">
-                    <label for="set-image" title="Or paste a whole docker run line">Image</label>
+                    <label for="set-image" title="or docker run …">Image</label>
                     <input id="set-image" v-model.trim="m.image" :class="{changed: news.image}" placeholder="grafana/grafana:latest" ${AS_TYPED} @input="image_input" @change="image_change">
                 </template>
                 <template v-if="(m.type === 'external')">
-                    <label title="serviceman passes every request there, and never starts or stops it">Answers at</label>
+                    <label>Upstream</label>
                     <div>
                         <div class="line">
-                            <seg-choice :model-value="way_on('socket')" :class="{changed: (way_on('socket') !== (model.socket !== ''))}" :options="[{value: false, label: 'an address'}, {value: true, label: 'a socket file'}]" label="Answers at" @update:model-value="way_set('socket', $event)"/>
-                            <input v-if="way_on('socket')" id="set-socket" v-model.trim="m.socket" :class="{changed: news.socket, wrong: problems.socket}" placeholder="~/agency.sock" aria-label="The socket file it listens on" ${AS_TYPED}>
-                            <input v-else id="set-upstream" v-model.trim="m.upstream" :class="{changed: news.upstream, wrong: problems.upstream}" placeholder="127.0.0.1:7000" aria-label="The address it answers at" ${AS_TYPED}>
+                            <seg-choice :model-value="way_on('socket')" :class="{changed: (way_on('socket') !== (model.socket !== ''))}" :options="[{value: false, label: 'Address'}, {value: true, label: 'Socket'}]" label="Upstream" @update:model-value="way_set('socket', $event)"/>
+                            <input v-if="way_on('socket')" id="set-socket" v-model.trim="m.socket" :class="{changed: news.socket, wrong: problems.socket}" placeholder="~/agency.sock" aria-label="Socket" ${AS_TYPED}>
+                            <input v-else id="set-upstream" v-model.trim="m.upstream" :class="{changed: news.upstream, wrong: problems.upstream}" placeholder="127.0.0.1:7000" aria-label="Address" ${AS_TYPED}>
                         </div>
                         <p v-if="(problems.socket || problems.upstream)" class="bad">{{ problems.socket || problems.upstream }}</p>
                     </div>
                 </template>
                 <template v-if="(m.type === 'files')">
-                    <label for="set-folder" title="Its files, served as they are: index.html for any page the app asks for that is no file. A folder written here is read from the config's own">Folder</label>
-                    <input id="set-folder" v-model.trim="m.folder" :class="{changed: news.folder}" :placeholder="('apps/' + m.name + ', kept by serviceman')" ${AS_TYPED}>
+                    <label for="set-folder" title="Unknown paths get index.html">Folder</label>
+                    <input id="set-folder" v-model.trim="m.folder" :class="{changed: news.folder}" :placeholder="('apps/' + m.name)" ${AS_TYPED}>
                 </template>
                 <template v-if="['docker', 'shell'].includes(m.type)">
-                    <label for="set-port" :title="((m.type === 'docker') ? 'The port the program listens on inside the container' : 'Only when it serves HTTP. With none, it starts with serviceman and stays up')">Port</label>
+                    <label for="set-port" :title="((m.type === 'docker') ? 'Container port' : 'HTTP only. Empty: always on')">Port</label>
                     <div>
                         <div class="line">
                             <input id="set-port" v-model.trim="m.port" :class="{changed: news.port, wrong: problems.port}" :placeholder="((m.type === 'docker') ? '80' : 'none')" class="short" inputmode="numeric" ${AS_TYPED}>
-                            <button v-if="((m.type === 'docker') && (detected_port !== null) && (m.port !== String(detected_port)))" type="button" @click="m.port = String(detected_port)">{{ detected_port }}, from the image</button>
+                            <template v-if="((m.type === 'docker') && (detected_port !== null) && (m.port !== String(detected_port)))">
+                                <span class="muted">Image: {{ detected_port }}</span>
+                                <button type="button" @click="m.port = String(detected_port)">Use</button>
+                            </template>
                         </div>
                         <p v-if="problems.port" class="bad">{{ problems.port }}</p>
                     </div>
                 </template>
                 <template v-if="(m.type === 'external')">
-                    <label for="set-place" title="Where it runs already. A machine of yours is reached through its link: nothing is opened on it">Machine</label>
+                    <label for="set-place">Machine</label>
                     <div>
                         <select id="set-place" v-model="m.places[0].text" :class="{changed: news.places, wrong: problems.places}">
-                            <option value="">this host, where serviceman runs</option>
+                            <option value="">serviceman host</option>
                             <option v-for="item of places_with(m.places[0], remote_options)" :key="item.value" :value="item.value">{{ item.label }}</option>
                         </select>
                         <p v-if="problems.places" class="bad">{{ problems.places }}</p>
                     </div>
                 </template>
                 <template v-if="['docker', 'shell'].includes(m.type)">
-                    <label title="The first one that is online runs it. A #tag is every machine carrying it">{{ (m.places.length > 1) ? 'Machines' : 'Machine' }}</label>
+                    <label title="Runs on the first online. #tag: any machine with the tag">{{ (m.places.length > 1) ? 'Machines' : 'Machine' }}</label>
                     <div>
                         <div v-for="(row, i) of m.places" :key="row.key" class="line">
-                            <span v-if="(m.places.length > 1)" class="muted step">{{ (i === 0) ? 'first' : 'then' }}</span>
-                            <select v-model="row.text" :class="{changed: news.places, wrong: problems.places}" aria-label="The machine it runs on" @change="image_change">
+                            <span v-if="(m.places.length > 1)" class="muted step">{{ i + 1 }}</span>
+                            <select v-model="row.text" :class="{changed: news.places, wrong: problems.places}" aria-label="Machine" @change="image_change">
                                 <option v-for="item of places_with(row, places)" :key="item.value" :value="item.value">{{ item.label }}</option>
                             </select>
-                            <button v-if="(m.places.length > 1)" type="button" class="x" title="Take this machine away" aria-label="Take this machine away" @click="row_drop(m.places, row)">×</button>
+                            <button v-if="(m.places.length > 1)" type="button" class="x" title="Remove" aria-label="Remove" @click="row_drop(m.places, row)">×</button>
                         </div>
-                        <button v-if="((places.length > 1) && (more.runs || (m.places.length > 1)))" type="button" class="add" @click="row_add(m.places, {text: place_free})">${PLUS_ICON}one to fall back on</button>
-                        <p v-if="(places.length === 0)" class="bad">No machine yet: add one under Remotes.</p>
+                        <button v-if="((places.length > 1) && (more.runs || (m.places.length > 1)))" type="button" class="add" @click="row_add(m.places, {text: place_free})">${PLUS_ICON}fallback</button>
+                        <p v-if="(places.length === 0)" class="bad">No machines</p>
                         <p v-else-if="problems.places" class="bad">{{ problems.places }}</p>
-                        <p v-if="(move_there !== '')" class="svc-warn">Its files stay on {{ place_text(model.places[0].text) }}. <button type="button" class="link" @click="$emit('move', move_there)">Move it with its files…</button></p>
+                        <p v-if="(move_there !== '')" class="svc-warn">Files not moved <button type="button" class="link" @click="$emit('move', move_there)">Move…</button></p>
                     </div>
                 </template>
 
                 <template v-if="(['docker', 'shell'].includes(m.type) && is_shown('runs', 'redirect'))">
-                    <label for="set-redirect" title="Once it answers, visitors are sent there: for an app whose cookie or OAuth callback belongs to an address of its own">Hands over to</label>
+                    <label for="set-redirect" title="For apps whose OAuth callback or cookie needs their own address">Redirect</label>
                     <input id="set-redirect" v-model.trim="m.redirect" :class="{changed: news.redirect}" placeholder="none" inputmode="url" ${AS_TYPED}>
                 </template>
                 <template v-if="(more.runs && (redir !== null) && (redir !== undefined))">
-                    <label title="Kept by serviceman for this service, for the rules that accept localhost and nothing else">Callback</label>
+                    <label title="OAuth callback on localhost">Callback</label>
                     <snip :text="('http://localhost:' + port + redir + '/')"/>
                 </template>
                 <template v-if="((m.type === 'docker') && (m.compose === false))">
                     <template v-if="is_shown('runs', 'prepull')">
-                        <label>Fetched</label>
-                        <seg-choice v-model="m.prepull" :class="{changed: news.prepull}" :options="[{value: true, label: 'before the first visit'}, {value: false, label: 'at the first visit'}]" label="Fetched"/>
+                        <label>Pre-pull</label>
+                        <seg-choice v-model="m.prepull" :class="{changed: news.prepull}" :options="[{value: true, label: 'On'}, {value: false, label: 'Off'}]" label="Pre-pull"/>
                     </template>
                     <template v-if="is_shown('runs', 'network')">
                         <label for="set-network">Network</label>
-                        <input id="set-network" v-model.trim="m.network" :class="{changed: news.network}" placeholder="docker's own" ${AS_TYPED}>
+                        <input id="set-network" v-model.trim="m.network" :class="{changed: news.network}" placeholder="default" ${AS_TYPED}>
                     </template>
                     <template v-if="is_shown('runs', 'init')">
-                        <label title="With docker's init as pid 1 a stop takes a moment, not the whole timeout. An image built on s6-overlay must be pid 1 itself">Pid 1</label>
-                        <seg-choice v-model="m.init" :class="{changed: news.init}" :options="[{value: true, label: 'docker\\'s init'}, {value: false, label: 'the image itself'}]" label="Pid 1"/>
+                        <label title="Faster stop. Off for s6-overlay images">Init</label>
+                        <seg-choice v-model="m.init" :class="{changed: news.init}" :options="[{value: true, label: 'Docker'}, {value: false, label: 'Image'}]" label="Init"/>
                     </template>
                 </template>
                 <template v-if="(m.type === 'shell')">
                     <template v-if="(way_on('image') && is_shown('runs', 'user'))">
-                        <label for="set-user" title="The user inside the container">User</label>
-                        <input id="set-user" v-model.trim="m.user" :class="{changed: news.user}" placeholder="the image's own" ${AS_TYPED}>
+                        <label for="set-user">User</label>
+                        <input id="set-user" v-model.trim="m.user" :class="{changed: news.user}" placeholder="default" ${AS_TYPED}>
                     </template>
                     <template v-if="(more.runs && (way_on('image') === false))">
-                        <label for="set-user" title="The user its machine's agent runs as: a program runs as it">User</label>
-                        <input id="set-user" :value="run_user" readonly placeholder="the agent's own">
+                        <label for="set-user">User</label>
+                        <input id="set-user" :value="run_user" readonly placeholder="agent user">
                     </template>
                     <template v-if="(way_on('image') && is_shown('runs', 'devices'))">
-                        <label title="Virtualization, for an emulator in it; the video card, for what computes on one">Device</label>
+                        <label title="KVM: emulators. GPU: compute">Device</label>
                         <div>
                             <label class="check wide"><input v-model="m.devices" type="checkbox" value="/dev/kvm"> /dev/kvm</label>
                             <p v-if="(kvm_trouble !== '')" class="bad">{{ kvm_trouble }}</p>
-                            <label class="check wide"><input v-model="m.devices" type="checkbox" value="gpu"> the video card, where there is one</label>
+                            <label class="check wide"><input v-model="m.devices" type="checkbox" value="gpu"> GPU</label>
                             <p v-if="(card_note !== '')" class="muted">{{ card_note }}</p>
                         </div>
                     </template>
@@ -449,20 +417,20 @@ const SETTINGS = `
                         <input id="set-install" v-model.trim="m.install" :class="{changed: news.install}" placeholder="none" ${AS_TYPED}>
                     </template>
                     <template v-if="is_shown('runs', 'update')">
-                        <label for="set-update" title="Run in the folder once the install line has changed. With none, the install line runs again">Update</label>
+                        <label for="set-update" title="Runs when Install changes. Empty: Install runs again">Update</label>
                         <input id="set-update" v-model.trim="m.update" :class="{changed: news.update}" placeholder="none" ${AS_TYPED}>
                     </template>
                     <template v-if="is_shown('runs', 'stop')">
-                        <label for="set-stop" title="Run before the program is stopped, for any reason">Before stop</label>
+                        <label for="set-stop">Before stop</label>
                         <input id="set-stop" v-model.trim="m.stop" :class="{changed: news.stop}" placeholder="none" ${AS_TYPED}>
                     </template>
                     <template v-if="is_shown('runs', 'uninstall')">
-                        <label for="set-uninstall" title="Run once the service is removed and stopped, for what it made elsewhere: a database, a registration">Uninstall</label>
+                        <label for="set-uninstall" title="Runs on Remove">Uninstall</label>
                         <input id="set-uninstall" v-model.trim="m.uninstall" :class="{changed: news.uninstall}" placeholder="none" ${AS_TYPED}>
                     </template>
                 </template>
                 <template v-if="(more.runs || kind_changing)">
-                    <label for="set-type" title="A new kind keeps the name and the addresses">Kind</label>
+                    <label for="set-type" title="Keeps name and addresses">Type</label>
                     <select id="set-type" v-model="m.type" :class="{changed: news.type}">
                         <option v-for="item of kind_options" :key="item.value" :value="item.value">{{ item.label }}</option>
                     </select>
@@ -470,17 +438,17 @@ const SETTINGS = `
             </div>
 
             <div v-if="(id === 'policy')" class="svc-set-grid">
-                <label>Starts</label>
-                <seg-choice :model-value="starts_now" :class="{changed: (starts_now !== starts_saved)}" :options="start_options" label="Starts" @update:model-value="m.start = $event"/>
-                <label>Sleeps after</label>
+                <label>Start</label>
+                <seg-choice :model-value="starts_now" :class="{changed: (starts_now !== starts_saved)}" :options="start_options" label="Start" @update:model-value="m.start = $event"/>
+                <label>Sleep after</label>
                 <div class="line">
-                    <seg-choice :model-value="sleeps_now" :class="{changed: (news.stop_after_idle || news.never_stop)}" :options="sleep_options" label="Sleeps after" @update:model-value="sleep_set"/>
+                    <seg-choice :model-value="sleeps_now" :class="{changed: (news.stop_after_idle || news.never_stop)}" :options="sleep_options" label="Sleep after" @update:model-value="sleep_set"/>
                     <duration v-if="(more.policy && (sleeps_now !== 'never'))" v-model="m.stop_after_idle" :class="{changed: news.stop_after_idle}" :placeholder="given.stop_after_idle"/>
                 </div>
-                <label>Restarts</label>
-                <seg-choice v-model="m.restart" :class="{changed: news.restart}" :options="RESTART_OPTIONS" label="Restarts"/>
+                <label>Restart</label>
+                <seg-choice v-model="m.restart" :class="{changed: news.restart}" :options="RESTART_OPTIONS" label="Restart"/>
                 <template v-if="is_shown('policy', 'start_tries')">
-                    <label for="set-tries" title="Failed starts in a row before serviceman stops trying">Tries</label>
+                    <label for="set-tries" title="Failed starts in a row">Max retries</label>
                     <input id="set-tries" v-model.trim="m.start_tries" :class="{changed: news.start_tries}" :placeholder="given.start_tries" class="short" inputmode="numeric" ${AS_TYPED}>
                 </template>
                 <template v-if="is_shown('policy', 'start_timeout')">
@@ -494,7 +462,7 @@ const SETTINGS = `
                 <template v-if="(is_shown('policy', 'request_timeout') || is_shown('policy', 'never_request_timeout'))">
                     <label>Request timeout</label>
                     <div class="line">
-                        <seg-choice v-model="m.never_request_timeout" :class="{changed: news.never_request_timeout}" :options="[{value: false, label: 'after'}, {value: true, label: 'never'}]" label="Request timeout"/>
+                        <seg-choice v-model="m.never_request_timeout" :class="{changed: news.never_request_timeout}" :options="[{value: false, label: 'After'}, {value: true, label: 'Never'}]" label="Request timeout"/>
                         <duration v-if="(m.never_request_timeout === false)" v-model="m.request_timeout" :class="{changed: news.request_timeout}" :placeholder="given.request_timeout"/>
                     </div>
                 </template>
@@ -503,41 +471,41 @@ const SETTINGS = `
             <div v-if="((id === 'env') && ((m.env.length + m.env_kept.length + env_picked.length > 0) || (secrets_trouble !== '')))" class="svc-set-rows" :style="{'--name': (name_width + 'ch')}">
                 <!-- Those a call gave it: kept as its secrets are, so by name alone -->
                 <div v-for="row of m.env_kept" :key="row.key" class="line pair">
-                    <input :value="row.name" class="name-field" readonly :aria-label="(row.name + ', its name')" :title="(row.name + ': kept beside its secrets, not in the config, so its name stays')">
-                    <input v-model="row.value" :class="{changed: (row.value !== '')}" :placeholder="env_kept_says(row)" :aria-label="(row.name + ', a new value')" ${AS_TYPED}>
-                    <button type="button" class="x" title="Take this variable away" aria-label="Take this variable away" @click="row_drop(m.env_kept, row)">×</button>
+                    <input :value="row.name" class="name-field" readonly :aria-label="(row.name + ', name')" title="Cannot be renamed">
+                    <input v-model="row.value" :class="{changed: (row.value !== '')}" :placeholder="env_kept_says(row)" :aria-label="(row.name + ', new value')" ${AS_TYPED}>
+                    <button type="button" class="x" title="Remove" aria-label="Remove" @click="row_drop(m.env_kept, row)">×</button>
                 </div>
                 <div v-for="row of m.env" :key="row.key" :data-row="row.key" class="line pair">
-                    <input v-model.trim="row.name" class="name-field" :class="{changed: is_row_new('env', row), wrong: (env_said(row) !== '')}" placeholder="NAME" aria-label="Its name" ${AS_TYPED}>
-                    <input v-model.trim="row.value" :class="{changed: is_row_new('env', row)}" placeholder="value" aria-label="Its value" ${AS_TYPED}>
-                    <button type="button" class="x" title="Take this variable away" aria-label="Take this variable away" @click="row_drop(m.env, row)">×</button>
+                    <input v-model.trim="row.name" class="name-field" :class="{changed: is_row_new('env', row), wrong: (env_said(row) !== '')}" placeholder="NAME" aria-label="Name" ${AS_TYPED}>
+                    <input v-model.trim="row.value" :class="{changed: is_row_new('env', row)}" placeholder="value" aria-label="Value" ${AS_TYPED}>
+                    <button type="button" class="x" title="Remove" aria-label="Remove" @click="row_drop(m.env, row)">×</button>
                 </div>
                 <div v-for="name of env_picked" :key="('data-' + name)" class="line pair">
-                    <input :value="name" class="name-field" readonly :aria-label="(name + ', its name')">
-                    <input value="from its Data tab" readonly :aria-label="(name + ', where its value comes from')">
+                    <input :value="name" class="name-field" readonly :aria-label="(name + ', name')">
+                    <input value="see Data" readonly :aria-label="(name + ', value')">
                 </div>
                 <p v-if="problems.env" class="bad">{{ problems.env }}</p>
-                <p v-else-if="(secrets_trouble !== '')"><span class="bad">{{ secrets_trouble }}</span> <button type="button" class="link" @click="secrets_read">Try again</button></p>
+                <p v-else-if="(secrets_trouble !== '')"><span class="bad value-line">{{ secrets_trouble }}</span><button type="button" class="link" @click="secrets_read">Retry</button></p>
             </div>
 
             <div v-if="(id === 'address')" class="svc-set-grid">
-                <label title="A hostname, with a path if it shares one: tools.example.com/pdf. *.example.com is every name under it">{{ (m.hosts.length > 1) ? 'Addresses' : 'Address' }}</label>
+                <label title="host or host/path, *.example.com: wildcard">{{ (m.hosts.length > 1) ? 'Addresses' : 'Address' }}</label>
                 <div>
                     <div v-for="row of m.hosts" :key="row.key" :data-row="row.key" class="line">
-                        <input v-model.trim="row.text" :class="{changed: is_row_new('hosts', row), wrong: problems.hosts}" placeholder="app.example.com" aria-label="An address it answers at" inputmode="url" ${AS_TYPED}>
-                        <button v-if="(m.hosts.length > 1)" type="button" class="x" title="Take this address away" aria-label="Take this address away" @click="row_drop(m.hosts, row)">×</button>
+                        <input v-model.trim="row.text" :class="{changed: is_row_new('hosts', row), wrong: problems.hosts}" placeholder="app.example.com" aria-label="Address" inputmode="url" ${AS_TYPED}>
+                        <button v-if="(m.hosts.length > 1)" type="button" class="x" title="Remove" aria-label="Remove" @click="row_drop(m.hosts, row)">×</button>
                     </div>
                     <p v-if="problems.hosts" class="bad">{{ problems.hosts }}</p>
                 </div>
                 <template v-if="prefix_on">
-                    <label :title="('Whether ' + prefix_example.asked + ' arrives as ' + prefix_example.seen)">Its path</label>
+                    <label :title="(prefix_example.asked + ' → ' + prefix_example.seen)">Strip prefix</label>
                     <div>
-                        <seg-choice :model-value="m.strip_prefix" :class="{changed: news.strip_prefix}" :options="[{value: true, label: 'taken off'}, {value: false, label: 'left on'}]" label="Its path" @update:model-value="strip_set"/>
+                        <seg-choice :model-value="m.strip_prefix" :class="{changed: news.strip_prefix}" :options="[{value: true, label: 'Yes'}, {value: false, label: 'No'}]" label="Strip prefix" @update:model-value="strip_set"/>
                         <p v-if="(m.strip_prefix === false)" class="svc-warn">Most apps answer 404 to {{ prefix_example.asked }}</p>
                     </div>
                 </template>
-                <label title="Behind a wall every visitor signs in first, at every address it has">Sign-in</label>
-                <wall-select v-model="m.auth" :class="{changed: news.auth}" :walls="(walls || [])" :none="((wall_default === '') ? 'none' : ('as every app: behind ' + wall_default))" :self="m.name" @create="$emit('walls')"/>
+                <label>Auth</label>
+                <wall-select v-model="m.auth" :class="{changed: news.auth}" :walls="(walls || [])" :none="((wall_default === '') ? 'None' : ('Default: ' + wall_default))" :self="m.name" @create="$emit('walls')"/>
             </div>
 
             <div v-if="(id === 'name')" class="svc-set-grid">
@@ -546,49 +514,49 @@ const SETTINGS = `
                     <input id="set-name" v-model.trim="m.name" :class="{changed: news.name, wrong: problems.name}" ${AS_TYPED}>
                     <p v-if="problems.name" class="bad">{{ problems.name }}</p>
                 </div>
-                <label for="set-title" title="Shown on the pages beside its name">Title</label>
+                <label for="set-title">Title</label>
                 <input id="set-title" v-model.trim="m.title" :class="{changed: news.title}" :placeholder="m.name" spellcheck="false" autocomplete="off">
             </div>
 
             <div v-if="((id === 'scale') && (scaling_on || more.scale || is_shown('scale', 'concurrency')))" class="svc-set-grid">
                 <template v-if="scaling_on">
-                    <label>Between</label>
+                    <label>Min–max</label>
                     <div class="line">
-                        <input v-model.trim="m.min" class="tiny" :class="{changed: news.min}" placeholder="0" inputmode="numeric" aria-label="The fewest copies" ${AS_TYPED}>
-                        <span class="muted">and</span>
-                        <input v-model.trim="m.max" class="tiny" :class="{changed: news.max}" placeholder="1" inputmode="numeric" aria-label="The most copies" ${AS_TYPED}>
+                        <input v-model.trim="m.min" class="tiny" :class="{changed: news.min}" placeholder="0" inputmode="numeric" aria-label="Min" ${AS_TYPED}>
+                        <span class="muted">–</span>
+                        <input v-model.trim="m.max" class="tiny" :class="{changed: news.max}" placeholder="1" inputmode="numeric" aria-label="Max" ${AS_TYPED}>
                     </div>
                 </template>
-                <label for="set-concurrency" :title="pool_words">Each takes</label>
+                <label for="set-concurrency" :title="pool_words">Concurrency</label>
                 <div class="line">
-                    <input id="set-concurrency" v-model.trim="m.concurrency" class="short" :class="{changed: news.concurrency}" placeholder="any" inputmode="numeric" ${AS_TYPED}>
-                    <span class="muted">requests at once</span>
+                    <input id="set-concurrency" v-model.trim="m.concurrency" class="short" :class="{changed: news.concurrency}" placeholder="no limit" inputmode="numeric" ${AS_TYPED}>
+                    <span class="muted">requests</span>
                 </div>
                 <template v-if="(scaling_on && (is_shown('scale', 'warmup_queue') || is_shown('scale', 'warmup_wait')))">
-                    <label>Warms up when</label>
+                    <label>Scale up at</label>
                     <div class="line">
-                        <input v-model.trim="m.warmup_queue" class="tiny" :class="{changed: news.warmup_queue}" placeholder="1" inputmode="numeric" aria-label="How many wait" ${AS_TYPED}>
-                        <span class="muted">wait, or one waits</span>
+                        <input v-model.trim="m.warmup_queue" class="tiny" :class="{changed: news.warmup_queue}" placeholder="1" inputmode="numeric" aria-label="Queued requests" ${AS_TYPED}>
+                        <span class="muted">queued, or one for</span>
                         <duration v-model="m.warmup_wait" :class="{changed: news.warmup_wait}" placeholder="2s"/>
                     </div>
                 </template>
                 <template v-if="(scaling_on && is_shown('scale', 'scale_down_after'))">
-                    <label>Shrinks after</label>
+                    <label>Scale down after</label>
                     <duration v-model="m.scale_down_after" :class="{changed: news.scale_down_after}" placeholder="2m"/>
                 </template>
                 <template v-if="(scaling_on && is_shown('scale', 'autoscale'))">
-                    <label title="It grows and shrinks with how busy it is: the work over what the copies take at once, which needs a number under Each takes">Follows the load</label>
-                    <seg-choice v-model="m.autoscale" :class="{changed: news.autoscale}" :options="[{value: false, label: 'no'}, {value: true, label: 'yes', disabled: (m.concurrency === ''), title: ((m.concurrency === '') ? 'It needs a number under Each takes' : undefined)}]" label="Follows the load"/>
+                    <label title="By load. Needs Concurrency">Autoscale</label>
+                    <seg-choice v-model="m.autoscale" :class="{changed: news.autoscale}" :options="[{value: false, label: 'Off'}, {value: true, label: 'On', disabled: (m.concurrency === ''), title: ((m.concurrency === '') ? 'Needs Concurrency' : undefined)}]" label="Autoscale"/>
                     <template v-if="m.autoscale">
-                        <label>Another copy</label>
+                        <label>Scale up</label>
                         <div class="line">
-                            <span class="muted">over</span> <input v-model.trim="busy_up_percent" placeholder="70" class="tiny" inputmode="numeric" aria-label="How busy, in percent" ${AS_TYPED}> <span class="muted">% busy for</span> <duration v-model="m.up_for" :class="{changed: news.up_for}" placeholder="10s"/>
+                            <span class="muted">over</span> <input v-model.trim="busy_up_percent" placeholder="70" class="tiny" inputmode="numeric" aria-label="Scale up over, percent" ${AS_TYPED}> <span class="muted">% for</span> <duration v-model="m.up_for" :class="{changed: news.up_for}" placeholder="10s"/>
                         </div>
-                        <label>One fewer</label>
+                        <label>Scale down</label>
                         <div class="line">
-                            <span class="muted">under</span> <input v-model.trim="busy_down_percent" placeholder="20" class="tiny" inputmode="numeric" aria-label="How idle, in percent" ${AS_TYPED}> <span class="muted">% busy for</span> <duration v-model="m.down_for" :class="{changed: news.down_for}" placeholder="2m"/>
+                            <span class="muted">under</span> <input v-model.trim="busy_down_percent" placeholder="20" class="tiny" inputmode="numeric" aria-label="Scale down under, percent" ${AS_TYPED}> <span class="muted">% for</span> <duration v-model="m.down_for" :class="{changed: news.down_for}" placeholder="2m"/>
                         </div>
-                        <label>Then waits</label>
+                        <label>Cooldown</label>
                         <duration v-model="m.cool_down" :class="{changed: news.cool_down}" placeholder="1m"/>
                     </template>
                 </template>
@@ -596,31 +564,32 @@ const SETTINGS = `
 
             <div v-if="((id === 'keep') && ((m.volumes.length + m.secrets.length > 0) || ((m.type === 'shell') && (secrets_trouble !== ''))))" class="svc-set-grid">
                 <template v-if="(m.volumes.length > 0)">
-                    <label>{{ (m.volumes.length > 1) ? 'Paths' : 'Path' }}</label>
+                    <label>{{ (m.volumes.length > 1) ? 'Volumes' : 'Volume' }}</label>
                     <div>
                         <div v-for="row of m.volumes" :key="row.key" :data-row="row.key" class="line">
-                            <input v-model.trim="row.target" :class="{changed: is_row_new('volumes', row)}" placeholder="/app/data" aria-label="A path that is kept" ${AS_TYPED}>
-                            <span v-if="(row.source !== '')" class="muted">{{ row.source }}{{ (row.readonly ? ' · read only' : '') }}</span>
-                            <button type="button" class="x" title="Take this path away" aria-label="Take this path away" @click="row_drop(m.volumes, row)">×</button>
+                            <input v-model.trim="row.target" :class="{changed: is_row_new('volumes', row)}" placeholder="/app/data" aria-label="Path" ${AS_TYPED}>
+                            <span v-if="(row.source !== '')" class="muted">{{ row.source }}</span>
+                            <span v-if="row.readonly" class="tag">read-only</span>
+                            <button type="button" class="x" title="Remove" aria-label="Remove" @click="row_drop(m.volumes, row)">×</button>
                         </div>
-                        <p v-if="(in_container === false)" class="bad">Not kept: a path is kept only in a docker image</p>
+                        <p v-if="(in_container === false)" class="bad">Not kept: volumes need an image</p>
                     </div>
                 </template>
                 <template v-if="((m.type === 'shell') && ((m.secrets.length > 0) || (secrets_trouble !== '')))">
                     <label>{{ (m.secrets.length > 1) ? 'Secrets' : 'Secret' }}</label>
                     <div>
                         <div v-for="row of m.secrets" :key="row.key" :data-row="row.key" class="line pair">
-                            <input v-if="row.kept" :value="row.name" class="name-field" readonly :aria-label="(row.name + ', its name')" :title="(row.name + ': its value is kept under this name, so it stays')">
-                            <input v-else v-model.trim="row.name" class="name-field" :class="{changed: is_row_new('secrets', row), wrong: (secret_said(row).name !== '')}" placeholder="credentials" aria-label="Its name" ${AS_TYPED}>
-                            <input v-if="(row.copy_from === '')" v-model="row.value" :class="{changed: is_row_new('secrets', row), wrong: (secret_said(row).value !== '')}" :placeholder="(row.kept ? env_kept_says(row) : 'value')" aria-label="Its value" ${AS_TYPED}>
-                            <select v-if="((library.length > 0) && (row.value === ''))" v-model="row.copy_from" aria-label="Copy it from the library">
-                                <option value="">or a copy of…</option>
+                            <input v-if="row.kept" :value="row.name" class="name-field" readonly :aria-label="(row.name + ', name')" title="Cannot be renamed">
+                            <input v-else v-model.trim="row.name" class="name-field" :class="{changed: is_row_new('secrets', row), wrong: (secret_said(row).name !== '')}" placeholder="credentials" aria-label="Name" ${AS_TYPED}>
+                            <input v-if="(row.copy_from === '')" v-model="row.value" :class="{changed: is_row_new('secrets', row), wrong: (secret_said(row).value !== '')}" :placeholder="(row.kept ? env_kept_says(row) : 'value')" aria-label="Value" ${AS_TYPED}>
+                            <select v-if="((library.length > 0) && (row.value === ''))" v-model="row.copy_from" aria-label="Copy from the library">
+                                <option value="">Copy from…</option>
                                 <option v-for="item of library_options" :key="item.value" :value="item.value">{{ item.label }}</option>
                             </select>
-                            <button type="button" class="x" title="Take this secret away" aria-label="Take this secret away" @click="row_drop(m.secrets, row)">×</button>
+                            <button type="button" class="x" title="Remove" aria-label="Remove" @click="row_drop(m.secrets, row)">×</button>
                         </div>
                         <p v-if="problems.secrets" class="bad">{{ problems.secrets }}</p>
-                        <p v-else-if="(secrets_trouble !== '')"><span class="bad">{{ secrets_trouble }}</span> <button type="button" class="link" @click="secrets_read">Try again</button></p>
+                        <p v-else-if="(secrets_trouble !== '')"><span class="bad value-line">{{ secrets_trouble }}</span><button type="button" class="link" @click="secrets_read">Retry</button></p>
                     </div>
                 </template>
             </div>
@@ -628,42 +597,42 @@ const SETTINGS = `
             <div v-if="((id === 'ports') && (m.brought.targets.length + m.brought.kept.length > 0))" class="svc-set-rows">
                 <div v-for="(row, i) of m.brought.targets" :key="row.key" :data-row="row.key" class="svc-set-target">
                     <div class="line">
-                        <select v-model="row.remote" :class="{wrong: (brought_says.targets[i].bad && (row.remote === ''))}" aria-label="The machine it is brought to">
-                            <option value="">a machine…</option>
+                        <select v-model="row.remote" :class="{wrong: (brought_says.targets[i].bad && (row.remote === ''))}" aria-label="Machine">
+                            <option value="">Select machine…</option>
                             <option v-for="item of target_options" :key="((item.value === null) ? 'here' : ('remote-' + item.value))" :value="item.value">{{ item.label }}</option>
                         </select>
-                        <button type="button" class="x" title="Bring it to this machine no more" aria-label="Bring it to this machine no more" @click="row_drop(m.brought.targets, row)">×</button>
+                        <button type="button" class="x" title="Remove" aria-label="Remove" @click="row_drop(m.brought.targets, row)">×</button>
                     </div>
                     <div class="line">
-                        <seg-choice v-model="row.kind" :options="[{value: 'socket', label: 'socket file'}, {value: 'port', label: 'port'}]" label="What it is there"/>
-                        <input v-if="(row.kind === 'socket')" v-model.trim="row.socket" :class="{wrong: (brought_says.targets[i].bad && (row.remote !== ''))}" :placeholder="brought_says.targets[i].socket" :title="brought_says.targets[i].text" aria-label="The socket file there" ${AS_TYPED}>
-                        <input v-else v-model.trim="row.port" class="short" :class="{wrong: (brought_says.targets[i].bad && (row.remote !== ''))}" :placeholder="brought_says.targets[i].port" :title="brought_says.targets[i].text" inputmode="numeric" aria-label="The port there" ${AS_TYPED}>
+                        <seg-choice v-model="row.kind" :options="[{value: 'socket', label: 'Socket'}, {value: 'port', label: 'Port'}]" label="Socket or port"/>
+                        <input v-if="(row.kind === 'socket')" v-model.trim="row.socket" :class="{wrong: (brought_says.targets[i].bad && (row.remote !== ''))}" :placeholder="brought_says.targets[i].socket" :title="brought_says.targets[i].text" aria-label="Socket" ${AS_TYPED}>
+                        <input v-else v-model.trim="row.port" class="short" :class="{wrong: (brought_says.targets[i].bad && (row.remote !== ''))}" :placeholder="brought_says.targets[i].port" :title="brought_says.targets[i].text" inputmode="numeric" aria-label="Port" ${AS_TYPED}>
                     </div>
                     <p v-if="brought_says.targets[i].bad" class="bad">{{ brought_says.targets[i].text }}</p>
                     <p v-if="(brought_says.targets[i].away !== '')" class="svc-warn">{{ brought_says.targets[i].away }}</p>
                 </div>
                 <div v-if="((m.brought.targets.length > 0) && brought_port_asked)" class="line">
-                    <label for="set-brought">Its port</label>
+                    <label for="set-brought">Port</label>
                     <input id="set-brought" v-model.trim="m.brought.port" class="short" :class="{changed: news.brought, wrong: brought_says.port.bad}" :placeholder="brought_says.port.placeholder" inputmode="numeric" ${AS_TYPED}>
                 </div>
                 <p v-if="((m.brought.targets.length > 0) && brought_says.port.bad)" class="bad">{{ brought_says.port.text }}</p>
                 <div v-for="item of m.brought.kept" :key="item.label" class="line">
-                    <input :value="item.label" readonly aria-label="A forward written by hand" title="Written by hand: it is changed on Forwards">
+                    <input :value="item.label" readonly aria-label="Forward" title="Edit on Forwards">
                 </div>
-                <p v-if="brought_sleeps" class="svc-warn">It sleeps when idle, and a connection there does not wake it. <button type="button" class="link" @click="m.start = 'always'">Keep it up</button></p>
+                <p v-if="brought_sleeps" class="svc-warn">On demand: a connection does not start it <button type="button" class="link" @click="m.start = 'always'">Always on</button></p>
             </div>
         </section>
         </template>
         <section v-if="(side.key === 'rest')" id="svc-remove" class="card svc-set-card">
             <div class="svc-set-head">
-                <b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Remove {{ model.name }}</span></b>
+                <b><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Remove</span></b>
                 <span v-if="(removing === false)" class="svc-set-acts"><button type="button" class="danger" :title="remove_says.idle" @click="remove_ask">Remove…</button></span>
             </div>
             <div v-if="removing" class="svc-set-rows">
                 <p class="svc-warn">{{ remove_says.asked }}</p>
                 <div class="line">
                     <button type="button" class="danger" :disabled="busy" @click="remove">{{ remove_says.yes }}</button>
-                    <button type="button" @click="removing = false">Keep it</button>
+                    <button type="button" @click="removing = false">Cancel</button>
                 </div>
             </div>
         </section>
@@ -671,12 +640,12 @@ const SETTINGS = `
     </div>
     <changes-bar :changes="foot_changes" :saving="(saving !== '')" :saved="saved_says" :note="foot_says" :bad="bad" :warns="save_way.warns">
         <button type="button" :disabled="(saving !== '')" @click="cancel">Cancel</button>
-        <button v-if="save_way.restart" type="button" :title="save_way.says" :disabled="(saving !== '')" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'saving…' : 'Save, restart later' }}</button>
-        <button v-if="save_way.restart" type="button" class="primary" :disabled="(saving !== '')" @click="save(true)"><span v-if="(saving === 'restart')" class="spin"/>{{ (saving === 'restart') ? 'saving…' : 'Save and restart' }}</button>
-        <button v-else type="button" class="primary" :title="save_way.says" :disabled="(saving !== '')" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'saving…' : 'Save' }}</button>
+        <button v-if="save_way.restart" type="button" :title="save_way.says" :disabled="(saving !== '')" data-words="Save Saving…" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'Saving…' : 'Save' }}</button>
+        <button v-if="save_way.restart" type="button" class="primary" :disabled="(saving !== '')" data-words="Save&nbsp;and&nbsp;restart Saving…" @click="save(true)"><span v-if="(saving === 'restart')" class="spin"/>{{ (saving === 'restart') ? 'Saving…' : 'Save and restart' }}</button>
+        <button v-else type="button" class="primary" :title="save_way.says" :disabled="(saving !== '')" data-words="Save Saving…" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'Saving…' : 'Save' }}</button>
     </changes-bar>
 </div>
-<p v-else-if="(creating === false)" class="muted under-reading"><span class="spin"/>reading…</p>
+<p v-else-if="(creating === false)" class="muted under-reading"><span class="spin"/>Loading…</p>
 `;
 
 // One service: made in a column of cards, the ones it cannot do without open, the rest closed on
@@ -690,7 +659,7 @@ const service_form = {
          settings, from Review, is the whole form -->
     <step-frame v-if="(creating && simple)" :title="heading" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('close')" @create="create">
         <template #what>
-            <div class="kind-tiles" role="radiogroup" aria-label="What it runs">
+            <div class="kind-tiles" role="radiogroup" aria-label="Type">
                 <button v-for="item of what_items" :key="item.key" type="button" role="radio" class="kind-tile" :class="{on: (item.key === what)}" :title="item.says" :aria-checked="(item.key === what)" @click="what_pick(item.key)">
                     <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="item.icon"/></span>
                     <b>{{ item.name }}</b>
@@ -702,39 +671,34 @@ const service_form = {
             <div class="sf-fields" :class="{dropping: drop_over}" @dragover.prevent="drop_over = (what === 'app')" @dragleave="drop_over = false" @drop.prevent="app_dropped">
                 <div v-if="(what === 'docker')" class="sf-field">
                     <label for="sf-image">Image</label>
-                    <input id="sf-image" ref="image" v-model.trim="m.image" class="sf-mono" placeholder="grafana/grafana:latest" spellcheck="false" @input="image_input" @change="image_change">
-                    <p v-if="(detected_port !== null)" class="sf-hint ok">✓ It listens on port {{ detected_port }}, as the image says</p>
+                    <input id="sf-image" ref="image" v-model.trim="m.image" class="sf-mono" placeholder="grafana/grafana:latest or docker run …" spellcheck="false" @input="image_input" @change="image_change">
                 </div>
                 <div v-else-if="(what === 'app')" class="sf-field">
-                    <span class="sf-label">Its folder</span>
+                    <span class="sf-label">Folder</span>
                     <div class="line">
-                        <button ref="pick" type="button" :class="{wrong: problems.cwd}" @click="$refs.folder.click()">A folder…</button>
-                        <button type="button" :class="{wrong: problems.cwd}" @click="$refs.zip.click()">A .zip…</button>
+                        <button ref="pick" type="button" :class="{wrong: problems.cwd}" @click="$refs.folder.click()">Folder…</button>
+                        <button type="button" :class="{wrong: problems.cwd}" @click="$refs.zip.click()">Zip…</button>
+                        <span class="muted">or drop</span>
                         <input ref="folder" type="file" webkitdirectory hidden @change="app_picked">
                         <input ref="zip" type="file" accept=".zip,application/zip" hidden @change="app_picked">
                     </div>
-                    <p v-if="(app_files !== null)"><code>{{ app_files.label }}</code> <span v-if="(app_files.files > 0)" class="muted">— {{ app_files.files === 1 ? 'one file' : app_files.files + ' files' }}, {{ size_text(app_files.size) }}</span></p>
+                    <p v-if="(app_files !== null)"><code>{{ app_files.label }}</code> <span v-if="(app_files.files > 0)" class="muted">{{ app_files.files === 1 ? '1 file' : app_files.files + ' files' }}, {{ size_text(app_files.size) }}</span></p>
                     <p v-if="problems.cwd" class="sf-hint bad">{{ problems.cwd }}</p>
-                    <p v-else-if="(app_files === null)" class="sf-hint">Picked, or dropped here.</p>
-                    <p v-else-if="(app_files.compose !== null)" class="sf-hint">{{ app_steps }}, port {{ app_files.compose_port }} inside, as it publishes it.</p>
-                    <p v-else class="sf-hint">{{ app_steps }}, on port {{ app_port }} as <code>PORT</code>.</p>
                 </div>
                 <div v-else-if="(what === 'program')" class="sf-field">
                     <label for="sf-command">Command</label>
                     <input id="sf-command" ref="command" v-model="m.command" class="sf-mono" placeholder="node server.js" :class="{wrong: problems.command}" spellcheck="false">
                     <p v-if="problems.command" class="sf-hint bad">{{ problems.command }}</p>
-                    <p v-else class="sf-hint">It reads <code>PORT</code> for the port inside.</p>
                 </div>
                 <div v-else-if="(what === 'files')" class="sf-field">
                     <label for="sf-folder">Folder</label>
                     <input id="sf-folder" ref="folder_path" v-model.trim="m.folder" class="sf-mono" placeholder="sites/docs" spellcheck="false">
-                    <p class="sf-hint">from the config's folder, or from <code>/</code></p>
                 </div>
                 <template v-else-if="(what === 'socket')">
                     <div class="sf-field">
-                        <label for="sf-socket-place">It is on</label>
+                        <label for="sf-socket-place">Machine</label>
                         <select id="sf-socket-place" v-model="m.places[0].text" :class="{wrong: problems.places}" @change="place_change">
-                            <option value="">serviceman's own {{ state_folder }}/ folder</option>
+                            <option value="">serviceman host</option>
                             <option v-for="item of places" :key="item.value" :value="item.value">{{ item.label }}</option>
                         </select>
                     </div>
@@ -742,44 +706,37 @@ const service_form = {
                         <label for="sf-socket">Socket</label>
                         <input id="sf-socket" v-model.trim="m.socket" class="sf-mono" :placeholder="socket_default" :class="{wrong: problems.socket}" spellcheck="false">
                         <p v-if="problems.socket" class="sf-hint bad">{{ problems.socket }}</p>
-                        <p v-else class="sf-hint">serviceman never starts or stops it</p>
                     </div>
                 </template>
                 <div v-else class="sf-field">
-                    <label for="sf-upstream">Answers at</label>
+                    <label for="sf-upstream">Upstream</label>
                     <input id="sf-upstream" ref="upstream" v-model.trim="m.upstream" class="sf-mono" placeholder="127.0.0.1:8081" :class="{wrong: problems.upstream}" spellcheck="false">
                     <p v-if="problems.upstream" class="sf-hint bad">{{ problems.upstream }}</p>
-                    <p v-else class="sf-hint">host:port</p>
                 </div>
                 <div :class="(((what === 'docker') || (what === 'program')) ? 'sf-row' : 'sf-fields')">
                     <div class="sf-field">
                         <label for="sf-name">Name</label>
                         <input id="sf-name" ref="short_name" v-model.trim="m.name" class="sf-mono" :placeholder="((easy_name === '') ? 'grafana' : easy_name)" :class="{wrong: problems.name}" spellcheck="false">
                         <p v-if="problems.name" class="sf-hint bad">{{ problems.name }}</p>
-                        <p v-else-if="((m.name === '') && (easy_name !== ''))" class="sf-hint">Left empty, it is <code>{{ easy_name }}</code>; its address and folder are named after it.</p>
-                        <p v-else class="sf-hint">its address and folder are named after it</p>
                     </div>
                     <div v-if="((what === 'docker') || (what === 'program'))" class="sf-field">
-                        <label for="sf-port">Port inside</label>
+                        <label for="sf-port">Port</label>
                         <input id="sf-port" v-model.trim="m.port" :placeholder="((what === 'program') ? String(app_port) : ((detected_port === null) ? '80' : String(detected_port)))" :class="{wrong: problems.port}" spellcheck="false">
                         <p v-if="problems.port" class="sf-hint bad">{{ problems.port }}</p>
-                        <p v-else-if="((what === 'docker') && (detected_port !== null) && (m.port === String(detected_port)))" class="sf-hint">read from the image</p>
                     </div>
                 </div>
-                <p v-if="(what === 'docker')" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Or paste a whole <code>docker run …</code> line into Image: its ports, folders and variables are filled from it.</span></p>
             </div>
         </template>
         <template #machine>
-            <div class="machine-cards" role="radiogroup" aria-label="The machine it runs on">
+            <p v-if="(machine_cards.length === 0)" class="sf-hint warn">No machines</p>
+            <div class="machine-cards" role="radiogroup" aria-label="Machine">
                 <machine-tile v-for="item of machine_cards" :key="item.value" :item="item" :on="(item.value === m.places[0].text)" :disabled="item.disabled" :title="item.why" @click="machine_pick(item.value)"/>
                 <button type="button" class="machine-card mc-add" :class="{alone: (machine_cards.length === 0)}" @click="machine_add">
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    <b>Add a machine</b>
-                    <span class="muted">{{ (machine_cards.length === 0) ? 'Its agent is one line to run there; it dials in, and you come back here with it picked' : 'its agent dials in; you come back here with it picked' }}</span>
+                    <b>Add machine</b>
                 </button>
             </div>
             <p v-if="problems.places" class="sf-hint bad">{{ problems.places }}</p>
-            <p v-if="(machine_cards.length === 0)" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>No machine yet. A <b>folder of files</b> or an address that <b>already runs</b> needs none: <button type="button" class="link" @click="step_to('what')">change what it runs</button>.</span></p>
         </template>
         <template #address>
             <div class="sf-fields">
@@ -790,35 +747,34 @@ const service_form = {
                         <button v-if="(index > 0)" type="button" class="link" @click="m.hosts.splice(index, 1)">Remove</button>
                     </div>
                     <p v-if="problems.hosts" class="sf-hint bad">{{ problems.hosts }}</p>
-                    <p v-else-if="((easy_host !== '') && m.hosts.every(v => (v.text === '')))" class="sf-hint">Left empty, it is <code>{{ easy_host }}</code>, from its name.</p>
                 </div>
-                <button type="button" class="link sf-more" @click="m.hosts.push({key: Math.random(), text: ''})">+ another address</button>
-                <h3 class="sf-sub">Who may open it?</h3>
-                <div class="kind-tiles two" role="radiogroup" aria-label="Who may open it">
+                <button type="button" class="link sf-more" @click="m.hosts.push({key: Math.random(), text: ''})">+ address</button>
+                <h3 class="sf-sub">Auth</h3>
+                <div class="kind-tiles two" role="radiogroup" aria-label="Auth">
                     <button type="button" role="radio" class="kind-tile" :class="{on: (m.auth === '')}" :aria-checked="(m.auth === '')" @click="m.auth = ''">
                         <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>
-                        <b>{{ ((wall_default === '') ? 'Anyone' : 'As every app') }}</b><span class="muted">{{ ((wall_default === '') ? 'no sign-in; anyone who has the address' : ('behind ' + wall_default + ': only who signs in')) }}</span>
+                        <b v-if="(wall_default === '')">None</b><b v-else>Default</b><span class="muted">{{ wall_default || 'public' }}</span>
                     </button>
                     <button type="button" role="radio" class="kind-tile" :class="{on: (m.auth !== '')}" :aria-checked="(m.auth !== '')" :disabled="(walls_here.length === 0)" @click="signed_in_pick">
                         <span class="kt-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><circle cx="12" cy="10.5" r="2"/><path d="M12 12.5v3.5"/></svg></span>
-                        <b>Signed in</b><span class="muted">{{ (walls_here.length === 0) ? 'no wall yet' : ('behind ' + ((m.auth === '') ? walls_here[0].name : m.auth) + ': only who signs in') }}</span>
+                        <b>Required</b><span class="muted">{{ (walls_here.length === 0) ? 'no authwall' : ((m.auth === '') ? walls_here[0].name : m.auth) }}</span>
                     </button>
                 </div>
-                <wall-select v-if="((m.auth !== '') && (walls_here.length > 1))" v-model="m.auth" :walls="walls_here" none="anyone: no sign-in" :self="m.name" @create="$emit('walls')"/>
-                <p v-if="(walls_here.length === 0)" class="sf-hint">A sign-in needs a wall: <button type="button" class="link" @click="$emit('walls')">Authwall</button> sets one up.</p>
+                <wall-select v-if="((m.auth !== '') && (walls_here.length > 1))" v-model="m.auth" :walls="walls_here" none="None" :self="m.name" @create="$emit('walls')"/>
+                <button v-if="(walls_here.length === 0)" type="button" class="link sf-more" @click="$emit('walls')">+ authwall</button>
             </div>
         </template>
         <template #check>
-            <p v-if="refused !== ''" class="sf-failed" role="alert"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg><span><b>Not created: {{ refused }}</b><span>Nothing was written. Change what it says, and create again.</span></span></p>
+            <p v-if="refused !== ''" class="sf-failed" role="alert"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg><span><b>Create failed: {{ refused }}</b></span></p>
             <div class="check-rows">
                 <div v-for="row of check_rows" :key="row.key" class="check-row">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/>
-                    <span class="cr-text"><span :class="{mono: row.mono}">{{ row.text }}</span><span v-if="(row.sub !== '')" class="muted">{{ row.sub }}</span></span>
+                    <span class="cr-text"><span>{{ row.title }}</span><span class="muted">{{ row.text }}</span></span>
                     <button type="button" class="link" @click="step_to(row.step)">Change</button>
                 </div>
             </div>
             <template v-if="(rest_cards.length > 0)">
-                <h3 class="rest-title">The rest at their defaults <span class="muted">· change any, or leave it</span></h3>
+                <h3 class="rest-title">Defaults</h3>
                 <div class="rest-cards">
                     <div v-for="card of rest_cards" :key="card.id" class="rest-card">
                         <span class="muted"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="card.icon"/>{{ card.title }}</span>
@@ -829,14 +785,13 @@ const service_form = {
             </template>
         </template>
         <template #summary>
-            <p v-for="row of check_rows" :key="row.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span :class="{mono: row.mono}">{{ row.text }}</span></p>
-            <p v-for="card of rest_cards" :key="card.id" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="card.icon"/><span>{{ card.text }}</span></p>
+            <p v-for="row of check_rows.concat(rest_cards)" :key="(row.key || row.id)" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span class="sum-name">{{ row.title }}</span><span>{{ row.text }}</span></p>
         </template>
         <template #json>
-            <button type="button" class="link" @click="json_toggle">{{ json_open ? 'Hide' : 'Show' }} serviceman.json</button>
+            <button type="button" class="link" @click="json_toggle"><span data-words="Show Hide">{{ json_open ? 'Hide' : 'Show' }}</span> serviceman.json</button>
         </template>
         <template #note>
-            <span v-if="((problem_count > 0) && tried)" class="bad">{{ problem_count === 1 ? 'One thing to fix' : problem_count + ' things to fix' }}</span>
+            <span v-if="((problem_count > 0) && tried)" class="bad">{{ problem_count === 1 ? '1 error' : problem_count + ' errors' }}</span>
             <span v-if="(refused === '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</span>
         </template>
     </step-frame>
@@ -844,12 +799,13 @@ const service_form = {
         <div class="list-head">
             <h1>{{ heading }}</h1>
         </div>
-        <p v-if="(source_secret_count > 0)" class="muted">The {{ source_secret_count === 1 ? 'secret' : 'secrets' }} of {{ source.name }} {{ source_secret_count === 1 ? 'stays its own and is not copied' : 'stay its own and are not copied' }} — this copy gets secrets of its own.</p>
-        <p v-if="(source_env_names.length > 0)" class="muted">{{ source_env_names.join(', ') }}: kept for {{ source.name }} out of its config, so not copied. Give this copy its own under Environment.</p>
+        <div v-if="(not_copied.length > 0)" class="svc-not-copied">
+            <b>Not copied</b>
+            <span v-for="item of not_copied" :key="item">{{ item }}</span>
+        </div>
         <div class="kinds">
             <button v-for="type of KINDS" :key="type" type="button" class="kind" :class="{on: (type === model.type)}" @click="model.type = type">
                 <span class="name">{{ KIND_NAMES[type] }}</span>
-                <span class="muted">{{ KIND_WORDS[type] }}</span>
             </button>
         </div>
     </template>
@@ -864,355 +820,314 @@ const service_form = {
             </span>
             <span class="list-right">
                 <button v-if="(section.open === false)" type="button" @click="section_open(section.id)">Change</button>
-                <button v-else-if="(section.must === false)" type="button" @click="section_close(section.id)">Use the defaults</button>
+                <button v-else-if="(section.must === false)" type="button" @click="section_close(section.id)">Reset</button>
             </span>
         </div>
         <div v-if="section.open" class="grid svc-body">
             <template v-if="(section.id === 'name')">
-                <label>Name</label>
+                <label :title="name_hint">Name</label>
                 <div>
                     <input v-model.trim="m.name" :placeholder="(easy_name === '' ? 'grafana' : easy_name)" :class="{wrong: problems.name}" spellcheck="false">
                     <p v-if="problems.name" class="bad">{{ problems.name }}</p>
-                    <p v-else-if="(m.name === '' && easy_name !== '')" class="muted">Left empty, it is named <code>{{ easy_name }}</code> after its image.</p>
-                    <p v-else-if="(m.type === 'files')" class="muted">Lowercase letters, digits, <code>-</code> and <code>_</code>. The addresses made of it go with a new name{{ (m.folder === '' || m.folder === null || m.folder === undefined) ? ', and so does its folder in apps/' : '' }}.</p>
-                    <p v-else class="muted">Lowercase letters, digits, <code>-</code> and <code>_</code>. It names the container and the folder.</p>
                 </div>
                 <label>Title</label>
-                <div><input v-model.trim="m.title" placeholder="shown on this page — optional" spellcheck="false"></div>
+                <div><input v-model.trim="m.title" placeholder="optional" spellcheck="false"></div>
             </template>
             <template v-if="((section.id === 'runs') && (m.type === 'docker') && m.compose)">
                 <label>Folder</label>
-                <div>
-                    <code class="mono">{{ m.cwd }}</code>
-                    <p class="muted">Its compose file says what runs, with what, and what it keeps; serviceman runs <code>docker compose up -d</code> and <code>stop</code> there.</p>
-                </div>
-                <label>Port inside</label>
+                <div><code class="mono">{{ m.cwd }}</code></div>
+                <label>Port</label>
                 <div>
                     <input v-model.trim="m.port" placeholder="80" class="short" :class="{wrong: problems.port}" spellcheck="false">
                     <p v-if="problems.port" class="bad">{{ problems.port }}</p>
-                    <p v-else class="muted">Visitors reach the container that publishes it.</p>
                 </div>
             </template>
             <template v-if="((section.id === 'runs') && (m.type === 'docker') && (m.compose === false))">
                 <label>Image</label>
                 <div>
-                    <input v-model.trim="m.image" placeholder="grafana/grafana:latest — or paste a whole docker run line" spellcheck="false" @input="image_input" @change="image_change">
-                    <label class="check wide"><input type="checkbox" v-model="m.prepull"> fetch it before the first visit, on every machine it may run on</label>
+                    <input v-model.trim="m.image" placeholder="image or docker run …" spellcheck="false" @input="image_input" @change="image_change">
+                    <label class="check wide"><input type="checkbox" v-model="m.prepull"> Pre-pull</label>
                 </div>
-                <label>Port inside</label>
+                <label title="Container port">Port</label>
                 <div>
                     <div class="line">
                         <input v-model.trim="m.port" :placeholder="(detected_port === null ? '80' : String(detected_port))" class="short" :class="{wrong: problems.port}" spellcheck="false">
-                        <button v-if="(detected_port !== null && m.port !== String(detected_port))" type="button" class="tab" @click="m.port = String(detected_port)">use {{ detected_port }}, from the image</button>
+                        <template v-if="((detected_port !== null) && (m.port !== String(detected_port)))">
+                            <span class="muted">Image: {{ detected_port }}</span>
+                            <button type="button" class="tab" @click="m.port = String(detected_port)">Use</button>
+                        </template>
                     </div>
                     <p v-if="problems.port" class="bad">{{ problems.port }}</p>
-                    <p v-else-if="(m.port === '')" class="muted">Left empty, it is {{ detected_port === null ? '80' : detected_port + ', the one the image names' }}.</p>
-                    <p v-else class="muted">The port the program listens on inside the container.</p>
                 </div>
-                <label>Environment</label>
+                <label>Env</label>
                 <div>
                     <div v-for="row of m.env" :key="row.key" class="line pair">
                         <input v-model.trim="row.name" placeholder="NAME" class="name-field" spellcheck="false">
                         <input v-model.trim="row.value" placeholder="value" spellcheck="false">
-                        <button type="button" title="Take this variable away" aria-label="Take this variable away" @click="row_drop(m.env, row)">×</button>
+                        <button type="button" title="Remove" aria-label="Remove" @click="row_drop(m.env, row)">×</button>
                     </div>
                     <button type="button" class="add" @click="row_add(m.env, {name: '', value: ''})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>variable</button>
                 </div>
                 <label>Network</label>
-                <div><input v-model.trim="m.network" placeholder="a docker network — optional" spellcheck="false"></div>
-                <label>Init</label>
-                <div>
-                    <label class="check wide"><input type="checkbox" v-model="m.init"> docker's init as pid 1, so a stop takes a moment rather than the whole timeout</label>
-                    <p class="muted">Off for an image that must be pid 1 itself — one built on s6-overlay.</p>
-                </div>
+                <div><input v-model.trim="m.network" placeholder="optional" spellcheck="false"></div>
+                <label title="Faster stop. Off for s6-overlay images">Init</label>
+                <div><label class="check wide"><input type="checkbox" v-model="m.init"> Docker init (PID 1)</label></div>
             </template>
             <template v-if="((section.id === 'runs') && (m.type === 'shell'))">
-                <label>Command</label>
+                <label title="/bin/sh -c">Command</label>
                 <div>
                     <input v-model.trim="m.command" placeholder="node server.js" :class="{wrong: problems.command}" spellcheck="false">
                     <p v-if="problems.command" class="bad">{{ problems.command }}</p>
-                    <p v-else class="muted">Run through <code>/bin/sh -c</code>, so pipes and redirections work.</p>
                 </div>
-                <label>Port</label>
-                <div>
-                    <input v-model.trim="m.port" placeholder="only when it serves HTTP" class="short" spellcheck="false">
-                    <p class="muted">Empty for a program that serves a socket, a tunnel or nothing; it then starts with serviceman and stays up.</p>
-                </div>
+                <label title="HTTP only. Empty: always on">Port</label>
+                <div><input v-model.trim="m.port" placeholder="none" class="short" spellcheck="false"></div>
                 <label>Folder</label>
                 <div>
-                    <folder-field v-model="m.cwd" :base="cwd_base" :where="place_text(cwd_machine)" :none_says="cwd_none" use_row full placeholder="a folder of serviceman's own — optional" aria-label="Folder" @found="cwd_found = $event"/>
+                    <folder-field v-model="m.cwd" :base="cwd_base" :where="place_text(cwd_machine)" :none_says="cwd_none" use_row full placeholder="optional" aria-label="Folder" @found="cwd_found = $event"/>
                     <p v-if="(cwd_says !== null)" :class="cwd_says.tone">{{ cwd_says.text }}</p>
                 </div>
-                <label>Image</label>
-                <div>
-                    <input v-model.trim="m.image" placeholder="node:26-alpine — optional" spellcheck="false">
-                    <p class="muted">Where its lines run, with the folder at <code>/app</code>. Empty runs them on the machine itself.</p>
-                </div>
+                <label title="Folder mounted at /app. Empty: runs on the machine">Image</label>
+                <div><input v-model.trim="m.image" placeholder="optional" spellcheck="false"></div>
                 <template v-if="(m.image !== '')">
                     <label>User</label>
-                    <div><input v-model.trim="m.user" placeholder="node:node — optional" spellcheck="false"></div>
-                    <label>Device</label>
+                    <div><input v-model.trim="m.user" placeholder="node:node" spellcheck="false"></div>
+                    <label title="KVM: emulators. GPU: compute">Device</label>
                     <div>
-                        <label class="check wide"><input type="checkbox" v-model="m.devices" value="/dev/kvm"> given <code>/dev/kvm</code>, virtualization: for an emulator in it</label>
+                        <label class="check wide"><input type="checkbox" v-model="m.devices" value="/dev/kvm"> /dev/kvm</label>
                         <p v-if="(kvm_trouble !== '')" class="bad">{{ kvm_trouble }}</p>
-                        <label class="check wide"><input type="checkbox" v-model="m.devices" value="gpu"> given the video card, where there is one: for what computes on it</label>
+                        <label class="check wide"><input type="checkbox" v-model="m.devices" value="gpu"> GPU</label>
                         <p v-if="(card_note !== '')" class="muted">{{ card_note }}</p>
                     </div>
                 </template>
-                <label>Install</label>
-                <div>
-                    <input v-model.trim="m.install" placeholder="git clone https://github.com/you/app . && npm install — optional" spellcheck="false">
-                    <p class="muted">{{ install_hint }}</p>
-                </div>
-                <label>Update</label>
-                <div><input v-model.trim="m.update" placeholder="git pull && npm install — optional" spellcheck="false"></div>
+                <label :title="install_hint">Install</label>
+                <div><input v-model.trim="m.install" placeholder="git clone … && npm install" spellcheck="false"></div>
+                <label title="Runs when Install changes. Empty: Install runs again">Update</label>
+                <div><input v-model.trim="m.update" placeholder="git pull && npm install" spellcheck="false"></div>
                 <label>Before stop</label>
-                <div><input v-model.trim="m.stop" placeholder="bin/flush — optional" spellcheck="false"></div>
-                <label>Uninstall</label>
-                <div><input v-model.trim="m.uninstall" placeholder="dropdb my_app — optional" spellcheck="false"></div>
-                <label>Environment</label>
+                <div><input v-model.trim="m.stop" placeholder="bin/flush" spellcheck="false"></div>
+                <label title="Runs on Remove">Uninstall</label>
+                <div><input v-model.trim="m.uninstall" placeholder="dropdb my_app" spellcheck="false"></div>
+                <label>Env</label>
                 <div>
                     <div v-for="row of m.env" :key="row.key" class="line pair">
                         <input v-model.trim="row.name" placeholder="NAME" class="name-field" spellcheck="false">
                         <input v-model.trim="row.value" placeholder="value" spellcheck="false">
-                        <button type="button" title="Take this variable away" aria-label="Take this variable away" @click="row_drop(m.env, row)">×</button>
+                        <button type="button" title="Remove" aria-label="Remove" @click="row_drop(m.env, row)">×</button>
                     </div>
                     <button type="button" class="add" @click="row_add(m.env, {name: '', value: ''})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>variable</button>
                 </div>
             </template>
             <template v-if="(section.id === 'runs' && m.type === 'external')">
-                <label>Socket</label>
+                <label title="Empty: Upstream">Socket</label>
                 <div>
                     <input v-model.trim="m.socket" placeholder="~/agency.sock" :class="{wrong: problems.socket}" spellcheck="false">
                     <p v-if="problems.socket" class="bad">{{ problems.socket }}</p>
-                    <p v-else class="muted">The socket file its app listens on, in place of an address: serviceman passes every request into it. On a machine from <code>/</code> or <code>~/</code>; on serviceman's own side a path in its <code>{{ state_folder }}/</code> too. Left empty, it answers at the address below.</p>
                 </div>
-                <label v-if="(m.socket === '')">Answers at</label>
+                <label v-if="(m.socket === '')">Upstream</label>
                 <div v-if="(m.socket === '')">
                     <input v-model.trim="m.upstream" placeholder="127.0.0.1:7000" :class="{wrong: problems.upstream}" spellcheck="false">
                     <p v-if="problems.upstream" class="bad">{{ problems.upstream }}</p>
-                    <p v-else-if="(m.places[0].text !== '')" class="muted">An address <b>on {{ m.places[0].text }}</b>, as <code>host:port</code> — <code>127.0.0.1</code> is that machine's own loopback. serviceman passes requests on and never starts or stops it.</p>
-                    <p v-else class="muted">Where it already answers, as <code>host:port</code>. serviceman passes requests on and never starts or stops it.</p>
                 </div>
             </template>
             <template v-if="(section.id === 'runs' && m.type === 'files')">
-                <label>Folder</label>
-                <div>
-                    <input v-model.trim="m.folder" :placeholder="('apps/' + (m.name || 'its-name') + ', kept by serviceman')" spellcheck="false">
-                    <p class="muted">Its files, served as they are: <code>index.html</code> for any page the app asks for that is no file. Left empty, serviceman keeps them itself, where an app sent to it goes; a folder written here is read from the config's own folder.</p>
-                </div>
+                <label title="Unknown paths get index.html">Folder</label>
+                <div><input v-model.trim="m.folder" :placeholder="('apps/' + (m.name || 'name'))" spellcheck="false"></div>
                 <template v-if="(m.folder === '')">
-                    <label for="svc-github">GitHub</label>
+                    <label for="svc-github" title="Public repository or folder">GitHub</label>
                     <div>
                         <input id="svc-github" v-model.trim="m.github" placeholder="https://github.com/you/games" :class="{wrong: problems.github}" spellcheck="false">
                         <p v-if="problems.github" class="bad">{{ problems.github }}</p>
-                        <p v-else class="muted">The public repository its files are taken from, or a folder in it, each time you press <b>Update from GitHub</b> on its page.</p>
                     </div>
                 </template>
             </template>
             <template v-if="(section.id === 'where' && m.type === 'external')">
-                <label>Remote</label>
+                <label>Machine</label>
                 <div>
                     <select v-model="m.places[0].text">
-                        <option value="">this host — where serviceman runs</option>
+                        <option value="">serviceman host</option>
                         <option v-for="item of remote_options" :key="item.value" :value="item.value">{{ item.label }}</option>
                     </select>
-                    <p class="muted">Where it already runs. A machine of yours is reached through its link: nothing is opened on it, and a port on its own loopback is enough.</p>
                 </div>
             </template>
             <template v-if="(section.id === 'where' && m.type !== 'external')">
-                <label>Remotes</label>
+                <label title="Runs on the first online. #tag: any machine with the tag">{{ (m.places.length > 1) ? 'Machines' : 'Machine' }}</label>
                 <div>
                     <div v-for="(row, i) of m.places" :key="row.key" class="line">
-                        <span class="muted step">{{ i === 0 ? 'first' : 'then' }}</span>
-                        <select v-model="row.text" :class="{wrong: problems.places}" @change="image_change">
+                        <span v-if="(m.places.length > 1)" class="muted step">{{ i + 1 }}</span>
+                        <select v-model="row.text" :class="{wrong: problems.places}" aria-label="Machine" @change="image_change">
                             <option v-for="item of places" :key="item.value" :value="item.value">{{ item.label }}</option>
                         </select>
-                        <button v-if="(m.places.length > 1)" type="button" title="Take this machine away" aria-label="Take this machine away" @click="row_drop(m.places, row)">×</button>
+                        <button v-if="(m.places.length > 1)" type="button" title="Remove" aria-label="Remove" @click="row_drop(m.places, row)">×</button>
                     </div>
-                    <button v-if="(places.length > 0)" type="button" class="add" @click="row_add(m.places, {text: places[0].value})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>a machine to fall back on</button>
-                    <p v-if="(places.length === 0)" class="bad">No machine yet. It runs where an agent is — add a remote first.</p>
+                    <button v-if="(places.length > 0)" type="button" class="add" @click="row_add(m.places, {text: places[0].value})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>fallback</button>
+                    <p v-if="(places.length === 0)" class="bad">No machines</p>
                     <p v-else-if="problems.places" class="bad">{{ problems.places }}</p>
-                    <p v-else class="muted">The first one that is online runs it. A <code>#tag</code> is every machine carrying it.</p>
                 </div>
             </template>
             <template v-if="(section.id === 'address')">
-                <label>Addresses</label>
+                <label title="host or host/path, *.example.com: wildcard">{{ (m.hosts.length > 1) ? 'Addresses' : 'Address' }}</label>
                 <div>
                     <div v-for="row of m.hosts" :key="row.key" class="line">
-                        <input v-model.trim="row.text" placeholder="app.example.com or tools.example.com/pdf" :class="{wrong: problems.hosts}" spellcheck="false">
-                        <button v-if="(m.hosts.length > 1)" type="button" title="Take this address away" aria-label="Take this address away" @click="row_drop(m.hosts, row)">×</button>
+                        <input v-model.trim="row.text" :placeholder="(easy_host || 'app.example.com')" aria-label="Address" :class="{wrong: problems.hosts}" spellcheck="false">
+                        <button v-if="(m.hosts.length > 1)" type="button" title="Remove" aria-label="Remove" @click="row_drop(m.hosts, row)">×</button>
                     </div>
                     <button type="button" class="add" @click="row_add(m.hosts, {text: ''})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>address</button>
                     <p v-if="problems.hosts" class="bad">{{ problems.hosts }}</p>
-                    <p v-else-if="(easy_host !== '' && m.hosts.every(v => v.text === ''))" class="muted">Left empty, it is <code>{{ easy_host }}</code>, after its name.</p>
-                    <p v-else-if="(m.type === 'shell')" class="muted">Only a program that listens on a port has one. <code>*.example.com</code> is every name under it.</p>
-                    <p v-else class="muted">A hostname, with a path if it shares one: <code>tools.example.com/pdf</code>. <code>*.example.com</code> is every name under it.</p>
                 </div>
                 <template v-if="prefix_on">
-                    <label>The path</label>
+                    <label>Strip prefix</label>
                     <div>
-                        <label class="check wide"><input type="checkbox" :checked="m.strip_prefix" @change="strip_set($event.target.checked)"> taken off before the request arrives — <code>{{ prefix_example.asked }}</code> arrives as <code>{{ prefix_example.seen }}</code></label>
-                        <p v-if="(m.strip_prefix === false)" class="svc-warn">The service sees <code>{{ prefix_example.asked }}</code> as it is. Most apps expect to live at <code>/</code> and answer 404 to that.</p>
+                        <label class="check wide"><input type="checkbox" :checked="m.strip_prefix" @change="strip_set($event.target.checked)"> {{ prefix_example.asked }} → {{ prefix_example.seen }}</label>
+                        <p v-if="(m.strip_prefix === false)" class="svc-warn">Most apps answer 404 to {{ prefix_example.asked }}</p>
                     </div>
                 </template>
-                <label>Sign-in</label>
+                <label>Auth</label>
                 <div>
-                    <wall-select v-model="m.auth" :walls="(walls || [])" :none="((wall_default === '') ? 'open: no sign-in' : ('as every app: behind ' + wall_default))" :self="m.name" @create="$emit('walls')"/>
-                    <p class="muted">Behind a wall, every visitor signs in first, at every address it has.</p>
+                    <wall-select v-model="m.auth" :walls="(walls || [])" :none="((wall_default === '') ? 'None' : ('Default: ' + wall_default))" :self="m.name" @create="$emit('walls')"/>
                 </div>
                 <template v-if="((m.type === 'docker') || (m.type === 'shell'))">
-                    <label>Hands over to</label>
-                    <div>
-                        <input v-model.trim="m.redirect" placeholder="http://localhost:8090 — optional" spellcheck="false">
-                        <p class="muted">Once it answers, visitors are sent there — for an app whose cookie or OAuth callback belongs to an address of its own.</p>
-                    </div>
+                    <label title="For apps whose OAuth callback or cookie needs their own address">Redirect</label>
+                    <div><input v-model.trim="m.redirect" placeholder="optional" spellcheck="false"></div>
                 </template>
             </template>
             <template v-if="(section.id === 'ports')">
-                <label>Its port</label>
+                <label>Port</label>
                 <div>
-                    <input v-model.trim="m.brought.port" :placeholder="brought_says.port.placeholder" class="short" :class="{wrong: brought_says.port.bad}" spellcheck="false" aria-label="The port it listens on">
-                    <p :class="(brought_says.port.bad ? 'bad' : 'muted')">{{ brought_says.port.text }}</p>
+                    <input v-model.trim="m.brought.port" :placeholder="brought_says.port.placeholder" class="short" :class="{wrong: brought_says.port.bad}" spellcheck="false" aria-label="Port" :title="brought_says.port.text">
+                    <p v-if="brought_says.port.bad" class="bad">{{ brought_says.port.text }}</p>
                 </div>
-                <label>Brought to</label>
+                <label>To</label>
                 <div>
                     <div v-for="(row, i) of m.brought.targets" :key="row.key" class="svc-fwd">
                         <div class="line">
-                            <select v-model="row.remote" :class="{wrong: (brought_says.targets[i].bad && row.remote === '')}" aria-label="The machine it is brought to">
-                                <option value="">a machine…</option>
+                            <select v-model="row.remote" :class="{wrong: (brought_says.targets[i].bad && row.remote === '')}" aria-label="Machine">
+                                <option value="">Select machine…</option>
                                 <option v-for="item of target_options" :key="(item.value === null ? 'here' : ('remote-' + item.value))" :value="item.value">{{ item.label }}</option>
                             </select>
                             <span class="svc-fwd-kind">
-                                <button type="button" class="tab" :class="{on: (row.kind === 'socket')}" @click="row.kind = 'socket'">a socket file</button>
-                                <button type="button" class="tab" :class="{on: (row.kind === 'port')}" @click="row.kind = 'port'">a port</button>
+                                <button type="button" class="tab" :class="{on: (row.kind === 'socket')}" @click="row.kind = 'socket'">Socket</button>
+                                <button type="button" class="tab" :class="{on: (row.kind === 'port')}" @click="row.kind = 'port'">Port</button>
                             </span>
-                            <input v-if="(row.kind === 'socket')" v-model.trim="row.socket" :placeholder="brought_says.targets[i].socket" :class="{wrong: (brought_says.targets[i].bad && row.remote !== '')}" spellcheck="false" aria-label="The socket file there">
-                            <input v-else v-model.trim="row.port" :placeholder="brought_says.targets[i].port" class="short" :class="{wrong: (brought_says.targets[i].bad && row.remote !== '')}" spellcheck="false" aria-label="The port there">
-                            <button type="button" title="Bring it to this machine no more" aria-label="Bring it to this machine no more" @click="row_drop(m.brought.targets, row)">×</button>
+                            <input v-if="(row.kind === 'socket')" v-model.trim="row.socket" :placeholder="brought_says.targets[i].socket" :class="{wrong: (brought_says.targets[i].bad && row.remote !== '')}" :title="brought_says.targets[i].text" spellcheck="false" aria-label="Socket">
+                            <input v-else v-model.trim="row.port" :placeholder="brought_says.targets[i].port" class="short" :class="{wrong: (brought_says.targets[i].bad && row.remote !== '')}" :title="brought_says.targets[i].text" spellcheck="false" aria-label="Port">
+                            <button type="button" title="Remove" aria-label="Remove" @click="row_drop(m.brought.targets, row)">×</button>
                         </div>
-                        <p :class="(brought_says.targets[i].bad ? 'bad' : 'muted')">{{ brought_says.targets[i].text }}</p>
+                        <p v-if="brought_says.targets[i].bad" class="bad">{{ brought_says.targets[i].text }}</p>
                         <p v-if="(brought_says.targets[i].away !== '')" class="svc-warn">{{ brought_says.targets[i].away }}</p>
                     </div>
-                    <button type="button" class="add" @click="click_another_machine"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ (m.brought.targets.length === 0 ? 'a machine' : 'another machine') }}</button>
-                    <p v-for="item of m.brought.kept" :key="item.label" class="muted">Also <code>{{ item.label }}</code>, written by hand: it stays as it is, and is changed on Forwards.</p>
-                    <p v-if="(m.brought.targets.length === 0 && m.brought.kept.length === 0)" class="muted">It is reached on its machine alone. On a machine picked here its port shows up as a socket file, or a port on that machine's loopback, the way <code>ssh -L</code> brings one, with no ssh: the agents carry it. This host, where serviceman runs, needs no agent.</p>
-                    <p v-if="brought_sleeps" class="svc-warn">It starts at the first request to its address and sleeps when idle, and a connection to its port over there does not wake it: under When it runs, start it with serviceman.</p>
+                    <button type="button" class="add" @click="click_another_machine"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>machine</button>
+                    <p v-for="item of m.brought.kept" :key="item.label" class="muted" title="Edit on Forwards">{{ item.label }}</p>
+                    <p v-if="brought_sleeps" class="svc-warn">On demand: a connection does not start it <button type="button" class="link" @click="m.start = 'always'">Always on</button></p>
                 </div>
             </template>
             <template v-if="(section.id === 'keep')">
                 <template v-if="(keeps.folder !== null)">
-                    <label>Its files</label>
-                    <div><p class="muted">They stay in <code v-if="(keeps.folder.path !== '')">{{ keeps.folder.path }}</code>{{ keeps.folder.words }}<template v-if="(m.image !== '')">, which the program sees as <code>/app</code></template>. {{ keeps.folder.says }}</p></div>
+                    <label>Files</label>
+                    <div>
+                        <code v-if="(keeps.folder.path !== '')">{{ keeps.folder.path }}</code>{{ keeps.folder.words }}
+                        <p v-if="(keeps.folder.says !== '')" class="svc-warn">{{ keeps.folder.says }}</p>
+                    </div>
                 </template>
-                <label v-if="(in_container || (m.volumes.length > 0))">Kept paths</label>
+                <label v-if="(in_container || (m.volumes.length > 0))">Volumes</label>
                 <div v-if="(in_container || (m.volumes.length > 0))">
                     <div v-for="row of m.volumes" :key="row.key" class="line">
                         <input v-model.trim="row.target" placeholder="/app/data" spellcheck="false">
-                        <span v-if="(row.source !== '')" class="muted step">{{ row.source }}{{ (row.readonly ? ' · read only' : '') }}</span>
-                        <button type="button" title="Take this path away" aria-label="Take this path away" @click="row_drop(m.volumes, row)">×</button>
+                        <span v-if="(row.source !== '')" class="muted step">{{ row.source }}</span>
+                        <span v-if="row.readonly" class="tag">read-only</span>
+                        <button type="button" title="Remove" aria-label="Remove" @click="row_drop(m.volumes, row)">×</button>
                     </div>
                     <button v-if="in_container" type="button" class="add" @click="row_add(m.volumes, {source: '', target: '', readonly: false})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>path</button>
-                    <p v-if="(in_container === false)" class="bad">Not kept: kept paths work only in an image, and this program runs on the machine itself. Take them away here, or name an image under What runs.</p>
-                    <p v-else class="muted">A kept path stays{{ (m.type === 'shell') ? ', as its folder does,' : '' }} when its container is made again: when what it runs or keeps changes, and for a newer image. All else it writes goes then; a restart takes nothing away. What is kept stays on its machine, so a service that keeps something runs on one machine.</p>
+                    <p v-if="(in_container === false)" class="bad">Not kept: volumes need an image</p>
+                    <p v-else class="muted">Other files are lost when the container is recreated</p>
                 </div>
                 <template v-if="(m.type === 'shell')">
-                    <label>Secrets</label>
+                    <label title="Read with: secrets &lt;name&gt;">Secrets</label>
                     <div>
                         <div v-for="row of m.secrets" :key="row.key" class="line pair">
                             <input v-model.trim="row.name" placeholder="credentials" class="name-field" :class="{wrong: (secret_said(row).name !== '')}" spellcheck="false">
-                            <input v-model="row.value" :placeholder="(row.kept ? row.length + ' characters kept — type to replace' : 'the value the program reads')" :class="{wrong: (secret_said(row).value !== '')}" spellcheck="false">
+                            <input v-model="row.value" :placeholder="(row.kept ? row.length + ' characters' : 'value')" :class="{wrong: (secret_said(row).value !== '')}" spellcheck="false">
                             <select v-if="(library.length > 0)" v-model="row.copy_from">
-                                <option value="">or copy from…</option>
+                                <option value="">Copy from…</option>
                                 <option v-for="item of library_options" :key="item.value" :value="item.value">{{ item.label }}</option>
                             </select>
-                            <button type="button" title="Take this secret away" aria-label="Take this secret away" @click="row_drop(m.secrets, row)">×</button>
+                            <button type="button" title="Remove" aria-label="Remove" @click="row_drop(m.secrets, row)">×</button>
                         </div>
                         <button type="button" class="add" @click="row_add(m.secrets, {name: '', value: '', copy_from: '', kept: false, length: 0})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>secret</button>
                         <p v-if="problems.secrets" class="bad">{{ problems.secrets }}</p>
-                        <p v-else-if="(secrets_trouble !== '')"><span class="bad">{{ secrets_trouble }}</span> <button type="button" class="link" @click="secrets_read">Try again</button></p>
-                        <p v-else class="muted">The program reads one with <code>secrets &lt;name&gt;</code>. They are this service's own and never in the config.</p>
+                        <p v-else-if="(secrets_trouble !== '')"><span class="bad value-line">{{ secrets_trouble }}</span><button type="button" class="link" @click="secrets_read">Retry</button></p>
                     </div>
                 </template>
             </template>
             <template v-if="(section.id === 'policy')">
                 <label>Start</label>
                 <div class="line">
-                    <button type="button" class="tab" :class="{on: (m.start === 'on_demand')}" @click="m.start = 'on_demand'">at the first request</button>
-                    <button type="button" class="tab" :class="{on: (m.start === 'always')}" @click="m.start = 'always'">with serviceman, and stay up</button>
+                    <button type="button" class="tab" :class="{on: (m.start === 'on_demand')}" @click="m.start = 'on_demand'">On demand</button>
+                    <button type="button" class="tab" :class="{on: (m.start === 'always')}" @click="m.start = 'always'">Always on</button>
                 </div>
                 <template v-if="(m.start !== 'always' && (m.type !== 'shell' || m.port !== ''))">
                     <label>Sleep after</label>
                     <div class="line">
-                        <duration v-if="(m.never_stop === false)" v-model="m.stop_after_idle" :placeholder="given.stop_after_idle"/>
-                        <span v-else class="muted">it stays up until it is stopped</span>
                         <button v-for="text of IDLE_STEPS" :key="text" type="button" class="tab" :class="{on: (m.never_stop === false && m.stop_after_idle === text)}" @click="idle_set(text)">{{ text }}</button>
-                        <button type="button" class="tab" :class="{on: m.never_stop}" @click="m.never_stop = true">never</button>
+                        <button type="button" class="tab" :class="{on: m.never_stop}" @click="m.never_stop = true">Never</button>
+                        <duration v-if="(m.never_stop === false)" v-model="m.stop_after_idle" :placeholder="given.stop_after_idle"/>
                     </div>
                 </template>
                 <label>Restart</label>
                 <div>
                     <select v-model="m.restart">
-                        <option value="on_failure">when it stops badly</option>
-                        <option value="always">whenever it stops</option>
-                        <option value="never">never — leave it stopped</option>
+                        <option value="on_failure">On failure</option>
+                        <option value="always">Always</option>
+                        <option value="never">Never</option>
                     </select>
                 </div>
-                <label>Tries</label>
-                <div>
-                    <input v-model.trim="m.start_tries" :placeholder="given.start_tries" class="short" spellcheck="false">
-                    <p class="muted">Failed starts in a row before serviceman stops trying.</p>
-                </div>
+                <label title="Failed starts in a row">Max retries</label>
+                <div><input v-model.trim="m.start_tries" :placeholder="given.start_tries" class="short" spellcheck="false"></div>
                 <label>Start timeout</label>
                 <div><duration v-model="m.start_timeout" :placeholder="given.start_timeout"/></div>
                 <label>Stop timeout</label>
                 <div><duration v-model="m.stop_timeout" :placeholder="(given.stop_timeout || (m.type === 'shell' && m.image === '' ? '5s' : '10s'))"/></div>
                 <label>Request timeout</label>
                 <div class="line">
+                    <button type="button" class="tab" :class="{on: m.never_request_timeout}" @click="m.never_request_timeout = !m.never_request_timeout">Never</button>
                     <duration v-if="(m.never_request_timeout === false)" v-model="m.request_timeout" :placeholder="given.request_timeout"/>
-                    <span v-else class="muted">it waits for as long as the answer takes</span>
-                    <button type="button" class="tab" :class="{on: m.never_request_timeout}" @click="m.never_request_timeout = !m.never_request_timeout">wait forever</button>
                 </div>
             </template>
             <template v-if="(section.id === 'scale')">
-                <label>Copies</label>
+                <label>Instances</label>
                 <div>
-                    <label class="check"><input type="checkbox" :checked="scaling_on" @change="pool_set($event.target.checked)"> run more than one copy</label>
+                    <label class="check"><input type="checkbox" :checked="scaling_on" @change="pool_set($event.target.checked)"> Multiple</label>
                     <div v-if="scaling_on" class="line">
-                        <span class="muted">between</span>
+                        <span class="muted">min</span>
                         <input v-model.trim="m.min" placeholder="0" class="tiny" spellcheck="false">
-                        <span class="muted">and</span>
+                        <span class="muted">max</span>
                         <input v-model.trim="m.max" placeholder="1" class="tiny" spellcheck="false">
                     </div>
                 </div>
-                <label>Each takes</label>
-                <div>
-                    <div class="line"><input v-model.trim="m.concurrency" placeholder="unlimited" class="tiny" spellcheck="false"> <span class="muted">requests at once</span></div>
-                    <p class="muted">{{ pool_words }}</p>
-                </div>
+                <label :title="pool_words">Concurrency</label>
+                <div class="line"><input v-model.trim="m.concurrency" placeholder="no limit" class="short" spellcheck="false"> <span class="muted">requests</span></div>
                 <template v-if="scaling_on">
-                    <label>Warm up when</label>
+                    <label>Scale up at</label>
                     <div class="line">
-                        <input v-model.trim="m.warmup_queue" placeholder="1" class="tiny" spellcheck="false"> <span class="muted">wait, or one waits</span>
+                        <input v-model.trim="m.warmup_queue" placeholder="1" class="tiny" spellcheck="false"> <span class="muted">queued, or one for</span>
                         <duration v-model="m.warmup_wait" placeholder="2s"/>
                     </div>
-                    <label>Shrink after</label>
+                    <label>Scale down after</label>
                     <div><duration v-model="m.scale_down_after" placeholder="2m"/></div>
-                    <label>Follow the load</label>
+                    <label>Autoscale</label>
                     <div>
-                        <label class="check wide"><input type="checkbox" v-model="m.autoscale" :disabled="(m.concurrency === '')"> grow and shrink the pool with how busy it is</label>
-                        <p v-if="(m.concurrency === '')" class="muted">Needs a number above: busy is the work over what the copies take at once.</p>
+                        <label class="check wide"><input type="checkbox" v-model="m.autoscale" :disabled="(m.concurrency === '')"> By load</label>
+                        <p v-if="(m.concurrency === '')" class="muted">Needs Concurrency</p>
                     </div>
                     <template v-if="m.autoscale">
-                        <label>Another copy</label>
+                        <label>Scale up</label>
                         <div class="line">
-                            <span class="muted">over</span> <input v-model.trim="busy_up_percent" placeholder="70" class="tiny" spellcheck="false"> <span class="muted">% busy for</span> <duration v-model="m.up_for" placeholder="10s"/>
+                            <span class="muted">over</span> <input v-model.trim="busy_up_percent" placeholder="70" class="tiny" spellcheck="false"> <span class="muted">% for</span> <duration v-model="m.up_for" placeholder="10s"/>
                         </div>
-                        <label>One fewer</label>
+                        <label>Scale down</label>
                         <div class="line">
-                            <span class="muted">under</span> <input v-model.trim="busy_down_percent" placeholder="20" class="tiny" spellcheck="false"> <span class="muted">% busy for</span> <duration v-model="m.down_for" placeholder="2m"/>
+                            <span class="muted">under</span> <input v-model.trim="busy_down_percent" placeholder="20" class="tiny" spellcheck="false"> <span class="muted">% for</span> <duration v-model="m.down_for" placeholder="2m"/>
                         </div>
-                        <label>Then wait</label>
+                        <label>Cooldown</label>
                         <div><duration v-model="m.cool_down" placeholder="1m"/></div>
                     </template>
                 </template>
@@ -1222,13 +1137,13 @@ const service_form = {
     </div>
     <copy-progress v-if="(creating && (files_copy !== null))" :copy="files_copy"/>
     <div v-if="(creating && (simple === false))" class="svc-create">
-        <button type="button" class="primary" :disabled="busy" @click="create"><span v-if="busy" class="spin"/>{{ busy ? 'creating…' : 'Create service' }}</button>
+        <button type="button" class="primary" :disabled="busy" data-words="Create Creating…" @click="create"><span v-if="busy" class="spin"/>{{ busy ? 'Creating…' : 'Create' }}</button>
         <button type="button" @click="$emit('close')">Cancel</button>
-        <span v-if="(problem_count > 0)" class="bad">{{ problem_count === 1 ? 'One thing to fix' : problem_count + ' things to fix' }}</span>
+        <span v-if="(problem_count > 0)" class="bad">{{ problem_count === 1 ? '1 error' : problem_count + ' errors' }}</span>
         <span :class="(bad ? 'bad' : 'muted')">{{ note }}</span>
     </div>
     <div v-if="(creating && ((simple === false) || json_open))" ref="json" class="svc-json" :class="{framed: simple}">
-        <button v-if="(simple === false)" type="button" class="link" @click="json_toggle">{{ json_open ? 'Hide' : 'Show' }} what Create writes to serviceman.json</button>
+        <button v-if="(simple === false)" type="button" class="link" @click="json_toggle"><span data-words="Show Hide">{{ json_open ? 'Hide' : 'Show' }}</span> serviceman.json</button>
         <pre v-if="json_open" class="tail">{{ config_text }}</pre>
     </div>
 </article>
@@ -1239,7 +1154,7 @@ const service_form = {
     // tied: the config file's forwards that are part of the service, as the file has them;
     // forward_labels: the label of every forward of the config, for a new one's to be its own
     // defaults: the config's own, the policy of a service where it says nothing itself
-    // restore: what a new service's form held when Add a machine left it, {model, what, step,
+    // restore: what a new service's form held when Add machine left it, {model, what, step,
     // mode, app_files}, taken up again with the machine made
     // counts: how many services each machine runs, by its name
     // start: what Settings opens at, when the service's head led there: 'name' for Rename, 'github'
@@ -1281,12 +1196,8 @@ const service_form = {
             IDLE_STEPS,
             KINDS,
             KIND_NAMES,
-            KIND_WORDS,
             RESTART_OPTIONS,
             SETTINGS_CARDS,
-            SHORT_KINDS,
-            SHORT_NAMES,
-            SHORT_WORDS,
             model,
             // What the fields of a service that exists hold: the saved one until something is typed
             draft: (this.original === null) ? null : model_copy(model),
@@ -1341,9 +1252,9 @@ const service_form = {
             note: '',
             bad: false,
             busy: false,
-            source_secret_count: 0,
-            // The variables kept for the one copied, by name
-            source_env_names: [],
+            // What is kept for the one copied and is not copied with it, a line each: how many
+            // secrets, and its variables by name
+            not_copied: [],
             // Set by the first Save. Until then the form says nothing about what is merely empty.
             tried: false,
             removing: false,
@@ -1363,8 +1274,8 @@ const service_form = {
         // `to.here`), and any machine, its own too, to its own loopback
         target_options: function () {
             const machine = machine_of(this.m);
-            const machines = this.remotes.map(v => ({value: v.name, label: (v.name === machine) ? `${this.remote_text(v)} — where it runs` : this.remote_text(v)}));
-            return [{value: null, label: 'this host — where serviceman runs'}].concat(machines);
+            const machines = this.remotes.map(v => ({value: v.name, label: (v.name === machine) ? `${this.remote_text(v)} (current)` : this.remote_text(v)}));
+            return [{value: null, label: 'serviceman host'}].concat(machines);
         },
         // Whether the machines a program's port is brought to are to be written with it: while it is
         // made, their card is open; later they are changed, or where they are brought from is
@@ -1420,13 +1331,13 @@ const service_form = {
         brought_sleeps: function () {
             return (this.m.brought.targets.length > 0) && (this.m.port !== '') && (this.m.start !== 'always');
         },
-        // The forwards a removal takes along, said before it, as a clause
+        // The forwards a removal takes along, as the question's own words after its name
         forwards_gone: function () {
             const count = this.model.brought.targets.length + this.model.brought.kept.length;
             if (count === 0) {
                 return '';
             }
-            return (count === 1) ? ', with the forward that brings its port over' : `, with the ${count} forwards that bring its port over`;
+            return (count === 1) ? ' and a forward' : ` and ${count} forwards`;
         },
         // Whether its program runs in a folder serviceman made for its install line: emptied before
         // that line runs again (program_install), deleted when the service is removed
@@ -1444,17 +1355,12 @@ const service_form = {
             }
             return out;
         },
-        // The machine that folder is on, for the words about it: by its name when it is one
-        folder_place: function () {
-            const places = this.model.places.filter(v => v.text !== '');
-            return ((places.length === 1) && (places[0].text.startsWith('#') === false)) ? this.place_text(places[0].text) : 'the machine it runs on';
-        },
-        // The machine it runs on while that one is away, by its title, else null: until it is
-        // back nothing can be stopped or deleted there
-        place_away: function () {
+        // Whether the machine it runs on is away: until it is back nothing can be stopped or
+        // deleted there
+        is_place_away: function () {
             const places = this.model.places.filter(v => v.text !== '');
             const found = (places.length === 1) ? this.remotes.find(v => v.name === places[0].text) : undefined;
-            return ((found === undefined) || (found.phase === 'online')) ? null : (found.title || found.name);
+            return (found !== undefined) && (found.phase !== 'online');
         },
         // Remove's words before it is pressed and as it asks, and its button's: a program stops,
         // what else runs is left running
@@ -1462,28 +1368,27 @@ const service_form = {
             const name = this.model.name;
             const gone = this.forwards_gone;
             if (this.model.type !== 'shell') {
-                return {idle: `Takes it out of serviceman${gone}; anything running keeps running.`, asked: `Forget ${name}${gone}? Anything running keeps running; nothing will start it again.`, yes: 'Forget it'};
+                return {idle: 'Removed from serviceman. Processes keep running', asked: `Remove ${name}${gone}? Processes keep running`, yes: 'Remove'};
             }
-            if (this.place_away !== null) {
-                const left = `${this.place_away} is offline: nothing is stopped or deleted there.`;
-                const more = this.folder_made ? 'stop it and delete its folder' : 'stop it';
-                return {idle: `Takes it out of serviceman${gone}. ${left}`, asked: `Forget ${name}${gone}? ${left} To ${more} too, wait until ${this.place_away} is back.`, yes: 'Forget it'};
+            if (this.is_place_away) {
+                const left = 'Machine offline: not stopped, not deleted';
+                return {idle: `Removed from serviceman. ${left}`, asked: `Remove ${name}${gone}? ${left}`, yes: 'Remove'};
             }
-            const line = (this.model.uninstall === '') ? '' : ', its uninstall line runs';
+            const line = (this.model.uninstall === '') ? '' : ', runs the uninstall command';
             if (this.folder_made === false) {
-                const stays = (this.model.cwd === '') ? '' : ` Its folder, ${this.model.cwd}, stays.`;
-                return {idle: `Takes it out of serviceman${gone} and stops it.${stays}`, asked: `Forget ${name}${gone}? It stops${line}, and nothing will start it again.${stays}`, yes: 'Forget it'};
+                const stays = (this.model.cwd === '') ? '' : ` ${this.model.cwd} stays.`;
+                return {idle: `Stopped and removed from serviceman.${stays}`, asked: `Remove ${name}${gone}? Stops${line}.${stays}`, yes: 'Remove'};
             }
-            const stores = this.model.volumes.some(v => (v.source === '') && (v.target !== '')) ? ` What it stores, data/${name}, stays.` : '';
+            const stores = this.model.volumes.some(v => (v.source === '') && (v.target !== '')) ? ` data/${name} stays.` : '';
             return {
-                idle: `Takes it out of serviceman${gone}, stops it and deletes its folder on ${this.folder_place}.`,
-                asked: `Delete ${name}${gone}? It stops${line}, and its folder on ${this.folder_place} is deleted with everything in it.${stores}`,
-                yes: 'Delete it',
+                idle: 'Stopped and removed, folder deleted',
+                asked: `Delete ${name}${gone}? Stops${line}. Its folder is deleted with everything inside.${stores}`,
+                yes: 'Delete',
             };
         },
         // What Install's hint says: a folder somebody named is never emptied
         install_hint: function () {
-            return (this.m.cwd === '') ? 'Runs once, in an empty folder, before the first start. When you change it, the folder is emptied and it runs again; with an update line, that one runs and nothing is emptied.' : 'Run once in the folder, before the first start.';
+            return (this.m.cwd === '') ? 'Runs once before the first start. A change empties the folder, unless Update is set' : 'Runs once before the first start';
         },
         library_options: function () {
             return this.library.map(v => ({value: v, label: v}));
@@ -1502,16 +1407,14 @@ const service_form = {
         // for what runs on one, its address, then Review; each with its answer so far
         steps: function () {
             const now = this.model_now();
-            const source = SOURCE_STEP[this.what] || SOURCE_STEP.docker;
-            const out = [{key: 'what', name: 'Type', says: 'Pick one; the next steps ask only what it needs.', answer: this.what_item.name}];
-            out.push({key: 'source', name: source.name, says: source.says, answer: this.source_answer(now)});
+            const out = [{key: 'what', name: 'Type', answer: this.what_item.name}];
+            out.push({key: 'source', name: SOURCE_NAMES[this.what], answer: this.source_answer(now)});
             if (['docker', 'app', 'program'].includes(this.what)) {
-                const says = (this.machine_cards.length === 0) ? NO_MACHINE_SAYS[this.what] : 'A machine whose agent is online; the free memory is now.';
-                out.push({key: 'machine', name: 'Machine', says, answer: (now.places[0].text === '') ? '' : now.places[0].text});
+                out.push({key: 'machine', name: 'Machine', answer: now.places[0].text});
             }
             const host = now.hosts.find(v => v.text !== '');
-            out.push({key: 'address', name: 'Address', says: 'A name a request arrives on; serviceman routes it to this service.', answer: (host === undefined) ? '' : host.text});
-            out.push({key: 'check', name: 'Review', says: 'What Create writes, one row an answer.', answer: ''});
+            out.push({key: 'address', name: 'Address', answer: (host === undefined) ? '' : host.text});
+            out.push({key: 'check', name: 'Review', answer: ''});
             return out;
         },
         // Whether the step open has what it needs to go on, and why not
@@ -1524,11 +1427,11 @@ const service_form = {
             }
             const now = this.model_now();
             const missing = {
-                source: {docker: (now.image === '') ? 'Which image, first' : '', app: (this.app_files === null) ? 'Pick the app first' : '', program: ((now.command === '') && (now.argv === '')) ? 'The line that runs it, first' : '', files: (now.folder === '') ? 'Which folder, first' : '', socket: '', external: (now.upstream === '') ? 'Where it answers, first' : ''}[this.what],
-                machine: (now.places[0].text === '') ? 'Pick a machine first' : '',
+                source: {docker: (now.image === '') ? 'Image required' : '', app: (this.app_files === null) ? 'Folder required' : '', program: ((now.command === '') && (now.argv === '')) ? 'Command required' : '', files: (now.folder === '') ? 'Folder required' : '', socket: '', external: (now.upstream === '') ? 'Upstream required' : ''}[this.what],
+                machine: (now.places[0].text === '') ? 'Machine required' : '',
             }[key] || '';
             if ((missing === '') && (key === 'source') && (now.name === '')) {
-                return {ok: false, why: 'A name first'};
+                return {ok: false, why: 'Name required'};
             }
             return {ok: (missing === ''), why: missing};
         },
@@ -1539,7 +1442,7 @@ const service_form = {
             const out = this.remotes.map(v => Object.assign(machine_card(v, v.kind, counts[v.name] || 0), {disabled: false, why: ''}));
             for (const item of this.places.filter(v => v.value.startsWith('#'))) {
                 const one = (this.what === 'app');
-                out.push({value: item.value, title: item.value, icon: TAG_ICON, dot: '', away: false, lines: ['any machine with the tag'], meter: null, disabled: one, why: one ? 'An app folder is on one machine: pick that one' : ''});
+                out.push({value: item.value, title: item.value, icon: TAG_ICON, dot: '', away: false, lines: ['any with the tag'], meter: null, disabled: one, why: one ? 'One machine only' : ''});
             }
             return out;
         },
@@ -1555,37 +1458,51 @@ const service_form = {
         walls_here: function () {
             return ((this.walls === undefined) || (this.walls === null)) ? [] : this.walls;
         },
-        // What Create makes, a row each, every one with the step that changes it
+        // What Create makes, a name and its value a row, every one with the step that changes it
         check_rows: function () {
             const now = this.model_now();
-            const answer = this.source_answer(now);
-            const out = [{key: 'source', step: 'source', icon: this.what_item.icon, text: (answer === '') ? this.what_item.name : answer, mono: (answer !== ''), sub: this.source_sub(now)}];
+            const out = [
+                {key: 'source', step: 'source', icon: this.what_item.icon, title: SOURCE_NAMES[this.what], text: this.source_answer(now) || 'None'},
+                {key: 'name', step: 'source', icon: TAG_ICON, title: 'Name', text: now.name || 'None'},
+            ];
+            if (this.what === 'app') {
+                out.push({key: 'runs', step: 'source', icon: COMMAND_ICON, title: 'Runs', text: this.app_steps || 'None'});
+            }
+            const port = this.port_answer(now);
+            if (port !== '') {
+                out.push({key: 'port', step: 'source', icon: PORT_ICON, title: 'Port', text: port});
+            }
+            if ((this.what === 'docker') && now.image_folder) {
+                out.push({key: 'folder', step: 'source', icon: FOLDER_ICON, title: 'Folder', text: `services/${now.name}`});
+            }
             if (this.steps.some(v => v.key === 'machine')) {
                 const place = now.places[0].text;
                 const card = this.machine_cards.find(v => v.value === place);
-                const room = ((card === undefined) || (card.meter === null)) ? '' : card.lines[card.lines.length - 1];
-                out.push({key: 'machine', step: 'machine', icon: (card === undefined) ? MACHINE_ICON : card.icon, text: (place === '') ? 'No machine yet' : `Runs on ${place}${((card === undefined) || (card.dot !== 'off')) ? '' : ' (offline)'}`, mono: false, sub: room});
+                const room = ((card === undefined) || (card.meter === null)) ? '' : `, ${card.lines[card.lines.length - 1]}`;
+                const away = ((card === undefined) || (card.dot !== 'off')) ? '' : ' (offline)';
+                out.push({key: 'machine', step: 'machine', icon: (card === undefined) ? MACHINE_ICON : card.icon, title: 'Machine', text: (place === '') ? 'None' : `${place}${away}${room}`});
             }
             const hosts = now.hosts.map(v => v.text).filter(v => v !== '');
-            out.push({key: 'address', step: 'address', icon: GLOBE_ICON, text: (hosts.length === 0) ? 'No address yet' : hosts.join(', '), mono: (hosts.length > 0), sub: ''});
-            const wall = now.auth || this.wall_default;
-            out.push({key: 'who', step: 'address', icon: SHIELD_ICON, text: (wall === '') ? 'Anyone' : 'Signed in only', mono: false, sub: (wall === '') ? 'no sign-in' : `behind ${wall}`});
+            for (const host of ((hosts.length === 0) ? ['None'] : hosts)) {
+                out.push({key: `address ${host}`, step: 'address', icon: GLOBE_ICON, title: 'Address', text: host});
+            }
+            out.push({key: 'auth', step: 'address', icon: SHIELD_ICON, title: 'Auth', text: now.auth || this.wall_default || 'None'});
             return out;
         },
         // What a new one has at serviceman's defaults, each a card that opens its part of the
         // whole form: its data, when it runs, its copies, for the kinds that have them
         rest_cards: function () {
             const now = this.model_now();
-            const cards = [{id: 'keep', title: 'Its data'}, {id: 'policy', title: 'When it runs'}, {id: 'scale', title: 'Copies'}];
+            const cards = [{id: 'keep', title: 'Data'}, {id: 'policy', title: 'Lifecycle'}, {id: 'scale', title: 'Instances'}];
             return cards.filter(v => SECTIONS.find(vv => vv.id === v.id).kinds.includes(now.type) && ((now.compose === false) || (COMPOSE_OWNS.includes(v.id) === false))).map(v => Object.assign({}, v, {icon: REST_ICONS[v.id], text: this.summary_of(v.id, now).lines[0]}));
         },
         // Create, or Create again once serviceman refused it
         create_label: function () {
-            return (this.refused === '') ? 'Create service' : 'Create again';
+            return (this.refused === '') ? 'Create' : 'Retry';
         },
         heading: function () {
             if ((this.source !== undefined) && (this.source !== null)) {
-                return `Clone of ${this.source.title || this.source.name}`;
+                return `Clone ${this.source.title || this.source.name}`;
             }
             return 'New service';
         },
@@ -1598,7 +1515,7 @@ const service_form = {
                 const open = item.must || (this.opened[item.id] === true);
                 const wrong = (SECTION_PROBLEMS[item.id] || []).some(v => this.problems[v] !== undefined);
                 // A folder of files has nothing that runs: its card says what it serves
-                const title = ((item.id === 'runs') && (this.m.type === 'files')) ? 'What it serves' : item.title;
+                const title = ((item.id === 'runs') && (this.m.type === 'files')) ? 'Files' : item.title;
                 out.push({id: item.id, title, must: item.must, open, wrong, summary: this.summary_of(item.id, this.m)});
             }
             return out;
@@ -1626,45 +1543,37 @@ const service_form = {
         // start; its name, its addresses, its port elsewhere, its policy and its copies at once, a new
         // name by stopping it and starting it again under that name.
         save_way: function () {
-            const name = this.model.name;
             const ids = this.changed_ids;
             const stands = ((typeof this.stands === 'string') && (this.stands !== '')) ? this.stands : 'unknown';
-            const kept = (ids.includes('where') && ((this.model.volumes.length > 0) || this.folder_made)) ? `; what it kept stays on ${this.place_text(this.model.places[0].text)}` : '';
+            const kept = (ids.includes('where') && ((this.model.volumes.length > 0) || this.folder_made)) ? `; data stays on ${this.place_text(this.model.places[0].text)}` : '';
             // A new name: the old one stops, and the new one starts as its policy says
             if ((this.draft !== null) && (this.draft.name !== this.model.name)) {
                 const to = this.draft.name;
                 const sleeps = (this.model.start !== 'always');
                 const again = {
-                    up: sleeps ? `${name} stops; the next visit starts it as ${to}` : `${name} stops, and starts again as ${to}`,
-                    stopped: `${name} is stopped: it stays stopped, as ${to}`,
-                    asleep: `${name} is asleep: the next visit starts it as ${to}`,
+                    up: sleeps ? `Stops. Starts as ${to} on the next request` : `Restarts as ${to}`,
+                    stopped: `Renamed to ${to}, stays stopped`,
+                    asleep: `Starts as ${to} on the next request`,
                 }[stands];
-                const warns = this.folder_made ? `It installs itself again under that name: what it wrote in its folder on ${this.folder_place} stays there, under the old one.` : '';
-                return {says: `${(again === undefined) ? `${name} is ${to} from now on` : again}.`, stops: (stands === 'up'), warns, restart: false};
+                const warns = this.folder_made ? `Reinstalls as ${to}. Files in the old folder stay` : '';
+                return {says: (again === undefined) ? `Renamed to ${to}` : again, stops: (stands === 'up'), warns, restart: false};
             }
             const later = ids.some(v => ['runs', 'where', 'keep'].includes(v)) || this.kind_changing;
             if ((later === false) || (stands === 'served')) {
-                return {says: (stands === 'up') ? `${name} takes it at once, and keeps running.` : `${name} takes it at once.`, stops: false, warns: '', restart: false};
+                return {says: 'No restart', stops: false, warns: '', restart: false};
             }
-            const warns = this.install_empties ? `At that start its folder on ${this.folder_place} is emptied: everything in it goes.` : '';
+            const warns = this.install_empties ? 'Empties its folder at the next start' : '';
             const where = ids.includes('where') ? ` on ${this.place_text(this.draft.places[0].text)}` : '';
 
             // On a machine it may run on no more, it is stopped by the save itself (app_apply_config)
             if ((stands === 'up') && this.machine_left) {
                 const sleeps = (this.draft.start !== 'always');
-                return {says: `${name} stops on ${this.place_text(this.model.places[0].text)}, and ${sleeps ? 'the next visit starts it' : 'starts again'}${where}${kept}.`, stops: true, warns, restart: sleeps && (this.kind_changing === false)};
+                return {says: `Stops on ${this.place_text(this.model.places[0].text)}, ${sleeps ? 'starts on the next request' : 'restarts'}${where}${kept}`, stops: true, warns, restart: sleeps && (this.kind_changing === false)};
             }
             if (stands === 'up') {
-                const old = ids.includes('where') ? `on ${this.place_text(this.model.places[0].text)}` : (((this.model.type === 'shell') && ids.includes('runs')) ? 'the old command' : 'as it was');
-                return {says: `${name} runs ${old} until it restarts${where.replace(/^ on/, ', then on')}${kept}.`, stops: false, warns, restart: (this.kind_changing === false)};
+                return {says: `Old settings until restart${where}${kept}`, stops: false, warns, restart: (this.kind_changing === false)};
             }
-            const says = {
-                stopped: `${name} is stopped: it stays stopped, and runs this${where} at its next Start${kept}.`,
-                asleep: `${name} is asleep: the next visit starts it with this${where}${kept}.`,
-                failed: `${name} failed: it runs this${where} at its next start${kept}.`,
-                away: `Its machine is away: ${name} runs this${where} at its next start${kept}.`,
-            }[stands];
-            return {says: (says === undefined) ? `${name} runs this${where} at its next start${kept}.` : says, stops: false, warns, restart: false};
+            return {says: `Applied on the next start${where}${kept}`, stops: false, warns, restart: false};
         },
         // Whether the change takes it off the first machine it was to run on: a name neither in its
         // new list nor there by a tag, which the form cannot tell
@@ -1713,7 +1622,7 @@ const service_form = {
 
             // Written again another way, it changed nothing that shows: say it all the same
             if ((commands.length === 0) && this.news.command) {
-                commands.push('the command, written anew');
+                commands.push('command');
             }
             return service_changes_said(this.model, this.draft, {kind: v => KIND_NAMES[v].toLowerCase(), place: v => this.place_text(v), policy: v => this.policy_said(v), commands});
         },
@@ -1746,7 +1655,7 @@ const service_form = {
         },
         start_options: function () {
             const is_unvisited = (this.m.type === 'shell') && (this.m.port === '');
-            return ['on_demand', 'always'].map(v => ({value: v, label: START_LABELS[v], disabled: (v === 'on_demand') && is_unvisited, title: ((v === 'on_demand') && is_unvisited) ? 'It has no port to be visited at' : undefined}));
+            return ['on_demand', 'always'].map(v => ({value: v, label: START_LABELS[v], disabled: (v === 'on_demand') && is_unvisited, title: ((v === 'on_demand') && is_unvisited) ? 'Needs a port' : undefined}));
         },
         // How long after its last visit it sleeps, 'never', or a time: the one it has, else the one
         // that is given. What starts with serviceman is never put to sleep, whatever time it has
@@ -1758,15 +1667,9 @@ const service_form = {
             const {given, model} = this;
             const stays_up = (this.starts_now === 'always');
             const times = Array.from(new Set(IDLE_STEPS.concat(given.stop_after_idle, model.stop_after_idle || [], this.m.stop_after_idle || [])));
-            const said = stays_up ? {disabled: true, title: 'It starts with serviceman, and stays up'} : {};
-            const options = times.sort((a, b) => duration_ms(a) - duration_ms(b)).map(v => Object.assign({value: v, label: v, title: (v === given.stop_after_idle) ? 'The default' : undefined}, said));
-            return options.concat({value: 'never', label: 'never'});
-        },
-        // The machine a program runs on, as one of the two things it can run in
-        machine_itself: function () {
-            const {text} = this.m.places[0];
-            const found = this.remotes.find(v => (v.name === text));
-            return (found === undefined) ? 'the machine itself' : `${found.title || found.name} itself`;
+            const said = stays_up ? {disabled: true, title: 'Always on'} : {};
+            const options = times.sort((a, b) => duration_ms(a) - duration_ms(b)).map(v => Object.assign({value: v, label: v, title: (v === given.stop_after_idle) ? 'Default' : undefined}, said));
+            return options.concat({value: 'never', label: 'Never'});
         },
         // The first machine it does not run on yet, to fall back on; '' for none left
         place_free: function () {
@@ -1774,8 +1677,8 @@ const service_form = {
             return (found === undefined) ? '' : found.value;
         },
         name_hint: function () {
-            const folder = ((this.m.type === 'files') && (this.m.folder === '')) ? ' and its folder in apps/' : '';
-            return (this.m.type === 'files') ? `Lowercase letters, digits, - and _. The addresses made of it${folder} go with a new one` : 'Lowercase letters, digits, - and _. It names the container and the folder';
+            const folder = ((this.m.type === 'files') && (this.m.folder === '')) ? ' and folder' : '';
+            return (this.m.type === 'files') ? `a-z 0-9 - _. Also renames the addresses${folder}` : 'a-z 0-9 - _. Also the container and the folder';
         },
         // A service with nothing set but what serviceman gives
         blank: function () {
@@ -1802,22 +1705,22 @@ const service_form = {
                 }
             }
             for (const tag of tags.sort()) {
-                out.push({value: `#${tag}`, label: `#${tag} — any machine with the tag`});
+                out.push({value: `#${tag}`, label: `#${tag} (any)`});
             }
             return out;
         },
         scaling_on: function () {
             return parseInt(this.m.max, 10) > 1;
         },
-        // What the two numbers come to, said as a sentence, because nobody multiplies copies by
-        // concurrency in their head while filling in a form
+        // What the two numbers come to, because nobody multiplies copies by concurrency in their
+        // head while filling in a form
         pool_words: function () {
             const each = parseInt(this.m.concurrency, 10);
             if ((Number.isFinite(each) === false) || (each < 1)) {
-                return 'Empty takes everything that arrives, so nothing ever waits in line.';
+                return 'No limit';
             }
             const copies = this.scaling_on ? (parseInt(this.m.max, 10) || 1) : 1;
-            return `${(copies === 1) ? 'One copy takes' : `${copies} copies take`} ${copies*each} at once; the next one waits in line.`;
+            return `Up to ${copies*each} at once, then queued`;
         },
         // The address a new docker service answers on when none is given: its name, under the
         // control page's own domain — serviceman.localhost gives grafana.localhost
@@ -1868,16 +1771,24 @@ const service_form = {
         // one it is to mount
         cwd_none: function () {
             if (this.m.install !== '') {
-                return 'it will be made for the install line';
+                return 'Will be created';
             }
-            return (this.m.image === '') ? 'the program does not start until it is there' : 'docker will make it, empty';
+            return (this.m.image === '') ? 'Not found: the program will not start' : 'Not found: Docker creates it empty';
         },
         // What is to be known of the folder before it is saved, {text, tone}; null for nothing
         cwd_says: function () {
-            if (this.m.cwd.startsWith('~')) {
-                return {text: 'Write it from /: ~ is not the home folder here.', tone: 'warn'};
+            const {cwd, install} = this.m;
+            const found = this.cwd_found;
+            if (cwd.startsWith('~')) {
+                return {text: 'Absolute path required, no ~', tone: 'warn'};
             }
-            return this.m.cwd.startsWith('/') ? folder_found_said(this.cwd_found, this.m.cwd, (this.m.install === '') ? this.cwd_none : '') : null;
+            if (cwd.startsWith('/') === false) {
+                return null;
+            }
+            if ((install === '') && (found !== null) && (found.path === cwd) && (found.is === 'none')) {
+                return {text: this.cwd_none, tone: 'warn'};
+            }
+            return folder_found_said(found, cwd, '');
         },
         // Where the machine's agent keeps everything it installs, null while it has not said
         app_home: function () {
@@ -1897,20 +1808,16 @@ const service_form = {
             const max = this.m.max;
             return this.creating && (this.what === 'docker') && (this.m.type === 'docker') && (places.length === 1) && (places[0].startsWith('#') === false) && (this.app_home !== null) && ((max === '') || (Number(max) <= 1));
         },
-        // ...as the Review step and its card say it
-        image_folder_said: function () {
-            const name = (this.m.name === '') ? this.easy_name : this.m.name;
-            const files = ['compose.yaml'].concat(this.m.env.some(v => v.name !== '') ? ['env'] : [], ['data/']);
-            return `written as services/${name} on ${this.m.places[0].text}: ${files.join(', ')}`;
-        },
         // What runs in the app folder picked, in order: bin/configure and bin/build once, for
         // those it has, then bin/run
         app_steps: function () {
-            if ((this.app_files !== null) && (this.app_files.compose !== null)) {
-                return `docker compose up -d with its ${this.app_files.compose}`;
+            if ((this.app_files === null) || (this.app_files.problem !== null)) {
+                return '';
             }
-            const setup = (this.app_files === null) ? '' : app_setup_text(this.app_files);
-            return (setup === '') ? 'bin/run, with nothing to configure or build first' : `${setup} once, then bin/run`;
+            if (this.app_files.compose !== null) {
+                return 'docker compose up -d';
+            }
+            return [this.app_files.configure ? 'bin/configure' : '', this.app_files.build ? 'bin/build' : '', 'bin/run'].filter(v => (v !== '')).join(', ');
         },
         // Whether what is made fills itself in from the short form: an image always does, an
         // app folder while it is made there
@@ -1932,7 +1839,7 @@ const service_form = {
             const model = this.model_now();
             const entry = JSON.stringify(this.entry_of(model), null, 4);
             const forwards = this.forwards_written(model);
-            return (forwards === null) ? entry : `${entry}\n\n"forwards", the ones that are part of it:\n${JSON.stringify(forwards, null, 4)}`;
+            return (forwards === null) ? entry : `${entry}\n\n"forwards":\n${JSON.stringify(forwards, null, 4)}`;
         },
         // A folder of files is served from its path down whatever this says: its files are at
         // the root of its folder
@@ -1972,41 +1879,41 @@ const service_form = {
             const model = this.m;
             for (const row of model.hosts) {
                 if (/^[a-z][a-z0-9+.-]*:\/\//i.test(row.text)) {
-                    out.hosts = 'An address is a hostname, not a URL: leave the scheme off.';
+                    out.hosts = 'Hostname, no scheme';
                 }
                 else if (/\s/.test(row.text)) {
-                    out.hosts = 'An address has no spaces in it.';
+                    out.hosts = 'No spaces';
                 }
                 else if (/^[^/]*:\d+/.test(row.text)) {
-                    out.hosts = 'An address has no port: serviceman answers it on its own port. Leave the :port off.';
+                    out.hosts = 'No port in an address';
                 }
             }
             if ((model.type === 'external') && /^[a-z][a-z0-9+.-]*:\/\//i.test(model.upstream)) {
-                out.upstream = 'host:port, not a URL: leave the scheme off — 127.0.0.1:8081.';
+                out.upstream = 'host:port, no scheme';
             }
             if (model.type === 'docker') {
                 const port = this.model_now().port;
                 if (port === '') {
                     if (this.tried) {
-                        out.port = 'A port is needed — the one it listens on inside.';
+                        out.port = 'Port required';
                     }
                 }
                 else if (/^\d+$/.test(port) === false) {
-                    out.port = 'A port is a whole number — the one it listens on inside.';
+                    out.port = 'Port: whole number';
                 }
             }
             const places = model.places.map(v => v.text).filter(v => v !== '');
             if (model.volumes.some(v => v.target !== '') && ((places.length > 1) || places.some(v => v.startsWith('#')))) {
-                out.places = 'It keeps something, and what it keeps stays on one machine — name one, not a list and not a tag.';
+                out.places = 'Volumes need one machine: no list, no tag';
             }
             if (this.tried && ((model.type === 'docker') || (model.type === 'shell')) && (places.length === 0) && (this.places.length > 0)) {
-                out.places = 'It runs on a machine with an agent — pick one.';
+                out.places = 'Machine required';
             }
             if (this.tried && this.way_on('image') && (model.image === '') && (this.creating === false)) {
-                out.image = 'Which docker image does it run in?';
+                out.image = 'Image required';
             }
             if (this.tried && (this.model_now().type === 'shell') && (this.model_now().command === '') && (this.model_now().argv === '')) {
-                out.command = 'A program needs the line that runs it.';
+                out.command = 'Command required';
             }
             // A line that ends in \ goes on in the next: a # on it makes a comment of the rest of
             // the command, the lines after it too
@@ -2014,45 +1921,45 @@ const service_form = {
                 const lines = this.cmd.text.split('\n');
                 const at = lines.findIndex(v => /\\\s*$/.test(v) && (/['"]/.test(v) === false) && /(^|\s)#/.test(v));
                 if (at !== -1) {
-                    out.command = `Line ${at + 1} has a # in it and goes on in the next: everything after the # is a comment, the lines after it too. Take it out, or end the line there.`;
+                    out.command = `Line ${at + 1}: # comments out the rest, the next lines too`;
                 }
             }
             if ((model.type === 'shell') && this.simple && this.creating && (this.what === 'app')) {
                 if (this.tried && (this.app_files === null)) {
-                    out.cwd = 'Pick the app: its folder, or a .zip of it.';
+                    out.cwd = 'Folder or zip required';
                 }
                 else if ((this.app_files !== null) && (this.app_files.problem !== null)) {
                     out.cwd = this.app_files.problem;
                 }
                 else if ((this.app_files !== null) && (this.app_home === null) && (places.length > 0) && (places[0].startsWith('#') === false)) {
-                    out.cwd = `${this.place_text(places[0])} has not said where its agent keeps what it installs: it has not dialled in since its agent was updated. Once it has, the app goes there.`;
+                    out.cwd = `${this.place_text(places[0])}: not connected since the agent update`;
                 }
                 if ((places.length > 0) && places[0].startsWith('#')) {
-                    out.places = 'An app folder is on one machine: pick that one, not a tag.';
+                    out.places = 'One machine, no tag';
                 }
             }
             if ((model.type === 'files') && (model.folder === '') && (model.github !== '') && (github_address_parse(model.github) === null)) {
-                out.github = 'A repository as the browser shows it, https://github.com/you/games, or a folder in it.';
+                out.github = 'GitHub URL of a repository or a folder';
             }
             if (this.tried && (model.type === 'external') && (model.upstream === '') && (this.model_now().socket === '')) {
-                out.upstream = 'Where it already answers is needed, as host:port, or the socket file it listens on.';
+                out.upstream = 'host:port or socket required';
             }
             else if (this.tried && (model.type === 'external') && this.way_on('socket') && (this.model_now().socket === '')) {
-                out.socket = 'Which socket file does it listen on?';
+                out.socket = 'Socket required';
             }
             if ((model.type === 'external') && (places.length > 0) && places[0].startsWith('#')) {
-                out.places = 'It runs on one machine: pick that one, not a tag.';
+                out.places = 'One machine, no tag';
             }
             if ((model.type === 'external') && (places.length > 0) && (model.socket !== '') && (model.socket.startsWith('/') === false) && (model.socket.startsWith('~/') === false)) {
-                out.socket = 'On a machine, the path of the socket file from / or from ~/: ~/agency.sock.';
+                out.socket = 'Absolute path or ~/: ~/agency.sock';
             }
             // An app not picked yet is said once, where it is picked: the name comes from it
             const unpicked = (model.type === 'shell') && this.simple && this.creating && (this.what === 'app') && (this.app_files === null);
             if (this.tried && (this.model_now().name === '') && (unpicked === false)) {
-                out.name = 'A service needs a name.';
+                out.name = 'Name required';
             }
             else if ((model.name !== '') && (/^[a-z0-9][a-z0-9_-]*$/.test(model.name) === false)) {
-                out.name = 'Lowercase letters, digits, - and _ only, starting with a letter or a digit.';
+                out.name = 'a-z 0-9 - _, starting with a letter or a digit';
             }
             const variable = model.env.map(v => this.env_said(v)).find(v => (v !== ''));
             if (variable !== undefined) {
@@ -2176,10 +2083,10 @@ const service_form = {
         policy_said: function (model) {
             const {given} = this;
             return [
-                ['starts', START_LABELS[start_of(model)]],
-                ['sleeps after', model.never_stop ? 'never' : (model.stop_after_idle || given.stop_after_idle)],
-                ['restarts', RESTART_OPTIONS.find(v => (v.value === model.restart)).label],
-                ['tries', String(model.start_tries || given.start_tries)],
+                ['start', START_LABELS[start_of(model)].toLowerCase()],
+                ['sleep after', model.never_stop ? 'never' : (model.stop_after_idle || given.stop_after_idle)],
+                ['restart', RESTART_OPTIONS.find(v => (v.value === model.restart)).label.toLowerCase()],
+                ['max retries', String(model.start_tries || given.start_tries)],
                 ['start timeout', model.start_timeout || given.start_timeout],
                 ['stop timeout', model.stop_timeout || this.stop_timeout_given],
                 ['request timeout', model.never_request_timeout ? 'never' : (model.request_timeout || given.request_timeout)],
@@ -2227,10 +2134,10 @@ const service_form = {
         // The machines to pick from, and the one it has when it is there no more
         places_with: function (row, options) {
             if ((row.text === '') && (this.m.type !== 'external')) {
-                return [{value: '', label: 'a machine…'}].concat(options);
+                return [{value: '', label: 'Select machine…'}].concat(options);
             }
             const is_there = (row.text === '') || options.some(v => (v.value === row.text));
-            return is_there ? options : [{value: row.text, label: `${row.text} (not among the machines)`}].concat(options);
+            return is_there ? options : [{value: row.text, label: `${row.text} (unknown)`}].concat(options);
         },
         // A new row to type into, or the last one while it is empty still
         row_begin: function (rows, row) {
@@ -2259,12 +2166,12 @@ const service_form = {
         // What is wrong in one row of variables, or ''
         env_said: function (row) {
             if (row.name === '') {
-                return (this.tried && (row.value !== '')) ? 'A variable needs a name: one has a value and no name.' : '';
+                return (this.tried && (row.value !== '')) ? 'Name required' : '';
             }
             if (this.m.env_kept.some(v => (v.name === row.name))) {
-                return `${row.name} is there twice, and the one kept for it wins: type its new value there, or take one of the two away.`;
+                return `${row.name} is set twice: the saved one wins`;
             }
-            return this.m.env.some(v => ((v !== row) && (v.name === row.name))) ? `${row.name} is there twice: take one of the two away.` : '';
+            return this.m.env.some(v => ((v !== row) && (v.name === row.name))) ? `${row.name} is set twice` : '';
         },
         host_from_name: function (name) {
             const host = ((this.control === undefined) || (this.control === null) || (typeof this.control.host !== 'string')) ? 'localhost' : this.control.host;
@@ -2335,18 +2242,18 @@ const service_form = {
             if (id === 'ports') {
                 const said = brought_said(model.brought, this.program_of(model));
                 if ((model.brought.targets.length === 0) && (model.brought.kept.length === 0)) {
-                    lines.push('none — it is reached on its machine alone');
+                    lines.push('none');
                 }
                 for (let i = 0, end = model.brought.targets.length; i < end; ++i) {
                     const target = model.brought.targets[i];
                     const there = (target.kind === 'socket') ? said.targets[i].value : `port ${said.targets[i].value}`;
-                    lines.push(`${said.port.value} → ${(target.remote === null) ? 'this host' : this.place_text(target.remote)} · ${there}`);
+                    lines.push(`${said.port.value} → ${(target.remote === null) ? 'serviceman host' : this.place_text(target.remote)} ${there}`);
                 }
                 for (const item of model.brought.kept) {
-                    lines.push(`${item.label}, written by hand`);
+                    lines.push(`${item.label} (Forwards)`);
                 }
                 if ((model.brought.targets.length > 0) && (model.port !== '') && (model.start !== 'always')) {
-                    warn = 'it sleeps when idle, and a connection to its port over there does not wake it';
+                    warn = 'on demand: a connection does not start it';
                 }
             }
             if (id === 'keep') {
@@ -2359,7 +2266,7 @@ const service_form = {
                     lines.push(this.app_logs_text(model.places[0].text));
                 }
                 if ((model.type === 'shell') && (this.secrets_trouble !== '')) {
-                    lines.push('its secrets could not be read');
+                    lines.push('failed to load secrets');
                 }
                 else if ((model.type === 'shell') && (model.secrets.length > 0)) {
                     lines.push(plural_words(model.secrets.length, 'secret', 'secrets'));
@@ -2367,28 +2274,28 @@ const service_form = {
             }
             if (id === 'policy') {
                 if ((model.start === 'always') || ((model.type === 'shell') && (model.port === ''))) {
-                    lines.push('starts with serviceman and stays up');
+                    lines.push('always on');
                 }
                 else if (model.never_stop) {
-                    lines.push('starts at the first request, never sleeps');
+                    lines.push('on demand, never sleeps');
                 }
                 else {
-                    lines.push(`starts at the first request, sleeps after ${(model.stop_after_idle === '') ? `the default ${this.given.stop_after_idle}` : model.stop_after_idle} idle`);
+                    lines.push(`on demand, sleeps after ${model.stop_after_idle || this.given.stop_after_idle}`);
                 }
-                lines.push({on_failure: 'restarts when it stops badly', always: 'restarts whenever it stops', never: 'never restarted'}[model.restart]);
+                lines.push({on_failure: 'restart: on failure', always: 'restart: always', never: 'restart: never'}[model.restart]);
                 if (model.never_request_timeout) {
-                    lines.push('requests wait forever');
+                    lines.push('no request timeout');
                 }
                 else if (model.request_timeout !== '') {
-                    lines.push(`requests wait ${model.request_timeout}`);
+                    lines.push(`request timeout ${model.request_timeout}`);
                 }
             }
             if (id === 'scale') {
                 const max = parseInt(model.max, 10);
-                lines.push((max > 1) ? `${model.min || '0'} to ${max} copies` : 'one copy');
-                lines.push((model.concurrency === '') ? 'each takes every request' : `${model.concurrency} requests each`);
+                lines.push((max > 1) ? `${model.min || '0'}–${max}` : '1');
+                lines.push((model.concurrency === '') ? 'no concurrency limit' : `concurrency ${model.concurrency}`);
                 if (model.autoscale && (model.concurrency !== '')) {
-                    lines.push('follows the load');
+                    lines.push('autoscale');
                 }
             }
             return {lines, warn};
@@ -2406,9 +2313,9 @@ const service_form = {
         app_logs_text: function (place) {
             const found = this.remotes.find(v => v.name === place);
             if ((found === undefined) || (found.logline.endpoint === null)) {
-                return 'data/logs/ stays on the machine: no Logline is set';
+                return 'data/logs/: no Logline';
             }
-            return (found.logline.logs === 'all') ? 'data/logs/ goes to Logline' : `data/logs/ would go to Logline: ${this.place_text(place)} sends nothing there now`;
+            return (found.logline.logs === 'all') ? 'data/logs/ → Logline' : `data/logs/: ${this.place_text(place)} has Logline off`;
         },
         place_text: function (value) {
             const found = this.remotes.find(v => v.name === value);
@@ -2480,7 +2387,7 @@ const service_form = {
             model.image = line.image;
             if ((line.name !== '') && (model.name === '')) {
                 model.name = line.name;
-                said.push(`named ${line.name}`);
+                said.push(`name ${line.name}`);
             }
             if (line.port !== '') {
                 model.port = line.port;
@@ -2505,7 +2412,7 @@ const service_form = {
                     this.opened.keep = true;
                 }
             }
-            this.report(`read from the line: ${said.join(', ')}`, false);
+            this.report(`From docker run: ${said.join(', ')}`, false);
         },
         // A line pasted or dropped into the box is read at once, from the input event that put it
         // there, as the box holds it
@@ -2583,20 +2490,15 @@ const service_form = {
         source_answer: function (now) {
             return ({docker: now.image, app: (this.app_files === null) ? '' : this.app_files.label, program: now.command || now.argv, files: now.folder, socket: now.socket, external: now.upstream})[this.what] || '';
         },
-        source_sub: function (now) {
-            if ((this.what === 'docker') && now.image_folder) {
-                return `port ${now.port}, ${this.image_folder_said}`;
-            }
+        // The port a request goes to, '' for what has none or is not known yet
+        port_answer: function (now) {
             if ((this.what === 'docker') || (this.what === 'program')) {
-                return (now.port === '') ? '' : `port ${now.port}`;
+                return now.port;
             }
-            if (this.what === 'app') {
-                if ((this.app_files !== null) && (this.app_files.compose !== null)) {
-                    return `${this.app_steps}, port ${this.app_files.compose_port} inside`;
-                }
-                return (this.app_files === null) ? '' : `${this.app_steps}, on port ${this.app_port}`;
+            if ((this.what !== 'app') || (this.app_files === null) || (this.app_files.problem !== null)) {
+                return '';
             }
-            return '';
+            return String((this.app_files.compose === null) ? this.app_port : this.app_files.compose_port);
         },
         place_change: function () {
             if (this.m.type === 'docker') {
@@ -2633,7 +2535,7 @@ const service_form = {
                 this.short_kind('shell');
             }
             if (picked.several !== undefined) {
-                this.app_files = Object.assign(app_entries_read(`${picked.several} things`, [], `${picked.several} things were dropped at once: drop one, the app's folder or its zip.`), {name: ''});
+                this.app_files = Object.assign(app_entries_read(`${picked.several} items`, [], 'One folder or zip at a time'), {name: ''});
                 return;
             }
             const read = (picked.file !== undefined) ? await app_zip_read(picked.file) : app_folder_read(picked.folder);
@@ -2641,7 +2543,7 @@ const service_form = {
             // as serviceman finds its container by it
             const port = (read.compose === null) ? null : await compose_port_read(read);
             if ((read.compose !== null) && (read.problem === null) && (port === null)) {
-                read.problem = `${read.label}: its ${read.compose} publishes no port, and visitors reach the container that publishes one, as ports: ["127.0.0.1::80"] says.`;
+                read.problem = `No port published in ${read.compose}. Add ports: ["127.0.0.1::80"]`;
             }
             this.app_files = Object.assign(read, {name: name_from_folder(read.label.replace(/\.zip$/i, '')), compose_port: port});
         },
@@ -2756,10 +2658,10 @@ const service_form = {
             const filled = (row.value !== '') || (row.copy_from !== '');
             const out = {name: secret_name_said(row.name), value: ''};
             if (this.tried && (row.name === '') && filled) {
-                out.name = 'A secret needs a name: one has a value and no name.';
+                out.name = 'Name required';
             }
             if (this.tried && (row.name !== '') && (filled === false) && (row.kept === false)) {
-                out.value = 'A new secret needs a value: type one, or take the row away.';
+                out.value = 'Value required';
             }
             return out;
         },
@@ -2813,7 +2715,7 @@ const service_form = {
         files_send: function (folder, app) {
             const place = this.m.places[0].text;
             this.busy = true;
-            this.files_copy = {title: `${app.label} to ${place}`, state: 'waiting', files: app.files, files_done: 0, failed: 0, bytes: null, bytes_done: 0, samples: [], left_ms: null, now: null, note: 'reading the files…', note_bad: false};
+            this.files_copy = {title: `Uploading ${app.label}`, state: 'waiting', files: app.files, files_done: 0, failed: 0, bytes: null, bytes_done: 0, samples: [], left_ms: null, now: null, note: 'Loading…', note_bad: false};
             return app_files_send(app, place, folder, v => this.report(v, false), this.files_copy);
         },
         // Save: every change written at once. One that is to be put right first is shown and writes
@@ -2957,16 +2859,16 @@ const service_form = {
                 const refused = await secret_rows_write(model.name, model.secrets, secrets_gone) || await secret_rows_write(model.name, model.env_kept, env_gone, true);
                 if (refused !== null) {
                     this.half = model.name;
-                    this.report(`${refused} — ${(method === 'POST') ? `${model.name} itself is made` : 'the rest is saved'}`, true);
+                    this.report(`${refused} — ${(method === 'POST') ? `${model.name} created` : 'rest saved'}`, true);
                     return false;
                 }
                 return true;
             }
             catch {
-                this.report('the answer never came back — checking whether it landed…', false);
+                this.report('No response, checking…', false);
                 const landed = await settled(async () => (await state_read()).services.some(v => v.name === model.name));
                 if (landed === false) {
-                    this.report('serviceman is not answering', true);
+                    this.report('serviceman: no response', true);
                 }
                 return landed;
             }
@@ -2988,11 +2890,11 @@ const service_form = {
                 this.$emit('saved', null);
             }
             catch {
-                this.report('the answer never came back — checking whether it landed…', false);
+                this.report('No response, checking…', false);
                 const name = this.original.name;
                 const gone = await settled(async () => (await state_read()).services.some(v => v.name === name) === false);
                 if (gone === false) {
-                    this.report('serviceman is not answering', true);
+                    this.report('serviceman: no response', true);
                     return;
                 }
                 this.$emit('saved', null);
@@ -3023,13 +2925,13 @@ const service_form = {
                 loaded = await control_call('/api/v1/secrets', 'GET');
             }
             catch (error) {
-                this.secrets_trouble = `The secrets could not be read: ${error.message}`;
+                this.secrets_trouble = `Failed to load secrets: ${error.message}`;
                 return null;
             }
             this.library = loaded.global.map(v => v.name);
             if ((this.original === null) && (this.source !== undefined) && (this.source !== null)) {
-                this.source_secret_count = loaded.services.filter(v => v.service === this.source.name).length;
-                this.source_env_names = loaded.env.filter(v => v.service === this.source.name).map(v => v.name);
+                const count = loaded.services.filter(v => v.service === this.source.name).length;
+                this.not_copied = ((count === 0) ? [] : [plural_words(count, 'secret', 'secrets')]).concat(loaded.env.filter(v => v.service === this.source.name).map(v => v.name));
             }
             const name = (this.original === null) ? '' : this.original.name;
             return {secrets: rows_from_kept(loaded.services, name), env_kept: rows_from_kept(loaded.env, name)};

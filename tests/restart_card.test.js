@@ -12,43 +12,43 @@ const HOUR = 60*60*1000;
 // by hand, in its Shell, with nobody to say first what ends
 test('every machine that can be restarted has Restart… on its Configure tab, an update waiting or not', async function () {
     const idle = await configure_drawn({});
-    assert.deepStrictEqual(button_of(idle.card), {text: 'Restart vps1…', primary: false, disabled: false});
-    assert.match(idle.card, /Up 12d 4h, since /);
-    assert.ok(idle.card.includes('An installed update wants') === false);
+    assert.deepStrictEqual(button_of(idle.card), {text: 'Restart…', primary: false, disabled: false});
+    assert.match(idle.card, /Uptime 12d 4h/);
+    assert.ok(idle.card.includes('Restart required') === false);
 
     const wanted = await configure_drawn({machine: {updates: {pending: 0, security: 0, held: 0, reboot: true}}});
-    assert.deepStrictEqual(button_of(wanted.card), {text: 'Restart vps1…', primary: true, disabled: false});
-    assert.ok(wanted.card.includes('An installed update wants the machine restarted.'));
+    assert.deepStrictEqual(button_of(wanted.card), {text: 'Restart…', primary: true, disabled: false});
+    assert.ok(wanted.card.includes('Restart required'));
 });
 
 test('its page asks first with nothing there that waits for it, and says so', async function () {
     const asked = await configure_drawn({}, ['restart']);
-    assert.match(asked.under, /Restart vps1\?/);
-    assert.match(asked.under, /you ask for it: no update there waits for one/);
-    assert.ok(asked.under.includes('wants no restart now') === false);
+    assert.match(asked.under, />Restart vps1</);
+    assert.match(asked.under, /<dt>Reason<\/dt><dd>manual<\/dd>/);
+    assert.ok(asked.under.includes('No restart required') === false);
     const wanted = await configure_drawn({machine: {updates: {pending: 0, security: 0, held: 0, reboot: true}}}, ['restart']);
-    assert.match(wanted.under, /an installed update wants the machine restarted/);
+    assert.match(wanted.under, /update installed/);
 });
 
 test('a machine that cannot be restarted from the page says why, and what to do', async function () {
     const no_root = await configure_drawn({machine: {can: ['machine_restart']}});
     assert.strictEqual(button_of(no_root.card), null);
-    assert.match(no_root.card, /Only a root half restarts a machine, and vps1 has none/);
+    assert.match(no_root.card, /Needs the root agent/);
     assert.match(no_root.card, /sudo ~\/serviceman-agent\/bin\/install-root/);
 
     for (const can of [['root', 'apt'], null]) {
         const old = await configure_drawn({machine: {can}});
         assert.strictEqual(button_of(old.card), null);
-        assert.match(old.card, /The agent on this machine is from before restarting machines/);
+        assert.match(old.card, /Agent too old/);
     }
 
     const never = await configure_drawn({machine: null, phase: 'offline'});
     assert.strictEqual(button_of(never.card), null);
-    assert.match(never.card, /Nothing is known about this machine yet/);
+    assert.match(never.card, /Not connected/);
 
     const away = await configure_drawn({phase: 'offline'});
     assert.strictEqual(button_of(away.card).disabled, true);
-    assert.ok(away.card.includes('Up 12d') === false, 'one away is up no more');
+    assert.ok(away.card.includes('12d') === false, 'one away is up no more');
 });
 
 test('once asked, the card follows it: greyed while it goes, then how it ended', async function () {
@@ -56,12 +56,12 @@ test('once asked, the card follows it: greyed while it goes, then how it ended',
     const asked = {phase: 'going', asked_at: now - 5000, by: 'systemctl reboot', down_at: null, back_at: null, ended_at: null, error: null};
     const going = await configure_drawn({restart: asked});
     assert.strictEqual(button_of(going.card).disabled, true);
-    assert.match(going.card, /<span class="spin"><\/span>Going down · 5s: it said systemctl reboot/);
+    assert.match(going.card, /<span class="spin"><\/span>Going down, 5s/);
     const back = await configure_drawn({restart: Object.assign({}, asked, {phase: 'done', down_at: now - 90000, back_at: now - 30000, ended_at: now - 20000})});
     assert.strictEqual(button_of(back.card).disabled, false);
-    assert.match(back.card, /<p class="ok">.*Restarted at .*, away 1m 0s/);
-    const lost = await configure_drawn({restart: Object.assign({}, asked, {phase: 'error', error: 'vps1 is still up on the same boot'})});
-    assert.match(lost.card, /<p class="bad">.*vps1 is still up on the same boot/);
+    assert.match(back.card, /<p class="ok">.*Restarted .*, down 1m 0s/);
+    const lost = await configure_drawn({restart: Object.assign({}, asked, {phase: 'error', error: 'Restart failed: still up after 3 min'})});
+    assert.match(lost.card, /<p class="bad">.*Restart failed: still up after 3 min/);
 });
 
 // The Configure tab of vps1, up for twelve days, with what is told of it otherwise; the page

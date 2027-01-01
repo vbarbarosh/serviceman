@@ -110,7 +110,7 @@ const markdown_view = {
     render: function () {
         const {header, nodes, trouble} = this.read;
         if (trouble !== '') {
-            return h('div', {class: 'card fm-editor-msg bad'}, `It cannot be shown as it reads: ${trouble}`);
+            return h('div', {class: 'card fm-editor-msg bad'}, `Render failed: ${trouble}`);
         }
         const vnodes = vnodes_from_dom(nodes, this);
         if (header.length > 0) {

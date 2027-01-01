@@ -27,7 +27,7 @@ async function service_storage_rename(app, service, name)
     if (is_storing(service) === false) {
         const lost = service.state.instances.find(v => v.phase === 'lost');
         if (lost !== undefined) {
-            throw failure(409, `${lost.remote} is not connected, and ${service.name} runs there: rename it once ${lost.remote} is back`);
+            throw failure(409, `${lost.remote} is offline`);
         }
         return false;
     }
@@ -42,7 +42,7 @@ async function service_storage_rename(app, service, name)
         return false;
     }
     const was_up = is_service_up(service);
-    await service_stop(app, service, `the service is being renamed to ${name}`);
+    await service_stop(app, service, `renamed to ${name}`);
     for (const {remote, from, to} of moves) {
         try {
             await remote_call(app, remote, 'fs_rename', {from, to});
@@ -52,7 +52,7 @@ async function service_storage_rename(app, service, name)
                 // instance_start says why, should it fail
                 service_ensure_running(app, service).catch(ignore);
             }
-            throw failure(500, `what ${service.name} stores on ${remote.name}, ${from}, could not take the new name: ${error.message}`);
+            throw failure(500, `Failed to rename ${from} on ${remote.name}: ${error.message}`);
         }
         log_event(app, 'service_storage_renamed', {service: service.name, name, remote: remote.name, from, to});
     }
@@ -71,7 +71,7 @@ function is_storing(service)
 async function move_of(app, remote, before, after)
 {
     if (remote.state.phase !== 'online') {
-        throw failure(409, `${remote.name} is not connected, and what ${before} stores is there: rename it once ${remote.name} is back`);
+        throw failure(409, `${remote.name} is offline`);
     }
     const root = volume_keep_root(app, remote);
     if (root === null) {
@@ -83,7 +83,7 @@ async function move_of(app, remote, before, after)
         return null;
     }
     if (await is_there(app, remote, to)) {
-        throw failure(409, `data/${after} is there already on ${remote.name}, left by an app of that name before: take it away there, or pick another name`);
+        throw failure(409, `Folder in use: data/${after} on ${remote.name}`);
     }
     return {remote, from, to};
 }

@@ -72,21 +72,21 @@ async function home_set(app, req, res)
     const body = await body_fields(req, BODY_LIMIT_BYTES);
     const shared = shared_read(app);
     if ((shared.home !== null) && (shared.home.phase === 'ready')) {
-        send_json(res, 409, {error: `the home is on ${shared.home.remote} already`});
+        send_json(res, 409, {error: `Host already set: ${shared.home.remote}`});
         return;
     }
     if (app.shared_home_job === true) {
-        send_json(res, 409, {error: 'the home is being set up'});
+        send_json(res, 409, {error: 'Setup already running'});
         return;
     }
     const remote = app.remote_by_name[String(body.remote)];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(String(body.remote))}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(String(body.remote))}`});
         return;
     }
     const why = home_refusal(remote);
     if (why !== null) {
-        send_json(res, 409, {error: `${remote.name} ${why}`});
+        send_json(res, 409, {error: `${remote.name}: ${why}`});
         return;
     }
     // Tried again on the same machine, it keeps its secrets: a Redis made there already asks for them
@@ -133,11 +133,11 @@ async function folder_create(app, req, res)
     const body = await body_fields(req, BODY_LIMIT_BYTES);
     const name = String((body.name === undefined) ? '' : body.name);
     if (RE_FOLDER_NAME.test(name) === false) {
-        send_json(res, 400, {error: 'a shared folder\'s name is up to 40 small letters, digits and hyphens'});
+        send_json(res, 400, {error: 'Invalid name: a-z, 0-9 and -, up to 40'});
         return;
     }
     if (shared_read(app).folders.some(v => v.name === name)) {
-        send_json(res, 409, {error: `there is a shared folder called "${name}" already`});
+        send_json(res, 409, {error: `Shared folder ${name} already exists`});
         return;
     }
     const answer = await home_ask(app, res, {action: 'folder_create', name});
@@ -159,16 +159,16 @@ async function folder_delete(app, req, res, name)
     const body = await body_fields(req, BODY_LIMIT_BYTES);
     const shared = shared_read(app);
     if (shared.folders.some(v => v.name === name) === false) {
-        send_json(res, 404, {error: `there is no shared folder called "${name}"`});
+        send_json(res, 404, {error: `No shared folder ${name}`});
         return;
     }
     if (body.name !== name) {
-        send_json(res, 400, {error: `the folder's name, typed again, says it is "${name}" that goes`});
+        send_json(res, 400, {error: `Name does not match`});
         return;
     }
     const on = shared.mounts.filter(v => v.folder === name).map(v => v.remote);
     if (on.length > 0) {
-        send_json(res, 409, {error: `"${name}" is mounted on ${on.join(', ')}; unmount it there first`});
+        send_json(res, 409, {error: `Mounted on ${on.join(', ')}: unmount it first`});
         return;
     }
     const answer = await home_ask(app, res, {action: 'folder_delete', name});
@@ -189,11 +189,11 @@ async function mount_set(app, req, res, folder, name)
     const body = await body_fields(req, BODY_LIMIT_BYTES);
     const shared = shared_read(app);
     if (shared.folders.some(v => v.name === folder) === false) {
-        send_json(res, 404, {error: `there is no shared folder called "${folder}"`});
+        send_json(res, 404, {error: `No shared folder ${folder}`});
         return;
     }
     if (app.remote_by_name[name] === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     const where = String((body.path === undefined) ? '' : body.path).trim();
@@ -213,7 +213,7 @@ async function mount_set(app, req, res, folder, name)
     }
     const nested = shared.mounts.find(v => (v.remote === name) && (v.folder !== folder) && (where.startsWith(`${v.path}/`) || v.path.startsWith(`${where}/`)));
     if (nested !== undefined) {
-        send_json(res, 409, {error: `${where} on ${name} is inside or around ${nested.path}, where "${nested.folder}" is mounted`});
+        send_json(res, 409, {error: `${where} overlaps the mount of ${nested.folder} at ${nested.path}`});
         return;
     }
     // A changed mount keeps its place in the list; a new one goes last
@@ -236,7 +236,7 @@ function mount_remove(app, res, folder, name)
     const shared = shared_read(app);
     const found = shared.mounts.find(v => (v.remote === name) && (v.folder === folder));
     if (found === undefined) {
-        send_json(res, 404, {error: `"${folder}" is not mounted on ${name}`});
+        send_json(res, 404, {error: `Not mounted on ${name}`});
         return;
     }
     shared.mounts = shared.mounts.filter(v => v !== found);
@@ -251,12 +251,12 @@ async function home_ask(app, res, params)
 {
     const home = shared_read(app).home;
     if ((home === null) || (home.phase !== 'ready')) {
-        send_json(res, 409, {error: 'the shared folders have no home yet'});
+        send_json(res, 409, {error: 'Shared folders not set up'});
         return null;
     }
     const remote = app.remote_by_name[home.remote];
     if ((remote === undefined) || (remote.state.phase !== 'online')) {
-        send_json(res, 409, {error: `${home.remote}, the home of the shared folders, is not connected`});
+        send_json(res, 409, {error: `${home.remote} is offline`});
         return null;
     }
     const meta = {address: home.address, port: home.redis_port, password: home.secrets.redis_password};
@@ -290,7 +290,7 @@ async function view_of(app, live)
             redis_port: home.redis_port,
             s3_port: home.s3_port,
             phase: stale ? 'failed' : home.phase,
-            error: stale ? 'serviceman restarted while it was being set up; set it up again' : home.error,
+            error: stale ? 'serviceman restarted during the setup: retry' : home.error,
             at: home.at,
             online: (app.remote_by_name[home.remote] !== undefined) && (app.remote_by_name[home.remote].state.phase === 'online'),
         },
@@ -304,17 +304,17 @@ function mount_view(app, shared, answers, mount)
     const row = {remote: mount.remote, title: title_of(app, mount.remote), path: mount.path, mode: mount.mode};
     const remote = app.remote_by_name[mount.remote];
     if (remote === undefined) {
-        return Object.assign(row, {state: 'gone', error: `${mount.remote} is no longer one of the machines`});
+        return Object.assign(row, {state: 'gone', error: `No machine named ${mount.remote}`});
     }
     if ((shared.home === null) || (shared.home.phase !== 'ready')) {
-        return Object.assign(row, {state: 'waiting', error: 'waits for the home to be set up'});
+        return Object.assign(row, {state: 'waiting', error: 'waiting for the setup'});
     }
     if (remote.state.phase !== 'online') {
-        return Object.assign(row, {state: 'waiting', error: `waits for ${row.title} to come online`});
+        return Object.assign(row, {state: 'waiting', error: `${row.title} is offline`});
     }
     const why = mount_refusal(remote);
     if (why !== null) {
-        return Object.assign(row, {state: 'cannot', error: `${row.title} ${why}`});
+        return Object.assign(row, {state: 'cannot', error: `${row.title}: ${why}`});
     }
     const table = shared_table(shared, mount.remote);
     if (remote.state.shared_told !== table.version) {
@@ -361,13 +361,13 @@ async function statuses_read(app, shared)
 function mount_refusal(remote)
 {
     if (remote.state.phase !== 'online') {
-        return 'is not connected';
+        return 'offline';
     }
     if (remote_can(remote, 'shared') === false) {
-        return 'runs an agent from before shared folders; its page says how it updates';
+        return 'outdated agent';
     }
     if (remote_can(remote, 'root') === false) {
-        return 'has no root half to mount with: sudo bin/install-root in the agent\'s folder there';
+        return 'no root agent: sudo bin/install-root';
     }
     return null;
 }
@@ -380,16 +380,16 @@ function home_refusal(remote)
         return why;
     }
     if ((remote.state.resources === null) || (remote.state.resources.docker === null)) {
-        return 'has no docker to run Redis and Garage in';
+        return 'no Docker';
     }
 
     // Its root half runs them with docker's own command, as root
     const engine = remote.state.resources.engine;
     if ((engine !== undefined) && (engine !== null) && (engine.name !== 'docker')) {
-        return `has ${engine.name} and no docker to run Redis and Garage in`;
+        return `${engine.name} instead of Docker`;
     }
     if (shared_home_address(remote) === null) {
-        return 'has no tailnet address for the other machines to reach it at';
+        return 'no tailnet address';
     }
     return null;
 }
@@ -398,16 +398,16 @@ function home_refusal(remote)
 function path_refusal(where)
 {
     if ((path.posix.isAbsolute(where) === false) || (path.posix.normalize(where) !== where) || where.endsWith('/')) {
-        return 'a path is a full path, like /srv/media';
+        return 'Not an absolute path';
     }
     if (where === '/') {
-        return 'the root of the disk is the system\'s own; a shared folder goes in a folder of its own, like /srv/shared';
+        return 'Invalid path: /';
     }
     if (where.split('/').length < 3) {
-        return `${where} is a folder of the system's own; a shared folder goes one level deeper, like ${where}/shared`;
+        return `System folder: ${where}`;
     }
     const under = PATHS_REFUSED.find(v => (where === v) || where.startsWith(`${v}/`));
-    return (under === undefined) ? null : `${where} is under ${under}, the system's own`;
+    return (under === undefined) ? null : `System folder: ${under}`;
 }
 
 function title_of(app, name)

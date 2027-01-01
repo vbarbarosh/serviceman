@@ -4,10 +4,10 @@ What each section of the control page is, how it works and how to use it: a topi
 order **Home** lists them. The book beside a section's name opens its topic, and **Documentation**,
 at the foot of Home's list, has them all.
 
-## Remotes
+## Machines
 
-A remote is a machine that serviceman runs things on: a laptop, a box at home, a VPS. A small program
-there, the agent, dials serviceman and does what it is told.
+What serviceman runs things on: a laptop, a box at home, a VPS. A small program on each, the agent,
+dials serviceman and does what it is told. The config calls a machine a remote, under `remotes`.
 
 ![The agent of each machine dials out to serviceman, so no machine opens a port. Orders, files and numbers ride that one link both ways.](img/sections/remotes.svg)
 
@@ -22,9 +22,9 @@ there, the agent, dials serviceman and does what it is told.
 
 ### Add one
 
-1. Press **New remote** and give it a name. That makes its token.
+1. Press **Machine** and give it a name. That makes its token.
 2. Copy the lines shown and run them on the machine. The page says when it is connected.
-3. **Put a service on it**, or leave that for later.
+3. **Add service**, or leave that for later.
 
 ### Good to know
 
@@ -32,15 +32,15 @@ there, the agent, dials serviceman and does what it is told.
 - Mounts, shared folders, encrypted volumes and a restart from here need the agent's root half:
   `sudo bin/install-root` in the agent's folder, once.
 - **Updates** says what apt has waiting on each machine and installs it on all you tick.
-- A machine's **Settings** has **Drawn as**: a server, a laptop or a home computer, its icon on
+- A machine's **Settings** has **Icon**: a server, a laptop or a home computer, its icon on
   every page.
 - A restart of the agent touches nothing it started.
 
 ### Read more
 
-- In full: [Remotes](remotes.md), [Its updates](remotes.md#its-updates),
+- In full: [Machines](remotes.md), [Its updates](remotes.md#its-updates),
   [When something is wrong](remotes.md#when-something-is-wrong).
-- See also: [Doors](#doors), [Health](#health), [Security](#security).
+- See also: [Domains](#domains), [Health](#health), [Security](#security).
 
 ## Services
 
@@ -81,14 +81,14 @@ all of them as a table, and a page of yours is online once you drop it there.
 - It is named after the file, and its name becomes its address: `My Notes.zip` answers at
   `my-notes.localhost` on the computer serviceman runs on, and at `my-notes.apps.example.com` too
   once the config has a domain for apps. The card answers with the link that opens it.
-- **From GitHub** does the same with a repository that has pages ready to open, a private one with a
-  token. **An app on a socket** adds a program that listens on a socket file, and **A file browser**
+- **GitHub** does the same with a repository that has pages ready to open, a private one with a
+  token. **Socket** adds a program that listens on a socket file, and **File browser**
   opens a folder of a machine.
-- A new version goes on the page's own card: drop it there, or press **New version…**. It is swapped
+- A new version goes on the page's own card: drop it there, or press **Upload…**. It is swapped
   in whole, so a visitor meets the old one or the new one. An app folder keeps its `data/`, and one
   whose new version does not start is back on the old one by itself.
 - One from GitHub has **Update** there instead: it takes what is in the repository now. Its own page
-  has the same, **Update from GitHub**. An app folder has **Update** on its page once a newer commit is
+  has the same button. An app folder has **Update** on its page once a newer commit is
   there; the card **GitHub** of its **Settings** gives it a repository.
 
 ### Good to know
@@ -101,10 +101,10 @@ all of them as a table, and a page of yours is online once you drop it there.
 - The machine a service is on stands on its card, in its row and under its name on its page, where a
   click opens that machine. A page or a folder of files is on the machine serviceman itself runs on:
   serviceman keeps it there and serves it.
-- A change to what a service runs waits for its next start: **Save, restart later**, or **Save and
-  restart**.
+- A change to what a service runs waits for its next start: **Save**, or **Save and restart** to have
+  it now.
 - After **Stop**, a service that starts on demand still wakes at its next visit. One that is always
-  up stays stopped until you press **Start**.
+  up stays stopped until you press **Start**: neither a **Save** nor its machine coming back starts it.
 - After two failed starts in a row serviceman stops trying and says why. **Start**, a change to its
   settings, or its machine coming back lets it try again.
 - **Settings**, at the top, has what holds for every app, which is a page, an app folder or a program
@@ -147,19 +147,20 @@ yours, empty or filled with a sample.
 
 ### Make one
 
-1. Press **New database** and pick the engine, and what it starts with.
+1. Press **Database** and pick the engine, and what it starts with.
 2. Pick the machine, then the apps that get it, or none yet.
-3. **Review** shows all of it. **Create database** says each step as it takes it.
+3. **Review** shows all of it. **Create** says each step as it takes it.
 
 ### Good to know
 
-- **Browse** opens the data. **Give it to an app** hands it to one more app.
-- Under **Reached from**, the database is brought to another machine. A MongoDB alone may be opened to
-  the internet too.
+- **Browse** opens the data. **App**, under **Used by**, hands it to one more app.
+- Under **Access**, **Machine** brings the database to another machine, where it answers on
+  `127.0.0.1`. A MongoDB alone may be opened to the internet too, by **Public**.
 - Passwords stay in `data/databases.json`, never in the config. **Copy URL** copies an address with
   the password in it.
-- **Remove…** at the foot of a database takes that one alone. Under it, its server has a
-  **Remove…** of its own, which takes every database in it. Each asks for the name of what goes.
+- **Delete…** at the foot of a database takes that one alone. Under it, its server has a
+  **Delete…** of its own, which takes every database in it. Each asks for the name of what goes. No
+  backup of it is kept.
 - A SQLite file is opened from a machine's **Files**, to read.
 
 ### Read more
@@ -185,8 +186,8 @@ camera and the clipboard work with no certificate.
 ### Make one
 
 1. Press **New board**. It is made at once, and its page opens.
-2. Drag apps from **Every app** to **On the board**, or press the **+** of one to put it last. Drag
-   them there to change the order.
+2. Drag apps from **All apps** to **Board**, or press the **+** of one to put it last. Drag them there
+   to change the order.
 3. In the same way put each machine it is for under **Published on**; or tick it under **Boards** in
    that machine's **Settings**.
 4. On that machine press its address in the list, or open it there: `http://apps.localhost:3000/`.
@@ -195,13 +196,15 @@ camera and the clipboard work with no certificate.
 ### Good to know
 
 - Each change is saved at once. A board on no machine is a draft.
+- Its address opens in a browser of the machines it is published on, and nowhere else: each of them
+  has its own.
 - It needs agent 1.40 or newer on that machine.
 - **Remove…** takes the board away from every machine it is on. The apps stay.
 
 ### Read more
 
 - In full: [App boards](config.md#app-boards).
-- See also: [Services](#services), [Remotes](#remotes).
+- See also: [Services](#services), [Machines](#machines).
 
 ## Storage
 
@@ -229,6 +232,8 @@ its settings; what it wrote into a kept folder stays.
 - A volume is one file on a machine's disk, opened at a folder there. A stolen disk shows random
   bytes and a size.
 - **New volume** makes one: its machine, its name and folder, its size and passphrase.
+- It takes only the room that is written to it, grows later with **Grow**, and copies in the files the
+  folder has. The unencrypted copy stays beside it until you delete it.
 - After a reboot it is closed: **Open…** asks for the passphrase again. serviceman keeps it nowhere,
   so without it the volume stays closed for good.
 
@@ -255,18 +260,19 @@ another opens it.
 
 ### Make one
 
-1. The first time, press **Set up the home** and pick a machine with docker, the agent's root half
-   and a tailnet address.
+1. The first time, under **Set up storage**, pick a machine with docker, the agent's root half and a
+   tailnet address, and press **Set up**. It takes a few minutes.
 2. Press **New shared folder**: its name, the first machine and the path there. After **Review**,
-   **Create folder** makes it.
-3. **Mount on a machine…** puts it on one more, to read and write, or to read only.
+   **Create** makes it.
+3. **Mount…** puts it on one more, to read and write, or to read only.
 
 ### Good to know
 
 - The home holds the only copy: the files are as safe as its disk.
+- While the home is away the folders mounted already go on, and no new one is made.
 - A machine that is offline sees an empty folder.
 - A database does not go in it. It wants a disk of its own.
-- **Delete…** works once no machine mounts the folder.
+- **Delete…** works once no machine mounts the folder. Its files stay in the trash for a day.
 
 ### Read more
 
@@ -296,12 +302,13 @@ where they are.
 
 ### Good to know
 
-- The folder may be serviceman's own `data/` too: under **From**, pick **this host**.
+- The folder may be serviceman's own `data/` too: under **From**, pick **serviceman host**.
 - The machine that mounts needs the agent's root half. sshfs is installed there when it is missing.
 - The path there must be empty, or not there yet.
 - While the machine with the files is away, the folder answers nothing.
 - root over there reads all that the mount shows: mount the part that is needed, not the whole.
-- **Set aside** takes a mount off and keeps it written down. **Forget it…** takes it away.
+- **Disable** takes a mount off and keeps it written down, **Enable** mounts it again. **Remove…**
+  takes it away. The files stay where they are.
 
 ### Read more
 
@@ -329,14 +336,16 @@ VPS answers at `127.0.0.1` on your laptop.
 1. Press **New forward**.
 2. **From** is where the service is: the machine, and its port or socket file.
 3. **To** is where it shows up: the machine, and the port or socket file there.
-4. **Review** shows all of it, and **Add the forward** makes it.
+4. **Review** shows all of it, and **Add** makes it.
 
 ### Good to know
 
-- Both ends may be one machine: that gives an app of yours a `localhost` address there.
-- serviceman itself may be an end, with no agent.
+- Both ends may be one machine: that gives an app of yours a `localhost` address there. Its agent
+  joins the two itself, and nothing goes through serviceman.
+- serviceman itself may be where it shows up, with no agent: pick **serviceman host**. In docker, a port
+  there is inside serviceman's container, and a socket file in `data/` is what the computer sees.
 - While a link is down it goes on listening, and closes each connection at once.
-- **Set aside** stops it and keeps it written down. **Listen again** brings it back.
+- **Disable** stops it and keeps it written down. **Enable** brings it back.
 
 ### Read more
 
@@ -361,21 +370,22 @@ Every address in one list: what it opens, where it is set, who can open it, and 
 
 ### Use it
 
-- **Set in** opens the place where the address is written: a service's settings, a door or the
+- **Settings** opens the place where the address is written: a service's settings, a domain or the
   config.
-- **Behind** says the wall in front of it. The page of a door's name changes it.
-- The chips leave the ones that need a look: **Not opening**, **Behind a wall**.
-- **Doors and door names** opens the machines' doors.
+- **Auth** says the wall in front of it. A domain's page changes it.
+- The chips leave the ones that need a look: **Unreachable**, **With auth**.
+- **Domains** opens the names machines answer.
 
 ### Read more
 
 - In full: [Addresses](overview.md#addresses),
   [Addresses with a path](config.md#addresses-with-a-path).
-- See also: [Doors](#doors), [Authwall](#authwall), [Tailscale](#tailscale).
+- See also: [Domains](#domains), [Authwall](#authwall), [Tailscale](#tailscale).
 
-## Doors
+## Domains
 
-A door lets a machine with a public address answer for your names. Its web server hands each request
+The names machines with a public address answer for your services. Each goes through the machine's
+door: its web server hands each request
 to the agent beside it, and the agent carries it to the service, there or on another machine.
 
 ![A visitor reaches vps1, where nginx hands the request to the door. The door carries it to a service there, or over the tailnet to another machine. serviceman writes the door's table and is in none of the traffic.](img/sections/doors.svg)
@@ -398,17 +408,19 @@ to the agent beside it, and the agent carries it to the service, there or on ano
 2. The door is the file `http.sock` beside the agent. Put the web server's user in that file's group
    and point the server at the file, with the `Host` header kept as it came: the door goes by that
    name. [The lines for nginx](remotes.md#a-machine-that-takes-the-traffic) are there to copy.
-3. Press **New door name**: the name and the machine, the service that answers it, the wall in front.
+3. Point the name's DNS at the machine.
+4. Press **New domain**: the name and the machine, the service that answers it, the wall in front.
 
 ### Good to know
 
 - The mode is who may knock. `0660` lets the group in, and `0600` nobody but the agent's own user.
-- `*.example.com` stands for every name under it. Answered by `*`, each of them goes to the app whose
-  own address it is: one rule for every app.
+- `*.example.com` stands for every name under it. Answered **By hostname**, each of them goes to the app
+  whose own address it is: one rule for every app.
 - **Auth** is a wall. A wall that cannot be asked lets nobody through.
-- **Set aside** keeps a name and stops answering it. **Answer again** brings it back.
-- **Each machine's door**, at the foot of the page, says whether it is open and holds the latest
-  table.
+- **Disable** keeps a name and stops answering it. **Enable** brings it back.
+- **Machines**, at the foot of the page, says whether each one's door is open and holds the latest
+  table. An agent from before doors routed by themselves sends each request to serviceman: with it
+  down, those requests fail.
 
 ### Read more
 
@@ -438,8 +450,10 @@ anywhere, and nobody else does.
 
 ### Good to know
 
-- **Calls to tailscale** lists what serviceman asked it, how long it took and what came back.
+- **Tailscale calls** lists what serviceman asked it, how long it took and what came back.
 - A name under `.localhost` never answers on the tailnet.
+- Until HTTPS is turned on for the tailnet, the apps' links there are http, and a page has no
+  microphone, camera or clipboard. serviceman looks again every 10 minutes, with no restart.
 - Outside the docker image the page has nothing to show.
 
 ### Read more
@@ -464,24 +478,26 @@ changed.
 
 ### Put an app behind one
 
-1. Press **New wall**: the team it is for, then its first user, or none yet. **Create wall** makes it,
+1. Press **New authwall**: the team it is for, then its first user, or none yet. **Create** makes it,
    as a copy of the service `authwall`.
-2. In the app's **Settings**, on its page, pick the wall under **Sign-in**, on the card
+2. In the app's **Settings**, on its page, pick the wall under **Auth**, on the card
    **Addresses**, and press **Save**.
-3. For a name of a machine's door alone, pick it on the name's page, under **Behind**.
+3. For a domain alone, pick it on the domain's page, under **Auth**.
 
 ### Good to know
 
 - One wall stands in front of as many apps as you like, and each team may have its own.
+- A copy has an address, a secret and users of its own. With no first user nobody can sign in until
+  one signs up.
 - Who may pass is the wall's own business: serviceman only asks it.
-- The table says what each wall guards, and whether it runs.
+- The table says what each wall is used by, and whether it runs.
 
 ### Read more
 
 - In full: [Behind a wall at every address](config.md#behind-a-wall-at-every-address),
   [A wall per team](config.md#a-wall-per-team),
   [A wall in front of a name](remotes.md#a-wall-in-front-of-a-name).
-- See also: [Services](#services), [Doors](#doors), [Addresses](#addresses).
+- See also: [Services](#services), [Domains](#domains), [Addresses](#addresses).
 
 ## Secrets
 
@@ -501,7 +517,7 @@ config, and one kept here never comes back to the page.
 ### Add one
 
 1. Press **New secret** and give its name and its value.
-2. Tick the services it is given to, or none yet. **Create secret** keeps it.
+2. Tick the services it is given to, or none yet. **Create** keeps it.
 3. The program asks for it by name:
 
        secrets credentials
@@ -509,10 +525,14 @@ config, and one kept here never comes back to the page.
 ### Good to know
 
 - The values are in `data/secrets.json`, which only its owner may read.
-- The variables a call gave an app are there too, listed as **a variable of one service**: the program
-  has them in its environment, and a new value is typed on the service's page.
-- The `secrets` command is there only for a service that has one.
-- **Take it away…** takes it out of the library. The copies services hold stay theirs.
+- The variables a call gave an app are there too, listed as **env**: the program has them in its
+  environment, and a new value is typed on the service's page.
+- The `secrets` command is there only for a program that has a secret. A docker image reads no
+  secrets: give it a variable in its **Settings**.
+- A new value in the library changes no copy: give it to the services again. The next start of each
+  has it.
+- **Delete…** takes it out of the library. The copies services hold stay theirs.
+- The token for GitHub is there too. Without it no new version comes from a private repository.
 
 ### Read more
 
@@ -540,17 +560,17 @@ name, the rights you give, and nothing else.
 
 1. Press **New token** and say who it is for. That label is in the log at each use.
 2. **Rights**: press a level in each section it is to use, and read beside it what it may then do. For an
-   agent that puts up its own apps, **Create** in **Apps**. Files and fenced terminals ask for their
-   folders.
+   agent that puts up its own apps, **Create** in **Apps**. Files and sandboxed terminals ask for
+   their folders.
 3. **Machines**: tick them.
-4. **Review**, then **Make the token**. Copy it now: it is shown once, and only its hash is kept.
+4. **Review**, then **Create**. Copy it now: it is shown once, and only its hash is kept.
 
 ### Good to know
 
 - **Write** in **Terminals** is a whole shell on each of those machines. Keep such a token as you keep
   an ssh key.
-- **Fenced** in **Terminals** is a shell that sees the folders you name and the machine's programs, and
-  nothing else of it. The form says at once whether each machine is ready for it. The internet and
+- **Sandboxed** in **Terminals** is a shell that sees the folders you name and the machine's programs,
+  and nothing else of it. The form says at once whether each machine is ready for it. The internet and
   `~/ai-box/bin/run`, for coding agents in boxes on those folders, are ticks of their own.
 - A click on its row opens its page: what it may do, and its **History**, a bar a day and a row a
   use. A click on a use says all there is of it.
@@ -567,7 +587,7 @@ name, the rights you give, and nothing else.
   [A fenced terminal](deploy.md#a-fenced-terminal),
   [What each token did](deploy.md#what-each-token-did),
   [The control API](deploy.md#the-control-api), [Apps from a coding agent](mcp.md).
-- See also: [Secrets](#secrets), [Remotes](#remotes).
+- See also: [Secrets](#secrets), [Machines](#machines).
 
 ## Health
 
@@ -586,20 +606,22 @@ What is wrong now, and what mends it. With nothing wrong, there is nothing here 
 ### Mend one
 
 1. A card says where the problem is, since when, and why.
-2. Its button does what helps, or opens the page that does: **Restart** with the machine's name for
-   one that waits for a restart, its **Configure** tab for updates to install.
-3. **Check now** looks again at once.
+2. Its button does what helps, or opens the page that does: **Restart…** for a machine that waits for
+   one, **Upgrade…** for an old agent, **Open** for the rest.
+3. **Check** looks again at once.
 
 ### Good to know
 
 - A red bar on top of every page says there is a problem. Its × hides it until there is a new one.
 - Nothing is sent to you: the page and the bar are the only place that says so.
+- The tiles count what is well: **Machines**, **Services**, **Logs**, **Forwards**. A press on one
+  leaves its checks alone.
 
 ### Read more
 
 - In full: [When something is wrong](remotes.md#when-something-is-wrong),
   [Problems, in the log](logs.md#problems).
-- See also: [Security](#security), [Remotes](#remotes), [Logline](#logline).
+- See also: [Security](#security), [Machines](#machines), [Logline](#logline).
 
 ## Security
 
@@ -614,18 +636,21 @@ whether it is up to date.
   whatever the firewall there says.
 - The machine's agent reads the rest: the firewall, ssh's settings, the updates waiting, how long the
   release is supported, and the critical vulnerabilities on Ubuntu's own list.
-- Each machine is looked over once an hour, when it connects, and on **Check now**.
+- Each machine is looked over once an hour, when it connects, and on **Check**.
 
 ### Mend one
 
-1. Red is to mend, orange is to look at. The chips **To mend** and **To look at** leave those alone.
+1. Red is to mend, orange is to look at. The chips **Critical** and **Warnings** leave those alone.
 2. A click on a row says what stands behind each check.
-3. **Turn passwords off** closes ssh to passwords, and **Turn on** lets security updates install
+3. **Disable passwords** closes ssh to passwords, and **Enable** lets security updates install
    themselves. The other checks open the tab that mends them.
 
 ### Good to know
 
 - Those two buttons need the agent's root half. Without it the check says how to do it by hand.
+- **Disable passwords** writes one file of ssh's own settings, has `sshd -t` check it, and reloads ssh;
+  refused there, the file is taken out again. Keys go on working, so have one on the machine first.
+- **Enable** installs `unattended-upgrades` and switches it on, for security updates alone.
 - A machine that is away keeps its last look, faded.
 - The machine serviceman runs on is not knocked: a knock from there does not come from outside.
 
@@ -634,7 +659,7 @@ whether it is up to date.
 - In full: [Its security](remotes.md#its-security),
   [Its ports and its firewall](remotes.md#its-ports-and-its-firewall),
   [Its vulnerabilities](remotes.md#its-vulnerabilities).
-- See also: [Health](#health), [Remotes](#remotes).
+- See also: [Health](#health), [Machines](#machines).
 
 ## Logline
 
@@ -653,21 +678,22 @@ The logs of every machine in one place, to search and to keep, a machine that is
 ### Set it up
 
 1. Start Logline once by hand on one of your machines: it is a compose project of its own.
-2. Press **Say where it is**: its address, its admin token, and its viewer.
-3. Press **Send its logs**, behind the **⋯** of each machine's row.
+2. Press **Set up**: its address, its admin token, and its viewer.
+3. Press **On** on the **Logs** tab of each machine.
 4. **Open Logline ↗** shows the lines.
 
 ### Good to know
 
-- Lines from before a machine was switched on are not sent.
+- Lines from before a machine was switched on, or written while it is off, are not sent.
 - A container labelled `logline=off` is left alone.
-- **Space** says what each day takes, and **Delete older than** drops the days before.
-- **Take it away…** stops every machine from sending until Logline is said again.
+- **Disk usage** says what each day takes, and **Delete older than** drops the days before.
+- **Disconnect…** stops every machine from sending until Logline is set again. The lines written
+  meanwhile are never sent; what Logline has stays.
 
 ### Read more
 
 - In full: [Logline, in the config](config.md#logline), [The log](logs.md).
-- See also: [Health](#health), [Remotes](#remotes).
+- See also: [Health](#health), [Machines](#machines).
 
 ## Load tests
 
@@ -699,7 +725,7 @@ Many visitors at once, to see how a service holds: how fast it answers, and how 
 ### Read more
 
 - In full: [Load tests](config.md#load-tests).
-- See also: [Services](#services), [Remotes](#remotes).
+- See also: [Services](#services), [Machines](#machines).
 
 ## Map
 
@@ -742,9 +768,9 @@ opens it to edit by hand.
 
 ### Edit it
 
-1. Change the text. Beside its name stands **changed, not saved**.
+1. Change the text. Beside its name stands **unsaved**.
 2. **Check** says whether it is right, and saves nothing.
-3. **Save** writes it. **Load again** throws your changes away and reads the file.
+3. **Save** writes it. **Reload** throws your changes away and reads the file.
 
 ### Good to know
 

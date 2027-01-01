@@ -66,7 +66,7 @@ function container_disk(connect, id)
         remove: function (asked) {
             const full = rooted(asked);
             if (full === '/') {
-                throw new Error('/ is not a thing the File Manager deletes');
+                throw new Error('The root folder cannot be deleted');
             }
             return exec_or_throw(connect, id, ['rm', '-rf', '--', full]);
         },
@@ -112,7 +112,7 @@ async function path_resolved(connect, id, full)
         }
         at = path.posix.resolve(path.posix.dirname(at), found.link);
     }
-    throw new Error(`${full} is a link that goes round in circles`);
+    throw new Error(`Symlink loop: ${full}`);
 }
 
 // A name's kind, size and date, from the header docker puts on its archive; null for none
@@ -131,7 +131,7 @@ async function path_stat(connect, id, full)
 }
 
 // One name carried to another. A name that is there is never replaced and never moved into:
-// the answer is `<name> is there already`, the words a machine's own disk has for it, and both
+// the answer is `<name> already exists`, the words a machine's own disk has for it, and both
 // names stay as they were. The look is docker's, which sees a link as itself, leading
 // somewhere or nowhere. mv is told -n and -T for a name made since the look: it leaves a file
 // there alone and moves nothing into a folder there. Most mv say nothing of a name they left
@@ -147,7 +147,7 @@ async function path_rename(connect, id, from, to)
         }
         return {};
     }
-    const taken = `${path.posix.basename(to) || to} is there already`;
+    const taken = `${path.posix.basename(to) || to} already exists`;
     if (await path_there(connect, id, to)) {
         throw new Error(taken);
     }
@@ -281,7 +281,7 @@ async function file_put(connect, id, dir, name, source)
         throw new Error('a file goes into a container with its length said first');
     }
     if (Buffer.byteLength(name) > 100) {
-        throw new Error(`${name} is a name too long for a container's archive`);
+        throw new Error(`Name too long: ${name}`);
     }
     // A file that is there is written over as itself: through a link to the file it names,
     // with the permissions that file has
@@ -303,7 +303,7 @@ async function file_put(connect, id, dir, name, source)
             }
         });
         source.on('end', () => request.end(pad));
-        source.on('aborted', () => request.destroy(new Error('the copy was given up before the file was in')));
+        source.on('aborted', () => request.destroy(new Error('Copy interrupted')));
         source.on('error', function (error) {
             request.destroy(error);
         });
@@ -329,7 +329,7 @@ async function tar_put(connect, id, dir, source)
     const answer = await new Promise(function (resolve, reject) {
         const request = http.request({createConnection: connect, method: 'PUT', path: `/containers/${id}/archive?path=${encodeURIComponent(dir)}`, headers}, resolve);
         request.on('error', reject);
-        source.on('aborted', () => request.destroy(new Error('the copy was given up before the tar was in')));
+        source.on('aborted', () => request.destroy(new Error('Copy interrupted')));
         source.on('error', function (error) {
             request.destroy(error);
         });
@@ -477,7 +477,7 @@ async function body_text(answer)
 function engine_said(answer)
 {
     try {
-        return `docker answered ${answer.status}: ${JSON.parse(answer.body).message}`;
+        return `Docker: HTTP ${answer.status}, ${JSON.parse(answer.body).message}`;
     }
     catch {
         return `docker answered ${answer.status}`;

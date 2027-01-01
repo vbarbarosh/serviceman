@@ -58,11 +58,11 @@ async function database_up(app, name)
         const image = engine.versions[server.version];
         said_set(app, name, `pulling ${image.replace(/^docker\.io\/library\//, '')}`);
         await engine_pull(connect, image);
-        said_set(app, name, 'making its container');
+        said_set(app, name, 'creating container');
         await network_made(connect);
         await container_made(connect, server, engine, image);
         await container_start(app, remote, `serviceman-db-${name}`);
-        said_set(app, name, `waiting for ${engine.label} to answer`);
+        said_set(app, name, `waiting for ${engine.label}`);
         await ready_wait(connect, server, engine);
         // A MongoDB's root signs in from inside its container alone
         await database_root_hold(connect, server);
@@ -175,7 +175,7 @@ async function ready_wait(connect, server, engine)
     while (Date.now() < until) {
         const inspected = await engine_call(connect, 'GET', `/containers/${container}/json`);
         if ((inspected.status === 200) && (JSON.parse(inspected.body).State.Running === false)) {
-            throw new Error(`it stopped as it came up: ${await log_tail(connect, container)}`);
+            throw new Error(`exited during start: ${await log_tail(connect, container)}`);
         }
         const ping = await engine_exec(connect, container, READY[engine.value], (engine.password_env === null) ? [] : [`${engine.password_env}=${server.root}`]);
         if (ping.code === 0) {
@@ -183,7 +183,7 @@ async function ready_wait(connect, server, engine)
         }
         await new Promise(v => setTimeout(v, READY_EVERY_MS));
     }
-    throw new Error(`it did not answer within ${READY_TIMEOUT_MS/60000} minutes: ${await log_tail(connect, container)}`);
+    throw new Error(`no response in ${READY_TIMEOUT_MS/60000} min: ${await log_tail(connect, container)}`);
 }
 
 async function log_tail(connect, container)
@@ -199,9 +199,9 @@ async function log_tail(connect, container)
 async function sample_load(app, connect, server)
 {
     const sample = database_samples[server.engine][server.sample];
-    said_set(app, server.name, `fetching ${sample.label}`);
+    said_set(app, server.name, `downloading ${sample.label}`);
     const files = await database_sample_files(app, server.engine, server.sample);
-    said_set(app, server.name, `loading ${sample.label}, its sha256 checked`);
+    said_set(app, server.name, `loading ${sample.label}`);
     if ((sample.into !== undefined) && (sample.into !== null)) {
         await database_sql(connect, server, `DROP DATABASE IF EXISTS "${sample.into}" WITH (FORCE);\n`);
         await database_sql(connect, server, `CREATE DATABASE "${sample.into}";\n`);

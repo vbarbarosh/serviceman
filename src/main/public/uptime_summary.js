@@ -31,7 +31,7 @@ function uptime_summary(spans, ran_ms)
         }
     }
 
-    const parts = [(ran_ms === 0) ? 'did not run' : `ran ${format_ms_short(ran_ms)}`];
+    const parts = [(ran_ms === 0) ? 'no runs' : `ran ${format_ms_short(ran_ms)}`];
     if (took.length > 0) {
         const middle = format_ms_short(took.sort((a, b) => a - b)[Math.floor(took.length/2)]);
         parts.push(plural(starts, `# start, ${middle}`, `# starts, ${middle} each`));

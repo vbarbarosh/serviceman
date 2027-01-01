@@ -33,7 +33,7 @@ async function docker_start(app, remote, given, slot)
     const found = await docker_inspect(app, remote, container_name);
     if (found.exists && (found.label === service.name) && (found.spec !== docker_spec_hash(service))) {
         log_event(app, 'docker_recreate', {service: service.name, container: container_name, remote: remote.name});
-        service_said(app, {service: service.name, text: 'the definition changed — the old container is taken away first'});
+        service_said(app, {service: service.name, text: 'config changed, recreating container'});
         await docker_shell(app, remote, ['rm', '--force', container_name]);
         found.exists = false;
         found.running = false;
@@ -41,14 +41,14 @@ async function docker_start(app, remote, given, slot)
     if (found.exists === false) {
         const keep_root = volume_keep_root(app, remote);
         if ((keep_root === null) && (service.volumes.some(v => v.kind === 'kept') === true)) {
-            throw new Error(`${service.name} keeps folders of its own, and the agent on ${remote.name} does not say where it keeps things — run bin/update on that machine`);
+            throw new Error(`Agent on ${remote.name} is outdated`);
         }
         await volume_paths_create(app, remote, service);
         await image_pull(app, remote, service, true);
         log_event(app, 'docker_run', {service: service.name, image: service.image, remote: remote.name});
         // The image is fetched by this very command when it is not on the machine yet, which
         // is where the minutes of a first start go. Everything it prints is said as it prints.
-        service_said(app, {service: service.name, text: `making the container from ${service.image}`});
+        service_said(app, {service: service.name, text: `creating container from ${service.image}`});
         const created = await docker_shell(app, remote, docker_argv_from_service(service, slot, keep_root), service.name);
         if (created.ok === false) {
             throw new Error(`docker run failed: ${created.stderr}`);
@@ -56,7 +56,7 @@ async function docker_start(app, remote, given, slot)
     }
     else if (found.running === false) {
         log_event(app, 'docker_start', {service: service.name, container: container_name, remote: remote.name});
-        service_said(app, {service: service.name, text: 'starting the container that is already here'});
+        service_said(app, {service: service.name, text: 'starting container'});
         const started = await docker_shell(app, remote, ['start', container_name], service.name);
         if (started.ok === false) {
             throw new Error(`docker start failed: ${started.stderr}`);
@@ -67,7 +67,7 @@ async function docker_start(app, remote, given, slot)
     }
     // An Adminer given a database opens on it: its login is put in before anyone is let in
     if (joins && await adminer_login_put(app, remote, service.image, container_name)) {
-        service_said(app, {service: service.name, text: 'Adminer opens on its database, for whoever its wall lets in'});
+        service_said(app, {service: service.name, text: 'Adminer: automatic login'});
     }
     const out = await docker_upstream(app, remote, service, slot);
     if (out === null) {

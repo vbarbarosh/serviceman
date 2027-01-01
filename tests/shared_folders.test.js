@@ -31,13 +31,13 @@ test('a home is set up, a folder made and mounted read-only on another machine; 
     const empty = await control(world, 'GET', '/api/v1/shared-folders');
     assert.strictEqual(empty.status, 200);
     assert.strictEqual(empty.body.home, null);
-    assert.deepStrictEqual(empty.body.machines.map(v => `${v.name} ${v.home_why}`), ['vps1 null', 'vps2 has no tailnet address for the other machines to reach it at']);
+    assert.deepStrictEqual(empty.body.machines.map(v => `${v.name} ${v.home_why}`), ['vps1 null', 'vps2 no tailnet address']);
     const nowhere = await control(world, 'POST', '/api/v1/shared-folders/home', {remote: 'vps2'});
     assert.strictEqual(nowhere.status, 409);
     const engine = world.app.remote_by_name.vps1.state.resources.engine;
     world.app.remote_by_name.vps1.state.resources.engine = {name: 'podman', rootless: true, init: true};
     const no_docker = await control(world, 'POST', '/api/v1/shared-folders/home', {remote: 'vps1'});
-    assert.deepStrictEqual([no_docker.status, no_docker.body.error], [409, 'vps1 has podman and no docker to run Redis and Garage in']);
+    assert.deepStrictEqual([no_docker.status, no_docker.body.error], [409, 'vps1: podman instead of Docker']);
     world.app.remote_by_name.vps1.state.resources.engine = engine;
 
     const set = await control(world, 'POST', '/api/v1/shared-folders/home', {remote: 'vps1'});
@@ -94,7 +94,7 @@ test('a home is set up, a folder made and mounted read-only on another machine; 
     // Deleted only once mounted nowhere, and only with its name typed again
     const busy = await control(world, 'DELETE', '/api/v1/shared-folders/folders/media', {name: 'media'});
     assert.strictEqual(busy.status, 409);
-    assert.match(busy.body.error, /mounted on vps2/);
+    assert.match(busy.body.error, /^Mounted on vps2: unmount it first$/);
     const unmounted = await control(world, 'DELETE', '/api/v1/shared-folders/folders/media/mounts/vps2');
     assert.strictEqual(unmounted.status, 200);
     await wait_until(() => web_machine.mounts.length === 0);
@@ -117,7 +117,7 @@ test('a machine that is away is told its mounts when it comes back, and the row 
     assert.strictEqual(put.status, 200);
     const waiting = await control(world, 'GET', '/api/v1/shared-folders');
     assert.strictEqual(waiting.body.folders[0].mounts[0].state, 'waiting');
-    assert.match(waiting.body.folders[0].mounts[0].error, /waits for vps2 to come online/);
+    assert.match(waiting.body.folders[0].mounts[0].error, /^vps2 is offline$/);
     assert.strictEqual(world.machines.vps2.mounts.length, 0);
     world.agents.vps2 = agent_start(world, 'vps2');
     const mounted = await view_until(world, v => (v.folders[0].mounts[0].state === 'mounted'));
@@ -133,7 +133,7 @@ test('a path that holds files is shown refused in its row, with the reason', asy
     await control(world, 'POST', '/api/v1/shared-folders/folders', {name: 'media'});
     await control(world, 'PUT', '/api/v1/shared-folders/folders/media/mounts/vps2', {path: '/srv/site', mode: 'rw'});
     const refused = await view_until(world, v => (v.folders[0].mounts[0].state === 'not_empty'));
-    assert.match(refused.folders[0].mounts[0].error, /\/srv\/site has files of its own \(index\.html\)/);
+    assert.match(refused.folders[0].mounts[0].error, /^\/srv\/site is not empty: index\.html$/);
 });
 
 test('without a token of the owner\'s the shared folders answer nothing', async function (t) {

@@ -360,7 +360,7 @@ test('a root half too old for the security call leaves the agent\'s user to read
     assert.strictEqual(answer.root, false);
     assert.strictEqual(answer.ssh.read, 'files');
     assert.deepStrictEqual([answer.ssh.password, answer.ssh.kbd_interactive], [true, false], 'the cloud image\'s drop-in holds');
-    assert.deepStrictEqual(answer.failures, {error: 'the journal shows this user only its own lines; the root half here is older than this check and updates itself within half a minute'});
+    assert.deepStrictEqual(answer.failures, {error: 'Journal limited to own lines: root agent is outdated, updates in 30s'});
     assert.strictEqual(answer.os.codename, 'noble');
     assert.strictEqual(answer.docker.published.length, 3);
 });

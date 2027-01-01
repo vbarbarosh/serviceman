@@ -92,12 +92,12 @@ test('a new folder and a delete reach the disk, with the acts on files passed in
     await vm.open('/a');
     vm.folder_name = 'new';
     await vm.folder_make();
-    assert.deepStrictEqual([asked, vm.act_note, vm.act_bad, vm.folder_name], [[['/b/mkdir', {path: '/a/new'}]], 'made', false, '']);
+    assert.deepStrictEqual([asked, vm.act_note, vm.act_bad, vm.folder_name], [[['/b/mkdir', {path: '/a/new'}]], 'Created', false, '']);
 
     vm.chosen_set(['old.txt']);
     await vm.remove();
     assert.deepStrictEqual(asked.at(-1), ['/b/delete', {path: '/a/old.txt'}]);
-    assert.deepStrictEqual([vm.act_note, vm.act_bad], ['deleted', false]);
+    assert.deepStrictEqual([vm.act_note, vm.act_bad], ['Deleted', false]);
 });
 
 // A small copy is over before the page ever reads it under way, and one into a new folder lands

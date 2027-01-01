@@ -29,10 +29,10 @@ test('the pane and the far end are joined both ways, and either end going away e
     const stream = stream_fake();
     const sizes = [];
     let ended = 0;
-    terminal_attach(client, stream, {note: 'a shell on box', resize: v => sizes.push(v), end: () => ended++});
+    terminal_attach(client, stream, {note: 'Shell on box', resize: v => sizes.push(v), end: () => ended++});
 
     // The note first, saying it is a terminal; then what the far end prints, as bytes
-    assert.deepStrictEqual(JSON.parse(client.sent[0]), {type: 'note', text: 'a shell on box', ok: true});
+    assert.deepStrictEqual(JSON.parse(client.sent[0]), {type: 'note', text: 'Shell on box', ok: true});
     stream.emit('data', Buffer.from('$ '));
     assert.deepStrictEqual(client.sent[1], Buffer.from('$ '));
 
@@ -160,8 +160,8 @@ test('a pane that goes away while its far end is held back takes the stream with
 
 test('a refusal is a note that says why, without ok, and the socket closes', function () {
     const client = client_fake();
-    terminal_refuse(client, 'box is not connected');
-    assert.deepStrictEqual(JSON.parse(client.sent[0]), {type: 'note', text: 'box is not connected'});
+    terminal_refuse(client, 'box is offline');
+    assert.deepStrictEqual(JSON.parse(client.sent[0]), {type: 'note', text: 'box is offline'});
     assert.strictEqual(client.closed, true);
 });
 

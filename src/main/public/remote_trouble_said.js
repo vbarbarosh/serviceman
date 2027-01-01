@@ -13,7 +13,7 @@ function remote_trouble_said(remote, health, now)
         return '';
     }
     if (remote.phase !== 'online') {
-        return ((remote.left_at === null) || (remote.left_at === undefined)) ? 'offline' : `offline since ${clock_of(remote.left_at, now)}`;
+        return ((remote.left_at === null) || (remote.left_at === undefined)) ? 'offline' : `Offline since ${clock_of(remote.left_at, now)}`;
     }
     const areas = ((health === null) || (health === undefined)) ? [] : health.areas;
     const rows = areas.filter(v => v.key === 'machines').flatMap(v => v.rows);

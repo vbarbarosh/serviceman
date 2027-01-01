@@ -25,8 +25,8 @@ function problems_from_logline(remote, status, now)
             key: `logline_refused:${remote}`,
             kind: 'logline',
             remote,
-            subject: `Logline does not take ${remote}'s lines`,
-            cause: `it answers "${answer}"`,
+            subject: `${remote}: logs refused`,
+            cause: `Logline: ${answer}`,
             fix: fix_of(answer),
             since,
             tab: 'logs',
@@ -37,9 +37,9 @@ function problems_from_logline(remote, status, now)
             key: `logline_silent:${remote}`,
             kind: 'logline',
             remote,
-            subject: `${remote} sends Logline nothing`,
-            cause: `${waiting.lines.toLocaleString('en-US')} lines wait, and the last went ${minutes(now - Date.parse(status.last_sent_at))} ago`,
-            fix: 'Its Logs tab says what Logline answered last; the agent\'s log on the machine says more.',
+            subject: `${remote}: no logs sent`,
+            cause: `${waiting.lines.toLocaleString('en-US')} ${(waiting.lines === 1) ? 'line' : 'lines'} waiting, last sent ${minutes(now - Date.parse(status.last_sent_at))} ago`,
+            fix: '',
             since: Date.parse(status.last_sent_at),
             tab: 'logs',
         });
@@ -54,9 +54,9 @@ function problems_from_logline(remote, status, now)
             key: `logline_full:${remote}`,
             kind: 'logline',
             remote,
-            subject: full ? `${remote} has stopped collecting its lines` : `${remote}'s lines near the limit of what it keeps`,
-            cause: `${mb(waiting.bytes)} of ${mb(status.cap_bytes)} wait to be sent`,
-            fix: full ? 'New lines stay with Docker until there is room, and what Docker rotates away meanwhile is lost: let Logline take them first.' : 'Once it is full, collecting stops: let Logline take what waits first.',
+            subject: full ? `${remote}: log collection stopped` : `${remote}: log queue almost full`,
+            cause: `${mb(waiting.bytes)} of ${mb(status.cap_bytes)} waiting`,
+            fix: full ? 'New lines may be lost' : 'Collection stops when full',
             since,
             tab: 'logs',
         });
@@ -74,15 +74,16 @@ function problem_of_aside(remote, aside, refused, since)
     const files = `${aside.files.toLocaleString('en-US')} ${(aside.files === 1) ? 'file' : 'files'}`;
     const answered = (typeof aside.answer === 'string') && (aside.answer !== '');
     const oldest = (typeof aside.oldest_at === 'string') ? Date.parse(aside.oldest_at) : NaN;
-    let subject = `Logline will not take some of ${remote}'s lines`;
-    let fix = 'Each file holds the lines and what Logline answered, and nothing sends them again: send them by hand once fixed, or delete them. This goes when the folder is empty.';
+    const kept = `${files} in logline/spool/refused`;
+    let subject = `${remote}: some logs refused`;
+    let fix = 'Send by hand or delete';
     if (held) {
-        subject = `${remote} sends Logline nothing until its refused/ has room`;
-        fix = 'No more fit there, so the line Logline refuses now waits, and every line behind it: move the files away or delete them.';
+        subject = `${remote}: log sending blocked`;
+        fix = 'Folder full: move or delete the files';
     }
     else if (aside.full) {
-        subject = `Logline refused ${remote}'s lines, and no more fit aside`;
-        fix = 'Lines still go. Once Logline refuses one more, it waits with every line behind it: move the files away or delete them.';
+        subject = `${remote}: refused logs folder full`;
+        fix = 'The next refused line blocks sending: move or delete the files';
     }
     return {
         key: `logline_aside:${remote}`,
@@ -90,7 +91,7 @@ function problem_of_aside(remote, aside, refused, since)
         remote,
         level: held ? 'bad' : 'warn',
         subject,
-        cause: answered ? `Logline answered: ${aside.answer} · ${files} kept on the machine, in logline/spool/refused of its agent's folder` : `${files} of lines Logline refused ${(aside.files === 1) ? 'is' : 'are'} kept on the machine, in logline/spool/refused of its agent's folder`,
+        cause: answered ? `Logline: ${aside.answer}\n${kept}` : kept,
         fix,
         since: held ? since : (Number.isFinite(oldest) ? oldest : null),
         tab: 'logs',
@@ -107,15 +108,15 @@ function refusal(answer)
 function fix_of(answer)
 {
     if (/not from an address this token was issued for/.test(answer)) {
-        return 'Logline sees the machine at another address, most often after Tailscale was updated on Logline\'s machine: restart Docker there.';
+        return 'Restart Docker on the Logline machine';
     }
     if (/^401|^403/.test(answer)) {
-        return 'Its token is not taken: give the machine a new one from its Logs tab.';
+        return 'New token required';
     }
     if (refusal(answer)) {
-        return 'Logline runs, and will never take these lines as they are: its answer says why. The machine puts such lines aside in refused/, in its spool, and sends the rest; when that folder is full it waits for room there.';
+        return 'Refused lines kept in logline/spool/refused';
     }
-    return 'Logline or the way to it is down: see that Logline runs and answers at its endpoint.';
+    return 'Logline down or unreachable';
 }
 
 function minutes(ms)

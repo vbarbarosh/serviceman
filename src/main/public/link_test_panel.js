@@ -21,14 +21,14 @@ const link_test_panel = {
 <section class="card lt">
     <div class="lt-head">
         <span class="ov-label"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" v-html="icons.link"/>Link test</span>
-        <span v-if="running" class="muted lt-clock"><span class="spin"/>testing · {{ elapsed_s }}s of about {{ about_s }}s</span>
+        <span v-if="running" class="muted lt-clock"><span class="spin"/>{{ elapsed_s }} of {{ about_s }} s</span>
         <span class="lt-acts">
-            <button type="button" class="primary" :disabled="(running || (view.phase !== 'online'))" @click="start">{{ (result === null) ? 'Test the link' : 'Test again' }}</button>
+            <button type="button" class="primary" :disabled="(running || (view.phase !== 'online'))" @click="start">Test</button>
             <button type="button" class="link" @click="$emit('close')">Close</button>
         </span>
     </div>
-    <p v-if="(view.phase !== 'online')" class="muted">The machine is not connected: there is no link to test.</p>
-    <p v-else-if="((result === null) && (running === false) && (error === ''))" class="muted">About {{ about_s }} seconds of bytes to the machine and back, a quick call timed every quarter second while they go, and what both ends dropped and sent again. The link is busy meanwhile.</p>
+    <p v-if="(view.phase !== 'online')" class="muted">Offline</p>
+    <p v-else-if="((result === null) && (running === false) && (error === ''))" class="muted">~{{ about_s }} s, loads the link</p>
     <p v-if="(error !== '')" class="alert">{{ error }}</p>
     <div v-if="(result !== null)" class="lt-ways">
         <div v-for="way in ways" :key="way.key" class="lt-way">
@@ -40,16 +40,18 @@ const link_test_panel = {
             </svg>
             <dl class="lt-nums">
                 <dt>Speed</dt><dd>{{ way.speed }}</dd>
-                <dt>A call waited</dt><dd>up to {{ way.wait }}</dd>
-                <dt>Bytes stood</dt><dd :class="{bad: way.stood_bad}">{{ way.stood }}</dd>
+                <dt>Latency under load</dt><dd>max {{ way.wait }}</dd>
+                <dt>Stalled</dt><dd :class="{bad: way.stood_bad}">{{ way.stood }}</dd>
             </dl>
         </div>
     </div>
-    <p v-if="(result !== null)" class="muted lt-legend"><span><i class="lt-key lt-key-speed"></i>speed</span><span><i class="lt-key lt-key-wait"></i>how long a call waited, {{ wait_top }} at the top</span><span><i class="lt-key lt-key-stood"></i>bytes stood</span></p>
+    <p v-if="(result !== null)" class="muted lt-legend"><span><i class="lt-key lt-key-speed"></i>Speed</span><span><i class="lt-key lt-key-wait"></i>Latency, max {{ wait_top }}</span><span><i class="lt-key lt-key-stood"></i>Stalled</span></p>
     <dl v-if="(result !== null)" class="lt-nums lt-ends">
-        <dt>Round trip, idle</dt><dd>{{ idle }}</dd>
-        <dt>Dropped, here · there</dt><dd><span :class="{bad: (summary.drops_here > 0)}">{{ count(summary.drops_here) }}</span> · <span :class="{bad: (summary.drops_there > 0)}">{{ count(summary.drops_there) }}</span></dd>
-        <dt>Sent again, here · there</dt><dd>{{ count(summary.resends_here) }} · {{ count(summary.resends_there) }}</dd>
+        <dt>Ping</dt><dd>{{ idle }}</dd>
+        <dt>Dropped, serviceman</dt><dd :class="{bad: (summary.drops_here > 0)}">{{ count(summary.drops_here) }}</dd>
+        <dt>Dropped, machine</dt><dd :class="{bad: (summary.drops_there > 0)}">{{ count(summary.drops_there) }}</dd>
+        <dt>Retransmits, serviceman</dt><dd>{{ count(summary.resends_here) }}</dd>
+        <dt>Retransmits, machine</dt><dd>{{ count(summary.resends_there) }}</dd>
     </dl>
 </section>
 `,
@@ -90,8 +92,8 @@ const link_test_panel = {
         ways: function () {
             const summary = this.summary;
             return [
-                way_drawn('down', 'To the machine', this.result.down, summary.down_bps, summary.down_wait_ms, this.wait_top_ms),
-                way_drawn('up', 'From the machine', this.result.up, summary.up_bps, summary.up_wait_ms, this.wait_top_ms),
+                way_drawn('down', 'Upload', this.result.down, summary.down_bps, summary.down_wait_ms, this.wait_top_ms),
+                way_drawn('up', 'Download', this.result.up, summary.up_bps, summary.up_wait_ms, this.wait_top_ms),
             ];
         },
     },
@@ -112,7 +114,7 @@ const link_test_panel = {
                 this.result = said;
             }
             catch {
-                this.error = 'the answer never came back';
+                this.error = 'No response';
             }
             finally {
                 this.running = false;

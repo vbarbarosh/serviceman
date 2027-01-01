@@ -15,7 +15,7 @@ test('Log folders: a row each, its service, and how it stands as the machine las
     const page = await folders_of({logs: 'all', dirs, status});
     assert.deepStrictEqual(page.rows.map(v => [v.path, v.service_now, v.state.tone, v.state.text, v.why]), [
         ['/var/log/nginx/*.log', 'nginx', 'run', 'reading', ''],
-        ['/srv/shop/logs', 'shop', 'bad', 'cannot be read', 'EACCES: permission denied'],
+        ['/srv/shop/logs', 'shop', 'bad', 'failed', 'EACCES: permission denied'],
     ]);
     assert.deepStrictEqual(page.foot.map(v => v.text), ['2 folders', '1 file read']);
 
@@ -27,23 +27,23 @@ test('Log folders: a row each, its service, and how it stands as the machine las
     assert.deepStrictEqual(said, [
         ['offline', '2 folders · 1 file read'],
         ['off', '2 folders'],
-        ['not read yet', '2 folders'],
-        ['not read yet', '2 folders'],
+        ['pending', '2 folders'],
+        ['pending', '2 folders'],
         ['reading', '2 folders'],
     ]);
     assert.strictEqual((await folders_of({logs: 'all', dirs: [], status: null})).foot, null);
 });
 
 test('Log folders: one is read no more, the others stay as they were', async function (t) {
-    const asks = asks_taken(t, [[404, {error: 'no remote named vps1'}], [200, {}]]);
+    const asks = asks_taken(t, [[404, {error: 'No machine named vps1'}], [200, {}]]);
     const page = await folders_of({logs: 'all', dirs: [{path: '/a', service: null}, {path: '/b', service: 'shop'}], status: null});
     await page.drop(page.rows[0]);
-    assert.deepStrictEqual([page.note, page.busy], ['no remote named vps1', false]);
+    assert.deepStrictEqual([page.note, page.busy], ['No machine named vps1', false]);
     await page.drop(page.rows[0]);
     assert.deepStrictEqual([page.note, asks[1]], ['', ['PUT', '/api/v1/remotes/vps1/logs', {dirs: [{path: '/b', service: 'shop'}]}]]);
 });
 
-test('Add a folder: a path the agent can read, not one it reads already, and a service', async function (t) {
+test('Add folder: a path the agent can read, not one it reads already, and a service', async function (t) {
     const asks = asks_taken(t, [[200, {}]]);
     const dirs = [{path: '/var/log/nginx', service: null}];
     const {vm: form, emitted} = await form_live(t, {remote: 'vps1', dirs});
@@ -52,25 +52,25 @@ test('Add a folder: a path the agent can read, not one it reads already, and a s
         form.path = folder;
         said.push([form.step_ok.why, form.service_auto, form.files_line]);
     }
-    const wrong = 'A path from / or ~/ on this machine';
+    const wrong = 'Must start with / or ~/';
     assert.deepStrictEqual(said, [
-        ['A folder first', '', 'no folder yet'],
-        [wrong, 'log', 'no folder yet'],
-        [wrong, 'logs', 'no folder yet'],
-        ['A * goes in the last part alone, like /var/log/nginx/*.log', 'nginx', 'no folder yet'],
-        ['It is read already', 'nginx', 'no folder yet'],
-        ['', '', 'every *.log in /'],
-        ['', 'nginx', 'every *.log in /var/log/nginx'],
-        ['', 'logs', 'every file in ~/app/logs/'],
+        ['Folder required', '', 'no folder'],
+        [wrong, 'log', 'no folder'],
+        [wrong, 'logs', 'no folder'],
+        ['* only in the file name: /var/log/nginx/*.log', 'nginx', 'no folder'],
+        ['Already added', 'nginx', 'no folder'],
+        ['', '', '*.log in /'],
+        ['', 'nginx', '*.log in /var/log/nginx'],
+        ['', 'logs', 'all files in ~/app/logs/'],
     ]);
 
     // A folder with no name of its own has to be given a service, and nothing goes out before
     form.path = '/*.log';
     form.keydown_enter();
-    assert.deepStrictEqual([form.step, form.step_ok.why], [1, 'A service first: this folder has no name of its own']);
+    assert.deepStrictEqual([form.step, form.step_ok.why], [1, 'Service required']);
     form.service = 'my shop';
     await form.save();
-    assert.deepStrictEqual([form.note, form.bad, asks.length], ['Letters, digits, - . and _, a letter or a digit first', true, 0]);
+    assert.deepStrictEqual([form.note, form.bad, asks.length], ['Letters, digits, - . _; starts with a letter or digit', true, 0]);
     form.service = 'shop';
     await form.save();
     assert.deepStrictEqual(asks, [['PUT', '/api/v1/remotes/vps1/logs', {dirs: [{path: '/var/log/nginx', service: null}, {path: '/*.log', service: 'shop'}]}]]);

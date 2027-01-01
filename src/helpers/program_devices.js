@@ -122,7 +122,7 @@ function group_of(device)
 {
     const stat = fs.statSync(device, {throwIfNoEntry: false});
     if (stat === undefined) {
-        throw new Error(`this machine has no ${device}`);
+        throw new Error(`No ${device}`);
     }
     return String(stat.gid);
 }

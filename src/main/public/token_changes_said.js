@@ -57,7 +57,7 @@ function section_changed(section, was, now)
         return out;
     }
     if (now.rights_chosen.includes('apps') || now.rights_chosen.includes('app_folders')) {
-        out.push(...pair_changed('apps', was.apps_own ? 'its own' : 'any', now.apps_own ? 'its own' : 'any'));
+        out.push(...pair_changed('apps', was.apps_own ? 'own' : 'all', now.apps_own ? 'own' : 'all'));
     }
     if (now.rights_chosen.includes('versions')) {
         out.push(...versions_changed(was, now));
@@ -67,16 +67,16 @@ function section_changed(section, was, now)
 
 function level_label(section, value)
 {
-    return (value === null) ? 'Some' : section.levels.find(v => (v.value === value)).label;
+    return (value === null) ? 'Custom' : section.levels.find(v => (v.value === value)).label;
 }
 
 // Which app folders the new versions are of
 function versions_changed(was, now)
 {
     if (was.services_every || now.services_every) {
-        return pair_changed('new versions of', was.services_every ? 'every app' : was.services_chosen.join(', '), now.services_every ? 'every app' : now.services_chosen.join(', '));
+        return pair_changed('deploy to', was.services_every ? 'all app folders' : was.services_chosen.join(', '), now.services_every ? 'all app folders' : now.services_chosen.join(', '));
     }
-    return texts_changed('new versions of', was.services_chosen, now.services_chosen);
+    return texts_changed('deploy to', was.services_chosen, now.services_chosen);
 }
 
 function ticks_changed(was, now)
@@ -87,7 +87,7 @@ function ticks_changed(was, now)
 function machines_text(fields)
 {
     if (fields.every) {
-        return 'every one';
+        return 'all';
     }
     return (fields.remotes_chosen.length > NAMED) ? String(fields.remotes_chosen.length) : fields.remotes_chosen.join(', ');
 }

@@ -14,7 +14,7 @@ import unread_note from './unread_note.js';
 // One kind of a module's items, as its manifest says they are: the list read from the module's
 // GET, which answers {items, commands, at}, drawn in the page's data-table. The manifest's kind
 // gives the columns and how each is shown (as), the field that names an item (key), what it is
-// searched by (search) and what the find box calls it (find: a package), how it stands as a tree
+// searched by (search), how it stands as a tree
 // (tree) or in groups (group), and the order it starts in (sort; a tree's is the order of its
 // List). The page draws every module's lists the same way, as the kit's table card every other
 // page has: a find box, the chips, Refresh and the commands to copy in its top, a band of headers
@@ -103,23 +103,23 @@ const items_view = {
 <div class="items-view card list-card" @pointerover="pointer_over" @pointerleave="over = false">
     <div v-if="(title !== '')" class="card-head"><h2>{{ title }} <span v-if="read_once" class="muted">{{ all.length }}</span></h2><slot name="head_acts"/></div>
     <div v-if="tools_shown" class="list-tools">
-        <input v-if="searched" v-model.trim="query" type="search" class="find-box" :placeholder="find_said" :title="searched_said" spellcheck="false" :aria-label="(find_said + ': ' + searched_said)">
+        <input v-if="searched" v-model.trim="query" type="search" class="find-box" placeholder="Filter" :title="searched_said" spellcheck="false" :aria-label="('Filter: ' + searched_said)">
         <slot name="tools" :items="all" :known="read_once"/>
         <span class="list-right">
-            <span v-if="live" class="muted rows-still" :class="{on: rows_stand}" title="While you point at the rows they stay where they are, and the numbers in them go on. What started since comes once you point elsewhere.">rows held still</span>
+            <span v-if="live" class="muted rows-still" :class="{on: rows_stand}" title="Paused while pointed at">Paused</span>
             <span v-if="(read_once && (note !== ''))" :class="(bad ? 'bad' : 'muted')"><span v-if="busy" class="spin"/>{{ note }}</span>
             <span v-if="(is_tree && list_able)" class="seg">
-                <button type="button" :class="{on: (sort === null)}" title="Each under the one it belongs to" @click="sort = null">Tree</button>
-                <button type="button" :class="{on: (sort !== null)}" title="One list, sorted by a column: click its header" @click="list_show">List</button>
+                <button type="button" :class="{on: (sort === null)}" @click="sort = null">Tree</button>
+                <button type="button" :class="{on: (sort !== null)}" @click="list_show">List</button>
             </span>
-            <button v-if="fold_shown" type="button" @click="fold_all">{{ (folded ? 'Unfold all' : 'Fold all') }}</button>
+            <button v-if="fold_shown" type="button" data-words="Fold&nbsp;all Unfold&nbsp;all" @click="fold_all">{{ (folded ? 'Unfold all' : 'Fold all') }}</button>
             <template v-if="(items === null)">
                 <button type="button" class="icon-button" title="Refresh" aria-label="Refresh" :disabled="(busy || offline || (kind_now === null))" @click="read"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 2.5v4.2h-4.2"/></svg></button>
                 <command-copy :commands="commands"/>
             </template>
         </span>
     </div>
-    <unread-note v-if="((read_once === false) && (busy || bad))" :reading="reading" :trouble="(bad ? ('The ' + (kind || module) + ' could not be read: ' + note) : '')" :under="under" @again="read"/>
+    <unread-note v-if="((read_once === false) && (busy || bad))" :reading="reading" :trouble="(bad ? ('Failed to load ' + (kind || module) + ': ' + note) : '')" :under="under" @again="read"/>
     <div class="list-band"><slot name="summary" :items="all" :matches="matches" :answer="answer"/></div>
     <div v-if="(none_at_all && (empty_busy === false) && (empty_title !== ''))" class="dt-empty-big">
         <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="empty_icon"/></span>
@@ -187,11 +187,11 @@ const items_view = {
         state: {type: String, default: ''},
         said: {type: String, default: ''},
         said_bad: {type: Boolean, default: false},
-        gone: {type: String, default: 'It is not in the list any more: this is what was last read of it.'},
-        reading: {type: String, default: 'reading…'},
-        empty: {type: String, default: 'Nothing here.'},
+        gone: {type: String, default: 'Gone. Last known state'},
+        reading: {type: String, default: 'Loading…'},
+        empty: {type: String, default: 'None'},
         empty_busy: {type: Boolean, default: false},
-        none_shown: {type: String, default: 'Nothing here matches.'},
+        none_shown: {type: String, default: 'No matches'},
         head: {type: Boolean, default: true},
         actions_label: {type: String, default: ''},
         group_cells: {type: Array, default: () => []},
@@ -309,14 +309,9 @@ const items_view = {
         matches: function () {
             return (this.query === '') ? null : this.rows.filter(v => ((v.group === null) && (v.dim === false))).length;
         },
-        // "Find a process"
-        find_said: function () {
-            return `Find ${this.kind_now.find}`;
-        },
-        // "in Command, User and PID": the fields it is looked for in, by their columns' headers
+        // "Command, User, PID": the fields it is looked for in, by their columns' headers
         searched_said: function () {
-            const names = this.kind_now.search.map(v => this.kind_now.columns.find(vv => (vv.key === v))).filter(v => (v !== undefined)).map(v => v.label);
-            return `in ${(names.length < 2) ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`}`;
+            return this.kind_now.search.map(v => this.kind_now.columns.find(vv => (vv.key === v))).filter(v => (v !== undefined)).map(v => v.label).join(', ');
         },
         shown: function () {
             return (this.filter === null) ? this.all : this.all.filter(this.filter);
@@ -351,7 +346,7 @@ const items_view = {
             return JSON.stringify([this.query, this.sort, this.filter_name]);
         },
         matches_none: function () {
-            return (this.query === '') ? this.none_shown : `Nothing matches “${this.query}”.`;
+            return (this.query === '') ? this.none_shown : 'No matches';
         },
     },
     watch: {
@@ -402,10 +397,10 @@ const items_view = {
                     this.closed_from_start();
                 }
                 this.$emit('answer', outcome);
-                this.report(`read ${clock_of(Date.now(), Date.now(), {seconds: true})}`, false);
+                this.report(`Updated ${clock_of(Date.now(), Date.now(), {seconds: true})}`, false);
             }
             catch (error) {
-                this.report((error instanceof TypeError) ? 'the answer never came back' : error.message, true);
+                this.report((error instanceof TypeError) ? 'No response' : error.message, true);
             }
             finally {
                 this.busy = false;

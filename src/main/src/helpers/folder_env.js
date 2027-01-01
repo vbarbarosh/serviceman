@@ -17,7 +17,7 @@ async function folder_env(app, remote, service)
         if (where === null) {
             const root = volume_keep_root(app, remote);
             if (root === null) {
-                throw new Error(`the agent on ${remote.name} does not say where it keeps things, so ${service.name} has no folder kept for it: run bin/update on that machine`);
+                throw new Error(`Agent on ${remote.name} is outdated`);
             }
             where = path.posix.join(root, 'data', service.name, `files${suffix}`);
         }

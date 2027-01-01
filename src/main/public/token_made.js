@@ -11,20 +11,20 @@ import to_clipboard from './to_clipboard.js';
 const token_made = {
     template: `
 <div class="tk-made">
-    <p><b>{{ label }}</b>: copy it now. Only its hash is kept, so it cannot be copied later.</p>
+    <p><b>{{ label }}</b>: shown once, copy now</p>
     <div class="tk-made-row">
         <code class="tk-hidden">{{ secret_hidden(token, token) }}</code>
-        <button type="button" @click="copy('token', token)">{{ (copied === 'token') ? 'Copied' : 'Copy' }}</button>
+        <button type="button" data-words="Copy Copied" @click="copy('token', token)">{{ (copied === 'token') ? 'Copied' : 'Copy' }}</button>
     </div>
-    <p>For an agent's box, as its environment:</p>
+    <p>Env</p>
     <div class="tk-made-row">
         <code class="tk-hidden">{{ secret_hidden(env_line, token) }}</code>
-        <button type="button" @click="copy('env', env_line)">{{ (copied === 'env') ? 'Copied' : 'Copy' }}</button>
+        <button type="button" data-words="Copy Copied" @click="copy('env', env_line)">{{ (copied === 'env') ? 'Copied' : 'Copy' }}</button>
     </div>
-    <p>To check it, on the machine serviceman runs on:</p>
+    <p>Test, on the serviceman host</p>
     <div class="tk-made-row">
         <code class="tk-hidden">{{ secret_hidden(check_line, token) }}</code>
-        <button type="button" @click="copy('check', check_line)">{{ (copied === 'check') ? 'Copied' : 'Copy' }}</button>
+        <button type="button" data-words="Copy Copied" @click="copy('check', check_line)">{{ (copied === 'check') ? 'Copied' : 'Copy' }}</button>
     </div>
     <p class="muted">{{ check_says }}</p>
 </div>
@@ -53,10 +53,7 @@ const token_made = {
         },
         // The answer that says it is good: one that may not read the status is refused by name
         check_says: function () {
-            if (this.rights.includes('status')) {
-                return 'It answers with the status.';
-            }
-            return `It has no right to the status, so a good one is answered: the token "${this.label}" may not read the status. A wrong one: the control door wants a token.`;
+            return this.rights.includes('status') ? 'Returns the status' : 'Returns "may not read the status"';
         },
     },
     watch: {

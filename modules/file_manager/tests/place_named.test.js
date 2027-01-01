@@ -83,12 +83,12 @@ test('a file named in a long folder is drawn before it is brought into view', as
 // It said "/root is not there" over a list with root in it
 test('a folder that may not be opened is said to be there, and one that is missing is not', async function (t) {
     const root = await files_open(t, '/root');
-    assert.deepStrictEqual([root.vm.path, root.vm.act_note, root.vm.act_bad], ['/', '/root may not be opened as user: the folder it is in is shown', true]);
+    assert.deepStrictEqual([root.vm.path, root.vm.act_note, root.vm.act_bad], ['/', 'No access to /root as user', true]);
     assert.deepStrictEqual(root.vm.chosen_names, []);
     const deeper = await files_open(t, '/root/.ssh/config');
-    assert.strictEqual(deeper.vm.act_note, '/root may not be opened as user: the folder it is in is shown');
+    assert.strictEqual(deeper.vm.act_note, 'No access to /root as user');
     const missing = await files_open(t, '/home/user/old/photos');
-    assert.deepStrictEqual([missing.vm.path, missing.vm.act_note], ['/home/user', '/home/user/old/photos is not there: the nearest folder on its way is shown']);
+    assert.deepStrictEqual([missing.vm.path, missing.vm.act_note], ['/home/user', 'Not found: /home/user/old/photos']);
 });
 
 // Back changed the address, and the list stayed in the folder it was in; and the way to a file
@@ -116,7 +116,7 @@ test('a path typed by hand is looked for the same way, and is a step of its own'
     vm.typed = '/home/user/medai';
     vm.typed_open();
     await settled();
-    assert.deepStrictEqual([vm.path, vm.act_note], ['/home/user', '/home/user/medai is not there: the nearest folder on its way is shown']);
+    assert.deepStrictEqual([vm.path, vm.act_note], ['/home/user', 'Not found: /home/user/medai']);
 });
 
 // The tab is kept as it stands while another is open, so a link into it found the folder it was

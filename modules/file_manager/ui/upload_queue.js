@@ -173,7 +173,7 @@ async function plan_run(queue, batch)
     if (why !== '') {
         for (const item of queue.copies.filter(v => (v.batch === batch) && (v.phase === 'waiting'))) {
             item.phase = 'error';
-            item.said = `its folder was not made: ${why}`;
+            item.said = `Folder not created: ${why}`;
         }
         report(queue, why, true);
     }
@@ -290,7 +290,7 @@ async function copy_one(queue, item)
             if (error.lasting === true) {
                 item.phase = 'error';
                 item.said = error.message;
-                report(queue, `${item.label} did not land`, true);
+                report(queue, `${item.label}: failed`, true);
                 part_drop(queue, item);
                 return;
             }
@@ -398,7 +398,7 @@ async function copy_whole(queue, item)
             if (error.lasting === true) {
                 item.phase = 'error';
                 item.said = error.message;
-                report(queue, `${item.label} did not land`, true);
+                report(queue, `${item.label}: failed`, true);
                 return;
             }
             failures++;
@@ -479,7 +479,7 @@ async function copy_stream(queue, items)
             queue.stream_bytes = Math.min(STREAM_MAX_BYTES, Math.max(STREAM_MIN_BYTES, Math.round(bytes*STREAM_TARGET_MS/ms)));
         }
         else {
-            failed = new Error(`the disk says ${landed.files} of ${items.length} files are in`);
+            failed = new Error(`${landed.files} of ${items.length} files written`);
         }
     }
     catch (error) {
@@ -512,7 +512,7 @@ async function copy_stream(queue, items)
     const first = items.find(v => v.phase === 'waiting');
     if (first !== undefined) {
         first.phase = 'retrying';
-        first.said = (failed.stalled === true) ? 'the stream stalled' : failed.message;
+        first.said = (failed.stalled === true) ? 'stalled' : failed.message;
         await wait_out(queue, first, 5);
         first.phase = 'waiting';
     }
@@ -633,13 +633,13 @@ function upload_call(queue, method, action, item, query, body, progress)
                 resolve(outcome);
                 return;
             }
-            const failure = new Error((outcome === null) ? `the server answered ${request.status}` : outcome.error);
+            const failure = new Error((outcome === null) ? `HTTP ${request.status}` : outcome.error);
             failure.status = request.status;
             failure.lasting = (request.status === 400) || (request.status === 404) || (request.status === 409) || ((request.status === 413) && (action !== 'part')) || RE_REFUSED.test(failure.message);
             reject(failure);
         });
         request.addEventListener('error', function () {
-            reject(new Error('the connection was lost'));
+            reject(new Error('Connection lost'));
         });
         request.addEventListener('abort', function () {
             const stopped = new Error('stopped');

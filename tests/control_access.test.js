@@ -57,7 +57,7 @@ test('a strange name on the control port is a 404, and the agent file is still h
 
         const rebound = await fetch_host({port: running.control_port, host: 'evil.example', path: '/api/v1/status'});
         assert.strictEqual(rebound.status, 404);
-        assert.match(rebound.body, /No service answers on this address/);
+        assert.match(rebound.body, /<h1>Unknown address<\/h1>/);
         assert.strictEqual(running.app.log_lines.some(v => /\[control_refused\] client=127\.0\.0\.1 host=evil\.example/.test(v)), true);
 
         const named = await fetch_host({port: running.control_port, host: 'serviceman.localhost', path: '/api/v1/status'});
@@ -92,7 +92,7 @@ test('a page on another site cannot change anything through the operator\'s brow
     try {
         const foreign = await fetch_host({port: running.control_port, host, path: '/api/v1/services', method: 'POST', body, headers: {'origin': 'https://evil.example', 'content-type': 'text/plain'}});
         assert.strictEqual(foreign.status, 403);
-        assert.match(foreign.body, /a change comes from the control page itself/);
+        assert.match(foreign.body, /Cross-site request refused/);
         const fetched = await fetch_host({port: running.control_port, host, path: '/api/v1/services', method: 'POST', body, headers: {'sec-fetch-site': 'cross-site'}});
         assert.strictEqual(fetched.status, 403);
         assert.strictEqual(running.app.service_by_name.pwn, undefined, 'nothing was created');
@@ -161,7 +161,7 @@ test('a visitor is told that it did not work, and the machine itself is told why
     const closed = {config: {control: {exposed: false}}};
     assert.strictEqual(error_detail(closed, {socket: {remoteAddress: '127.0.0.1'}}, said), said);
     assert.strictEqual(error_detail(closed, {socket: {remoteAddress: '::1'}}, said), said);
-    assert.strictEqual(error_detail(closed, {socket: {remoteAddress: '203.0.113.5'}}, said), 'serviceman could not get an answer from it — the log on this host says why');
+    assert.strictEqual(error_detail(closed, {socket: {remoteAddress: '203.0.113.5'}}, said), 'Details in the log of serviceman');
 
     // A serviceman whose control page is open to whoever reaches it has already decided who is
     // trusted; the reason a service did not start follows that decision rather than a second one

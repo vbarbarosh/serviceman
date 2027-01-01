@@ -30,23 +30,22 @@ const RE_PHP = /\.php$/i;
 // Emits: made(said), what was answered; cancel
 const app_php_add = {
     template: `
-<step-frame title="A PHP app" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Make the app" busy_label="Sending…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
+<step-frame title="PHP app" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" create_label="Create" busy_label="Sending…" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #file>
         <div class="sf-drop" :class="{dropping: is_over}" @dragover.prevent="is_over = true" @dragleave="is_over = false" @drop.prevent="file_dropped">
-            <button type="button" @click="$refs.file.click()">{{ (file === null) ? 'Pick a .php file…' : 'Another file…' }}</button>
+            <button type="button" @click="$refs.file.click()">Browse…</button>
             <input ref="file" type="file" accept=".php" hidden @change="file_picked">
             <p v-if="(file !== null)"><code>{{ file.name }}</code> <span class="muted">{{ format_bytes(file.size) }}</span></p>
-            <p v-else class="muted">or drop it here</p>
+            <p v-else class="muted">or drop</p>
         </div>
         <p v-if="((drop_said !== '') || is_file_wrong)" class="sf-hint bad">{{ drop_said || file_wrong }}</p>
         <p v-if="is_adminer" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="INFO_ICON"/><span>{{ ADMINER_SAID }}</span></p>
     </template>
     <template #machine>
-        <div v-if="(machines.length > 0)" class="machine-cards" role="radiogroup" aria-label="The machine it runs on">
+        <div v-if="(machines.length > 0)" class="machine-cards" role="radiogroup" aria-label="Machine">
             <machine-tile v-for="item of machines" :key="item.value" :item="item" :on="(item.value === remote)" :disabled="item.away" :title="item.why" @click="remote = item.value"/>
         </div>
-        <p v-else class="sf-hint">No machine yet. It runs where an agent is: add a remote first.</p>
-        <p class="sf-hint">Its first start on a machine makes serviceman's PHP image there, a minute or two.</p>
+        <p v-else class="sf-hint warn">No machines</p>
     </template>
     <template #name>
         <app-name-field :model-value="name" :wrong="name_wrong" :suffix="suffix" placeholder="adminer" @update:model-value="name_typed" @enter="go_on"/>
@@ -55,14 +54,14 @@ const app_php_add = {
         <div class="check-rows">
             <div v-for="line of lines" :key="line.key" class="check-row">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/>
-                <span class="cr-text"><span>{{ line.text }}</span><span class="muted">{{ line.note }}</span></span>
-                <button type="button" class="link" @click="step = steps.findIndex(v => (v.key === line.key))">Change</button>
+                <span class="cr-text"><span>{{ line.title }}</span><span class="muted">{{ line.text }}</span></span>
+                <button type="button" class="link" @click="step = steps.findIndex(v => (v.key === line.step))">Change</button>
             </div>
         </div>
         <p v-if="is_adminer" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="INFO_ICON"/><span>{{ ADMINER_SAID }}</span></p>
     </template>
     <template #summary>
-        <p v-for="line of lines" :key="line.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/><span>{{ line.text }}<template v-if="(line.note !== '')">, {{ line.note }}</template></span></p>
+        <p v-for="line of lines" :key="line.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="line.icon"/><span class="sum-name">{{ line.title }}</span><span>{{ line.text }}</span></p>
     </template>
     <template #note>
         <span class="bad">{{ note }}</span>
@@ -87,12 +86,12 @@ const app_php_add = {
         // The file, the machine, the name, then Review, which on one page is the summary beside it
         steps: function () {
             const out = [
-                {key: 'file', name: 'File', says: 'One file is the whole app: PHP\'s own server gives it every request.', answer: (this.file === null) ? '' : this.file.name},
-                {key: 'machine', name: 'Machine', says: 'In PHP 8.4, with the drivers of MySQL and PostgreSQL; one online, with docker.', answer: this.remote},
-                {key: 'name', name: 'Name', says: 'Its address is named after it.', answer: this.name},
+                {key: 'file', name: 'File', answer: (this.file === null) ? '' : this.file.name},
+                {key: 'machine', name: 'Machine', answer: this.remote},
+                {key: 'name', name: 'Name', answer: this.name},
             ];
             if (this.mode === 'steps') {
-                out.push({key: 'check', name: 'Review', says: 'It is an app folder of its own on that machine, and starts on its first visit.', answer: ''});
+                out.push({key: 'check', name: 'Review', answer: ''});
             }
             return out;
         },
@@ -103,27 +102,27 @@ const app_php_add = {
                 if (v.away) {
                     return Object.assign({}, v, {why: 'offline'});
                 }
-                return without.includes(v.value) ? Object.assign({}, v, {why: 'with no docker its agent reaches', lines: [v.lines[0], 'with no docker its agent reaches'], meter: null, away: true}) : Object.assign({}, v, {why: ''});
+                return without.includes(v.value) ? Object.assign({}, v, {why: 'no Docker', lines: [v.lines[0], 'no Docker'], meter: null, away: true}) : Object.assign({}, v, {why: ''});
             });
         },
         file_wrong: function () {
             if (this.file === null) {
-                return 'A .php file first';
+                return 'File required';
             }
-            return RE_FILE.test(this.file.name) ? '' : `${this.file.name} is not taken: one .php file, its name letters, digits, ., - and _`;
+            return RE_FILE.test(this.file.name) ? '' : `Bad file name ${this.file.name}: letters, digits, . - _`;
         },
         is_file_wrong: function () {
             return (this.file !== null) && (this.file_wrong !== '');
         },
         machine_wrong: function () {
             if (this.machines.every(v => v.away)) {
-                return 'No machine can run it now: it needs one online, with docker';
+                return 'No machine with Docker online';
             }
             const found = this.machines.find(v => (v.value === this.remote));
             if (found === undefined) {
-                return 'A machine first';
+                return 'Machine required';
             }
-            return found.away ? `${this.remote} is ${found.why}: another machine` : '';
+            return found.away ? `${this.remote}: ${found.why}` : '';
         },
         // On its way its name is its own, though serviceman may list it before it answers
         name_wrong: function () {
@@ -139,14 +138,15 @@ const app_php_add = {
             const wait = this.waits.find(v => ((this.mode === 'page') || (key === 'check') || (v.key === key)));
             return (wait === undefined) ? {ok: true, why: ''} : {ok: false, why: wait.text};
         },
-        // What it comes to, a line a step
+        // What it comes to, a name and its value a line, each with the step that changes it
         lines: function () {
             const file = this.file;
             const found = this.machines.find(v => (v.value === this.remote));
             return [
-                {key: 'file', icon: ICONS.file, text: (file === null) ? 'No file yet' : file.name, note: (file === null) ? '' : format_bytes(file.size)},
-                {key: 'machine', icon: (found === undefined) ? ICONS.machine : found.icon, text: (this.remote === '') ? 'No machine yet' : `Runs on ${this.remote}`, note: 'in PHP 8.4, by its docker'},
-                {key: 'name', icon: ICONS.name, text: this.name || 'No name yet', note: (this.name === '') ? '' : `opens at ${app_host_of(this.name, this.suffix)}`},
+                {key: 'file', step: 'file', icon: ICONS.file, title: 'File', text: (file === null) ? 'None' : `${file.name}, ${format_bytes(file.size)}`},
+                {key: 'machine', step: 'machine', icon: (found === undefined) ? ICONS.machine : found.icon, title: 'Machine', text: this.remote || 'None'},
+                {key: 'name', step: 'name', icon: ICONS.name, title: 'Name', text: this.name || 'None'},
+                {key: 'address', step: 'name', icon: ICONS.address, title: 'Address', text: (this.name === '') ? 'None' : app_host_of(this.name, this.suffix)},
             ];
         },
     },
@@ -179,7 +179,7 @@ const app_php_add = {
             this.is_over = false;
             const given = await app_files_pick(event.dataTransfer);
             if ((given !== null) && (given.file === undefined)) {
-                this.drop_said = `${(given.several === undefined) ? 'A folder was' : `${given.several} things were`} dropped: drop one .php file`;
+                this.drop_said = 'Drop one .php file';
                 return;
             }
             await this.file_take((given === null) ? undefined : given.file);
@@ -236,7 +236,7 @@ const app_php_add = {
     },
 };
 
-const ADMINER_SAID = 'It is Adminer: give it a database in its Data tab, and it opens on it, logged in, for whoever its wall lets in.';
+const ADMINER_SAID = 'Adminer: pick its database in Data';
 
 // The insides of 24x24 stroked svgs
 const ICONS = {
@@ -244,6 +244,7 @@ const ICONS = {
     file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
     machine: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
     name: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+    address: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
 };
 
 export default app_php_add;

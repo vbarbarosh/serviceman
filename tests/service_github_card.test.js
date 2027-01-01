@@ -16,18 +16,18 @@ test('the card says in a few words how what runs stands with the last commit the
         says.push([card.says, card.can_look, card.is_said_above]);
     }
     assert.deepStrictEqual(says, [
-        ['asking GitHub…', false, false],
-        ['the last commit there: Time per round, committed on 2 Jan 2020', true, false],
-        ['1 newer commit there', true, false],
-        ['12 newer commits there', true, false],
-        ['newer commits there', true, false],
-        ['2 newer commits there', true, false],
-        ['what runs here is ahead of it', true, false],
-        ['what runs here is not there', true, false],
-        ['which commit runs here is not known', true, false],
+        ['Checking…', false, false],
+        ['latest: Time per round, 2 Jan 2020', true, false],
+        ['1 commit behind', true, false],
+        ['12 commits behind', true, false],
+        ['newer commits', true, false],
+        ['2 commits behind', true, false],
+        ['ahead of GitHub', true, false],
+        ['commit not found', true, false],
+        ['commit unknown', true, false],
     ]);
     const looking = await card_of({news: news_of({state: 'same'}), looking: true});
-    assert.deepStrictEqual([looking.says, looking.can_look], ['asking GitHub…', false]);
+    assert.deepStrictEqual([looking.says, looking.can_look], ['Checking…', false]);
     const none = await card_of({view: {name: 'notes', type: 'shell', github: null}});
     assert.deepStrictEqual([none.is_open, none.can_look], [false, false], 'one line, and Connect');
 });
@@ -42,27 +42,27 @@ test('why GitHub does not say it is told in the note under the head, and in the 
 });
 
 test('a repository is connected with its address and, for a private one, a token', async function (t) {
-    const asked = asked_mocked(t, [404, {error: 'GitHub has no public repository you/notes: a private one needs a token'}], [400, {error: 'the token has a space in it'}], [409, {error: 'you/notes is empty: it has no commit yet'}], [200, {}]);
+    const asked = asked_mocked(t, [404, {error: 'No public repository you/notes: a private one needs a token'}], [400, {error: 'the token has a space in it'}], [409, {error: 'Repository you/notes is empty'}], [200, {}]);
     const card = await card_of({view: {name: 'notes', github: null}});
     card.open();
     assert.deepStrictEqual([card.is_open, card.address, card.change, card.focused], [true, '', null, ['address']]);
 
     // Half of it typed is said to be wrong once Save was pressed, and not letter by letter
     card.address = 'https://gitlab.com/you/notes';
-    assert.deepStrictEqual([card.problem, card.trouble], ['An address on GitHub, like https://github.com/you/notes', '']);
+    assert.deepStrictEqual([card.problem, card.trouble], ['Bad GitHub URL', '']);
     card.tried = true;
     assert.strictEqual(card.trouble, card.problem);
     Object.assign(card, {address: '', token: 'github_pat_1'});
-    assert.deepStrictEqual([card.trouble, card.change.changes], ['Which repository is the token for?', ['token for GitHub changed']]);
+    assert.deepStrictEqual([card.trouble, card.change.changes], ['Repository required', ['token changed']]);
 
     // Refused, it is all there to be corrected, and said as a sentence
     Object.assign(card, {address: 'you/notes', token: ''});
     assert.deepStrictEqual([card.trouble, card.change.changes], ['', ['repository none → you/notes']]);
-    assert.strictEqual(await card.change.save('notes'), 'GitHub has no public repository you/notes: a private one needs a token');
+    assert.strictEqual(await card.change.save('notes'), 'No public repository you/notes: a private one needs a token');
     assert.deepStrictEqual([card.address, card.emitted], ['you/notes', []]);
     card.token = 'two words';
     assert.strictEqual(await card.change.save('notes'), 'The token has a space in it');
-    assert.strictEqual(await card.change.save('notes'), 'you/notes is empty: it has no commit yet', 'a name stays as it is written');
+    assert.strictEqual(await card.change.save('notes'), 'Repository you/notes is empty', 'a name stays as it is written');
     card.token = 'github_pat_1';
     assert.strictEqual(await card.change.save('notes-2'), '', 'under the name it was given in the same Save');
     assert.deepStrictEqual(asked, [
@@ -77,9 +77,9 @@ test('a repository is connected with its address and, for a private one, a token
 test('one connected stands with its address, and waits for Save once something in it is changed', async function (t) {
     const asked = asked_mocked(t, [200, {}], [200, {}]);
     const card = await card_of({news: news_of({state: 'same'})});
-    assert.deepStrictEqual([card.is_open, card.address, card.token, card.change, card.token_says], [true, ADDRESS, '', null, 'kept in Secrets']);
+    assert.deepStrictEqual([card.is_open, card.address, card.token, card.change, card.token_says], [true, ADDRESS, '', null, 'in Secrets']);
     card.address = 'https://github.com/you/other';
-    assert.deepStrictEqual([card.change.changes, card.token_says], [['repository you/notes → you/other'], 'only for a private repository'], 'another repository has a token of its own');
+    assert.deepStrictEqual([card.change.changes, card.token_says], [['repository you/notes → you/other'], 'private repositories only'], 'another repository has a token of its own');
     await card.change.save('notes');
     assert.deepStrictEqual(card.emitted, [['saved', '']], 'the page asks of another one by itself');
 
@@ -135,7 +135,7 @@ test('what is typed while it is being saved stays typed, for the next Save', asy
     const saving = card.change.save('notes');
     card.token = 'github_pat_2';
     assert.strictEqual(await saving, '');
-    assert.deepStrictEqual([card.address, card.token, card.change.changes], [ADDRESS, 'github_pat_2', ['token for GitHub changed']]);
+    assert.deepStrictEqual([card.address, card.token, card.change.changes], [ADDRESS, 'github_pat_2', ['token changed']]);
 });
 
 test('the page hears of what is typed in it and not saved, and of nothing once it is', async function () {
@@ -145,7 +145,7 @@ test('the page hears of what is typed in it and not saved, and of nothing once i
     watch.change.call(card, card.change);
     card.token = '';
     watch.change.call(card, card.change);
-    assert.deepStrictEqual(card.emitted.map(v => [v[0], (v[1] === null) ? null : v[1].changes]), [['change', ['token for GitHub changed']], ['change', null]]);
+    assert.deepStrictEqual(card.emitted.map(v => [v[0], (v[1] === null) ? null : v[1].changes]), [['change', ['token changed']], ['change', null]]);
 });
 
 // Four lines of it stood under a field that says already when one is needed
@@ -156,9 +156,9 @@ test('beside its field the way to a token is a link and what is pressed there', 
         return html.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, '').trim();
     }
     const given = {owner: 'you', repo: 'notes', folder: '', branch: null};
-    assert.strictEqual(await hint_of({given, brief: true}), 'Make one on GitHub ↗ Only select repositories → notes → Generate token');
+    assert.strictEqual(await hint_of({given, brief: true}), 'Create on GitHub ↗ Only select repositories → notes → Generate token');
     assert.strictEqual(await hint_of({given: null, brief: true}), '', 'which repository is not known yet');
-    assert.match(await hint_of({given}), /^Only for a private repository\. Make one on GitHub ↗: its form opens filled in\./, 'New service has no such field yet');
+    assert.strictEqual(await hint_of({given: null}), 'Private repositories only', 'New service has no such field yet');
 });
 
 // The card of a service as its Settings give it; focused: the fields that were given the keyboard

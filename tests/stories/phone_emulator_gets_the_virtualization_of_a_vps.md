@@ -11,7 +11,7 @@ The agent sends the app with one line, as it sends the others, and `&devices=/de
 
 Sent to `vps2`, the line is refused before anything goes there: it has no `/dev/kvm`. Sent to `vps1`, it
 is refused too, with the words that the machine's page opens it. Zoe opens the page of `vps1`, which
-says it is closed to apps, and presses **Open it**: the page and the status turn to open, with nothing
+says it is `disabled`, and presses **Enable**: the page and the status turn to open, with nothing
 restarted. The same line puts the app up, its program opens the device, and its next version does too.
 Her other app beside it, sent with no word of a device, sees none. Moving the phone to `vps2` is refused
 with the same words, and it stays where it runs.

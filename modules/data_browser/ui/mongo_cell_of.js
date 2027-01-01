@@ -15,14 +15,14 @@ const CELL_MOST = 500;
 function mongo_cell_of(value)
 {
     if (value === undefined) {
-        return {text: '', kind: 'none', title: 'not in this document'};
+        return {text: '', kind: 'none', title: 'missing'};
     }
     const type = mongo_type_of(value);
     if (type === 'id') {
         return {text: value.$oid, kind: 'id', title: mongo_text_of(value, false)};
     }
     if (type === 'date') {
-        return {text: (typeof value.$date === 'string') ? value.$date : JSON.stringify(value.$date), kind: 'date', title: 'a date, UTC'};
+        return {text: (typeof value.$date === 'string') ? value.$date : JSON.stringify(value.$date), kind: 'date', title: 'date, UTC'};
     }
     if ((type === 'long') || (type === 'decimal')) {
         return {text: (type === 'long') ? value.$numberLong : value.$numberDecimal, kind: 'number', title: mongo_text_of(value, false)};

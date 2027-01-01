@@ -205,8 +205,8 @@ test('a service that serviceman does not start has no Overview, and opens on Set
 });
 
 // A machine's Overview shows what no other tab of its page shows: its services are its Services
-// tab, the table there and Service here in its head; its agent and its updates are Configure's
-// cards, Test the link with them; its logs are its Logs tab
+// tab, the table there and Service in its head; its agent and its updates are Configure's
+// cards, the link's Test with them; its logs are its Logs tab
 test('a machine\'s Overview has no table of its services, nor a card one of its tabs has', async function () {
     const overview = (await import(path.join(PUBLIC, 'remote_overview.js'))).default;
     assert.doesNotMatch(overview.template, /<services-pane|<data-table/, 'no table of its services');
@@ -220,15 +220,15 @@ test('a machine\'s Overview has no table of its services, nor a card one of its 
     const text = fs.readFileSync(path.join(PUBLIC, 'serviceman.js'), 'utf8');
     const page = template_of(text, 'remote_page');
     assert.match(page, /<article v-else-if="\(tab_now === 'services'\)" id="detail" class="list"><services-pane /, 'the Services tab keeps the table');
-    assert.match(page, /\$emit\('create', view\.name\)[^\n]*Service here/, 'Service here stays in the head');
+    assert.match(page, /\$emit\('create', view\.name\)"><svg [^\n]*<\/svg>Service<\/button>/, 'Service stays in the head');
     const configure = template_of(text, 'remote_configure');
-    assert.match(configure, /<button type="button" class="link" @click="link_test_open = true">Test the link<\/button>/, 'Test the link is on Configure\'s Agent card');
+    assert.match(configure, /<button type="button" class="link" @click="link_test_open = true">Test<\/button>/, 'the link\'s Test is on Configure\'s Agent card');
     assert.match(configure, /<link-test-panel v-if=/, 'and its test opens there');
-    for (const fact of ['Node', 'Runs as', 'Root half']) {
+    for (const fact of ['Node', 'Runs as', 'Root agent']) {
         assert.match(configure, new RegExp(`<dt>${fact}</dt>`), `${fact} moved to Configure's Agent card`);
     }
-    assert.match(configure, /<p v-else-if="\(updates\.pending === null\)" class="muted">How many updates wait is not known/, 'Configure says a count apt did not give');
-    assert.match(configure, /\{\{ held_said \}\}/, 'and what Ubuntu holds back');
+    assert.match(configure, /<dt>To install<\/dt><dd>\{\{ \(\(updates\.pending === null\) \? 'unknown' : updates\.pending\) \}\}/, 'Configure says a count apt did not give');
+    assert.match(configure, /<dt>Held<\/dt><dd>\{\{ updates\.held \}\}<\/dd>/, 'and what Ubuntu holds back');
 });
 
 // A component's data, computed and methods on one object, as the page reads them

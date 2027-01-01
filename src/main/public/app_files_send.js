@@ -23,9 +23,9 @@ async function app_files_send(app, machine, folder, say, copy)
     const base = `/api/v1/remotes/${encodeURIComponent(machine)}/fs`;
     const there = await list_read(`${base}?path=${encodeURIComponent(folder)}`);
     if ((there.error === undefined) && (there.items.length > 0)) {
-        throw new Error(`${there.path} on ${machine} holds files already, left by another app: give this one another name`);
+        throw new Error(`${there.path} on ${machine} is not empty: use another name`);
     }
-    say(`reading ${app.label}…`);
+    say('Loading…');
     const items = [];
     for (const entry of app.entries) {
         const path = entry.name.slice(app.top.length);
@@ -43,7 +43,7 @@ async function app_files_send(app, machine, folder, say, copy)
     }
     await answer_read(fetch(`${base}/mkdir`, {method: 'POST', body: JSON.stringify({path: folder})}));
     const made = await answer_read(fetch(`${base}?path=${encodeURIComponent(folder)}`));
-    say(`sending ${app.label} to ${machine}…`);
+    say(`Uploading ${app.label}…`);
     const blob = tar_blob(items);
     const spans = file_spans(items);
     const files = spans.length;
@@ -114,13 +114,13 @@ function tar_post(url, blob, moved)
                 // An answer that is not JSON says nothing but its status
             }
             if ((request.status < 200) || (request.status >= 300)) {
-                reject(new Error(said.error || `the machine answered ${request.status}`));
+                reject(new Error(said.error || `HTTP ${request.status}`));
                 return;
             }
             resolve(said);
         };
         request.onerror = function () {
-            reject(new Error('the connection to serviceman was lost while the files went'));
+            reject(new Error('Connection lost during upload'));
         };
         request.send(blob);
     });
@@ -142,7 +142,7 @@ async function answer_read(request)
     const answer = await request;
     const said = await answer.json().catch(() => ({}));
     if (answer.ok === false) {
-        throw new Error(said.error || `the machine answered ${answer.status}`);
+        throw new Error(said.error || `HTTP ${answer.status}`);
     }
     return said;
 }

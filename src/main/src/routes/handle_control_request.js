@@ -402,7 +402,7 @@ async function control_answer(app, req, res)
             return;
         }
         if ((req.method !== 'GET') && (req.method !== 'HEAD')) {
-            render_error_page(res, 405, 'Only GET is served here', `${fs_host} is a machine's files`);
+            render_error_page(res, 405, 'Method not allowed', fs_host);
             return;
         }
         await fs_host_answer(app, req, res, url, fs_host);
@@ -686,7 +686,7 @@ async function control_answer(app, req, res)
     // A module answers only what its manifest names; anything else is no door of it
     const mounted = module_mount_of(url.pathname);
     if ((mounted !== null) && (module_route(mounted.mount.manifest, req.method, mounted.tail) === null)) {
-        send_json(res, 404, {error: `no such door: ${url.pathname}`});
+        send_json(res, 404, {error: `Not found: ${url.pathname}`});
         return;
     }
     const remote_docker = RE_REMOTE_DOCKER.exec(url.pathname);
@@ -785,12 +785,12 @@ async function control_answer(app, req, res)
         await handle_machine_module(app, req, res, route_param(remote_disks[1]), ((remote_disks[2] === undefined) ? '' : remote_disks[2]), disks_serve, 'disk_list', 'the disk list', function (remote) {
             return {usage: function (asked) {
                 if (remote_can(remote, 'disk_usage') === false) {
-                    throw Object.assign(new Error(`the agent on ${remote.name} is from before counting what takes a disk — its page says how it updates`), {status: 400});
+                    throw Object.assign(new Error(`Agent on ${remote.name} is outdated`), {status: 400});
                 }
                 return remote_call(app, remote, 'disk_usage', asked, DISK_USAGE_TIMEOUT_MS);
             }, usage_progress: function (asked) {
                 if (remote_can(remote, 'disk_usage_live') === false) {
-                    throw Object.assign(new Error(`the agent on ${remote.name} is from before a count that shows its folders as it goes`), {status: 400});
+                    throw Object.assign(new Error(`Agent on ${remote.name} is outdated`), {status: 400});
                 }
                 return remote_call(app, remote, 'disk_usage_progress', asked, MACHINE_READ_TIMEOUT_MS);
             }};
@@ -931,7 +931,7 @@ async function control_answer(app, req, res)
     // The page answers to every address that is not a file, so a door that does not exist has
     // to say so before that: a caller asking for JSON is owed JSON, not a page.
     if (url.pathname.startsWith('/api/')) {
-        send_json(res, 404, {error: `no such door: ${url.pathname}`});
+        send_json(res, 404, {error: `Not found: ${url.pathname}`});
         return;
     }
     // The looks of the page: /skins/<name>/skin.css and whatever else a skin carries. The
@@ -965,7 +965,7 @@ async function control_answer(app, req, res)
     }
     if (path.extname(url.pathname) === '') {
         const missing = page_missing(app, url.pathname);
-        render_error_page(res, 404, 'No such page', missing.said, {home: true, list: missing.list});
+        render_error_page(res, 404, 'Not found', missing.said, {home: true, list: missing.list});
         return;
     }
     await serve_static_file(app, CONTROL_SITE, req, res);
@@ -981,7 +981,7 @@ function page_missing(app, pathname)
     if (found === null) {
         return {said: pathname, list: null};
     }
-    const said = ((name === 'new') || found.has(app, name)) ? pathname : `No ${found.one} is called ${name}: it was removed or renamed, or never was`;
+    const said = ((name === 'new') || found.has(app, name)) ? pathname : `No ${found.one} named ${name}`;
     return {said, list: {name: found.name, href: `/${list}`}};
 }
 
@@ -1074,13 +1074,13 @@ function under_known(shapes, parts)
 function control_refuse(app, req, res)
 {
     log_event(app, 'control_refused', {client: req.socket.remoteAddress, host: req.headers.host, method: req.method, path: url_logged(req.url), reason: 'not_this_machine'});
-    render_error_page(res, 404, 'No service answers on this address', `${req.headers.host || 'the request carries no Host header'}${req.url}`);
+    render_error_page(res, 404, 'Unknown address', `${req.headers.host || 'no Host header'}${req.url}`);
 }
 
 function cross_site_refuse(app, req, res)
 {
     log_event(app, 'control_cross_site_refused', {client: req.socket.remoteAddress, origin: req.headers.origin, site: req.headers['sec-fetch-site'], method: req.method, path: url_logged(req.url)});
-    send_json(res, 403, {error: 'a change comes from the control page itself, not from another site'});
+    send_json(res, 403, {error: 'Cross-site request refused'});
 }
 
 // POST /api/v1/remotes/<name>/agent-update
@@ -1095,19 +1095,19 @@ async function handle_link_test(app, res, name)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     if (remote_can(remote, 'net_test') === false) {
-        send_json(res, 400, {error: `the agent on ${name} is from before the link test — its page says how it updates`, old_agent: true});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`, old_agent: true});
         return;
     }
     if (remote.state.link_test_running === true) {
-        send_json(res, 409, {error: `a test of the link to ${name} is running already`});
+        send_json(res, 409, {error: `Link test already running`});
         return;
     }
     remote.state.link_test_running = true;
@@ -1157,11 +1157,11 @@ async function handle_agent_update(app, res, name)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     remote.state.update_asked_at = Date.now();
@@ -1221,7 +1221,7 @@ function stream_send(app, res, id)
 {
     const stream = streams_of(app).get(id);
     if (stream === undefined) {
-        send_json(res, 404, {error: `no stream ${id}: it ended over ten minutes ago, or serviceman restarted since`});
+        send_json(res, 404, {error: `No stream ${id}`});
         return;
     }
     if (stream.kind === 'both') {
@@ -1238,15 +1238,15 @@ async function handle_machine_read(app, res, name, method, what)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     if (remote_can(remote, method) === false) {
-        send_json(res, 400, {error: `the agent on ${name} is from before ${what} — its page says how it updates`});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
     try {
@@ -1271,15 +1271,15 @@ async function handle_machine_module(app, req, res, name, tail, serve, method, w
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     if (remote_can(remote, method) === false) {
-        send_json(res, 400, {error: `the agent on ${name} is from before ${what} — its page says how it updates`});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
     await serve(req, res, Object.assign({
@@ -1300,7 +1300,7 @@ async function fs_host_answer(app, req, res, url, name)
 {
     const asked = path_decoded(url.pathname);
     if (asked === null) {
-        render_error_page(res, 400, 'This address names no file', `${name}.fs${url.pathname}`);
+        render_error_page(res, 400, 'Invalid address', `${name}.fs${url.pathname}`);
         return;
     }
     const given = url.searchParams.get('grant');
@@ -1338,7 +1338,7 @@ async function fs_host_answer(app, req, res, url, name)
 function fs_host_refuse(app, req, res, name)
 {
     log_event(app, 'control_token_refused', {client: req.socket.remoteAddress, method: req.method, host: req.headers.host, path: url_logged(req.url), reason: 'no_grant'});
-    render_error_page(res, 403, 'Open it from the File Manager', `The files of ${name} open here one folder at a time, for an hour: open the file again from the machine's File Manager tab on the control page`);
+    render_error_page(res, 403, 'Link expired', 'Open the file again from the File Manager');
 }
 
 // GET /api/v1/remotes/<name>/fs/open/<path>
@@ -1362,7 +1362,7 @@ function handle_fs_open(app, req, res, name, tail)
         return;
     }
     if (app.remote_by_name[name] === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     const asked = path_decoded(tail);
@@ -1433,45 +1433,45 @@ async function handle_fs(app, req, res, name, tail, granted)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     // Many files in one tar need an agent that reads one; the page hears 501 and sends them apart
     if ((tail === '/upload/tar') && (remote_can(remote, 'tar_put') === false)) {
-        send_json(res, 501, {error: `the agent on ${name} is from before files come in one tar — its page says how it updates`});
+        send_json(res, 501, {error: `Agent on ${name} is outdated`});
         return;
     }
     // A file in parts needs an agent that keeps parts; the page hears 501 and sends it whole
     if (tail.startsWith('/upload/') && (remote_can(remote, 'file_parts') === false)) {
-        send_json(res, 501, {error: `the agent on ${name} is from before files in parts — its page says how it updates`});
+        send_json(res, 501, {error: `Agent on ${name} is outdated`});
         return;
     }
     if (((tail === '') || (tail === '/')) && (new URL(req.url, 'http://serviceman.invalid').searchParams.get('tree') === '1') && (remote_can(remote, 'fs_tree_typed') === false)) {
-        send_json(res, 400, {error: `the agent on ${name} is from before a whole tree is listed by type — its page says how it updates`});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
     // Nor can an agent from before the room is said: the page hears 501 and uploads unchecked
     if ((tail === '/room') && (remote_can(remote, 'fs_room') === false)) {
-        send_json(res, 501, {error: `the agent on ${name} is from before a disk says its room — its page says how it updates`});
+        send_json(res, 501, {error: `Agent on ${name} is outdated`});
         return;
     }
     if ((tail === '/watch') && (remote_can(remote, 'fs_watch') === false)) {
-        send_json(res, 400, {error: `the agent on ${name} is from before folders are watched — its page says how it updates`});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
     // A copy rides the files lane, which agents had before they could read a folder
     if (tail === '/upload') {
         if (remote_can(remote, 'files') === false) {
-            send_json(res, 400, {error: `the agent on ${name} is from before files are copied — its page says how it updates`});
+            send_json(res, 400, {error: `Agent on ${name} is outdated`});
             return;
         }
     }
     else if (remote_can(remote, 'fs_list') === false) {
-        send_json(res, 400, {error: `the agent on ${name} is from before the file manager — its page says how it updates`});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
     // An agent's token is kept within its folders by the machine's agent, which an older one cannot
@@ -1483,7 +1483,7 @@ async function handle_fs(app, req, res, name, tail, granted)
     // So is a page opened under the machine's own name, within the folder its grant names
     const root = (granted !== undefined) ? granted : ((token === undefined) ? undefined : token.folders);
     if ((root !== undefined) && (remote_can(remote, 'fs_root') === false)) {
-        send_json(res, 409, {error: `the agent on ${name} is from before a token is kept within its folder — its page says how it updates`});
+        send_json(res, 409, {error: `Agent on ${name} is outdated`});
         return;
     }
     await file_manager_serve(req, res, {
@@ -1510,11 +1510,11 @@ async function handle_docker(app, req, res, name, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     let connect;
@@ -1522,7 +1522,7 @@ async function handle_docker(app, req, res, name, tail)
         connect = docker_exec_connect(app, remote);
     }
     catch {
-        send_json(res, 409, {error: `docker on ${name} has no socket its agent can reach`});
+        send_json(res, 409, {error: `No Docker socket on ${name}`});
         return;
     }
     // A container's files: the File Manager's API, over a disk the Docker module makes of it
@@ -1551,7 +1551,7 @@ async function handle_docker(app, req, res, name, tail)
         // root where the machine has its root half
         du: function (folder) {
             if (remote_can(remote, 'disk_usage') === false) {
-                throw new Error(`the agent on ${remote.name} is from before counting folders — its page says how it updates`);
+                throw new Error(`Agent on ${remote.name} is outdated`);
             }
             return remote_call(app, remote, 'disk_usage', {path: folder}, DISK_USAGE_TIMEOUT_MS);
         },
@@ -1573,15 +1573,15 @@ async function handle_firewall(app, req, res, name, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     if (remote_can(remote, 'ufw') === false) {
-        send_json(res, 400, {error: `the agent on ${name} is from before the firewall — its page says how it updates`});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
     function ports_read() {
@@ -1607,15 +1607,15 @@ async function handle_volumes(app, req, res, name, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     if (remote_can(remote, 'volumes') === false) {
-        send_json(res, 400, {error: `the agent on ${name} is from before volumes — its page says how it updates`});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
     await volumes_serve(req, res, {
@@ -1652,7 +1652,7 @@ function transfers_of(app)
                     return remote_disk(app, remote);
                 }
                 if (remote_can(remote, 'fs_root') === false) {
-                    throw new Error(`the agent on ${name} is from before a folder's copy is kept within its folder — its page says how it updates`);
+                    throw new Error(`Agent on ${name} is outdated`);
                 }
                 return remote_disk(app, remote, {root: [within]});
             },
@@ -1680,7 +1680,7 @@ async function handle_packages(app, req, res, name, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     await packages_serve(req, res, {
@@ -1691,7 +1691,7 @@ async function handle_packages(app, req, res, name, tail)
         upgrade: function () {
             machine_refuse(remote, 'apt', 'installing updates');
             if (remote.state.apt.phase === 'running') {
-                throw status_error(409, `an upgrade is already running on ${name}`);
+                throw status_error(409, `Upgrade already running on ${name}`);
             }
             apt_run(app, remote).catch(function (error) {
                 log_event(app, 'apt_containers_error', {remote: remote.name, reason: error.message});
@@ -1712,10 +1712,10 @@ async function handle_packages(app, req, res, name, tail)
 function machine_refuse(remote, method, what)
 {
     if (remote.state.phase !== 'online') {
-        throw status_error(409, `${remote.name} is not connected`);
+        throw status_error(409, `${remote.name} is offline`);
     }
     if (remote_can(remote, method) === false) {
-        throw status_error(400, `the agent on ${remote.name} is from before ${what} — its page says how it updates`);
+        throw status_error(400, `Agent on ${remote.name} is outdated`);
     }
 }
 
@@ -1782,19 +1782,19 @@ async function handle_security_mend(app, req, res)
     }
     const remote = (typeof body.remote === 'string') ? app.remote_by_name[body.remote] : undefined;
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(body.remote)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(body.remote)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${remote.name} is not connected`});
+        send_json(res, 409, {error: `${remote.name} is offline`});
         return;
     }
     if (remote_can(remote, 'security_mend') === false) {
-        send_json(res, 400, {error: `the agent on ${remote.name} is from before the Security page's mends; it is asked to update, and can once it has`});
+        send_json(res, 400, {error: `Agent on ${remote.name} is outdated`});
         return;
     }
     if (app.security.mending.has(remote.name)) {
-        send_json(res, 409, {error: `${remote.name} is being mended already: ${app.security.mending.get(remote.name)}`});
+        send_json(res, 409, {error: `Busy: ${app.security.mending.get(remote.name)}`});
         return;
     }
     app.security.mending.set(remote.name, body.mend);
@@ -1824,7 +1824,7 @@ async function handle_apt_all(app, req, res)
         return;
     }
     if ((app.apt_all !== null) && (app.apt_all.ended_at === null)) {
-        send_json(res, 409, {error: 'machines are being upgraded already: cancel them, or wait for them to end'});
+        send_json(res, 409, {error: 'Upgrade already running'});
         return;
     }
     const remotes = [];
@@ -1840,7 +1840,7 @@ async function handle_apt_all(app, req, res)
         }
     }
     if (remotes.length === 0) {
-        send_json(res, 409, {error: 'none of these machines can be upgraded now', skipped});
+        send_json(res, 409, {error: 'No machine to upgrade', skipped});
         return;
     }
     const held = await own_remote(app, remotes);
@@ -1880,16 +1880,16 @@ async function handle_apt_all_cancel(app, res)
 function apt_refusal(remote, name)
 {
     if (remote === undefined) {
-        return `no remote named ${JSON.stringify(name)}`;
+        return `No machine named ${JSON.stringify(name)}`;
     }
     if (remote.state.phase !== 'online') {
-        return `${name} is not connected`;
+        return `${name} is offline`;
     }
     if (remote_can(remote, 'apt') === false) {
-        return `the agent on ${name} is from before installing updates — its page says how it updates`;
+        return `Agent on ${name} is outdated`;
     }
     if ((remote.state.apt.phase === 'running') || (remote.state.apt.phase === 'waiting')) {
-        return `an upgrade is already running on ${name}`;
+        return `Upgrade already running on ${name}`;
     }
     return null;
 }
@@ -1916,7 +1916,7 @@ async function apt_cancel(app, remote)
         return {stopped: true};
     }
     if (run.phase !== 'running') {
-        return {stopped: false, reason: 'nothing is being installed on this machine'};
+        return {stopped: false, reason: 'No installation in progress'};
     }
     if (apt_run.cancel_early(run)) {
         return {stopped: true};
@@ -1932,7 +1932,7 @@ async function handle_remote_metrics(app, res, name, range)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (METRICS_RANGES.includes(range) === false) {
@@ -1942,18 +1942,18 @@ async function handle_remote_metrics(app, res, name, range)
     const kept = remote.state.metrics[range];
     if (remote.state.phase !== 'online') {
         if (kept === undefined) {
-            send_json(res, 409, {error: `${name} is not connected, and its charts are kept on it`});
+            send_json(res, 409, {error: `${name} is offline`});
             return;
         }
         send_json(res, 200, Object.assign({}, kept, {away: true}));
         return;
     }
     if (remote_can(remote, 'metrics') === false) {
-        send_json(res, 400, {error: `the agent on ${name} is from before charts: an update to 1.9 or newer brings them`, old_agent: true});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`, old_agent: true});
         return;
     }
     if ((range === '10m') && (remote_can(remote, 'metrics_live') === false)) {
-        send_json(res, 400, {error: `the agent on ${name} is from before the ten-minute chart: an update to 1.32 or newer brings it`});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
     try {
@@ -2003,22 +2003,22 @@ async function remote_device_open_answer(app, req, res, name)
     }
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     if ((remote_can(remote, 'device_open') === false) || ((device === 'gpu') && (remote.state.resources.gpu_nodes === undefined))) {
-        send_json(res, 400, {error: `the agent on ${name} is from before opening a device; it is asked to update, and can once it has`});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
     try {
         const said = await remote_call(app, remote, 'device_open', {device}, DEVICE_OPEN_TIMEOUT_MS);
         const odd = remote_said_refusal('devices', said.devices) || remote_said_refusal('gpu_nodes', said.gpu_nodes) || remote_said_refusal('nvidia_lacks', said.nvidia_lacks);
         if (odd !== null) {
-            throw new Error(`${name} answered in a shape that cannot be kept: ${odd}`);
+            throw new Error(`Invalid response from ${name}: ${odd}`);
         }
         remote_devices_keep(app, remote, said);
     }
@@ -2037,7 +2037,7 @@ async function handle_remote_restart_facts(app, res, name)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     const refused = restart_refusal(app, remote, name);
@@ -2053,23 +2053,23 @@ async function handle_remote_restart_facts(app, res, name)
 function restart_refusal(app, remote, name)
 {
     if (remote === undefined) {
-        return {status: 404, error: `no remote named ${JSON.stringify(name)}`};
+        return {status: 404, error: `No machine named ${JSON.stringify(name)}`};
     }
     if (remote.state.phase !== 'online') {
-        return {status: 409, error: `${name} is not connected`};
+        return {status: 409, error: `${name} is offline`};
     }
     if (remote_can(remote, 'machine_restart') === false) {
-        return {status: 400, error: `the agent on ${name} is from before restarting machines; it is asked to update, and can once it has`};
+        return {status: 400, error: `Agent on ${name} is outdated`};
     }
     if (remote_can(remote, 'root') === false) {
-        return {status: 400, error: `${name} has no root agent, and only it restarts a machine: its page says how to install it, or its Shell restarts it by hand, sudo reboot`};
+        return {status: 400, error: `No root agent on ${name}: sudo reboot`};
     }
     const busy = machine_restart.busy(app);
     if (busy === name) {
-        return {status: 409, error: `${name} is restarting already`};
+        return {status: 409, error: `${name} is already restarting`};
     }
     if (busy !== null) {
-        return {status: 409, error: `${busy} is restarting: one machine at a time, this one once it is back`};
+        return {status: 409, error: `${busy} is restarting: one machine at a time`};
     }
     return null;
 }
@@ -2078,7 +2078,7 @@ async function handle_remote_uptime(app, res, name, days_text)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     const days = (days_text === null) ? 30 : Number(days_text);
@@ -2089,14 +2089,14 @@ async function handle_remote_uptime(app, res, name, days_text)
     const kept = remote.state.uptime;
     if (remote.state.phase !== 'online') {
         if (kept === null) {
-            send_json(res, 409, {error: `${name} is not connected, and its uptime is counted on it`});
+            send_json(res, 409, {error: `${name} is offline`});
             return;
         }
         send_json(res, 200, Object.assign({}, kept, {away: true}));
         return;
     }
     if (remote_can(remote, 'uptime') === false) {
-        send_json(res, 400, {error: `the agent on ${name} is from before uptime: an update to 1.22 or newer brings it`, old_agent: true});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`, old_agent: true});
         return;
     }
     try {
@@ -2115,20 +2115,20 @@ async function remote_hardware_answer(app, res, name)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     const kept = remote.state.hardware;
     if (remote.state.phase !== 'online') {
         if (kept === null) {
-            send_json(res, 409, {error: `${name} is not connected, and its hardware is read on it`});
+            send_json(res, 409, {error: `${name} is offline`});
             return;
         }
         send_json(res, 200, Object.assign({}, kept, {away: true}));
         return;
     }
     if (remote_can(remote, 'hardware') === false) {
-        send_json(res, 400, {error: `the agent on ${name} is from before reading the hardware: an update brings it`, old_agent: true});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`, old_agent: true});
         return;
     }
     try {
@@ -2153,11 +2153,11 @@ async function handle_terminals(app, req, res, name, tail)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     await terminal_serve(req, res, {
@@ -2174,7 +2174,7 @@ async function terminal_call(app, remote, token, method, params)
 {
     if (method === 'term_list') {
         if (remote_can(remote, 'term_list') === false) {
-            throw status_error(400, `the agent on ${remote.name} is from before kept terminals — its page says how it updates`);
+            throw status_error(400, `Agent on ${remote.name} is outdated`);
         }
         const listed = await remote_call(app, remote, method, {}, MACHINE_READ_TIMEOUT_MS);
         return params.all ? listed : Object.assign({}, listed, {items: await terminals_seen(app, token, listed.items)});
@@ -2182,10 +2182,10 @@ async function terminal_call(app, remote, token, method, params)
     const fence = token_fence(token);
     const before = (fence === null) ? null : fence_before(remote, fence);
     if (before !== null) {
-        throw status_error(400, `the agent on ${remote.name} is from before ${before} — its page says how it updates`);
+        throw status_error(400, `Agent on ${remote.name} is outdated`);
     }
     if ((remote_can(remote, 'term_list') === false) || ((method !== 'term_end') && (remote_can(remote, 'term_signal') === false))) {
-        throw status_error(400, `the agent on ${remote.name} is from before ${(method === 'term_end') ? 'kept terminals' : 'creating and signalling terminals'} — its page says how it updates`);
+        throw status_error(400, `Agent on ${remote.name} is outdated`);
     }
     const refused = (method === 'term_create') ? term_create_refusal(params.env, params.cwd) : null;
     if (refused !== null) {
@@ -2195,7 +2195,7 @@ async function terminal_call(app, remote, token, method, params)
     const asked = (method === 'term_create') ? Object.assign({}, params, {env: params.env || undefined, cwd: params.cwd || undefined}) : params;
     // An older agent would start the shell without them, and answer as if it had not
     if (((asked.env !== undefined) || (asked.cwd !== undefined)) && (remote_can(remote, 'term_env') === false)) {
-        throw status_error(400, `the agent on ${remote.name} is from before env and cwd for a new terminal — its page says how it updates`);
+        throw status_error(400, `Agent on ${remote.name} is outdated`);
     }
     if (term_name_valid(asked.name) === false) {
         throw status_error(400, `a terminal name is letters, digits, - and _, at most 64 of them: ${JSON.stringify(asked.name)}`);
@@ -2216,7 +2216,7 @@ async function terminal_call(app, remote, token, method, params)
 function terminal_join(app, req, remote, name)
 {
     if ((remote_can(remote, 'term_list') === false) || (remote_can(remote, 'term_signal') === false)) {
-        throw status_error(400, `the agent on ${remote.name} is from before kept terminals — its page says how it updates`);
+        throw status_error(400, `Agent on ${remote.name} is outdated`);
     }
     if (term_name_valid(name) === false) {
         throw status_error(400, `a terminal name is letters, digits, - and _, at most 64 of them: ${JSON.stringify(name)}`);
@@ -2247,15 +2247,15 @@ async function handle_screenshot(app, res, name)
 {
     const remote = app.remote_by_name[name];
     if (remote === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     if (remote.state.phase !== 'online') {
-        send_json(res, 409, {error: `${name} is not connected`});
+        send_json(res, 409, {error: `${name} is offline`});
         return;
     }
     if (remote_can(remote, 'screenshot') === false) {
-        send_json(res, 400, {error: `the agent on ${name} is from before screenshots — its page says how it updates`});
+        send_json(res, 400, {error: `Agent on ${name} is outdated`});
         return;
     }
     try {
@@ -2263,7 +2263,7 @@ async function handle_screenshot(app, res, name)
         if (answer.ok === false) {
             // Every way that was tried and what it said: on wayland this is the answer to
             // "what does this machine allow", not a footnote to a failure
-            send_json(res, 502, {error: `no way to take a picture of the screen on ${name}`, tried: answer.tried});
+            send_json(res, 502, {error: `Screenshots not supported on ${name}`, tried: answer.tried});
             return;
         }
         const png = Buffer.from(answer.png, 'base64');
@@ -2290,28 +2290,28 @@ function handle_action(app, req, res, name, action)
     }
     const service = app.service_by_name[name];
     if (service === undefined) {
-        send_json(res, 404, {error: `no service named ${name}`});
+        send_json(res, 404, {error: `No service named ${name}`});
         return;
     }
     if (service.type === 'external') {
-        send_json(res, 400, {error: `${name} runs somewhere else; serviceman gives it an address, nothing more`});
+        send_json(res, 400, {error: `External: not run by serviceman`});
         return;
     }
     if (service.type === 'files') {
-        send_json(res, 400, {error: `${name} is a folder of files serviceman serves itself; nothing runs to start or stop`});
+        send_json(res, 400, {error: `Static files: nothing to start or stop`});
         return;
     }
     if ((action === 'update') && ((service.type !== 'shell') || (service.lifecycle.install === null))) {
-        send_json(res, 400, {error: `${name} has no install line: there is nothing to fetch again`});
+        send_json(res, 400, {error: `No install command`});
         return;
     }
     if ((action === 'pull') && (service.type !== 'docker')) {
-        send_json(res, 400, {error: `${name} is not made from an image — there is nothing to pull`});
+        send_json(res, 400, {error: `No image to pull`});
         return;
     }
     const move = service_moves(app).going[name];
     if ((move !== undefined) && (action !== 'start')) {
-        send_json(res, 409, {error: `${name} is on its way to ${move.to}: stop the move first`});
+        send_json(res, 409, {error: `${name} is moving to ${move.to}`});
         return;
     }
     if (action === 'start') {
@@ -2358,7 +2358,7 @@ async function handle_app_put(app, req, res, name)
             written = await body_file_write(req, zip, ZIP_LIMIT_BYTES);
         }
         catch (error) {
-            send_json(res, (error.status === undefined) ? 400 : error.status, {error: `the zip was not read whole: ${error.message}`});
+            send_json(res, (error.status === undefined) ? 400 : error.status, {error: `Upload failed: ${error.message}`});
             return;
         }
         if (written.bytes === 0) {
@@ -2480,7 +2480,7 @@ async function service_github_answer(app, req, res, name)
 {
     const service = app.service_by_name[name];
     if (service === undefined) {
-        send_json(res, 404, {error: `no service named ${name}`});
+        send_json(res, 404, {error: `No service named ${name}`});
         return;
     }
     if (req.method === 'GET') {
@@ -2504,7 +2504,7 @@ async function service_github_answer(app, req, res, name)
 async function service_github_send(app, res, service)
 {
     if ((service.github === undefined) || (service.github === null)) {
-        send_json(res, 404, {error: `${service.name} has no repository on GitHub`});
+        send_json(res, 404, {error: `No GitHub repository`});
         return;
     }
     send_json(res, 200, await service_github_news(app, service, signal_of(res)));
@@ -2521,11 +2521,11 @@ async function service_github_put(app, req, res, service)
     const body = await body_fields(req, BODY_LIMIT_BYTES);
     const given = github_address_parse(body.address);
     if (given === null) {
-        send_json(res, 400, {error: 'the address of a repository on GitHub is required: https://github.com/you/games, or of a folder in it'});
+        send_json(res, 400, {error: 'Repository required: https://github.com/you/games'});
         return;
     }
     if ((service_version_folder(service) === null) && ((service.type !== 'files') || (service.folder !== null))) {
-        send_json(res, 400, {error: `${service.name} is taken from no repository: an app folder is, a docker service kept as a folder, or an app of files that serviceman keeps`});
+        send_json(res, 400, {error: `GitHub not supported for ${service.name}`});
         return;
     }
     try {
@@ -2559,7 +2559,7 @@ function service_github_name(json, name, address)
 {
     const entry = json.services.find(v => v.name === name);
     if (entry === undefined) {
-        return `no service named ${name}`;
+        return `No service named ${name}`;
     }
     entry.github = address;
     return null;
@@ -2612,7 +2612,7 @@ async function app_folder_put_answer(app, req, res, url, name)
             written = await body_file_write(req, zip, ZIP_LIMIT_BYTES);
         }
         catch (error) {
-            send_json(res, (error.status === undefined) ? 400 : error.status, {error: `the zip was not read whole: ${error.message}`, step: 'check', said: []});
+            send_json(res, (error.status === undefined) ? 400 : error.status, {error: `Upload failed: ${error.message}`, step: 'check', said: []});
             return;
         }
         if (written.bytes === 0) {
@@ -2668,11 +2668,11 @@ async function app_folder_delete_answer(app, req, res, name)
     }
     const service = app.service_by_name[name];
     if ((service !== undefined) && (app_kind_sent(service) !== 'folder')) {
-        send_json(res, 409, {error: `${name} is no app folder run in an image: it is removed on its page`});
+        send_json(res, 409, {error: `${name} is not an app folder`});
         return;
     }
     if (app.files_sending.has(name)) {
-        send_json(res, 409, {error: `${name} is taking a zip now: remove it when that is over`});
+        send_json(res, 409, {error: `Busy: upload in progress`});
         return;
     }
     await service_delete(app, req, res, name);
@@ -2691,7 +2691,7 @@ function app_folder_refused(app, req, res, name, act)
     }
     const service = app.service_by_name[name];
     if (service === undefined) {
-        send_json(res, 404, {error: `no app named ${name}`});
+        send_json(res, 404, {error: `No app named ${name}`});
         return true;
     }
     if (app_token_refused(app, req, res, name, act)) {
@@ -2799,7 +2799,7 @@ async function handle_zip(app, req, res, name)
     }
     const service = app.service_by_name[name];
     if (service === undefined) {
-        send_json(res, 404, {error: `no service named ${name}`});
+        send_json(res, 404, {error: `No service named ${name}`});
         return;
     }
     // A folder of its own in the temp dir: two zips on their way never share a file, and what
@@ -2812,7 +2812,7 @@ async function handle_zip(app, req, res, name)
             written = await body_file_write(req, zip, ZIP_LIMIT_BYTES);
         }
         catch (error) {
-            send_json(res, (error.status === undefined) ? 400 : error.status, {error: `the zip was not read whole: ${error.message}`});
+            send_json(res, (error.status === undefined) ? 400 : error.status, {error: `Upload failed: ${error.message}`});
             return;
         }
         if (written.bytes === 0) {
@@ -2945,7 +2945,7 @@ async function secrets_save(app, req, res)
     const service = String(((body.service === undefined) || (body.service === null)) ? '' : body.service).trim();
     const name = String((body.name === undefined) ? '' : body.name).trim();
     if ((RE_SECRET.test(name) === false) || ((service !== '') && (RE_SECRET.test(service) === false))) {
-        send_json(res, 400, {error: 'a name of letters, digits, - . and _ is required'});
+        send_json(res, 400, {error: 'Invalid name: letters, digits, - . and _ only'});
         return;
     }
     if (body.env === true) {
@@ -2957,7 +2957,7 @@ async function secrets_save(app, req, res)
     if ((body.copy_from !== undefined) && (body.copy_from !== null) && (body.copy_from !== '')) {
         const from = kept.global[String(body.copy_from)];
         if (from === undefined) {
-            send_json(res, 404, {error: `nothing is kept under ${body.copy_from}`});
+            send_json(res, 404, {error: `No secret ${body.copy_from}`});
             return;
         }
         value = from;
@@ -2987,7 +2987,7 @@ async function secrets_save_env(app, res, service, name, value)
 {
     const found = app.service_by_name[service];
     if (found === undefined) {
-        send_json(res, 404, {error: `no service named ${service}`});
+        send_json(res, 404, {error: `No service named ${service}`});
         return;
     }
     try {
@@ -3109,12 +3109,12 @@ function collection_send(app, res)
 async function image_ports(app, res, image, remote_name)
 {
     if ((typeof image !== 'string') || (image === '')) {
-        send_json(res, 400, {error: 'an image name is required'});
+        send_json(res, 400, {error: 'Image required'});
         return;
     }
     const asked = (remote_name === null) ? '' : remote_name;
     if ((asked !== '') && (asked.startsWith('#') === false) && (app.remote_by_name[asked] === undefined)) {
-        send_json(res, 404, {error: `no remote named ${asked} is in the config`});
+        send_json(res, 404, {error: `No machine named ${asked}`});
         return;
     }
     const remote = app.remotes.find(v => (v.state.phase === 'online') && remote_answers(v, asked));
@@ -3155,7 +3155,7 @@ function remote_answers(remote, asked)
 async function config_send(app, res)
 {
     if (app.config.path === undefined) {
-        send_json(res, 400, {error: 'serviceman runs without a config file'});
+        send_json(res, 400, {error: 'No config file'});
         return;
     }
     const text = await fs.promises.readFile(app.config.path, 'utf8');
@@ -3183,14 +3183,14 @@ function config_save(app, req, res)
 async function config_write(app, req, res)
 {
     if (app.config.path === undefined) {
-        send_json(res, 400, {error: 'serviceman runs without a config file'});
+        send_json(res, 400, {error: 'No config file'});
         return;
     }
     const body = await body_fields(req, BODY_LIMIT_BYTES);
     let text = String(body.text);
     const on_disk = await fs.promises.readFile(app.config.path, 'utf8');
     if (text_hash(on_disk) !== body.hash) {
-        send_json(res, 409, {error: 'the config changed on disk since the editor loaded it — load it again'});
+        send_json(res, 409, {error: 'Config changed on disk: reload'});
         return;
     }
     const refused = config_refused(app, text);
@@ -3301,7 +3301,7 @@ async function service_lines_send(app, res, name, query)
 {
     const service = app.service_by_name[name];
     if (service === undefined) {
-        send_json(res, 404, {error: `no service named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No service named ${JSON.stringify(name)}`});
         return;
     }
     const labels = [];
@@ -3329,7 +3329,7 @@ async function service_lines_send(app, res, name, query)
         return;
     }
     if ((app.config.logline === null) || (app.config.logline === undefined)) {
-        send_json(res, 409, {error: 'Where Logline is is not set: the Logline page has the form for it'});
+        send_json(res, 409, {error: 'Logline not set up'});
         return;
     }
     try {
@@ -3348,11 +3348,11 @@ async function service_uptime_send(app, res, name, query)
 {
     const service = app.service_by_name[name];
     if (service === undefined) {
-        send_json(res, 404, {error: `no service named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No service named ${JSON.stringify(name)}`});
         return;
     }
     if (service_never_started(service)) {
-        send_json(res, 400, {error: `${name} is not started by serviceman, and it does not know when it runs`});
+        send_json(res, 400, {error: `No uptime: not started by serviceman`});
         return;
     }
     const since = query.get('since');
@@ -3386,7 +3386,7 @@ async function service_create(app, req, res)
     socket_typed(app, service);
     await config_file_mutate(app, res, function (json) {
         if (json.services.some(v => v.name === service.name)) {
-            return `a service named ${JSON.stringify(service.name)} already exists`;
+            return `Service ${JSON.stringify(service.name)} already exists`;
         }
         json.services.push(service);
         if (body.forwards !== undefined) {
@@ -3429,10 +3429,10 @@ async function service_update(app, req, res, name)
     await config_file_mutate(app, res, function (json) {
         const at = json.services.findIndex(v => v.name === name);
         if (at === -1) {
-            return `no service named ${name}`;
+            return `No service named ${name}`;
         }
         if (renamed && json.services.some(v => v.name === service.name)) {
-            return {error: `a service named ${JSON.stringify(service.name)} already exists`, status: 409};
+            return {error: `Service ${JSON.stringify(service.name)} already exists`, status: 409};
         }
         try {
             move = app_files_rename(app, json.services[at], service);
@@ -3498,10 +3498,10 @@ async function wall_create(app, req, res)
     await config_file_mutate(app, res, function (json) {
         const entry = json.services.find(v => v.name === fresh.from);
         if (entry === undefined) {
-            return `no service named ${fresh.from}`;
+            return `No service named ${fresh.from}`;
         }
         if (json.services.some(v => v.name === fresh.name)) {
-            return {error: `a service named ${JSON.stringify(fresh.name)} already exists`, status: 409};
+            return {error: `Service ${JSON.stringify(fresh.name)} already exists`, status: 409};
         }
         try {
             json.services.push(wall_copy(entry, fresh, domain));
@@ -3526,10 +3526,10 @@ function wall_from_body(body)
     const user = body.user;
     const fields = ['username', 'password', 'email'].map(v => ((typeof user[v] === 'string') ? user[v] : ''));
     if (fields[1] === '') {
-        return 'its first user needs a password';
+        return 'Password required';
     }
     if ((fields[0] === '') && (fields[2] === '')) {
-        return 'its first user needs a name or an email';
+        return 'Username or email required';
     }
     return {from: body.from, name: body.name, title, user: {username: fields[0], password: fields[1], email: fields[2]}};
 }
@@ -3542,7 +3542,7 @@ async function service_delete(app, req, res, name)
     await config_file_mutate(app, res, function (json) {
         const at = json.services.findIndex(v => v.name === name);
         if (at === -1) {
-            return `no service named ${name}`;
+            return `No service named ${name}`;
         }
         json.services.splice(at, 1);
         boards_app_remove(json, name);
@@ -3622,7 +3622,7 @@ async function load_test_create(app, req, res)
     await config_file_mutate(app, res, function (json) {
         json.load_tests = json.load_tests || [];
         if (json.load_tests.some(v => v.name === test.name)) {
-            return `a load test named ${JSON.stringify(test.name)} already exists`;
+            return `Load test ${JSON.stringify(test.name)} already exists`;
         }
         json.load_tests.push(test);
         return null;
@@ -3636,7 +3636,7 @@ async function load_test_update(app, req, res, name)
     await config_file_mutate(app, res, function (json) {
         const at = (json.load_tests || []).findIndex(v => v.name === name);
         if (at === -1) {
-            return `no load test named ${name}`;
+            return `No load test named ${name}`;
         }
         json.load_tests[at] = test;
         return null;
@@ -3649,7 +3649,7 @@ async function load_test_delete(app, res, name)
     await config_file_mutate(app, res, function (json) {
         const at = (json.load_tests || []).findIndex(v => v.name === name);
         if (at === -1) {
-            return `no load test named ${name}`;
+            return `No load test named ${name}`;
         }
         json.load_tests.splice(at, 1);
         if (json.load_tests.length === 0) {
@@ -3665,7 +3665,7 @@ async function load_test_act(app, res, name, action)
 {
     const test = app.config.load_tests.find(v => v.name === name);
     if (test === undefined) {
-        send_json(res, 404, {error: `no load test named ${name}`});
+        send_json(res, 404, {error: `No load test named ${name}`});
         return;
     }
     const going = app.load_test_runs.find(v => (v.test === name) && (v.ended_at === null));
@@ -3681,7 +3681,7 @@ async function load_test_act(app, res, name, action)
         return;
     }
     if (going !== undefined) {
-        send_json(res, 409, {error: `${name} is running already`});
+        send_json(res, 409, {error: `${name} is already running`});
         return;
     }
     send_json(res, 202, {id: load_test_run(app, test).id});
@@ -3693,7 +3693,7 @@ async function load_test_log_send(app, res, id)
 {
     const run = app.load_test_runs.find(v => v.id === id);
     if (run === undefined) {
-        send_json(res, 404, {error: `no load test run ${id}`});
+        send_json(res, 404, {error: `No load test run ${id}`});
         return;
     }
     let text;
@@ -3705,7 +3705,7 @@ async function load_test_log_send(app, res, id)
             text = await fs.promises.readFile(load_test_log_path(app, id), 'utf8');
         }
         catch {
-            send_json(res, 404, {error: 'no log was kept for this run'});
+            send_json(res, 404, {error: 'No log'});
             return;
         }
     }
@@ -3763,7 +3763,7 @@ async function remote_create(app, req, res)
             json.services = services;
         }
         if (json.remotes.some(v => v.name === remote.name)) {
-            return `a remote named ${JSON.stringify(remote.name)} already exists`;
+            return `Machine ${JSON.stringify(remote.name)} already exists`;
         }
         json.remotes.push(remote);
         return null;
@@ -3782,7 +3782,7 @@ async function remote_update(app, req, res, name)
     await config_file_mutate(app, res, function (json) {
         const at = (json.remotes || []).findIndex(v => v.name === name);
         if (at === -1) {
-            return `no remote named ${name}`;
+            return `No machine named ${name}`;
         }
         json.remotes[at] = remote;
         return null;
@@ -3799,7 +3799,7 @@ async function remote_update(app, req, res, name)
 async function remote_kind_put(app, req, res, name)
 {
     if (app.remote_by_name[name] === undefined) {
-        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        send_json(res, 404, {error: `No machine named ${JSON.stringify(name)}`});
         return;
     }
     const body = await body_fields(req, BODY_LIMIT_BYTES);
@@ -3826,7 +3826,7 @@ async function remote_logs_put(app, req, res, name)
     await config_file_mutate(app, res, function (config) {
         const found = (config.remotes || []).find(v => v.name === name);
         if (found === undefined) {
-            return `no remote named ${name}`;
+            return `No machine named ${name}`;
         }
         if (json.logs === 'all') {
             found.logs = 'all';
@@ -3854,7 +3854,7 @@ async function remote_delete(app, req, res, name)
     await config_file_mutate(app, res, function (json) {
         const at = (json.remotes || []).findIndex(v => v.name === name);
         if (at === -1) {
-            return `no remote named ${name}`;
+            return `No machine named ${name}`;
         }
         // The whole config is read again after this, and it would refuse a service that names
         // a machine which is no longer there — with a word about the service, which is not
@@ -3864,7 +3864,7 @@ async function remote_delete(app, req, res, name)
         if (named.length > 0) {
             return {
                 status: 409,
-                error: `${name} is where ${named.join(', ')} ${(named.length === 1) ? 'runs' : 'run'} — say where ${(named.length === 1) ? 'it runs' : 'they run'} instead, then take the machine away`,
+                error: `${name} is in use by ${named.join(', ')}`,
                 // The services by name as well as in the sentence, so the page can offer to
                 // open them rather than leaving somebody to find them
                 services: named,
@@ -3895,7 +3895,7 @@ function service_names_remote(service, name)
 async function forwards_send(app, req, res)
 {
     if (app.config.path === undefined) {
-        send_json(res, 400, {error: 'serviceman runs without a config file'});
+        send_json(res, 400, {error: 'No config file'});
         return;
     }
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
@@ -3967,7 +3967,7 @@ async function forwards_put(app, req, res)
 async function boards_send(app, req, res)
 {
     if (app.config.path === undefined) {
-        send_json(res, 400, {error: 'serviceman runs without a config file'});
+        send_json(res, 400, {error: 'No config file'});
         return;
     }
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
@@ -4002,7 +4002,7 @@ async function boards_put(app, req, res)
 async function mounts_send(app, req, res)
 {
     if (app.config.path === undefined) {
-        send_json(res, 400, {error: 'serviceman runs without a config file'});
+        send_json(res, 400, {error: 'No config file'});
         return;
     }
     const json = JSON.parse(await fs.promises.readFile(app.config.path, 'utf8'));
@@ -4108,7 +4108,7 @@ function config_file_mutate(app, res, change, miss_status, prepare)
 async function config_file_write(app, res, change, miss_status, prepare)
 {
     if (app.config.path === undefined) {
-        send_json(res, 400, {error: 'serviceman runs without a config file'});
+        send_json(res, 400, {error: 'No config file'});
         return;
     }
     const text = await fs.promises.readFile(app.config.path, 'utf8');
@@ -4251,7 +4251,7 @@ async function logline_place_answer(app, res)
 async function logline_days_answer(app, res)
 {
     if (app.config.logline === null) {
-        send_json(res, 409, {error: 'the config has no logline: say where Logline is first'});
+        send_json(res, 409, {error: 'Logline not set up'});
         return;
     }
     try {
@@ -4276,7 +4276,7 @@ async function logline_days_forget(app, req, res)
         return;
     }
     if (app.config.logline === null) {
-        send_json(res, 409, {error: 'the config has no logline: say where Logline is first'});
+        send_json(res, 409, {error: 'Logline not set up'});
         return;
     }
     let done;
@@ -4331,8 +4331,9 @@ function view_from_problem(problem)
 
         // The page that mends it, {text, href}, null where nothing does
         link: (problem.link === undefined) ? null : problem.link,
-        // What its card mends it with, a click away: 'restart' (the machine), or null
-        mend: (problem.mend === 'restart') ? 'restart' : null,
+        // What its card's button asks for: 'restart' (the machine), 'upgrade' (its updates), or
+        // null for the page that mends it
+        mend: ['restart', 'upgrade'].includes(problem.mend) ? problem.mend : null,
         // warn: something to look at that holds nothing back yet; bad otherwise
         level: (problem.level === 'warn') ? 'warn' : 'bad',
         since: (problem.since === null) ? problem.first_seen : problem.since,

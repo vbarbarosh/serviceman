@@ -45,7 +45,7 @@ function proxy_request(app, service, instance, req, res, deadline)
                         res.removeHeader(name);
                     }
                     log_event(app, 'upstream_error', {service: service.name, instance: instance.slot, remote: instance.remote, upstream: upstream_said(upstream), reason: error.message});
-                    render_error_page(res, 502, 'The service did not answer', error_detail(app, req, where_said(instance, `it answered what is no HTTP answer: ${error.message}`)), {retry: wants_html(req)});
+                    render_error_page(res, 502, 'No response', error_detail(app, req, where_said(instance, `Invalid HTTP response: ${error.message}`)), {retry: wants_html(req)});
                     proxy_req.destroy();
                     return;
                 }
@@ -55,7 +55,7 @@ function proxy_request(app, service, instance, req, res, deadline)
         catch (error) {
             // No way to it at all: an external service on a machine whose link is down
             log_event(app, 'upstream_error', {service: service.name, instance: instance.slot, remote: instance.remote, upstream: upstream_said(upstream), reason: error.message});
-            render_error_page(res, 502, 'The service did not answer', error_detail(app, req, where_said(instance, error.message)), {retry: wants_html(req)});
+            render_error_page(res, 502, 'No response', error_detail(app, req, where_said(instance, error.message)), {retry: wants_html(req)});
             resolve();
             return;
         }
@@ -63,7 +63,7 @@ function proxy_request(app, service, instance, req, res, deadline)
             proxy_req.setTimeout(Math.max(1, deadline - Date.now()), function () {
                 log_event(app, 'request_timeout', {service: service.name, instance: instance.slot, remote: instance.remote, limit: format_seconds(service.policy.request_timeout_ms)});
                 proxy_req.destroy();
-                render_error_page(res, 504, 'The service did not answer in time', where_said(instance, `${service.title} took longer than ${Math.round(service.policy.request_timeout_ms/1000)}s`), {retry: wants_html(req)});
+                render_error_page(res, 504, 'Timeout', where_said(instance, `No response in ${Math.round(service.policy.request_timeout_ms/1000)}s`), {retry: wants_html(req)});
             });
         }
         proxy_req.on('error', log_bind(function (error) {
@@ -80,7 +80,7 @@ function proxy_request(app, service, instance, req, res, deadline)
                     instance_gone(app, service, instance, error.message);
                 }
             }
-            render_error_page(res, 502, 'The service did not answer', error_detail(app, req, where_said(instance, error.message)), {retry: wants_html(req)});
+            render_error_page(res, 502, 'No response', error_detail(app, req, where_said(instance, error.message)), {retry: wants_html(req)});
             resolve();
         }));
         req.on('aborted', function () {

@@ -6,11 +6,10 @@ import packages from 'packages/packages.js';
 const remote_packages = {
     template: `
 <article v-if="(view.machine === null)" id="detail" class="list">
-    <p class="muted">This machine has not connected since serviceman last started, so what its agent can do is not known yet. A running agent dials in by itself; the Install tab has the command for a machine without one.</p>
+    <p class="muted">Not connected</p>
 </article>
 <article v-else-if="(able === false)" id="detail" class="list">
-    <p class="muted">The agent on this machine is from before the package list, so its packages cannot be read yet.</p>
-    <p class="muted">It updates itself within a minute or two of being connected; the Configure tab says when it refuses, and why.</p>
+    <p class="muted">Agent too old</p>
 </article>
 <packages v-else id="detail" class="list" :base="base" :offline="(view.phase !== 'online')" :connected_at="view.connected_at"/>
 `,

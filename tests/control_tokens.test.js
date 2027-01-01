@@ -35,7 +35,7 @@ test('the control door wants a token: none, or one nobody holds, gets the sign-i
     assert.deepStrictEqual([none.status, JSON.parse(none.body).error], [401, 'the control door wants a token: Authorization: Bearer <token>']);
     const page = await call(running, 'GET', '/', null, null, {accept: 'text/html'});
     assert.strictEqual(page.status, 401);
-    assert.match(page.body, /Paste the owner's token/);
+    assert.match(page.body, /Owner's token: <code>bin\/owner-token<\/code>/);
     assert.strictEqual((await call(running, 'GET', '/api/v1/status', null, 'sm_nobody')).status, 401);
     assert.strictEqual((await call(running, 'GET', '/api/v1/config', null, null)).status, 401);
     assert.strictEqual((await call(running, 'POST', '/api/v1/services/x/start', null, null)).status, 401);
@@ -59,7 +59,7 @@ test('the control door wants a token: none, or one nobody holds, gets the sign-i
 test('the page signs in once with the owner\'s token and gets a cookie; an agent\'s is not signed in; signing out ends it', async function (t) {
     const running = await serviceman_start(t);
     const wrong = await call(running, 'POST', '/api/v1/session', {token: 'sm_nobody'}, null);
-    assert.deepStrictEqual([wrong.status, JSON.parse(wrong.body).error], [401, 'That is not the owner\'s token']);
+    assert.deepStrictEqual([wrong.status, JSON.parse(wrong.body).error], [401, 'Not the owner\'s token']);
     const signed = await call(running, 'POST', '/api/v1/session', {token: running.owner}, null, {host: 'serviceman.localhost'});
     assert.strictEqual(signed.status, 200);
     const cookie = signed.headers['set-cookie'][0];
@@ -73,7 +73,7 @@ test('the page signs in once with the owner\'s token and gets a cookie; an agent
 
     const reader = await token_make(running, {label: 'an agent', remotes: ['vps1'], rights: ['status']});
     const refused = await call(running, 'POST', '/api/v1/session', {token: reader.token}, null);
-    assert.deepStrictEqual([refused.status, JSON.parse(refused.body).error], [401, 'An agent\'s token is sent with each request, not signed in']);
+    assert.deepStrictEqual([refused.status, JSON.parse(refused.body).error], [401, 'An agent\'s token cannot sign in']);
     const signed_out = await call(running, 'DELETE', '/api/v1/session', null, null);
     assert.match(signed_out.headers['set-cookie'][0], /^serviceman_token=; Path=\/; Max-Age=0;/);
 });
@@ -81,7 +81,7 @@ test('the page signs in once with the owner\'s token and gets a cookie; an agent
 test('an agent\'s token sees its machines alone, does only what it was given, and stops at once when revoked', async function (t) {
     const running = await serviceman_start(t);
     const bad = await call(running, 'POST', '/api/v1/tokens', {label: 'x', remotes: ['nowhere'], rights: ['status']}, running.owner);
-    assert.deepStrictEqual([bad.status, JSON.parse(bad.body).error], [400, 'no remote named "nowhere"']);
+    assert.deepStrictEqual([bad.status, JSON.parse(bad.body).error], [400, 'No machine named "nowhere"']);
     assert.strictEqual((await call(running, 'POST', '/api/v1/tokens', {label: 'x', remotes: ['vps1'], rights: ['shell']}, running.owner)).status, 400);
     assert.strictEqual((await call(running, 'POST', '/api/v1/tokens', {label: '', remotes: ['vps1'], rights: ['status']}, running.owner)).status, 400);
     // A versions right kept to apps names app folders of the config; without that right the apps mean nothing
@@ -277,7 +277,7 @@ test('a terminal is joined once, through the stream its join answers, by whoever
     // The join is a command of the Terminal module, under the terminals right: the machine is
     // away here, which is the answer
     const joined = await call(running, 'POST', '/api/v1/remotes/vps1/terminals/work/join', null, notes.token);
-    assert.deepStrictEqual([joined.status, JSON.parse(joined.body).error], [409, 'vps1 is not connected']);
+    assert.deepStrictEqual([joined.status, JSON.parse(joined.body).error], [409, 'vps1 is offline']);
 });
 
 // A serviceman of its own state dir, so its owner's token and tokens are this test's alone
@@ -294,9 +294,9 @@ test('the modules say what they hold and do; a door none names is a 404, and a r
 
     // A door no manifest names is answered here, before the machine is looked for
     const none = await call(running, 'POST', '/api/v1/remotes/vps1/docker/containers/3f2a9c1b7d4e/kill', null, running.owner);
-    assert.deepStrictEqual([none.status, JSON.parse(none.body).error], [404, 'no such door: /api/v1/remotes/vps1/docker/containers/3f2a9c1b7d4e/kill']);
+    assert.deepStrictEqual([none.status, JSON.parse(none.body).error], [404, 'Not found: /api/v1/remotes/vps1/docker/containers/3f2a9c1b7d4e/kill']);
     const named = await call(running, 'POST', '/api/v1/remotes/vps1/docker/containers/3f2a9c1b7d4e/stop', null, running.owner);
-    assert.deepStrictEqual([named.status, JSON.parse(named.body).error], [409, 'vps1 is not connected']);
+    assert.deepStrictEqual([named.status, JSON.parse(named.body).error], [409, 'vps1 is offline']);
 
     // A token that reads the packages and the containers changes neither; the list is the owner's
     const made = await token_make(running, {label: 'the notes agent', remotes: ['vps1'], rights: ['packages', 'containers']});
@@ -356,9 +356,9 @@ test('a body that is null, a list, a word, a number or not JSON is a 400 at ever
 test('bad input gets its own status: a body that is not JSON, one too big, a word no address encodes, a cookie of %, a Host no name, an address of slashes', async function (t) {
     const running = await serviceman_start(t);
     const not_json = await fetch_host({port: running.port, host: '127.0.0.1', path: '/api/v1/services', method: 'POST', body: '{bad', token: running.owner});
-    assert.deepStrictEqual([not_json.status, JSON.parse(not_json.body).error.startsWith('the body is not JSON')], [400, true]);
+    assert.deepStrictEqual([not_json.status, JSON.parse(not_json.body).error.startsWith('Invalid JSON')], [400, true]);
     const big = await fetch_host({port: running.port, host: '127.0.0.1', path: '/api/v1/services', method: 'POST', body: 'x'.repeat(2*1024*1024), token: running.owner});
-    assert.deepStrictEqual([big.status, JSON.parse(big.body).error], [413, 'the body is above 1048576 bytes']);
+    assert.deepStrictEqual([big.status, JSON.parse(big.body).error], [413, 'Body too large: over 1048576 bytes']);
     const odd = await call(running, 'GET', '/api/v1/remotes/%zz/ports', null, running.owner);
     assert.strictEqual(odd.status, 404, odd.body.slice(0, 120));
     // The same word wherever an address carries a name: a module's doors, for the owner and for

@@ -74,7 +74,7 @@ test('a service waits for its remote, comes up when the agent dials in, and is o
     try {
         const away = await fetch_host({port: running.port, host: 'kept.test', path: '/'});
         assert.strictEqual(away.status, 502);
-        assert.match(away.body, /kept: remote vps1 is offline — no machine to start it on/);
+        assert.match(away.body, /<h1>kept failed to start<\/h1>\s*<p class="error">kept: vps1 is offline<\/p>/);
 
         await running.agent_start();
         await wait_until(() => service_phase(service) === 'running');
@@ -259,7 +259,7 @@ test('a shell opens in a container on a remote, through the link its agent diall
         await fetch_host({port: running.port, host: 'far.test', path: '/'});
 
         const shell = await shell_talk(running.control_port, 'far', ['whoami\n']);
-        assert.deepStrictEqual(shell.notes, ['a shell in serviceman-far on remote vps1']);
+        assert.deepStrictEqual(shell.notes, ['Container serviceman-far on vps1']);
         assert.match(shell.text, /# serviceman-far \$ /);
         assert.match(shell.text, /whoami/);
         assert.strictEqual(Object.keys(api.state.execs).length, 1);
@@ -293,12 +293,12 @@ test('a docker socket that answers 200 with no JSON is told to the pane that ask
 
     api.state.exec_page = '<html>not docker</html>';
     const refused = await shell_talk(running.control_port, 'far');
-    assert.deepStrictEqual([refused.notes, refused.text], [['docker answered 200 with what is no JSON'], '']);
+    assert.deepStrictEqual([refused.notes, refused.text], [['Docker: invalid response, HTTP 200'], '']);
 
     // Asked again once docker answers there, the same door opens the shell
     api.state.exec_page = null;
     const shell = await shell_talk(running.control_port, 'far');
-    assert.deepStrictEqual(shell.notes, ['a shell in serviceman-far on remote vps1']);
+    assert.deepStrictEqual(shell.notes, ['Container serviceman-far on vps1']);
 });
 
 test('a container found running by a new serviceman is as old as the last one wrote down', async function () {
@@ -395,7 +395,7 @@ test('a service stopped by hand stays stopped through a save of its definition, 
         // A visit, a monitor's or an open tab's, does not put it back on: it is told
         const visit = await fetch_host({port: running.port, host: 'kept.test', path: '/'});
         assert.strictEqual(visit.status, 503);
-        assert.match(visit.body, /kept is stopped.*Start/s);
+        assert.match(visit.body, /<h1>kept is stopped<\/h1>\s*<p class="error">Stopped by the owner<\/p>/);
         await assert.rejects(socket_asked(running.port, 'kept.test'), /socket hang up|ECONNRESET/);
         assert.strictEqual(service_phase(kept()), 'stopped', 'neither a page nor a socket starts what is always up and was stopped by hand');
 
@@ -471,7 +471,7 @@ test('a program that ends at once leaves its last lines on its page', async func
     ]);
     try {
         await running.agent_start();
-        await assert.rejects(service_ensure_running(running.app, running.app.service_by_name.broken), /its program ended \(code 1\)/);
+        await assert.rejects(service_ensure_running(running.app, running.app.service_by_name.broken), /^Error: broken: exited with code 1 before a response on /);
         await wait_until(() => running.app.service_by_name.broken.state.said.includes('main: error: unable to load model'), 3000);
         assert.ok(running.app.service_by_name.broken.state.said.includes('loading bolt.gguf'), 'what it printed before, too');
 
@@ -494,7 +494,7 @@ test('a program that takes its time to answer has each of its lines once', async
     try {
         await running.agent_start();
         await service_ensure_running(running.app, slow);
-        assert.strictEqual(slow.state.said.some(v => v.startsWith('waiting for an answer on ')), true, 'the wait was long enough to say so');
+        assert.strictEqual(slow.state.said.some(v => v.startsWith('waiting for 127.0.0.1:')), true, 'the wait was long enough to say so');
         await wait_until(() => slow.state.said.includes('tensor 5'), 3000);
         assert.deepStrictEqual(slow.state.said.filter(v => v.startsWith('tensor')), ['tensor 1', 'tensor 2', 'tensor 3', 'tensor 4', 'tensor 5']);
     }
@@ -568,7 +568,7 @@ test('a machine given another title or other tags keeps its link, and what runs 
             remotes: [{name: 'vps1', title: 'Kitchen laptop', tags: ['portable'], token: TOKEN}],
             services: [service_json],
         }, __dirname));
-        assert.deepStrictEqual(applied.notes, ['remote vps1: its title changed', 'remote vps1: its tags changed']);
+        assert.deepStrictEqual(applied.notes, ['machine vps1: title changed', 'machine vps1: tags changed']);
         assert.strictEqual(running.app.remote_by_name.vps1, remote);
         assert.deepStrictEqual([remote.title, remote.tags], ['Kitchen laptop', ['portable']]);
         assert.strictEqual(remote.state.socket, socket, 'the link is the one it was');
@@ -640,9 +640,9 @@ test('a machine that dials in with an older agent is asked to fetch the one this
         // This one runs from the repo: no bin/update beside it, and source is never overwritten
         // from a link — it says so, and the page can read the reason back
         await wait_until(() => running.app.log_lines.some(v => /remote_update_refused/.test(v)), 15000);
-        assert.match(running.app.log_lines.find(v => /remote_update_refused/.test(v)), /is not a bundled agent — this one runs from the repo/);
+        assert.match(running.app.log_lines.find(v => /remote_update_refused/.test(v)), /reason="Not a bundled agent: runs from the repository"$/);
         await wait_until(() => remote.state.update_refused !== null, 15000);
-        assert.match(remote.state.update_refused, /is not a bundled agent/);
+        assert.match(remote.state.update_refused, /^Not a bundled agent: /);
 
         // The machine dials in again, saying it is running something older
         remote.state.socket.destroy();

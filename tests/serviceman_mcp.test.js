@@ -85,7 +85,7 @@ test('app_send says why an app was not taken, in serviceman\'s words', async fun
     fs.writeFileSync(path.join(readme, 'readme.txt'), 'hello');
     const no_page = await mcp.call('tools/call', {name: 'app_send', arguments: {name: 'notes', dir: readme}});
     assert.strictEqual(no_page.result.isError, true);
-    assert.match(no_page.result.content[0].text, /^serviceman answered 400: notes\.zip has no index\.html, at its top or in its one folder: a page starts with it\.$/);
+    assert.match(no_page.result.content[0].text, /^serviceman answered 400: notes\.zip has no index\.html$/);
 
     const linked = path.join(running.dir, 'linked');
     fs.mkdirSync(linked);

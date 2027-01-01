@@ -89,7 +89,7 @@ test('a port nobody listens on comes back refused, and so does an offline remote
         assert.strictEqual(failure.code, 'ECONNREFUSED');
 
         link.remote.state.phase = 'offline';
-        assert.throws(() => tunnel_agent(link.remote).createConnection({port: closed_port}), /remote vps1 is offline/);
+        assert.throws(() => tunnel_agent(link.remote).createConnection({port: closed_port}), /^Error: vps1 is offline$/);
     }
     finally {
         agent.destroy();
@@ -109,7 +109,7 @@ test('a link that drops ends every request in flight', async function () {
         link.remote.state.socket.destroy();
         const failure = await answer;
         assert.strictEqual(failure.code, 'ECONNRESET');
-        assert.match(failure.message, /the link to remote vps1 dropped/);
+        assert.match(failure.message, /^vps1 disconnected$/);
         assert.deepStrictEqual(link.remote.state.streams, {});
     }
     finally {

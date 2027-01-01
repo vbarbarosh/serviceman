@@ -8,12 +8,12 @@ const NOTES = {name: 'notes', type: 'docker', remote: 'vps1', image: 'demo/notes
 
 test('a service that says nothing of its policy shows what the config’s defaults give it, as it runs', async function () {
     const cases = [
-        {defaults: undefined, says: 'starts at the first request, sleeps after the default 10m idle, restarts when it stops badly'},
-        {defaults: {}, says: 'starts at the first request, sleeps after the default 10m idle, restarts when it stops badly'},
-        {defaults: {stop_after_idle: '30m'}, says: 'starts at the first request, sleeps after the default 30m idle, restarts when it stops badly'},
-        {defaults: {stop_after_idle: false}, says: 'starts at the first request, never sleeps, restarts when it stops badly'},
-        {defaults: {start: 'always', restart: 'never'}, says: 'starts with serviceman and stays up, never restarted'},
-        {defaults: {request_timeout: false}, says: 'starts at the first request, sleeps after the default 10m idle, restarts when it stops badly, requests wait forever'},
+        {defaults: undefined, says: 'on demand, sleeps after 10m, restart: on failure'},
+        {defaults: {}, says: 'on demand, sleeps after 10m, restart: on failure'},
+        {defaults: {stop_after_idle: '30m'}, says: 'on demand, sleeps after 30m, restart: on failure'},
+        {defaults: {stop_after_idle: false}, says: 'on demand, never sleeps, restart: on failure'},
+        {defaults: {start: 'always', restart: 'never'}, says: 'always on, restart: never'},
+        {defaults: {request_timeout: false}, says: 'on demand, sleeps after 10m, restart: on failure, no request timeout'},
     ];
     for (const item of cases) {
         const form = await form_of(NOTES, item.defaults);

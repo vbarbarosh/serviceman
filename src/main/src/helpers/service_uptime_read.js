@@ -16,7 +16,7 @@ const DAY_MS = 86400000;
 async function service_uptime_read(app, name, since)
 {
     if (log_file_of(app, Date.now()) === null) {
-        throw Object.assign(new Error('serviceman writes no log file (SERVICEMAN_LOG_DIR=none), and that is where this comes from: nothing is known'), {status: 409});
+        throw Object.assign(new Error('No log files: SERVICEMAN_LOG_DIR=none'), {status: 409});
     }
     const from = Math.max(since, Date.now() - uptime_events_read.DAYS_MAX*DAY_MS);
     const {events, known_since} = await uptime_events_read(app, from);
@@ -24,7 +24,7 @@ async function service_uptime_read(app, name, since)
     // Saved anew or removed while the log was read: it is as it stands now
     const service = app.service_by_name[name];
     if (service === undefined) {
-        throw Object.assign(new Error(`no service named ${JSON.stringify(name)}`), {status: 404});
+        throw Object.assign(new Error(`No service named ${JSON.stringify(name)}`), {status: 404});
     }
     const until = Date.now();
     const spans = service_uptime_spans(events, {

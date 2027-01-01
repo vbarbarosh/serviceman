@@ -73,18 +73,18 @@ function fix_of(item, pending)
     const fixed = item.hits.find(v => (v.kind === 'package') && (v.fixed !== null) && (/\+esm\d*/.test(v.fixed) === false));
     if (item.state === 'fix_out') {
         if (fixed !== undefined) {
-            return `fixed in ${fixed.fixed}: install the updates (${fixed.name} has ${fixed.installed})`;
+            return `fixed in ${fixed.name} ${fixed.fixed}, installed ${fixed.installed}`;
         }
-        return `fixed in kernel ${kernel.fixed}: install the updates, then restart (${kernel.running} runs)`;
+        return `fixed in kernel ${kernel.fixed}, running ${kernel.running}`;
     }
     if (item.state === 'restart') {
-        return `fixed in kernel ${kernel.fixed}, installed: restart the machine (${kernel.running} runs)`;
+        return `fixed in kernel ${kernel.fixed}, installed; running ${kernel.running}`;
     }
     if (item.state === 'pro') {
         const pro = item.hits.find(v => v.fixed !== null);
-        return `fixed only in Ubuntu Pro: ${pro.fixed}`;
+        return `fixed in Ubuntu Pro only: ${pro.fixed}`;
     }
-    return (pending === null) ? 'no fix yet' : `no fix yet: ${pending} is on its way`;
+    return (pending === null) ? 'no fix yet' : `no fix yet, ${pending} pending`;
 }
 
 module.exports = vulnerabilities_items;

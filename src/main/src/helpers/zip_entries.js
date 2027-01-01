@@ -37,15 +37,15 @@ const UNPACKED_LIMIT_BYTES = 64*1024*1024*1024;
 // What a file given for a zip is instead, by the bytes it starts with
 const ZIP_LOCAL_START = [0x50, 0x4b, 0x03, 0x04];
 const KINDS = [
-    {start: [0x89, 0x50, 0x4e, 0x47], said: 'a PNG picture'},
-    {start: [0xff, 0xd8, 0xff], said: 'a JPEG picture'},
-    {start: [0x47, 0x49, 0x46, 0x38], said: 'a GIF picture'},
-    {start: [0x25, 0x50, 0x44, 0x46], said: 'a PDF'},
-    {start: [0x1f, 0x8b], said: 'a gzip file (.gz, .tar.gz)'},
-    {start: [0x42, 0x5a, 0x68], said: 'a bzip2 file'},
-    {start: [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00], said: 'an xz file'},
-    {start: [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], said: 'a 7z archive'},
-    {start: [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07], said: 'a RAR archive'},
+    {start: [0x89, 0x50, 0x4e, 0x47], said: 'PNG'},
+    {start: [0xff, 0xd8, 0xff], said: 'JPEG'},
+    {start: [0x47, 0x49, 0x46, 0x38], said: 'GIF'},
+    {start: [0x25, 0x50, 0x44, 0x46], said: 'PDF'},
+    {start: [0x1f, 0x8b], said: 'gzip'},
+    {start: [0x42, 0x5a, 0x68], said: 'bzip2'},
+    {start: [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00], said: 'xz'},
+    {start: [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], said: '7z'},
+    {start: [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07], said: 'RAR'},
 ];
 // A tar says so 257 bytes in
 const TAR_MAGIC_AT = 257;
@@ -75,7 +75,7 @@ function entries_read(zip)
     }
     const list_at = list_where(zip, tail, tail_start, end);
     if (list_at.offset + list_at.size > zip.size) {
-        throw new Error('it is a broken zip: its list of files is cut short');
+        throw new Error('Broken zip');
     }
     const list = zip.read(list_at.offset, list_at.size);
     const out = [];
@@ -83,7 +83,7 @@ function entries_read(zip)
     let at = 0;
     for (let i = 0; i < list_at.count; i++) {
         if ((at + 46 > list.length) || (list.readUInt32LE(at) !== ENTRY_SIGNATURE)) {
-            throw new Error('it is a broken zip: its list of files is cut short');
+            throw new Error('Broken zip');
         }
         const made_on = list.readUInt16LE(at + 4) >> 8;
         const flags = list.readUInt16LE(at + 8);
@@ -95,14 +95,14 @@ function entries_read(zip)
         const comment_bytes = list.readUInt16LE(at + 32);
         const attributes = list.readUInt32LE(at + 38);
         if (at + 46 + name_bytes + extra_bytes > list.length) {
-            throw new Error('it is a broken zip: its list of files is cut short');
+            throw new Error('Broken zip');
         }
         const name = list.toString('utf8', at + 46, at + 46 + name_bytes);
         const sizes = sizes_read(list, at, list.subarray(at + 46 + name_bytes, at + 46 + name_bytes + extra_bytes));
         at += 46 + name_bytes + extra_bytes + comment_bytes;
         unpacked += sizes.length;
         if (unpacked > UNPACKED_LIMIT_BYTES) {
-            throw new Error(`its files come to more than ${UNPACKED_LIMIT_BYTES} bytes unpacked, which is not read here`);
+            throw new Error(`Over ${UNPACKED_LIMIT_BYTES} bytes unpacked`);
         }
         const unix = (made_on === MADE_ON_UNIX) ? (attributes >>> 16) : 0;
         const entry = {name, flags, method, packed: sizes.packed, length: sizes.length, local: sizes.local};
@@ -138,23 +138,23 @@ function end_find(tail)
 function not_zip_said(head)
 {
     if (head.length === 0) {
-        return 'it is empty, not a zip';
+        return 'Empty file';
     }
     if (starts_with(head, ZIP_LOCAL_START)) {
-        return 'it is a zip cut short: the list of its files, kept at its end, is missing';
+        return 'Incomplete zip';
     }
     const kind = KINDS.find(v => starts_with(head, v.start));
     if (kind !== undefined) {
-        return `it is ${kind.said}, not a zip`;
+        return `Not a zip: ${kind.said}`;
     }
     const text = head.toString('utf8').replace(/^\uFEFF/, '');
     if (text.slice(TAR_MAGIC_AT, TAR_MAGIC_AT + TAR_MAGIC.length) === TAR_MAGIC) {
-        return 'it is a tar archive, not a zip';
+        return 'Not a zip: tar';
     }
     if (RE_HTML_START.test(text)) {
-        return 'it is an HTML page, not a zip';
+        return 'Not a zip: HTML';
     }
-    return 'it is not a zip: it has no list of its files at its end';
+    return 'Not a zip';
 }
 
 function starts_with(head, bytes)
@@ -180,12 +180,12 @@ function list_where(zip, tail, tail_start, end)
             // Exactly 65535 files in a plain zip
             return {count, size, offset};
         }
-        throw new Error('it is a broken zip64: it has no record of where its list is');
+        throw new Error('Broken zip64');
     }
     const record_at = Number(found.readBigUInt64LE(8));
     const record = zip.read(record_at, 56);
     if ((record.length < 56) || (record.readUInt32LE(0) !== END64_SIGNATURE)) {
-        throw new Error('it is a broken zip64: its list is not where it says');
+        throw new Error('Broken zip64');
     }
     return {count: Number(record.readBigUInt64LE(32)), size: Number(record.readBigUInt64LE(40)), offset: Number(record.readBigUInt64LE(48))};
 }
@@ -261,21 +261,21 @@ function entry_stream(source, entry)
 async function* entry_chunks(source, entry)
 {
     if ((entry.flags & FLAG_ENCRYPTED) !== 0) {
-        throw new Error(`${entry.name} is encrypted in the zip, which is not read here`);
+        throw new Error(`${entry.name}: encrypted`);
     }
     if ((entry.method !== METHOD_STORED) && (entry.method !== METHOD_DEFLATED)) {
-        throw new Error(`${entry.name} is packed with a method not read here: only stored and deflated files are`);
+        throw new Error(`${entry.name}: unsupported compression`);
     }
     const zip = zip_open(source);
     let start;
     try {
         const head = zip.read(entry.local, 30);
         if ((head.length < 30) || (head.readUInt32LE(0) !== LOCAL_SIGNATURE)) {
-            throw new Error(`${entry.name} is not where the zip says it is`);
+            throw new Error(`${entry.name}: broken`);
         }
         start = entry.local + 30 + head.readUInt16LE(26) + head.readUInt16LE(28);
         if (start + entry.packed > zip.size) {
-            throw new Error(`${entry.name} runs past the end of the zip`);
+            throw new Error(`${entry.name}: broken`);
         }
     }
     finally {
@@ -288,17 +288,17 @@ async function* entry_chunks(source, entry)
         for await (const chunk of unpacked) {
             length += chunk.length;
             if (length > entry.length) {
-                throw new Error('it unpacks to more than its list says');
+                throw new Error(`over ${entry.length} bytes`);
             }
             yield chunk;
         }
     }
     catch (error) {
         unpacked.destroy();
-        throw new Error(`${entry.name} does not unpack as the zip says: ${error.message}`);
+        throw new Error(`${entry.name}: broken: ${error.message}`);
     }
     if (length !== entry.length) {
-        throw new Error(`${entry.name} does not unpack as the zip says: it is ${length} bytes, its list says ${entry.length}`);
+        throw new Error(`${entry.name}: broken: ${length} bytes instead of ${entry.length}`);
     }
 }
 

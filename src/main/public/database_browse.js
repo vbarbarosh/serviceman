@@ -33,11 +33,11 @@ const database_browse = {
                     <span class="tag">{{ engine_text }}</span>
                     <span>{{ server.name }}</span>
                     <button type="button" class="link" @click="$emit('remote', server.remote)">{{ server.title }}</button>
-                    <code v-if="(user !== '')" title="The user it is read as, its own">{{ user }}</code>
+                    <code v-if="(user !== '')" title="Database user">{{ user }}</code>
                 </div>
             </div>
             <div class="item-acts">
-                <button type="button" title="Its page: who is given it, how an app reaches it, where it is reached from" @click="page_open"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/>Its page</button>
+                <button type="button" @click="page_open"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/>Details</button>
             </div>
         </div>
     </div>
@@ -82,7 +82,7 @@ const database_browse = {
             if ((this.server === null) || browsed_engines.includes(this.server.engine)) {
                 return '';
             }
-            return `${this.engine_text}'s data is not browsed here: a MongoDB's, a PostgreSQL's and a MySQL's are.`;
+            return `No browser for ${this.engine_text}`;
         },
     },
     mounted: function () {

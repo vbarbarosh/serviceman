@@ -44,18 +44,18 @@ test('a visit is a row, red when it failed and amber when it was refused, with n
         {time_ms: AT + 2000, line: '502 GET /warn 0.001s 192.0.2.7 · connect ECONNREFUSED 127.0.0.1:8081', severity: 'ERROR'},
     ]});
     assert.deepStrictEqual(tab.edges, ['', 'line-warn', 'line-error'], 'by the answer, not by a word of the address');
-    assert.ok(tab.text.includes('live 3 lines · the last 24 hours'));
+    assert.ok(tab.text.includes('Live 3 lines , last 24 h'));
     assert.ok(tab.text.includes('12:27:23.475 404 GET /old.png 0.001s 192.0.2.7 from /error.html'));
-    assert.ok(tab.text.endsWith('3 lines from the last 24 hours, as serviceman’s own log has them · a red edge: it failed, 5xx · an amber one: not found or refused, 4xx '));
+    assert.ok(tab.text.endsWith(' 5xx 4xx '));
     assert.ok(tab.text.includes('Logline') === false, tab.text);
 });
 
-test('with no visit it says so, and what will be there; a find that finds nothing says what was looked for', async function (t) {
+test('with no visit it says so, and a find that finds nothing says that', async function (t) {
     const {text} = await tab_drawn(t, MAP, {});
-    assert.ok(text.endsWith(' Nobody has reached Holiday map in the last 24 hours. Each visit is a line here: the answer, what was asked for, how long it took and who asked. '));
+    assert.ok(text.endsWith(' No visits '));
     assert.ok(text.includes('Logline') === false, text);
-    assert.ok((await tab_drawn(t, AGENCY, {find: ' /old ', labels: [{name: 'status', value: '404'}]})).text.endsWith(' No line of the last 24 hours holds “/old” and has status 404. '));
-    assert.ok((await tab_drawn(t, AGENCY, {rows: null})).text.endsWith(' reading its lines from serviceman’s own log… '));
+    assert.ok((await tab_drawn(t, AGENCY, {find: ' /old ', labels: [{name: 'status', value: '404'}]})).text.endsWith(' No matches '));
+    assert.ok((await tab_drawn(t, AGENCY, {rows: null})).text.endsWith(' Loading… '));
     const failed = await tab_drawn(t, AGENCY, {rows: null, error: 'serviceman writes no log file'});
     assert.ok(failed.text.includes(' serviceman writes no log file '));
 });
@@ -63,9 +63,9 @@ test('with no visit it says so, and what will be there; a find that finds nothin
 test('a program\'s tab is Logline\'s, as it was', async function (t) {
     const tab = await tab_drawn(t, CRM, {total: 1, rows: [{time_ms: AT, line: 'an error of its own'}]});
     assert.deepStrictEqual(tab.edges, ['line-error']);
-    assert.ok(tab.text.includes(' Open in Logline ↗ '));
-    assert.ok(tab.text.includes(' Older lines in Logline ↗ '));
-    assert.ok(tab.text.endsWith('1 line from the last 24 hours, as crm wrote them · pink: its stderr · a red or amber edge: “error” or “warn” in the line '));
+    assert.ok(tab.text.includes(' Logline ↗ '));
+    assert.ok(tab.text.includes(' Older ↗ '));
+    assert.ok(tab.text.endsWith(' error warn stderr '));
 });
 
 test('the tab asks for the visits where it shows them, and for no more than it did elsewhere', async function (t) {
@@ -107,7 +107,7 @@ test('with no Logline set the Logs tab leads to the form that says where it is',
     window_mocked(t);
     const service_logs = await component_from_file('serviceman.js', 'service_logs');
     const html = await renderToString(createSSRApp(service_logs, {view: CRM, logline: null, remotes: [], theme: 'dark'}));
-    assert.match(html, /<h3>Logline is not set<\/h3>[^]*<a class="button" href="\/logline\/where">Say where it is<\/a>/);
+    assert.match(html, /<h3>No Logline<\/h3>[^]*<a class="button" href="\/logline\/where">Set up<\/a>/);
 });
 
 // The Logs tab of a service as the page draws it, `given` its data once it read: {text, edges}

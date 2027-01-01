@@ -6,7 +6,7 @@ const LONGEST_WAIT_MS = 15000;
 
 const RETRY_BODY = `
 <div class="bar"><i></i></div>
-<p><span id="note">Asking again in 2s</span> · <button type="button" id="now">Ask now</button></p>`;
+<p><span id="note">Retry in 2s</span> · <button type="button" id="now">Retry now</button></p>`;
 
 // A service that was not there a second ago is often there now: the page asks again by itself
 const RETRY_SCRIPT = `
@@ -24,14 +24,14 @@ setInterval(function () {
     }
     left_ms -= 250;
     if (left_ms > 0) {
-        note_el.textContent = 'Asking again in ' + Math.ceil(left_ms / 1000) + 's';
+        note_el.textContent = 'Retry in ' + Math.ceil(left_ms / 1000) + 's';
         return;
     }
     ask();
 }, 250);
 async function ask() {
     asking = true;
-    note_el.textContent = 'Asking again…';
+    note_el.textContent = 'Retrying…';
     try {
         const answer = await fetch(location.href, {cache: 'no-store', redirect: 'follow'});
         if (answer.status < 500) {

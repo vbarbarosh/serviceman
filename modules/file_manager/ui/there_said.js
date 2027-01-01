@@ -1,5 +1,5 @@
 // What the bar asks before a copy writes over files that are there: the question, and its two
-// buttons beside Don't copy, '' for one that has nothing to do.
+// buttons beside Cancel, '' for one that has nothing to do.
 //
 //     ask = {
 //         files    how many files would go, null where a folder among them is new there and its
@@ -25,15 +25,13 @@ function there_said(ask)
     }
     const said = [];
     if (ask.there > 0) {
-        said.push(`${count_said(ask)} there already${standing_said(ask)}.`);
+        said.push(`${count_said(ask)}${standing_said(ask)}`);
     }
     if (unsure.length > 0) {
-        said.push(unsure_said(unsure, (ask.there > 0)));
-        return {text: said.join(' '), rest: '', over: 'Write over what is there'};
+        said.push(unsure_said(unsure));
+        return {text: said.join('; '), rest: '', over: 'Overwrite'};
     }
-    const rest = rest_said(ask);
-    const which = (ask.there === 1) ? 'it' : ((rest === '') ? `all ${count_text(ask.there)}` : `the ${count_text(ask.there)}`);
-    return {text: said.join(' '), rest, over: `Write over ${which}${(rest === '') ? '' : ' too'}`};
+    return {text: said.join('; '), rest: rest_said(ask), over: 'Overwrite'};
 }
 
 // A folder where the file would go, or a file where the folder would: neither takes the other's
@@ -41,58 +39,46 @@ function there_said(ask)
 function blocked_said(name)
 {
     if (name.from === null) {
-        return `${name.path} is there already, and it is a file: a folder cannot take its place.`;
+        return `${name.path} exists and is a file`;
     }
-    return (name.kind === 'dir') ? `${name.path} is there already, and it is a folder: a file cannot take its place.` : '';
+    return (name.kind === 'dir') ? `${name.path} exists and is a folder` : '';
 }
 
 function count_said(ask)
 {
     if (ask.there === 1) {
-        return `${ask.names[0].path} is`;
+        return `${ask.names[0].path} exists`;
     }
     if (ask.files === null) {
-        return `${count_text(ask.there)} of the files are`;
+        return `${count_text(ask.there)} files exist`;
     }
-    return (ask.files === ask.there) ? `All ${count_text(ask.files)} files are` : `${count_text(ask.there)} of the ${count_text(ask.files)} files are`;
+    return (ask.files === ask.there) ? `All ${count_text(ask.files)} files exist` : `${count_text(ask.there)} of ${count_text(ask.files)} files exist`;
 }
 
 // How they stand to the ones that would take their place: that some are newer comes before that
 // some are the same
 function standing_said(ask)
 {
-    const [count, words] = (ask.newer > 0) ? [ask.newer, 'newer than the copy'] : [ask.same, 'the same by size and date'];
+    const [count, words] = (ask.newer > 0) ? [ask.newer, 'newer'] : [ask.same, 'same'];
     if (count === 0) {
         return '';
     }
     if (ask.there === 1) {
         return `, ${words}`;
     }
-    if (count < ask.there) {
-        return `, ${count_text(count)} of them ${words}`;
-    }
-    return (ask.newer > 0) ? `, all of them ${words}` : `, ${words}`;
+    return (count < ask.there) ? `, ${count_text(count)} ${words}` : `, all ${words}`;
 }
 
-function unsure_said(unsure, too)
+function unsure_said(unsure)
 {
     const more = unsure.length - 1;
-    if (more === 0) {
-        return `${unsure[0]} is there ${too ? 'too' : 'already'}, and which of its files are could not be read.`;
-    }
-    return `${unsure[0]} and ${count_text(more)} more ${(more === 1) ? 'folder' : 'folders'} are there ${too ? 'too' : 'already'}, and which of their files are could not be read.`;
+    return (more === 0) ? `${unsure[0]} exists, contents unknown` : `${unsure[0]} and ${count_text(more)} more exist, contents unknown`;
 }
 
+// Every file finds its place taken: there is no rest to copy
 function rest_said(ask)
 {
-    if (ask.files === null) {
-        return 'Copy the rest';
-    }
-    const rest = ask.files - ask.there;
-    if (rest === 0) {
-        return '';
-    }
-    return `Copy the other ${(rest === 1) ? 'one' : count_text(rest)}`;
+    return (ask.files === ask.there) ? '' : 'Skip existing';
 }
 
 function count_text(count)

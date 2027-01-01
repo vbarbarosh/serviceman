@@ -173,7 +173,7 @@ test('a second name of a file out of a token\'s folders, or of one that is not t
     for (const [first, refused] of [
         ['door/secret.txt', /EACCES: .*door\/secret\.txt" is outside/],
         ['link.txt', /EACCES: .*link\.txt" is outside/],
-        ['../secret.txt', /walks out of the folder/],
+        ['../secret.txt', /^Error: Path outside the folder: /],
         ['/etc/hostname', /is an absolute name/],
         ['nothing.txt', /the tar names "got\.txt" as another name of "nothing\.txt", which is not there$/],
         ['kept', /the tar names "got\.txt" as another name of "kept", which is no file$/],

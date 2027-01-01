@@ -104,7 +104,7 @@ async function mount_make(ctx, kept, item)
         if (alive) {
             const users = await ctx.system.users_of(item.path, found.source);
             if (users.length > 0) {
-                return Object.assign(item_words(item), {state: 'busy', error: `${item.path} is in use; it changes once nothing holds it`, users, now: (was === undefined) ? null : was.mode});
+                return Object.assign(item_words(item), {state: 'busy', error: `${item.path} is in use`, users, now: (was === undefined) ? null : was.mode});
             }
         }
         // An sshfs that died or stalls answers nothing, not even a close: it is cut off, so
@@ -124,7 +124,7 @@ async function mount_make(ctx, kept, item)
     }
     const binary = await sshfs_ensure(ctx);
     if (binary === null) {
-        return Object.assign(item_words(item), {state: 'error', error: 'sshfs is not on this machine, and apt could not install it: install sshfs, it is mounted within a minute'});
+        return Object.assign(item_words(item), {state: 'error', error: 'sshfs not installed: sudo apt-get install sshfs'});
     }
     await ctx.system.folder_make(item.path);
     ctx.say('stdout', `mounting ${item.label} at ${item.path}, ${(item.mode === 'ro') ? 'read-only' : 'read-write'}`);
@@ -179,15 +179,15 @@ async function path_refused(ctx, item)
 {
     const real = await ctx.system.path_real(item.path, '/');
     if (real.link !== null) {
-        return Object.assign(item_words(item), {state: 'error', error: `${real.link} is a link to ${real.to}; a folder is mounted only at a path with no link in it`});
+        return Object.assign(item_words(item), {state: 'error', error: `${real.link} is a symlink to ${real.to}`});
     }
     const found = (await ctx.system.mounts()).find(v => v.point === item.path);
     if ((found !== undefined) && (found.type !== FUSE_TYPE)) {
-        return Object.assign(item_words(item), {state: 'taken', error: `${item.path} has another file system on it (${found.type})`});
+        return Object.assign(item_words(item), {state: 'taken', error: `${item.path} is already a mount point (${found.type})`});
     }
     const inside = await ctx.system.folder_names(item.path);
     if ((found === undefined) && (inside !== null) && (inside.length > 0)) {
-        return Object.assign(item_words(item), {state: 'not_empty', error: `${item.path} has files of its own (${inside.slice(0, 3).join(', ')}); the folder mounted over them would hide them`});
+        return Object.assign(item_words(item), {state: 'not_empty', error: `${item.path} is not empty: ${inside.slice(0, 3).join(', ')}`});
     }
     return null;
 }
@@ -230,10 +230,10 @@ async function mount_state(ctx, kept, item)
         return Object.assign(item_words(item), {state: 'unmounted'});
     }
     if ((await ctx.system.folder_alive(item.path)) === false) {
-        return Object.assign(item_words(item), {state: 'error', error: `${item.path} stopped answering; it is mounted again within a minute`});
+        return Object.assign(item_words(item), {state: 'error', error: `${item.path} not responding, remounting`});
     }
     if (same(was, item) === false) {
-        return Object.assign(item_words(item), {state: 'busy', error: `${item.path} is in use; it changes once nothing holds it`, users: await ctx.system.users_of(item.path, found.source), now: was.mode});
+        return Object.assign(item_words(item), {state: 'busy', error: `${item.path} is in use`, users: await ctx.system.users_of(item.path, found.source), now: was.mode});
     }
     return Object.assign(item_words(item), {state: 'mounted'});
 }

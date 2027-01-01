@@ -8,15 +8,15 @@ given one opens on it, logged in.
 The page is **Databases**, on **Home**: one table, a row a database, with its
 engine and version, its machine, its size, the apps given it and how it stands. A server with no
 database to show (empty, coming up, failed, its machine away) is a row of its own. A find box
-and the chips **All**, **Running** and **Needs you** narrow it; a click on a row opens the
+and the chips **All**, **Running** and **Issues** narrow it; a click on a row opens the
 database's page, at `/databases/<server>/<database>`.
 
 ## New database
 
-**New database** opens a form of four steps, step by step or on one page, as New service
-does; it opens at `/databases/new`, from **Database** in New service's first step, from **+ New
-database here** on a machine's Databases tab (that machine picked), and from **New database…**
-in an app's Data tab (that app ticked).
+**+ Database** opens New database, a form of four steps, step by step or on one page, as New
+service does; it opens at `/databases/new`, from **Database** in New service's first step, from
+**+ Database** on a machine's Databases tab (that machine picked), and from **New database…** in
+an app's Data tab (that app ticked).
 
 1. **Engine:** a tile each, PostgreSQL 17 or 16, MySQL 8.4 or 8.0, MongoDB 8.0 or 7.0, CouchDB 3,
    the official image (`docker.io/library/postgres:<version>`, `mysql:<version>`,
@@ -24,21 +24,21 @@ in an app's Data tab (that app ticked).
    database or a sample (below). A MongoDB starts empty.
 2. **Machine:** a tile each, what it is, how many services it runs and its free memory of all,
    with a meter of it; one that is offline or has no docker its agent reaches is shown, and says
-   why. **Add a machine** opens New remote and comes back with every answer kept and the new
+   why. **Add machine** opens **New machine** and comes back with every answer kept and the new
    machine picked.
 3. **Used by:** every app a row, those on that machine that serviceman starts (a docker image,
-   an app folder, a program) ticked or not; one on another machine, a page or an address already
-   running is shown, and says why it cannot be. The first one ticked shows what it finds at every
-   start, its password hidden: `DATABASE_URL=postgresql://orders:••••••@127.0.0.1:<port>/orders`,
+   an app folder, a program) ticked or not; one on another machine, a page of static files or an
+   external address is shown, and says why it cannot be. The first one ticked shows what it finds at
+   every start, its password hidden: `DATABASE_URL=postgresql://orders:••••••@127.0.0.1:<port>/orders`,
    `MONGODB_URL=mongodb://orders:••••••@serviceman-db-mongodb-1:27017/orders`.
 4. **Review:** its name, up to 32 small letters, digits and `_`, a letter first (a sample and a
-   CouchDB name it themselves); a row per answer, each with **Change**; the rest as it is today:
-   reached from its machine only, Adminer as an app (not for a MongoDB: Adminer speaks SQL).
+   CouchDB name it themselves); a row per answer, each with **Change**; then its server, its user
+   and that it is reached from its machine alone, which it is until its page opens it to another.
 
-**Create database** puts it in a server of that engine and version already up on that machine;
+**Create** puts it in a server of that engine and version already up on that machine;
 with none, it brings one up first, named after its engine and the first number free
-(`postgresql-1`), and says each step as it takes it: pulling the image, making its container,
-waiting for the server to answer, fetching the sample, loading it. Then it makes the database,
+(`postgresql-1`), and says each step as it takes it: pulling the image, creating its container,
+waiting for the server to answer, downloading the sample, loading it. Then it makes the database,
 with a user of its own named after it, whose rights are on that database alone (in PostgreSQL the
 user owns it, and nobody else may connect to it: PostgreSQL lets every user connect to every
 database unless told otherwise; in MongoDB the user is made in that database, which signs it in,
@@ -46,7 +46,7 @@ as its `dbOwner`), and gives it to each app ticked, as its Data tab does. A samp
 comes in a server of its own, under its own name. What fails is said in the form, and what was
 made stays made.
 
-A server that fails is **failed**, with the reason, on its row and its page; **Bring it up again**
+A server that fails is **failed**, with the reason, on its row and its page; **Start**
 there brings it up where it was, with the password its data was made with.
 
 What serviceman makes on that machine, through its docker's Engine API, reached over the agent's
@@ -68,26 +68,27 @@ Its head: its name, how it stands, its engine, its server and its machine (a lin
 machine's page), then its size, its tables (a MongoDB's collections, a CouchDB's users) and
 where it is reached from. Under it, two cards side by side, one above the other on a narrow page:
 
-- **Given to**: the apps given it, each with its kind and machine, the variable it finds it in
+- **Used by**: the apps given it, each with its kind and machine, the variable it finds it in
   and how it stands; a CouchDB's lists the apps whose store for each user it is too, finding it
-  at `/_couch`. **Give it to an app** opens a page of its own,
+  at `/_couch`. **+ App** opens a page of its own,
   `/databases/<server>/<database>/give`, with every app: those that reach it to tick, on its own
   machine or, for a program, on a machine its port is [brought to](#its-port-on-another-machine),
   then those given it already, ticked and greyed, with their variable, then the others greyed,
   saying why; each one ticked is given it as its Data tab gives one
   ([below](#an-app-picks-one)), from its next start.
-- **How an app reaches it**: the variable it is found in, its user, its URL from a container and
-  from its machine (the password as dots), its volume and where in the container it is, and that
-  the password stays with serviceman.
+- **Connection**: the variable it is found in (**Env**), its user and what that user has rights on
+  (**Scope**), its URL from a container and from its machine, the password as dots, its volume and
+  where in the container it is mounted. serviceman makes the password and puts it into the
+  variable: nobody types it, and the page never has it.
 
-Then **Reached from**, its own machine, each other one its port is brought to and its public
-port, a line each with how it stands, in a pill (active, starting, set aside, or its machine
+Then **Access**, its own machine, each other one its port is brought to and its public
+port, a line each with how it stands, in a pill (active, starting, disabled, or its machine
 offline), and **Copy URL**; on a phone a line's buttons take a row of their own at its foot. Then
-the databases beside it in its server, and two **Remove…** strips at the foot ([Remove](#remove)).
-Coming up, its steps are listed, the one now turning; failed, a red note says why, with **Bring
-it up again**; its machine away, a red note says so, and its numbers are the last read, with
+the databases beside it in its server, and two **Delete…** strips at the foot ([Delete](#delete)).
+Coming up, its steps are listed, the one now turning; failed, a red note says why, with
+**Start**; its machine away, a red note says so, and its numbers are the last read, with
 when. A server with no database in it yet is a page of its own, with
-**New database in it**, New database opened on its engine and machine.
+**+ Database**, New database opened on its engine and machine.
 
 ## Its data, browsed
 
@@ -99,8 +100,8 @@ with **‹‹ First** and **Last ››** beside them once they are counted (a f
 takes under 5 s; a pipeline's never are): Last reads the page that holds the last one, as many
 as there are when it is clicked, never an empty page.
 Plain words find them, `ann berlin`, in whatever field each is, or a filter does, typed as the
-MongoDB shell types it, `{status: 'active', joined: {$gte: ISODate('2025-06-01')}}`; **Sort
-and fields** opens two more, `{joined: -1}` and `{name: 1,
+MongoDB shell types it, `{status: 'active', joined: {$gte: ISODate('2025-06-01')}}`; **Options**
+opens two more, `{joined: -1}` and `{name: 1,
 email: 1}`, and a click on a header sorts by that key, up, then down, then as found. A click on
 a row opens [the document's own page](#a-rows-page): the document whole, as the shell writes it,
 with **Copy**. **Aggregate**, beside Find, runs a pipeline of stages on it, `[{$match: {status:
@@ -109,7 +110,7 @@ with **Copy**. **Aggregate**, beside Find, runs a pipeline of stages on it, `[{$
 **Recent** runs one of the collection's last queries again, kept in the browser. **+ Document**
 adds a document, typed as the shell types it; a document's page has **Edit**, which reads it
 again whole and saves the fields changed alone, never over another hand's change to them: the
-form says which and what it holds now, with **Read it as it is now**, as a SQL row's does
+form says which and what it holds now, with **Reload**, as a SQL row's does
 ([Changing a row](../modules/data_browser/README.md#changing-a-row)); and **Delete**, asked
 before it is done. A view's documents and a pipeline's results are read alone. A query refused,
 or stopped after 20 s, is said in red above the page, which stays the one the last query found,
@@ -127,7 +128,7 @@ rows, `~` before a number its engine estimates for a table too big to count at o
 page, opened with no condition, counts them; the database's head counts the same tables.
 **Find** takes plain words, looked for in every column, or a condition as it goes after `WHERE`,
 `status = 'active' AND joined > '2025-06-01'`, and
-**Order by and columns** opens `joined DESC` and `name, email`; a click on a header orders by
+**Options** opens `joined DESC` and `name, email`; a click on a header orders by
 it. **Query**, where Aggregate is, runs a `SELECT` typed whole, joins and `GROUP BY` and all, a
 page at a time, with ‹ › alone: its rows are not counted. A cell shows its value as a MongoDB
 document's does, a number whole to its last
@@ -147,11 +148,11 @@ for their defaults; a row's page has **Edit**, which reads it again whole by its
 the columns changed alone, and **Delete**, asked before it is done. An edit is saved against
 the row as it was read: when another hand (an app) changed one of the columns it changes
 meanwhile, nothing is saved over it, and the form says which and what it holds now, with
-**Read it as it is now**. A value goes in as data, read by its column's type, never as SQL, and
+**Reload**. A value goes in as data, read by its column's type, never as SQL, and
 what the database refuses is said in its own words: `null value in column "customer" … violates
 not-null constraint`, `Cannot add or update a child row: a foreign key constraint fails …`. A
-view, and a table no key names a row of, are read alone, said in the table's head: `read only: a
-view`, `read only: no primary key`. The [Data](../modules/data_browser/README.md#changing-a-row)
+view, and a table no key names a row of, are read alone, said in the table's head: `view,
+read-only`, `no primary key, read-only`. The [Data](../modules/data_browser/README.md#changing-a-row)
 module says how each engine is asked.
 
 ### A row's page
@@ -184,12 +185,12 @@ name, has Browse on its card too). A service's Files tab, its folder on its mach
 well.
 
 Browse opens the same page as a database's data, at
-`/remotes/<machine>/files/browse?path=<file>`, under Files in the crumbs: Remotes › vps1 ›
+`/remotes/<machine>/files/browse?path=<file>`, under Files in the crumbs: Machines › vps1 ›
 Files › app.db. Its head is the file's: its name, **SQLite**, its machine, its path, its size and
-when it last changed, and **Its folder**, which goes back to Files, at the folder it is in. Under
+when it last changed, and **Folder**, which goes back to Files, at the folder it is in. Under
 it, its tables and views down the left, each with its rows (a table too big to count with the
-list counted once its page is opened with no condition); **Find** with a condition, **Order
-by and columns**, **Query** for a `SELECT` of your own, a page at a time, and a click on a row
+list counted once its page is opened with no condition); **Find** with a condition, **Options** for
+the order and the columns, **Query** for a `SELECT` of your own, a page at a time, and a click on a row
 opens its own page, `…/files/browse/id=5?path=<file>&collection=notes`, its JSON, as a
 PostgreSQL's ([A row's page](#a-rows-page)). An integer keeps every digit
 (`9007199254740993`), a blob is its hex (`0x00ff`).
@@ -199,7 +200,7 @@ and nothing of the file leaves the machine but the page asked for. A machine who
 than 22.16 has no `node:sqlite` whole: its Browse is greyed, and says so. The file is opened
 read only: a `DELETE` or a `DROP` typed into the query box is refused, and nothing typed into it
 ever writes. Its rows are read alone, not changed as a database's are: the file is its app's own
-data, written by its app, and the table's head says `read only: an app's file`. Each read runs
+data, written by its app, and the table's head says `read-only`. Each read runs
 in a process of its own beside the agent, so a query that takes long holds nothing else of the
 machine: it is stopped at 20 s, and when the agent restarts, it ends with it. A file another
 program is writing at that moment is said to be locked, read again a moment later; a `.db` file
@@ -253,7 +254,7 @@ On an app's page, its **Data** tab: **+ Database** lists the databases of every
 server, those with a user serviceman made to pick, on the app's own machine or, for a program,
 on another whose port is [brought to its machine](#its-port-on-another-machine); the others
 greyed, saying why; **New database…** opens New database with the app ticked. A database's own
-page gives it to apps the same way, from **Give it to an app**. The pick is written into the app's config as `databases`, each one variable of its
+page gives it to apps the same way, from **+ App** under **Used by**. The pick is written into the app's config as `databases`, each one variable of its
 env:
 
 ```json
@@ -373,7 +374,7 @@ whatever signs the name takes `X-Forwarded-User` out of what a visitor sends bef
 
 ### A store for each user
 
-An app behind a wall picks a CouchDB in its Data tab with **+ Store for each user**, kept in its
+An app behind a wall picks a CouchDB in its Data tab with **+ Per-user store**, kept in its
 config as `"store": {"server": "couchdb-1"}`. It needs no variable and no code of its own on a
 server: a page, one HTML file, uses it as it is. At `/_couch` on the app's own name, each user its
 wall signs in has a database of their own:
@@ -438,8 +439,8 @@ async function todos_read()
 }
 ```
 
-To run it: drop `index.html` on **Services**, give the page a wall in its **Settings** (Sign-in), and
-pick a CouchDB in its **Data** tab with **+ Store for each user**. Then give it a public address on
+To run it: drop `index.html` on **Services**, give the page a wall in its **Settings** (**Auth**), and
+pick a CouchDB in its **Data** tab with **+ Per-user store**. Then give it a public address on
 the machine that CouchDB runs on (its page, **Public addresses**): the store is answered at that
 machine's door, and only there. Each user who signs in gets a list of their own; two users never
 see each other's.
@@ -461,9 +462,9 @@ with `{"forwards": [{"to": {"remote": "vps2", "port": 27017}}]}`, the whole list
 empty one taking them all out; a place it showed up before keeps its label. Nothing listens
 outside the machine's loopback, and nothing opens to the internet.
 
-**Reached from**, on a database's page, lists its own machine and each other one its port is
+**Access**, on a database's page, lists its own machine and each other one its port is
 brought to, with the programs there that picked it, which find it there (a container there
-does not), then its public port ([below](#its-port-on-the-internet)); **+ a machine** brings it to another, at the
+does not), then its public port ([below](#its-port-on-the-internet)); **+ Machine** brings it to another, at the
 port its engine listens on unless another is typed, and **×** takes it away from one, saying
 which apps there find it no more. A program or an app folder on that machine
 [picks it](#an-app-picks-one) in its Data tab, and finds it at the forward's port. **Copy URL**
@@ -474,20 +475,20 @@ on the clipboard, to connect by hand (a shell there, or Compass on the laptop):
 
 It is the one answer that holds a password, `GET /api/v1/databases/<server>/url?database=orders&remote=vps2`,
 the owner's alone, written in the log as `database_url_given`, the password left out; the page
-keeps it nowhere, and its button's hint shows it as dots.
+keeps it nowhere, and its button's hint says that the password is in what it copies.
 
 Docker picks the server's port as its container starts, and picks another at a later start
 once the machine or its docker restarted. serviceman reads the port again when the machine's
 agent dials in (and a few times in the minutes after, for a container docker starts late), and
 every few seconds while Databases is open: a new one is kept, a program on the machine gets it
 at its next start, and the server's forwards come from it, said in the log as
-`database_port_moved` and `database_forwards_follow`. **Remove…** takes its forwards out with
+`database_port_moved` and `database_forwards_follow`. **Delete…** takes its forwards out with
 it, and its answer names them, `forwards_removed`. A token neither sees them nor writes one.
 
 ## Its port on the internet
 
 A MongoDB's port, on its machine's public address, for a client anywhere: an app in the cloud,
-Compass at home. **+ the internet**, under **Reached from**, opens it: its port there, 27017
+Compass at home. **+ Public**, under **Access**, opens it: its port there, 27017
 unless another is typed; **TLS**, on unless unticked; and who may connect, the addresses and
 networks typed (`203.0.113.5, 10.0.0.0/8`), or anyone when none is. **Change** sets them again,
 and **×** closes it. It is a forward that is part of the server, its `to` on the server's own
@@ -526,15 +527,15 @@ sign-in, SCRAM, does not send it), but every query and answer is readable on the
 **The firewall.** With the port, serviceman lets it in through the machine's firewall, ufw, by
 its agent, as root: a rule for each address it lets in, `allow proto tcp from <address> to any
 port 27017`, or one from anywhere, each with the comment `serviceman:<server>:public`; **Change**
-replaces them, **×** and **Remove…** take them out (`database_firewall`). With ufw off nothing is
+replaces them, **×** and **Delete…** take them out (`database_firewall`). With ufw off nothing is
 written, and the line under it, by a shield, says the port is open to whoever reaches the
 machine; ufw that cannot be run (no ufw, no sudo) is said there too (`database_firewall_error`),
 the rule left to the machine's **Firewall** tab. Its port and who it lets in are changed on its
 database's page: an edit on **Forwards** keeps its TLS and who it lets in, and tells no firewall.
 
-## Remove
+## Delete
 
-At the foot of a database's page are two strips, each with a **Remove…** of its own. It asks
+At the foot of a database's page are two strips, each with a **Delete…** of its own. It asks
 where it stands: what goes, what stays, the apps given it, and the name of what goes typed again.
 
 - **The database** goes with its data and with the user serviceman made for it, password and
@@ -545,7 +546,8 @@ where it stands: what goes, what stays, the apps given it, and the name of what 
   its databases are its app's, and so has a server with no database in it.
 
 An app that picked a database loses it at once, and stops at its next start, saying which one is
-gone. A machine that is offline keeps them: Remove is refused until it is back.
+gone. A machine that is offline keeps them: Delete is refused until it is back. What is deleted has no
+backup: serviceman keeps no copy of a database.
 
 ## For whoever runs it
 

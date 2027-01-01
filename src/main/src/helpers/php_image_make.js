@@ -28,8 +28,8 @@ async function php_image_make(app, remote, service)
     }
     const begun = Date.now();
     log_event(app, 'php_image_begin', {service: service.name, image: IMAGE, remote: remote.name});
-    service_said(app, {service: service.name, text: `making ${IMAGE} on ${remote.name}, once: PHP with the drivers of MySQL and PostgreSQL, a minute or two`});
-    service.state.doing = `making ${IMAGE}`;
+    service_said(app, {service: service.name, text: `docker build ${IMAGE}`});
+    service.state.doing = `building ${IMAGE}`;
     try {
         const context = Buffer.concat(await tar_stream([{path: 'Dockerfile', mode: 0o644, mtime_s: Math.floor(Date.now()/1000), size: Buffer.byteLength(DOCKERFILE), stream: () => [Buffer.from(DOCKERFILE)]}]).toArray());
         const built = await engine_call(connect, 'POST', `/build?t=${encodeURIComponent(IMAGE)}&rm=1&forcerm=1`, context, 'application/x-tar');
@@ -46,7 +46,7 @@ async function php_image_make(app, remote, service)
                 continue;
             }
             if ((said.error !== undefined) || (said.errorDetail !== undefined)) {
-                throw new Error(`docker could not make ${IMAGE}: ${said.error || said.errorDetail.message}`);
+                throw new Error(`docker build failed: ${said.error || said.errorDetail.message}`);
             }
         }
         log_event(app, 'php_image_end_ok', {service: service.name, image: IMAGE, remote: remote.name, ms: Date.now() - begun});

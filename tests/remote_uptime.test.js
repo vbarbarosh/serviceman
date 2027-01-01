@@ -14,24 +14,24 @@ const NOV_15 = Date.UTC(2026, 10, 15);
 test('the uptime in a machine\'s head says its days, its share and how long it was down', async function () {
     const remote_uptime = (await import(path.join(PUBLIC, 'remote_uptime.js'))).default;
 
-    assert.deepStrictEqual(words_of(remote_uptime, {loading: true}), ['Uptime', '—', 'reading…']);
+    assert.deepStrictEqual(words_of(remote_uptime, {loading: true}), ['Uptime', '—', 'Loading…']);
     const old = words_of(remote_uptime, {old: true, error: 'the agent on vps1 is from before uptime'});
-    assert.deepStrictEqual(old, ['Uptime', '—', 'agent too old']);
-    assert.strictEqual(self_of(remote_uptime, {old: true}).title, 'Uptime needs agent 1.22 or newer; this machine runs 1.20.0: Configure updates it');
+    assert.deepStrictEqual(old, ['Uptime', '—', 'Agent too old']);
+    assert.strictEqual(self_of(remote_uptime, {old: true}).title, 'Needs agent 1.22+, has 1.20.0');
 
     // A day's box is open: the browser's own tooltip would lie over its first line
     const counted = {data: answer_of([DAY_MS], [0])};
-    assert.match(self_of(remote_uptime, counted).title, /^The last 30 days/);
+    assert.match(self_of(remote_uptime, counted).title, /^Last 30 days/);
     assert.strictEqual(self_of(remote_uptime, Object.assign({hovered: 0}, counted)).title, null);
-    assert.deepStrictEqual(words_of(remote_uptime, {error: 'vps1 is not connected, and its uptime is counted on it'}), ['Uptime', '—', 'not read']);
-    assert.deepStrictEqual(words_of(remote_uptime, {data: answer_of([0, 0, 0], [0, 0, 0])}), ['Uptime', '—', 'nothing counted yet']);
+    assert.deepStrictEqual(words_of(remote_uptime, {error: 'vps1 is not connected, and its uptime is counted on it'}), ['Uptime', '—', 'Failed']);
+    assert.deepStrictEqual(words_of(remote_uptime, {data: answer_of([0, 0, 0], [0, 0, 0])}), ['Uptime', '—', 'No data']);
     assert.deepStrictEqual(words_of(remote_uptime, {data: answer_of([0, DAY_MS], [0, 0])}), ['Uptime, 1 day', '100%', '']);
     // 252 s down of two days: 99.8%, never rounded up to 100%
     assert.deepStrictEqual(words_of(remote_uptime, {data: answer_of([0, DAY_MS, DAY_MS], [0, 0, 252000])}), ['Uptime, 2 days', '99.8%', 'down 4m 12s']);
 
     const away = self_of(remote_uptime, {data: Object.assign(answer_of([DAY_MS, 3600000], [0, 0]), {away: true, until: NOV_15 + DAY_MS + 3600000})});
     assert.deepStrictEqual(away.days.map(v => v.kind), ['up', 'bad']);
-    assert.strictEqual(away.days[1].said, 'away: nothing heard from its agent since 01:00');
+    assert.deepStrictEqual(away.days[1].lines, ['Offline since 01:00']);
     assert.deepStrictEqual([away.label, away.value, away.small], ['Uptime, 2 days', '100%', '']);
 });
 
@@ -40,20 +40,21 @@ test('the uptime in a machine\'s head says its days, its share and how long it w
 test('a stretch says why no line was written in it', async function () {
     const remote_uptime = (await import(path.join(PUBLIC, 'remote_uptime.js'))).default;
     const said = {
-        reboot: 'rebooted',
-        slept: 'the machine slept',
-        memory: 'overloaded: out of memory',
-        disk: 'overloaded: waited for the disk',
-        cpu: 'overloaded: waited for the CPU',
-        servermon: 'only servermon stopped',
-        stopped: 'servermon stopped, or the machine slept',
-        silent: 'no line since',
-        null: 'reason not known',
+        reboot: 'Reboot',
+        slept: 'Sleep',
+        memory: 'Out of memory',
+        disk: 'Disk overload',
+        cpu: 'CPU overload',
+        servermon: 'servermon down',
+        stopped: 'Down or asleep',
+        silent: 'No data',
+        null: 'Unknown',
     };
     const data = answer_of([DAY_MS], [15000]);
     for (const [why, words] of Object.entries(said)) {
         data.days[0].down[0].why = (why === 'null') ? null : why;
-        assert.strictEqual(self_of(remote_uptime, {data}).days[0].stretches[0].text, `01:00 – 01:00 · 15s · ${words}`);
+        const {when, took, why: said_why} = self_of(remote_uptime, {data}).days[0].stretches[0];
+        assert.deepStrictEqual([when, took, said_why], ['01:00 – 01:00', '15s', words]);
     }
 });
 

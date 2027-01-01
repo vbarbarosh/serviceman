@@ -93,9 +93,9 @@ test('a machine\'s CVEs are found by its look, shown in its column and tab, and 
         // The Security page's column: red, a fix out for bash, both new
         const row = (await control(control_port, 'GET', '/api/v1/security')).body.rows.find(v => v.remote === 'vu1');
         const column = row.checks.find(v => v.key === 'vulnerabilities');
-        assert.deepStrictEqual([column.state, column.text, column.tab], ['bad', 'fix out · bash · 2 new', 'vulnerabilities']);
-        assert.match(column.detail, /^CVE-2026-0001 · 9\.8 · bash · fixed in .*: install the updates .* · new$/m);
-        assert.match(column.detail, /Held against Ubuntu's list of critical CVEs for \w+, written 2026-11-06 11:09 UTC, running kernel /);
+        assert.deepStrictEqual([column.state, column.text, column.tab], ['bad', 'fix available: bash, 2 new', 'vulnerabilities']);
+        assert.match(column.detail, /^CVE-2026-0001 \(bash, 9\.8, new\): fixed in bash .*, installed .*$/m);
+        assert.match(column.detail, /Ubuntu CVE list: \w+, 2026-11-06 11:09 UTC\nKernel: /);
 
         // The machine's tab, through the module's API
         const tab = await control(control_port, 'GET', '/api/v1/remotes/vu1/vulnerabilities');
@@ -115,12 +115,12 @@ test('a machine\'s CVEs are found by its look, shown in its column and tab, and 
         await problems_check(app);
         const shown = Array.from(app.problems.values()).filter(v => v.shown && (v.kind === 'vulnerability'));
         assert.deepStrictEqual(shown.map(v => [v.key, v.subject, v.cause]).sort(), [
-            ['vulnerability_fix:vu1', 'A fix is out for CVE-2026-0001 in bash on vu1', `fixed in ${here.packages.bash}.1: install the updates (bash has ${here.packages.bash})`],
-            ['vulnerability_new:vu1', 'New critical vulnerability on vu1: CVE-2026-0002 in kernel', 'CVE-2026-0002 (kernel, 9.1): Ubuntu has no fix out for it yet.'],
+            ['vulnerability_fix:vu1', 'vu1: critical CVE, fix available', `CVE-2026-0001 (bash, 9.8): fixed in bash ${here.packages.bash}.1, installed ${here.packages.bash}`],
+            ['vulnerability_new:vu1', 'vu1: new critical CVE', 'CVE-2026-0002 (kernel, 9.1): no fix yet'],
         ], 'a new one with a fix out is said once, as the fix');
         const said = (await control(control_port, 'GET', '/api/v1/status')).body.problems.filter(v => (v.kind === 'vulnerability'));
-        assert.deepStrictEqual(said.map(v => [v.key, v.tab, v.container]).sort(), [['vulnerability_fix:vu1', 'configure', null], ['vulnerability_new:vu1', 'vulnerabilities', null]], 'the tab of its page that mends it');
-        assert.ok(app.log_lines.some(v => /\[problem_begin\] remote=vu1 subject="New critical vulnerability on vu1: CVE-2026-0002 in kernel"/.test(v)), 'a new one is in the log');
+        assert.deepStrictEqual(said.map(v => [v.key, v.tab, v.container, v.mend]).sort(), [['vulnerability_fix:vu1', 'configure', null, 'upgrade'], ['vulnerability_new:vu1', 'vulnerabilities', null, null]], 'the tab of its page that mends it, and what its button asks for');
+        assert.ok(app.log_lines.some(v => /\[problem_begin\] remote=vu1 subject="vu1: new critical CVE"/.test(v)), 'a new one is in the log');
 
         // The bar closed on them: seen for every page; the fix out stays a problem
         const seen = await control(control_port, 'POST', '/api/v1/vulnerabilities/seen', {remotes: ['vu1', 'nobody']});
@@ -129,7 +129,7 @@ test('a machine\'s CVEs are found by its look, shown in its column and tab, and 
         await problems_check(app);
         assert.deepStrictEqual(Array.from(app.problems.keys()).filter(v => v.startsWith('vulnerability_')), ['vulnerability_fix:vu1']);
         const after = (await control(control_port, 'GET', '/api/v1/security')).body.rows.find(v => v.remote === 'vu1').checks.find(v => v.key === 'vulnerabilities');
-        assert.strictEqual(after.text, 'fix out · bash', 'nothing new any more');
+        assert.strictEqual(after.text, 'fix available: bash', 'nothing new any more');
         const kept = JSON.parse(fs.readFileSync(path.join(dir, 'vulnerabilities.json'), 'utf8'));
         assert.deepStrictEqual(Object.keys(kept.found.vu1).sort(), ['CVE-2026-0001', 'CVE-2026-0002']);
         assert.ok(kept.found.vu1['CVE-2026-0001'].fix_at !== null, 'since when its fix is out is kept');
@@ -161,11 +161,11 @@ test('a machine that cannot be judged is grey in the column, and says why', func
     function check_of(view) {
         return security_checks({rows: [], errors: {facts: 'x', ports: 'x', firewall: 'x'}, facts: null, firewall: null, knocked: {addresses: [], nat: false, skipped: 'x'}}, null, 0, view).find(v => v.key === 'vulnerabilities');
     }
-    const debian = check_of(cves('only Ubuntu is checked, as Ubuntu\'s own list says it; this is Debian GNU/Linux 12 (bookworm)'));
+    const debian = check_of(cves('Ubuntu only, not Debian GNU/Linux 12 (bookworm)'));
     assert.deepStrictEqual([debian.state, debian.text], ['none', 'Ubuntu only']);
-    const old = check_of(cves('its agent is from before this check; it updates itself, and is checked again within the hour'));
-    assert.deepStrictEqual([old.state, old.text], ['none', 'not read']);
-    assert.match(old.detail, /its agent is from before this check/);
+    const old = check_of(cves('Agent too old'));
+    assert.deepStrictEqual([old.state, old.text], ['none', 'unknown']);
+    assert.strictEqual(old.detail, 'Agent too old');
     const clean = check_of({at: 1, reason: null, codename: 'noble', kernel: '6.8.0-149-generic', list: {generated: '2026-11-06T11:09:56', error: null}, counts: {fix_out: 0, restart: 0, pro: 0, no_fix: 0, new: 0}, items: []});
     assert.deepStrictEqual([clean.state, clean.text, clean.tab], ['ok', 'none', null]);
 });

@@ -24,7 +24,7 @@ const RE_USER = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 
 // How a device of the machine stands, a fact of its Machine card: open to the apps that are given it,
 // closed, or none. A video card is said by its nodes, and may be open with ROCm's closed beside it. A
-// closed one is opened with a press where the machine has its root half, and by the lines under By hand
+// closed one is opened with a press where the machine has its root half, and by the lines under Manual
 // anywhere: the same rule of udev's. An NVIDIA card has a line of its own, with the lines that open that
 // one. Not there for a machine that runs no containers, and for an agent too old to say.
 const remote_device = {
@@ -32,22 +32,20 @@ const remote_device = {
 <div v-if="(fact !== null)" :class="{wide: (hand_open || nvidia_open || (error !== ''))}">
     <dt>{{ fact.label }}</dt>
     <dd>
-        <span v-if="((stands === 'none') && (device === 'gpu'))" class="muted" title="A virtual machine's card draws on the processor">{{ fact.value }}</span>
-        <span v-else-if="(stands === 'none')" class="muted">no <code>{{ device }}</code> here to give an app</span>
-        <template v-for="(part, i) in fact.parts" :key="part.said"><span v-if="(i > 0)" class="muted"> · </span><template v-for="(node, ii) in part.nodes" :key="node"><template v-if="(ii > 0)">, </template><code>{{ node }}</code></template> {{ part.said }}</template>
+        <span v-if="(stands === 'none')" class="muted">{{ fact.value }}</span>
+        <template v-for="part in fact.parts" :key="part.said"><div v-for="node in part.nodes" :key="node"><code>{{ node }}</code> {{ part.said }}</div></template>
         <template v-if="(fact.closed.length > 0)">
-            <template v-if="has_press"><span class="muted"> · </span><button type="button" class="link" :disabled="busy" :title="('Writes the rule under By hand, as root: ' + view.machine.user + ', who runs its agent, may open it, and so may an app that is given it')" @click="open">{{ (busy ? 'Opening…' : 'Open it') }}</button></template>
-            <span class="muted"> · </span><button type="button" class="link" :aria-expanded="hand_open" @click="hand_open = (hand_open === false)">By hand</button>
+            <div class="ov-device-acts"><button v-if="has_press" type="button" class="link" :disabled="busy" data-words="Enable Enabling…" @click="open">{{ (busy ? 'Enabling…' : 'Enable') }}</button><button type="button" class="link" :aria-expanded="hand_open" @click="hand_open = (hand_open === false)">Manual</button></div>
             <p v-if="(error !== '')" class="bad">{{ error }}</p>
             <template v-if="hand_open">
-                <p class="muted">A rule of udev's gives it to {{ view.machine.user }}, who runs the agent there, and so to an app that asks for it. It opens at once and stays open after a restart.<template v-if="(has_press === false)"> With the machine's root agent, which Configure installs, a press here does the same.</template></p>
+                <p class="muted">udev rule for {{ view.machine.user }}</p>
                 <snip :text="hand_text"/>
             </template>
         </template>
         <div v-if="(fact.nvidia !== null)">
             <code>nvidia.com/gpu=all</code> <span :title="fact.nvidia.title">{{ fact.nvidia.said }}</span>
             <template v-if="(fact.nvidia.lines.length > 0)">
-                <span class="muted"> · </span><button type="button" class="link" :aria-expanded="nvidia_open" @click="nvidia_open = (nvidia_open === false)">By hand</button>
+                <button type="button" class="link" :aria-expanded="nvidia_open" @click="nvidia_open = (nvidia_open === false)">Manual</button>
                 <template v-if="nvidia_open">
                     <p v-if="(fact.nvidia.warning !== '')" class="bad">{{ fact.nvidia.warning }}</p>
                     <p v-else class="muted">Ubuntu, Debian <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html" target="_blank" rel="noopener">Other systems ↗</a></p>

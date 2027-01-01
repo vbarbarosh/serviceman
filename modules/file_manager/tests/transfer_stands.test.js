@@ -108,14 +108,14 @@ test('a link that cannot be made is left out by its name, once, whatever the oth
         }
         if ((asked === '/srv/kit/lib/1/link-31') && (failed === false)) {
             failed = true;
-            return new Promise((resolve, reject) => setTimeout(reject, 20, new Error('remote laptop did not answer within 15s')));
+            return new Promise((resolve, reject) => setTimeout(reject, 20, new Error('No response from laptop in 15s')));
         }
         return link_create(asked, target);
     };
     const {item} = copy_start(t, disk_of_kit({links}), far);
     await until(() => item.phase === 'ok');
     assert.deepStrictEqual(item.left.names, [{path: 'lib/0/link-7', said: 'link-7 is there already, and is not that link'}]);
-    assert.strictEqual(item.said, '1 name could not be copied');
+    assert.strictEqual(item.said, '1 name not copied');
     assert.strictEqual(Object.keys(far.links).length, 59);
 });
 
@@ -133,9 +133,9 @@ for (const kind of ['tar', 'part']) {
             }
             return item.phase === 'ok';
         });
-        assert.deepStrictEqual(said, ['nothing moved for 0s']);
+        assert.deepStrictEqual(said, ['Stalled for 0s']);
         assert.deepStrictEqual(logged.filter(v => v[0] === 'transfer_stalled').map(v => v[1].step), [kind]);
-        assert.deepStrictEqual([far.sent, far.ended], [2, ['nothing moved for 0s']], 'what was sent to the disk is ended there too');
+        assert.deepStrictEqual([far.sent, far.ended], [2, ['Stalled for 0s']], 'what was sent to the disk is ended there too');
     });
 
     test(`Cancel and Pause end a ${kind} the disk took whole and never answers`, async function (t) {
@@ -213,8 +213,8 @@ test('a copy whose bytes stand says for how long, and which of the two disks it 
 
 test('the page says what a copy makes, and once its bytes stand, for how long and what it waits for', async function () {
     const now = {label: 'kit/a.mov', size: 2048, done: 1024};
-    assert.deepStrictEqual(await panel_read({now, still_ms: 400}), {line: 'kit/a.mov 1.0KB of 2.0KB', left: 'about 10s'});
-    assert.deepStrictEqual(await panel_read({now, still_ms: 12400}), {line: 'kit/a.mov waiting for Laptop · 12s', left: '…'});
+    assert.deepStrictEqual(await panel_read({now, still_ms: 400}), {line: 'kit/a.mov 1.0KB of 2.0KB', left: '~10s'});
+    assert.deepStrictEqual(await panel_read({now, still_ms: 12400}), {line: 'kit/a.mov Waiting for Laptop, 12s', left: '…'});
 
     // Its links are no bytes: how long they take is not told by the speed of the files
     const links = {label: 'kit/lib/3/link-1200', size: 5000, done: 1200, unit: 'link'};

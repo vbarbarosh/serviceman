@@ -63,8 +63,8 @@ test('a token kept to the apps it makes makes, lists, starts, stops and removes 
     assert.deepStrictEqual([removed.status, removed.body.ok], [200, true], JSON.stringify(removed.body));
     assert.deepStrictEqual([rig.tokens_kept()[0].apps, (await rig.call('GET', '/api/v1/apps', undefined, token)).body.apps, fs.existsSync(path.join(rig.folder_of('notes'), 'bin', 'run'))], [[], [], true]);
     const again = await rig.put('notes', app_files('Notes 3'), {}, token);
-    assert.deepStrictEqual([again.status, again.body.error], [409, `${rig.folder_of('notes')} on vps1 holds files already, left by an app that was there: give this one another name, or take them away first`]);
-    assert.deepStrictEqual(await rig.call('DELETE', '/api/v1/apps/notes', undefined, token), {status: 404, body: {error: 'no app named notes'}});
+    assert.deepStrictEqual([again.status, again.body.error], [409, `Folder in use: ${rig.folder_of('notes')} on vps1`]);
+    assert.deepStrictEqual(await rig.call('DELETE', '/api/v1/apps/notes', undefined, token), {status: 404, body: {error: 'No app named notes'}});
 });
 
 test('a token not kept to its apps has every app folder run in an image on the machines it sees, and nothing else', async function (t) {
@@ -136,7 +136,7 @@ test('a name whose secrets stayed when its service went is refused to a token, w
     fs.rmSync(rig.folder_of('notes'), {recursive: true});
 
     const refused = await rig.put('notes', app_files('Of the agent'), {}, token);
-    assert.deepStrictEqual(refused, {status: 409, body: {error: 'notes has secrets here already, left by a service that was there: give this one another name, or take them away on the Secrets page first', step: 'check', said: []}});
+    assert.deepStrictEqual(refused, {status: 409, body: {error: 'Secrets of notes already exist: delete them in Secrets', step: 'check', said: []}});
     assert.deepStrictEqual([rig.config_kept().services, fs.existsSync(rig.folder_of('notes'))], [[], false]);
 
     // Added again by the owner it has them; taken away, the name is anybody's

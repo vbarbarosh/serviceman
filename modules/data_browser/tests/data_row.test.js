@@ -3,8 +3,8 @@ const component_live = require('./component_live');
 const test = require('node:test');
 const ui_import = require('./ui_import');
 
-const SQL = {sql: true, item: 'row', Item: 'Row', fields_label: 'Columns', bytes: '"0x00FF"'};
-const MONGO = {sql: false, item: 'document', Item: 'Document', fields_label: 'Fields'};
+const SQL = {sql: true, item: 'row', Item: 'Row', Kind: 'Table', fields_label: 'Columns', bytes: '"0x00FF"'};
+const MONGO = {sql: false, item: 'document', Item: 'Document', Kind: 'Collection', fields_label: 'Fields'};
 
 // A row's columns stand in their order, a number with its digits; a document as the shell writes
 // it, which the filter takes back
@@ -51,23 +51,23 @@ test('a question asked of one row is not asked of the next', async function () {
 test('a new row starts with the columns its table does not fill itself', async function (t) {
     const asks = api_mocked(t, v => (v.startsWith('/b/document?') ? [200, {item: null, columns: ['id', 'name', 'placed', 'note'], key: ['id'], filled: ['id', 'placed']}] : [201, {id: {id: 8}, item: {id: 8}, saved: ['name']}]));
     const {vm, emitted} = await form_live({title: 'New row'});
-    assert.deepStrictEqual([vm.text, vm.filled_said, vm.can_type], ['{\n    "name": null,\n    "note": null\n}', 'id, placed: their defaults', true]);
+    assert.deepStrictEqual([vm.text, vm.sum_rows.map(v => `${v.name}: ${v.value}`), vm.can_type], ['{\n    "name": null,\n    "note": null\n}', ['Table: orders', 'Defaults: id, placed'], true]);
     vm.text = '{"name": "Ann"}';
     await vm.save();
     assert.deepStrictEqual(asks[1], ['POST', '/b/documents', {collection: 'orders', document: '{"name": "Ann"}'}]);
     assert.deepStrictEqual(emitted, [['done', {id: {id: 8}, item: {id: 8}, saved: ['name']}]]);
 
     vm.filled = ['id'];
-    assert.strictEqual(vm.filled_said, 'id: its default');
+    assert.strictEqual(vm.sum_rows[1].value, 'id');
     vm.filled = [];
-    assert.strictEqual(vm.filled_said, 'The columns left out take their defaults');
+    assert.strictEqual(vm.sum_rows[1].value, 'columns left out');
 });
 
 // A MongoDB makes a document's _id, and a collection has no columns to start from
 test('a new document starts empty, and asks nothing', async function (t) {
     const asks = api_mocked(t, () => assert.fail('nothing is asked'));
     const {vm} = await form_live({words: MONGO, title: 'New document'});
-    assert.deepStrictEqual([vm.text, vm.lines.map(v => v.text), asks], ['{\n    \n}', ['A document in orders'], []]);
+    assert.deepStrictEqual([vm.text, vm.sum_rows.map(v => `${v.name}: ${v.value}`), asks], ['{\n    \n}', ['Collection: orders'], []]);
 });
 
 // An edit is held against the row as it was read, never as the list had it
@@ -86,13 +86,13 @@ test('a row edited is read again whole, and saved against what was read', async 
 // as it is now, which takes its place
 test('an edit another hand was before says so, keeps the text, and can start again', async function (t) {
     const held = {status: 'paid'};
-    api_mocked(t, v => (v.startsWith('/b/document?') ? [200, {item: {id: 7, status: held.status}, columns: ['id', 'status'], key: ['id'], filled: []}] : [409, {error: 'it changed since it was read, by another hand: status is "sent" now', changed: ['status'], item: {}}]));
+    api_mocked(t, v => (v.startsWith('/b/document?') ? [200, {item: {id: 7, status: held.status}, columns: ['id', 'status'], key: ['id'], filled: []}] : [409, {error: 'Changed by someone else: status is "sent" now', changed: ['status'], item: {}}]));
     const {vm, emitted} = await form_live({title: 'Edit id = 7', id: {id: 7}});
     assert.strictEqual(vm.can_read_again, false);
     vm.text = '{"id": 7, "status": "lost"}';
     held.status = 'sent';
     await vm.save();
-    assert.deepStrictEqual([vm.error, vm.text, vm.can_read_again, vm.busy, emitted], ['it changed since it was read, by another hand: status is "sent" now', '{"id": 7, "status": "lost"}', true, false, []]);
+    assert.deepStrictEqual([vm.error, vm.text, vm.can_read_again, vm.busy, emitted], ['Changed by someone else: status is "sent" now', '{"id": 7, "status": "lost"}', true, false, []]);
     await vm.read();
     assert.deepStrictEqual([vm.error, vm.text, vm.can_read_again], ['', '{\n    "id": 7,\n    "status": "sent"\n}', false]);
 });
@@ -100,7 +100,7 @@ test('an edit another hand was before says so, keeps the text, and can start aga
 test('a row gone, or not read, is said in its form, which saves nothing', async function (t) {
     const asks = api_mocked(t, () => [200, {item: null, columns: ['id'], key: ['id'], filled: []}]);
     const {vm} = await form_live({title: 'Edit id = 7', id: {id: 7}});
-    assert.deepStrictEqual([vm.error, vm.text, vm.can_type, vm.can_read_again], ['It is not there any more: deleted, or its key changed, since it was read.', null, false, true]);
+    assert.deepStrictEqual([vm.error, vm.text, vm.can_type, vm.can_read_again], ['Not found: deleted or key changed', null, false, true]);
     await vm.save();
     assert.strictEqual(asks.length, 1, 'nothing to save');
 });

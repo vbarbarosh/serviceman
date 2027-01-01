@@ -499,7 +499,7 @@ function call_answer(app, remote, id, ok, value)
         call.resolve(value);
         return;
     }
-    call.reject(new Error(`remote ${remote.name}: ${value}`));
+    call.reject(new Error(`${remote.name}: ${value}`));
 }
 
 // A link that drops takes every unanswered call with it; nothing is left waiting for a dead machine
@@ -533,7 +533,7 @@ function link_gone(app, remote, socket)
         const call = state.calls[id];
         delete state.calls[id];
         clearTimeout(call.timer);
-        call.reject(new Error(`remote ${remote.name}: the link dropped before the answer came`));
+        call.reject(new Error(`${remote.name} disconnected`));
     }
     for (const id of Object.keys(state.streams)) {
         stream_gone(state.streams[id], remote.name);
@@ -548,7 +548,7 @@ function link_gone(app, remote, socket)
 // Every request in flight through the link ends where it stands; nothing waits for a dead machine
 function stream_gone(found, name)
 {
-    const dropped = new Error(`the link to remote ${name} dropped`);
+    const dropped = new Error(`${name} disconnected`);
     dropped.code = 'ECONNRESET';
     found.tunnel_gone(dropped);
 }

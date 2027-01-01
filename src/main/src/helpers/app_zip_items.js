@@ -42,14 +42,14 @@ async function app_zip_items(label, source, firsts, folder)
     const data_files = entries.filter(v => in_data(top, v) && (v.dir === false)).length;
     const names = kept.filter(v => v.dir === false).map(v => v.name.slice(top.length));
     if (entries.some(v => v.link)) {
-        throw new Error(`${label} holds links, which are not sent: put the files they point at in their place.`);
+        throw new Error(`${label} contains symlinks`);
     }
     if (names.length === 0) {
-        throw new Error(`${label} is empty.`);
+        throw new Error(`${label} is empty`);
     }
     if (firsts.some(v => names.includes(v)) === false) {
         const said = (firsts.length === 1) ? firsts[0] : `${firsts.slice(0, -1).join(', ')} or ${firsts[firsts.length - 1]}`;
-        throw new Error(`${label} has no ${said}, at its top or in its one folder: an app folder starts with it.`);
+        throw new Error(`${label} has no ${said}`);
     }
     const out = {items: [], files: names.length, bytes: 0, data_files: (data_files === 0) ? null : data_files, configure: names.includes('bin/configure'), build: names.includes('bin/build')};
     for (const entry of kept) {
@@ -58,14 +58,14 @@ async function app_zip_items(label, source, firsts, folder)
             continue;
         }
         if (path_leaves(path)) {
-            throw new Error(`${label} names ${entry.name}, which leads outside the folder.`);
+            throw new Error(`${label}: path outside the folder: ${entry.name}`);
         }
         if (entry.dir) {
             out.items.push({path, dir: true, mtime_s: entry.mtime_s});
             continue;
         }
         if (entry.size > TAR_FILE_LIMIT_BYTES) {
-            throw new Error(`${label} holds ${entry.name}, of ${entry.size} bytes: a file above 8 GiB is not sent.`);
+            throw new Error(`${label}: file over 8 GiB: ${entry.name}`);
         }
         const first = await entry_check(label, entry);
         out.items.push({path, mode: mode_of(path, entry.mode, first), mtime_s: entry.mtime_s, size: entry.size, stream: entry.stream});

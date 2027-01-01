@@ -73,23 +73,23 @@ function by_of(app, forward)
 function now_of(forward, from, to, said)
 {
     if (forward.off) {
-        return {state: 'aside', problem: 'set aside'};
+        return {state: 'aside', problem: 'Disabled'};
     }
     if (to === null) {
         return now_here(from, said);
     }
     const can = ((to.state.resources === null) || (to.state.resources.can === undefined)) ? [] : to.state.resources.can;
     if ((to.state.phase === 'online') && (can.includes('forwards') === false)) {
-        return {state: 'old_agent', problem: `the agent on ${to.name} is older than forwards — update it`};
+        return {state: 'old_agent', problem: `Agent on ${to.name} is outdated`};
     }
     if (said === undefined) {
-        return (to.state.phase === 'online') ? {state: 'telling', problem: `${to.name} is being told`} : {state: 'to_offline', problem: `${to.name} is offline`};
+        return (to.state.phase === 'online') ? {state: 'telling', problem: `Waiting for ${to.name}`} : {state: 'to_offline', problem: `${to.name} is offline`};
     }
     if (said.error !== null) {
-        return {state: 'cannot_listen', problem: `${to.name} cannot listen: ${said.error}`};
+        return {state: 'cannot_listen', problem: `Not listening on ${to.name}: ${said.error}`};
     }
     if (to.state.phase !== 'online') {
-        return {state: 'link_down', problem: `${to.name}'s link is down: it listens, and refuses each connection until it is back`};
+        return {state: 'link_down', problem: `${to.name} is offline, connections refused`};
     }
     if (from.state.phase !== 'online') {
         return {state: 'from_offline', problem: `${from.name} is offline`};
@@ -101,10 +101,10 @@ function now_of(forward, from, to, said)
 function now_here(from, said)
 {
     if (said === undefined) {
-        return {state: 'telling', problem: 'serviceman is opening it'};
+        return {state: 'telling', problem: 'Starting'};
     }
     if (said.error !== null) {
-        return {state: 'cannot_listen', problem: `serviceman cannot listen: ${said.error}`};
+        return {state: 'cannot_listen', problem: `Not listening on serviceman host: ${said.error}`};
     }
     if (from.state.phase !== 'online') {
         return {state: 'from_offline', problem: `${from.name} is offline`};

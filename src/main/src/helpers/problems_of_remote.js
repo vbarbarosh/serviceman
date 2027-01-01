@@ -40,7 +40,7 @@ async function problems_of_remote(app, remote)
     const running = list.filter(v => v.State === 'running').length;
     const rest = list.length - running;
     const text = `${running} running${(rest === 0) ? '' : `, ${rest} not`}`;
-    return {problems: problems_from_containers(remote.name, list, inspect, gone), seen: [[`docker:${remote.name}`, {state: 'ok', text, detail: 'Every container Docker is meant to keep running runs, and the files they mount are there.'}]]};
+    return {problems: problems_from_containers(remote.name, list, inspect, gone), seen: [[`docker:${remote.name}`, {state: 'ok', text, detail: null}]]};
 }
 
 // Only a name that is not there counts: one the agent may not open is somebody else's. It stays

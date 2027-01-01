@@ -31,8 +31,8 @@ const ENGINES = [{value: 'postgresql', label: 'PostgreSQL'}];
 // machine, or by the word alone, and says where it is published; its hit opens the board's page
 test('the search: a board by its address, an app on it, a machine or the word', async function () {
     const apps = 'board: apps | apps.localhost:3000 · on laptop, Falkenstein';
-    const family = 'board: family | family.localhost:4461 · not published yet';
-    const shop = 'address: my-shop.localhost:3000 | goes to my_shop · board apps, on laptop, Falkenstein';
+    const family = 'board: family | family.localhost:4461 · draft';
+    const shop = 'address: my-shop.localhost:3000 | → my_shop, apps';
     assert.deepStrictEqual(await found('apps.localhost:3000'), [apps]);
     assert.deepStrictEqual(await found('my-shop.localhost:3000'), [shop, apps], 'what is named so first');
     assert.deepStrictEqual(await found('4461'), [family]);
@@ -53,9 +53,10 @@ test('the search: no two hits share a key', async function () {
 
 test('the search: words in any order, and what is named so before what is about it', async function () {
     assert.deepStrictEqual((await found('vps1 falken'))[0], 'remote: Falkenstein | online · 1 service');
+    assert.strictEqual((await palette_drive({query: 'vps1 falken'})).sections[0].one, 'machine', 'what its tag says');
     assert.deepStrictEqual(await found('falken  VPS1'), await found('vps1 falken'));
     const pages = (await found('logs')).filter(v => v.startsWith('page:'));
-    assert.deepStrictEqual(pages.slice(0, 2), ['page: Logs | of laptop', 'page: Logs | of Falkenstein']);
+    assert.deepStrictEqual(pages.slice(0, 2), ['page: Logs | laptop', 'page: Logs | Falkenstein']);
     assert.deepStrictEqual((await found('notes'))[0], 'service: Notes | notes.localhost · running');
     assert.ok((await found('shop asleep')).includes('service: my_shop | shop.example.com · asleep'), 'in the word the other pages say');
 });
@@ -63,9 +64,9 @@ test('the search: words in any order, and what is named so before what is about 
 // Copied out of a browser with whatever is behind it: its host is looked for, and where the port
 // is known too, that one comes first
 test('the search: an address pasted whole', async function () {
-    assert.deepStrictEqual(await found('http://shop.example.com/cart?item=7#top'), ['address: shop.example.com | goes to my_shop', 'service: my_shop | shop.example.com · asleep']);
-    assert.deepStrictEqual((await found('http://notes.localhost:3000/today')).slice(0, 2), ['address: notes.localhost:3000 | goes to notes · board apps, on laptop, Falkenstein', 'board: apps | apps.localhost:3000 · on laptop, Falkenstein']);
-    assert.deepStrictEqual((await found('https://user:secret@serviceman.tail1234.ts.net:3402/'))[0], 'address: serviceman.tail1234.ts.net:3402 | goes to my_shop · on the tailnet');
+    assert.deepStrictEqual(await found('http://shop.example.com/cart?item=7#top'), ['address: shop.example.com | → my_shop', 'service: my_shop | shop.example.com · asleep']);
+    assert.deepStrictEqual((await found('http://notes.localhost:3000/today')).slice(0, 2), ['address: notes.localhost:3000 | → notes, apps', 'board: apps | apps.localhost:3000 · on laptop, Falkenstein']);
+    assert.deepStrictEqual((await found('https://user:secret@serviceman.tail1234.ts.net:3402/'))[0], 'address: serviceman.tail1234.ts.net:3402 | → my_shop, tailnet');
     assert.deepStrictEqual(await found('http://nothing.example.com/'), []);
 });
 
@@ -82,7 +83,8 @@ test('the search: every page, by its name, its machine or what is done on it', a
     assert.deepStrictEqual(await paths('install server'), ['/remotes/server/install']);
     assert.deepStrictEqual(await paths('terminal notes'), ['/services/notes/shell']);
     assert.deepStrictEqual(await paths('overview notes'), ['/services/notes']);
-    assert.deepStrictEqual(await paths('add machine'), ['/remotes/new']);
+    assert.deepStrictEqual(await paths('new machine'), ['/remotes/new']);
+    assert.ok((await paths('remotes')).includes('/remotes'), 'as the config calls them');
     assert.deepStrictEqual(await paths('new token'), ['/tokens/new']);
     assert.deepStrictEqual(await paths('restart'), ['/remotes/updates']);
     assert.ok((await paths('doors')).includes('/networking'));

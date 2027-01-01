@@ -42,14 +42,14 @@ test('on the day the clock is changed the row is as long as that day', async fun
 });
 
 test('the head says in short how it ran, how often it started and how long a start took', async function () {
-    assert.strictEqual((await page_of([['2026-10-21 00:00', 'asleep']])).summary, 'did not run');
+    assert.strictEqual((await page_of([['2026-10-21 00:00', 'asleep']])).summary, 'no runs');
     assert.strictEqual((await page_of([['2026-10-21 00:00', 'running']])).summary, 'ran 6d 21h');
     assert.strictEqual((await page_of([['2026-10-27 09:00', 'starting'], ['2026-10-27 09:00:02.140', 'running'], ['2026-10-27 10:00', 'asleep']])).summary, 'ran 59m · 1 start, 2.1s');
     const failed = [['2026-10-27 09:00', 'starting'], ['2026-10-27 09:00:30', 'failed', 'no route'], ['2026-10-27 10:00', 'failed', 'code 3', 7]];
-    assert.strictEqual((await page_of(failed)).summary, 'did not run · 8 starts · 8 failed');
+    assert.strictEqual((await page_of(failed)).summary, 'no runs · 8 starts · 8 failed');
 
     // One that ran for an hour and then ended with an error did start
-    assert.strictEqual((await page_of([['2026-10-27 09:00', 'starting'], ['2026-10-27 09:00:01', 'running'], ['2026-10-27 10:00', 'failed', 'it ended by itself: code 3']])).summary, 'ran 59m · 1 start, 1s');
+    assert.strictEqual((await page_of([['2026-10-27 09:00', 'starting'], ['2026-10-27 09:00:01', 'running'], ['2026-10-27 10:00', 'failed', 'exited: code 3']])).summary, 'ran 59m · 1 start, 1s');
 });
 
 test('the box says from when to when, what it was and why, and of a run how it ended', async function () {
@@ -62,47 +62,47 @@ test('the box says from when to when, what it was and why, and of a run how it e
         ['2026-10-26 13:00', 'running'],
         ['2026-10-26 14:00', 'stopped', 'by hand'],
         ['2026-10-26 15:00', 'starting'],
-        ['2026-10-26 15:00:30', 'failed', 'it listens on 8099, not on 8081'],
-        ['2026-10-26 15:10', 'failed', 'it ended by itself: code 3', 12],
+        ['2026-10-26 15:00:30', 'failed', 'listening on 8099, not on 8081'],
+        ['2026-10-26 15:10', 'failed', 'exited: code 3', 12],
         ['2026-10-26 16:00', 'running'],
         ['2026-10-26 17:00', 'away', 'laptop'],
         ['2026-10-26 18:00', 'running'],
-        ['2026-10-26 19:00', 'off', 'it was stopped'],
+        ['2026-10-26 19:00', 'off', 'stopped'],
         ['2026-10-26 20:00', 'running'],
-        ['2026-10-26 21:00', 'stopped', 'it ended by itself: code 0'],
+        ['2026-10-26 21:00', 'stopped', 'exited: code 0'],
         ['2026-10-26 22:00', 'running'],
-        ['2026-10-27 01:00', 'stopped', 'a newer image came down'],
+        ['2026-10-27 01:00', 'stopped', 'new image'],
         ['2026-10-27 01:00:05', 'starting'],
         ['2026-10-27 01:00:06', 'running'],
     ];
     const page = await page_of(spans);
     assert.deepStrictEqual(await said_on(page, 5), [
-        'until 08:00 · not known: serviceman\'s log begins then',
-        '08:00 – 10:02 · slept 2h 2m',
+        'until 08:00 · no data',
+        '08:00 – 10:02 · asleep 2h 2m',
         '10:02:00 – 10:02:02 · started in 2.1s',
         '10:02 – 10:24 · ran 21m · slept: idle for 10m',
-        '10:24 – 13:00 · slept 2h 36m · idle for 10m',
-        '13:00 – 14:00 · ran 1h · stopped by hand',
-        '14:00 – 15:00 · stopped by hand 1h',
-        '15:00:00 – 15:00:30 · was starting for 30s · failed: it listens on 8099, not on 8081',
-        '15:00 – 15:10 · failed, down 9m 30s · it listens on 8099, not on 8081',
-        '15:10 – 16:00 · 12 starts failed, down 50m · it ended by itself: code 3',
-        '16:00 – 17:00 · ran 1h · then laptop was away',
-        '17:00 – 18:00 · laptop was away 1h',
-        '18:00 – 19:00 · ran 1h · then serviceman was off',
-        '19:00 – 20:00 · serviceman was off 1h · it was stopped',
-        '20:00 – 21:00 · ran 1h · it ended by itself: code 0',
-        '21:00 – 22:00 · stopped 1h · it ended by itself: code 0',
-        '22:00 – 27 Oct 01:00 · ran 3h · stopped: a newer image came down',
+        '10:24 – 13:00 · asleep 2h 36m · idle for 10m',
+        '13:00 – 14:00 · ran 1h · stopped',
+        '14:00 – 15:00 · stopped 1h',
+        '15:00:00 – 15:00:30 · starting 30s · failed: listening on 8099, not on 8081',
+        '15:00 – 15:10 · failed, down 9m 30s · listening on 8099, not on 8081',
+        '15:10 – 16:00 · 12 starts failed, down 50m · exited: code 3',
+        '16:00 – 17:00 · ran 1h · laptop offline',
+        '17:00 – 18:00 · laptop offline 1h',
+        '18:00 – 19:00 · ran 1h · serviceman down',
+        '19:00 – 20:00 · serviceman down 1h · stopped',
+        '20:00 – 21:00 · ran 1h · exited: code 0',
+        '21:00 – 22:00 · stopped 1h · exited: code 0',
+        '22:00 – 27 Oct 01:00 · ran 3h · stopped: new image',
     ]);
     assert.deepStrictEqual(await said_on(page, 6), [
-        '26 Oct 22:00 – 01:00 · ran 3h · stopped: a newer image came down',
-        '01:00:00 – 01:00:05 · stopped 5s · a newer image came down',
+        '26 Oct 22:00 – 01:00 · ran 3h · stopped: new image',
+        '01:00:00 – 01:00:05 · stopped 5s · new image',
         '01:00:05 – 01:00:06 · started in 1s',
-        '01:00 – now · running for 19h 29m',
+        '01:00 – now · running 19h 29m',
     ]);
     const always = await page_of([['2026-10-21 00:00', 'running']]);
-    assert.deepStrictEqual((await said_on(always, 0)).concat(await said_on(always, 6)), ['before 00:00 – now · running for over 6d 21h', 'before 21 Oct 00:00 – now · running for over 6d 21h']);
+    assert.deepStrictEqual((await said_on(always, 0)).concat(await said_on(always, 6)), ['before 00:00 – now · running over 6d 21h', 'before 21 Oct 00:00 – now · running over 6d 21h']);
     const whole = await page_of([['2026-10-21 00:00', 'asleep'], ['2026-10-23 00:00', 'running'], ['2026-10-24 00:00', 'asleep']]);
     assert.strictEqual((await said_on(whole, 2)).at(-1), '00:00 – 24:00 · ran 1d · slept');
 });
@@ -165,7 +165,7 @@ test('bands nearer to each other than a pixel are drawn as one', async function 
 
 test('what was read stays while the next is read and where that fails, and the last one asked for counts', async function (t) {
     const page = await page_of(null);
-    assert.deepStrictEqual([page.days.length, page.summary], [7, 'did not run'], 'the rows are there before their bands');
+    assert.deepStrictEqual([page.days.length, page.summary], [7, 'no runs'], 'the rows are there before their bands');
     const asked = [];
     t.mock.method(globalThis, 'fetch', function (url) {
         return new Promise(function (resolve) {
@@ -200,20 +200,20 @@ test('the card: its rows, why it could not be read, and no more than words where
     assert.match(html, /tabindex="0" aria-label="Tuesday 27 October" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="11h 29m"/);
     assert.match(html, /class="starting uptime-band" style="right:62.4\d*%;width:0.0\d*%;"/);
     assert.match(html, /ran 11h 29m · 1 start, 2s/);
-    const failed = await drawn_of({trouble: 'Could not read when it ran: fetch failed'});
-    assert.match(failed, /Could not read when it ran: fetch failed<\/span><button type="button">Try again/);
-    const words = 'serviceman writes no log file (SERVICEMAN_LOG_DIR=none), and that is where this comes from: nothing is known';
+    const failed = await drawn_of({trouble: 'Failed to load uptime: fetch failed'});
+    assert.match(failed, /Failed to load uptime: fetch failed<\/span><button type="button">Retry/);
+    const words = 'No log files: SERVICEMAN_LOG_DIR=none';
     const unwritten = await drawn_of({trouble: words, is_unwritten: true});
     assert.ok(unwritten.includes(`<p class="muted svc-none">${words}</p>`));
-    assert.strictEqual(/Try again|slider|did not run/.test(unwritten), false);
+    assert.strictEqual(/Retry|slider|no runs/.test(unwritten), false);
 });
 
 // Only what serviceman starts has an Overview (service_tab_allowed), so the chart is always of one it knows
-test('on the Overview it is the only card, and under it the way to what runs', async function () {
+test('on the Overview it is the only card', async function () {
     const {default: service_overview} = await import(path.join(PUBLIC, 'service_overview.js'));
     const html = await renderToString(createSSRApp(service_overview, {view: {name: 'crm', phase: 'running', said: ['listening on 8080']}}));
     const words = html.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-    assert.match(words, /^When it ran .*What runs and its addresses: on Settings \.$/);
+    assert.match(words, /^Uptime .* 0 6 12 18 24$/);
 });
 
 function at(day, time)

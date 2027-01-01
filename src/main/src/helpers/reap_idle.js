@@ -41,7 +41,7 @@ function shrink_pool(app, service, now)
             continue;
         }
         awake--;
-        const promise = instance_stop(app, service, instance, `idle instance, ${format_duration_ms(idle_ms)} without work`);
+        const promise = instance_stop(app, service, instance, `idle instance for ${format_duration_ms(idle_ms)}`);
         promise.catch(function (error) {
             // instance_stop wrote why it failed; this catch only keeps the rejection quiet
         });

@@ -4,22 +4,23 @@
 // way in full where the word does not say it all, or null.
 //
 //     forward  a forward of the status (view_from_forward)
-//     remotes  the machines of the status, for their titles
-function forward_now_said(forward, remotes)
+function forward_now_said(forward)
 {
     const words = {
         ready: 'active',
-        aside: 'set aside',
+        aside: 'disabled',
         old_agent: 'agent too old',
         telling: 'starting',
-        from_offline: `${title_of(remotes, forward.from.remote)} offline`,
+        from_offline: 'machine offline',
         cannot_listen: 'cannot listen',
-        link_down: `${title_of(remotes, forward.to.remote)} link down`,
-        to_offline: `${title_of(remotes, forward.to.remote)} offline`,
+        link_down: 'machine offline',
+        to_offline: 'machine offline',
     };
     const word = (words[forward.state] === undefined) ? forward.state : words[forward.state];
     const bad = (['ready', 'aside', 'telling'].includes(forward.state) === false);
-    // A machine offline says it all in its word, and a forward set aside has nothing in its way
+
+    // Its word says that a machine is offline, and its row names the two; a forward set aside has
+    // nothing in its way
     const said = (forward.problem !== null) && (forward.off === false) && (['from_offline', 'to_offline'].includes(forward.state) === false);
     return {word, dot: dot_of(forward.state), bad, problem: said ? forward.problem : null};
 }
@@ -33,12 +34,6 @@ function dot_of(state)
         return 'starting';
     }
     return (state === 'aside') ? '' : 'failed';
-}
-
-function title_of(remotes, name)
-{
-    const found = remotes.find(v => v.name === name);
-    return (found === undefined) ? name : (found.title || found.name);
 }
 
 export default forward_now_said;

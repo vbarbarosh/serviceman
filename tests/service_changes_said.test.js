@@ -17,25 +17,25 @@ const DATA = {key: '0 /data', source: '', target: '/data', readonly: false};
 test('a change is said by the label of its field, was and now', async function () {
     const cases = [
         [APP, {port: '8090'}, ['port 8080 → 8090']],
-        [APP, {port: ''}, ['port 8080 → none', 'starts at the first visit → with serviceman']],
+        [APP, {port: ''}, ['port 8080 → none', 'start on demand → always on']],
         [APP, {title: 'My notes'}, ['title none → My notes']],
         [APP, {cwd: '/srv/other'}, ['folder /srv/notes → /srv/other']],
         [APP, {image: 'node:26-alpine'}, ['image none → node:26-alpine']],
         [APP, {places: [Object.assign({}, ON_VPS1, {text: 'laptop'})]}, ['machine Falkenstein → Laptop (offline)']],
-        [APP, {places: [ON_VPS1, {key: 1, text: 'laptop'}]}, ['machine Falkenstein → Falkenstein, then Laptop (offline)']],
+        [APP, {places: [ON_VPS1, {key: 1, text: 'laptop'}]}, ['machine Falkenstein → Falkenstein, Laptop (offline)']],
         [APP, {install: 'npm ci'}, ['install line added']],
-        [APP, {stop_after_idle: '1h'}, ['sleeps after 10m → 1h']],
+        [APP, {stop_after_idle: '1h'}, ['sleep after 10m → 1h']],
         [APP, {never_request_timeout: true}, ['request timeout 60s → never']],
-        [APP, {auth: 'authwall'}, ['sign-in none → authwall']],
+        [APP, {auth: 'authwall'}, ['auth none → authwall']],
         [APP, {hosts: [{key: '0 notes.localhost', text: 'notes.example.com'}]}, ['address notes.localhost → notes.example.com']],
-        [APP, {redirect: 'http://localhost:8090'}, ['hands over to none → http://localhost:8090']],
-        [IMAGE, {init: false}, ['pid 1 docker\'s init → the image itself']],
-        [IMAGE, {prepull: false}, ['fetched before the first visit → at the first visit']],
+        [APP, {redirect: 'http://localhost:8090'}, ['redirect none → http://localhost:8090']],
+        [IMAGE, {init: false}, ['init Docker → image']],
+        [IMAGE, {prepull: false}, ['pre-pull on → off']],
         [IMAGE, {volumes: []}, ['path /data removed']],
         [IMAGE, {volumes: [DATA, {key: 1, source: '', target: '/cache', readonly: false}]}, ['path /cache added']],
-        [IMAGE, {max: '4'}, ['copies 1 → 4']],
-        [IMAGE, {min: '1', max: '4', concurrency: '2', cool_down: '5m'}, ['copies 1 → 1 to 4', 'each takes any → 2', 'how it grows and shrinks changed']],
-        [SOCKET, {socket: '', upstream: '127.0.0.1:7000'}, ['answers at ~/a.sock → 127.0.0.1:7000']],
+        [IMAGE, {max: '4'}, ['instances 1 → 4']],
+        [IMAGE, {min: '1', max: '4', concurrency: '2', cool_down: '5m'}, ['instances 1 → 1–4', 'concurrency any → 2', 'autoscale changed']],
+        [SOCKET, {socket: '', upstream: '127.0.0.1:7000'}, ['upstream ~/a.sock → 127.0.0.1:7000']],
     ];
     for (const [entry, change, said] of cases) {
         assert.deepStrictEqual(await said_of(entry, change), said);
@@ -51,12 +51,12 @@ test('a variable and a secret are said by name, never by value', async function 
         [{env: [MODE]}, ['TOKEN removed']],
         [{env: [MODE, TOKEN, {key: 1, name: 'SIZE', value: 'a4'}]}, ['SIZE added']],
         [{env: [MODE, TOKEN, {key: 1, name: 'MODE', value: 'fast'}]}, ['MODE added']],
-        [{env: [MODE, TOKEN, {key: 1, name: '', value: 'a4'}]}, ['a variable with no name yet']],
+        [{env: [MODE, TOKEN, {key: 1, name: '', value: 'a4'}]}, ['unnamed variable']],
         [{env: [MODE, TOKEN, {key: 1, name: '', value: ''}]}, []],
         [{env: [MODE, Object.assign({}, TOKEN, {key: 1})]}, [], 'taken away and written again as it was'],
         [{secrets: [secret]}, ['secret smtp added']],
         [{secrets: [Object.assign({}, secret, {value: '', copy_from: 'mail'})]}, ['secret smtp added']],
-        [{secrets: [Object.assign({}, secret, {name: ''})]}, ['a secret with no name yet']],
+        [{secrets: [Object.assign({}, secret, {name: ''})]}, ['unnamed secret']],
     ];
     for (const [change, said, why] of cases) {
         assert.deepStrictEqual(await said_of(APP, change), said, why);
@@ -65,13 +65,13 @@ test('a variable and a secret are said by name, never by value', async function 
 
 test('its port on other machines is said by the machine', async function () {
     const target = {key: 'notes', remote: 'laptop', kind: 'socket', socket: '~/notes.sock', port: '', original: null};
-    for (const [remote, said] of [['laptop', 'Laptop (offline)'], [null, 'this host'], ['', 'a machine not picked yet']]) {
-        assert.deepStrictEqual(await said_of(APP, {brought: {port: '', targets: [Object.assign({}, target, {remote})], kept: []}}), [`port on ${said} added`]);
+    for (const [remote, said] of [['laptop', 'Laptop (offline)'], [null, 'serviceman host'], ['', 'unknown machine']]) {
+        assert.deepStrictEqual(await said_of(APP, {brought: {port: '', targets: [Object.assign({}, target, {remote})], kept: []}}), [`forward to ${said} added`]);
     }
     const tied = [{label: 'notes', from: {remote: 'vps1', port: 8080}, to: {remote: 'laptop', socket: '~/notes.sock'}, service: 'notes'}];
     assert.deepStrictEqual(await said_of(APP, {brought: {port: '', targets: [target], kept: []}}, tied), []);
-    assert.deepStrictEqual(await said_of(APP, {brought: {port: '', targets: [Object.assign({}, target, {kind: 'port', port: '9000'})], kept: []}}, tied), ['port on Laptop (offline) changed']);
-    assert.deepStrictEqual(await said_of(APP, {brought: {port: '', targets: [], kept: []}}, tied), ['port on Laptop (offline) removed']);
+    assert.deepStrictEqual(await said_of(APP, {brought: {port: '', targets: [Object.assign({}, target, {kind: 'port', port: '9000'})], kept: []}}, tied), ['forward to Laptop (offline) changed']);
+    assert.deepStrictEqual(await said_of(APP, {brought: {port: '', targets: [], kept: []}}, tied), ['forward to Laptop (offline) removed']);
 });
 
 // What the bar says once these fields of a service were changed in its Settings

@@ -51,14 +51,14 @@ async function ssh_passwords(base, off)
 {
     const sshd = found_of(base, SSHD);
     if (sshd === null) {
-        throw new Error('no ssh server is installed on this machine');
+        throw new Error('No SSH server');
     }
     const file = path.join(base, NO_PASSWORDS);
     if (off && (fs.existsSync(path.dirname(file)) === false)) {
-        throw new Error(`${path.dirname(NO_PASSWORDS)} is not there: this sshd reads no file beside sshd_config, where PasswordAuthentication no is set by hand`);
+        throw new Error(`No ${path.dirname(NO_PASSWORDS)}: set PasswordAuthentication no in sshd_config`);
     }
     if ((off === false) && (fs.existsSync(file) === false)) {
-        throw new Error(`${NO_PASSWORDS} is not there: serviceman did not turn passwords off here, another file did`);
+        throw new Error(`Passwords not disabled by serviceman: no ${NO_PASSWORDS}`);
     }
     const before = off ? null : fs.readFileSync(file, 'utf8');
     function undo() {
@@ -81,13 +81,13 @@ async function ssh_passwords(base, off)
     }
     catch (error) {
         undo();
-        throw new Error(`${error.message}; ${off ? 'the file is taken out again' : 'the file is put back'}, and ssh goes on as it was`);
+        throw new Error(`${error.message}, SSH unchanged`);
     }
     const settings = await sshd_settings(sshd);
     if (off && ((settings.password === true) || ((settings.kbd_interactive === true) && (settings.use_pam === true)))) {
         undo();
         await ssh_reload(base).catch(() => null);
-        throw new Error('sshd takes passwords even with the file: a setting it reads before its drop-ins says yes (sshd_config above its Include, or no Include at all); the file is taken out again');
+        throw new Error('Passwords still enabled by sshd_config, file removed');
     }
     return settings;
 }
@@ -99,7 +99,7 @@ async function sshd_test(base, sshd)
     fs.mkdirSync(path.join(base, '/run/sshd'), {recursive: true, mode: 0o755});
     const answer = await agent_shell([sshd, '-t'], {timeout: TIMEOUT_MS});
     if (answer.ok === false) {
-        throw new Error(`sshd -t refused it: ${first_line(answer)}`);
+        throw new Error(`sshd -t failed: ${first_line(answer)}`);
     }
 }
 
@@ -119,7 +119,7 @@ async function ssh_reload(base)
 {
     const systemctl = found_of(base, SYSTEMCTL);
     if (systemctl === null) {
-        throw new Error('no systemctl here to reload ssh with');
+        throw new Error('No systemctl');
     }
     for (const unit of ['ssh.service', 'sshd.service']) {
         const answer = await agent_shell([systemctl, 'try-reload-or-restart', unit], {timeout: TIMEOUT_MS});
@@ -130,7 +130,7 @@ async function ssh_reload(base)
             throw new Error(`systemctl try-reload-or-restart ${unit}: ${first_line(answer)}`);
         }
     }
-    throw new Error('systemd knows neither ssh.service nor sshd.service');
+    throw new Error('No ssh.service or sshd.service');
 }
 
 // unattended-upgrades installed where it is not, and apt told to run it every day: its two
@@ -140,7 +140,7 @@ async function auto_updates_on(state, options, base)
 {
     const apt_config = path.join(base, '/usr/bin/apt-config');
     if (fs.existsSync(apt_config) === false) {
-        throw new Error('this is not a machine apt updates');
+        throw new Error('apt not installed');
     }
     if (fs.existsSync(path.join(base, '/usr/bin/unattended-upgrade')) === false) {
         const ran = await agent_apt.install(state, options, ['unattended-upgrades']);

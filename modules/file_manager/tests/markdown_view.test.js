@@ -53,7 +53,7 @@ test('nothing in a file runs, loads or styles the page it is read on', async fun
 // Thrown while the page is drawn it would take the page with it
 test('a file the library chokes on is said to be one, and its text is still there to be asked for', async function (t) {
     const html = await html_of(t, `${'>'.repeat(20000)} deep`);
-    assert.strictEqual(html, '<div class="card fm-editor-msg bad">It cannot be shown as it reads: Maximum call stack size exceeded</div>');
+    assert.strictEqual(html, '<div class="card fm-editor-msg bad">Render failed: Maximum call stack size exceeded</div>');
 });
 
 // A plain press on a link stays on this page; with a key held it is the browser's own

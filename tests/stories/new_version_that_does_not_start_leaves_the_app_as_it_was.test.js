@@ -46,7 +46,7 @@ describe('New version that does not start leaves the app as it was | stories', f
 
         const sent = await send(rig, {'bin/run': RUN, 'list.js': LIST_2});
         assert.deepStrictEqual([sent.status, sent.body.kept, sent.body.step], [502, 'old', 'start'], JSON.stringify(sent.body));
-        assert.match(sent.body.error, /^the new version of list failed, and the version before is back and runs: its program ended \(code 1\) before anything answered/);
+        assert.match(sent.body.error, /^Update failed, old version restored: exited with code 1 before a response on /);
         assert.ok(sent.body.said.some(v => /Cannot find module '\.\/draw'/.test(v)), JSON.stringify(sent.body.said));
         assert.strictEqual((await rig.visit('list.localhost', '/')).body, 'the list: bread, milk');
 

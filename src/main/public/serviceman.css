@@ -547,6 +547,11 @@ button:disabled:hover {
     color: var(--busy-text);
 }
 
+/* Who made a forward and what it is part of, a fact a line under its name */
+.forwards .dt-name-line {
+    white-space: pre;
+}
+
 /* A long label wraps, the folder's path beside it takes what is left: the label keeps room
    for a few words a line, never one letter */
 .mounts .fold-room > table > * > tr > .wraps {
@@ -909,7 +914,9 @@ button.dt-menu[aria-expanded="true"] {
 }
 
 .dt-page-name .dt-name-line {
+    display: block;
     margin-top: 4px;
+    white-space: pre-line;
     font-size: 15px;
     font-weight: 400;
 }
@@ -1305,6 +1312,11 @@ a.dt-address + .tag {
    says elsewhere: 3 held back */
 .dt-ph-label,
 .dt-ph-words {
+    display: none;
+}
+
+/* An opened row's value has its column's name over it */
+.dt-page-facts .dt-ph-words {
     display: none;
 }
 
@@ -1890,6 +1902,16 @@ main > section:has(> #page > #detail.fm) {
     max-width: max-content;
 }
 
+/* Where there is room, one width for every name: the tabs after it stand in one place. On a
+   narrower screen it would leave a machine's tabs, beside its numbers and its rates, no room to
+   stand unfolded */
+@media (min-width: 1440px) {
+    .item-slim-where {
+        flex: 0 1 19.5rem;
+        max-width: none;
+    }
+}
+
 .item-slim-tile {
     display: grid;
     flex: none;
@@ -2120,6 +2142,11 @@ main > section:has(> #page > #detail.fm) {
 /* A second line under the name, closer to the first than the first is to the name */
 .item-line + .item-line {
     margin-top: 2px;
+}
+
+/* Machines a line each: what stands before them stays beside the first */
+.item-line:has(.value-line + .value-line) {
+    align-items: flex-start;
 }
 
 .item-line .tag {
@@ -3145,6 +3172,10 @@ main > section:has(> #page > #detail.fm) {
     transition: opacity .12s ease, visibility .12s ease, top .12s ease, left .12s ease, transform .12s ease;
 }
 
+.uptime-over > .ov-uptime-tip > * {
+    display: block;
+}
+
 .uptime-on {
     position: absolute;
     top: calc(var(--row)*(var(--at) - 1) + 1px);
@@ -3170,10 +3201,6 @@ main > section:has(> #page > #detail.fm) {
 .svc-none {
     margin: 0;
     padding: 14px 18px;
-}
-
-.svc-ov-more {
-    margin: 12px 0 0;
 }
 
 /* The note under a service's head, when how it stands wants a word: its icon, why, the lines it
@@ -3281,12 +3308,12 @@ main > section:has(> #page > #detail.fm) {
     overflow-wrap: anywhere;
 }
 
-/* A button for each port it does listen on, under what the note says */
-.svc-note-ports {
+/* A port it has open, a line each, with its button */
+.svc-note-port {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
+    gap: 10px;
+    align-items: center;
+    margin-top: 10px;
 }
 
 .svc-note > button {
@@ -3650,12 +3677,61 @@ button:has(.spin) {
     white-space: nowrap;
 }
 
+/* A button whose word changes while it works (Save, Saving…) is as wide as its longest word from
+   the start, so nothing beside it moves: data-words has all of them, a space between, a word of
+   several parts with no-break spaces, laid out unseen above the one shown. In a button with an
+   icon the word alone has it, in a span. A word at work has room for its ring. Contained, they
+   have no baseline: what stands in a row with the button lines up with the word shown */
+[data-words]::before {
+    content: attr(data-words);
+    contain: layout;
+    display: block;
+    width: min-content;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: normal;
+}
+
+[data-words*="…"]::before {
+    padding-left: 1.25em;
+}
+
+/* A button laid out as a row has them over the word shown, which is in the middle then */
+.sf-acts > button[data-words],
+.sf-foot > button[data-words],
+.page-head-acts > button[data-words] {
+    flex-direction: column;
+    gap: 0;
+}
+
+/* An opened row's has a ring before its word: a plain button, both on one line */
+.item-acts > button[data-words] {
+    display: inline-block;
+}
+
+span[data-words] {
+    display: inline-block;
+}
+
+span[data-words*="…"]::before {
+    padding-left: 0;
+}
+
+/* Beside such a word the ring stands in the icon's place, as big as the icon */
+button > .spin:has(+ [data-words]) {
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    margin: 0;
+}
+
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
 
 /* What stands where a list or a page will be until it is read: that it is on its way, or why it
-   could not be, and Try again (unread_note). A long word in a refusal breaks inside it */
+   could not be, and Retry (unread_note). A long word in a refusal breaks inside it */
 .unread-note {
     display: flex;
     flex-wrap: wrap;
@@ -3664,6 +3740,11 @@ button:has(.spin) {
     min-width: 0;
     padding: 14px;
     overflow-wrap: anywhere;
+}
+
+/* At the line's end, in one place however long the refusal is */
+.unread-note > button {
+    margin-left: auto;
 }
 
 /* On a page with no card around it: one of its own */
@@ -3808,16 +3889,6 @@ article.service-logs {
     grid-row: -2;
 }
 
-/* A program's Files: the line over them takes the row the pane would, and the pane the last */
-.svc-files-lead {
-    margin: 16px var(--page-x) 0;
-    font-size: 14px;
-}
-
-#page > .svc-files-lead ~ #detail {
-    grid-row: -2;
-}
-
 .service-logs > .lines-card {
     display: flex;
     flex: 1 1 0;
@@ -3849,6 +3920,10 @@ article.service-logs {
 
 .lines-live.on {
     color: var(--run);
+}
+
+.lines-live > span[data-words] {
+    text-align: left;
 }
 
 .lines-count {
@@ -3954,10 +4029,27 @@ article.service-logs {
 }
 
 .lines-foot {
+    display: flex;
+    gap: 16px;
     margin: 0;
-    padding: 10px 16px;
+    padding: 10px 16px 10px 13px;
     border-top: 1px solid var(--line);
     font-size: 13px;
+}
+
+/* What the edges and the pink mean: each word wears its own */
+.lines-foot > .line-error,
+.lines-foot > .line-warn {
+    padding-left: 8px;
+    border-left: 3px solid var(--bad);
+}
+
+.lines-foot > .line-warn {
+    border-left-color: var(--busy);
+}
+
+.lines-foot > .stderr {
+    color: var(--stderr);
 }
 
 /* The lines kept, when not all of them: the surroundings of a line, its labels; a chip each,
@@ -4331,6 +4423,7 @@ pre.line-body.stderr {
     min-width: 0;
     overflow-wrap: anywhere;
     font-size: 13.5px;
+    white-space: pre-line;
 }
 
 @media (max-width: 600px) {
@@ -4674,7 +4767,6 @@ pre.line-body.stderr {
 
 /* In the form's last step they are said as the other answers are, under the step's name */
 .cr-text > .tk-lines {
-    margin-top: 4px;
     color: var(--muted);
 }
 
@@ -4682,12 +4774,14 @@ pre.line-body.stderr {
     color: var(--fg);
 }
 
-/* The sign of several lines stands beside the first */
-.sum-line:has(> .tk-lines) {
+/* The sign of several lines, and their name, stand beside the first */
+.sum-line:has(> .tk-lines),
+.sum-line:has(.value-line + .value-line) {
     align-items: flex-start;
 }
 
-.sum-line:has(> .tk-lines) > svg {
+.sum-line:has(> .tk-lines) > svg,
+.sum-line:has(.value-line + .value-line) > svg {
     margin-top: 3px;
 }
 
@@ -4696,7 +4790,7 @@ pre.line-body.stderr {
     flex-wrap: wrap;
 }
 
-.tk-rights > summary > .muted:last-child {
+details.tk-rights > summary > b:last-child {
     margin-left: 0;
 }
 
@@ -4819,7 +4913,7 @@ fieldset.svc-set-cards {
 /* Its machines, a tick each, as many side by side as there is room for */
 .tk-machines {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(15.5rem, 50% - 7px), 1fr));
     gap: 6px 14px;
 }
 
@@ -6504,6 +6598,7 @@ main > section:has(.sf-side) {
     overflow-y: auto;
 }
 
+/* As tall with a value of two lines as of one: a long name moves no button under the summary */
 .sum-head,
 .sum-line {
     display: flex;
@@ -6511,9 +6606,10 @@ main > section:has(.sf-side) {
     align-items: center;
     min-height: 50px;
     margin: 0;
-    padding: 10px 14px;
+    padding: 5px 14px;
     border-top: 1px solid var(--line);
     font-size: 14px;
+    line-height: 1.35;
     overflow-wrap: anywhere;
 }
 
@@ -6522,6 +6618,11 @@ main > section:has(.sf-side) {
     flex: none;
     width: 68px;
     color: var(--muted);
+}
+
+/* One of several values, a line each: machines, addresses, apps; in a cell, in a form's summary */
+.value-line {
+    display: block;
 }
 
 .sf-sum-list > :first-child {
@@ -6721,7 +6822,7 @@ main > section:has(.sf-side) {
     white-space: normal;
 }
 
-/* With no machine at all, Add a machine is the step's one tile, across it */
+/* With no machine at all, Add machine is the step's one tile, across it */
 .machine-card.mc-add.alone {
     grid-column: 1 / -1;
     min-height: 180px;
@@ -7016,13 +7117,29 @@ main > section:has(.sf-side) {
 }
 
 .cr-text {
+    display: flex;
     flex: 1;
+    flex-wrap: wrap;
+    gap: 2px 12px;
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.cr-text .muted::before {
-    content: ' · ';
+/* The sign of several values and its button stand beside the first */
+.check-row:has(.tk-lines),
+.check-row:has(.value-line + .value-line) {
+    align-items: flex-start;
+}
+
+/* Its name at the left, its value beside it, under it where there is no room */
+.cr-text > :first-child {
+    flex: none;
+    width: 7rem;
+}
+
+.cr-text > :last-child {
+    flex: 1 1 10rem;
+    min-width: 0;
 }
 
 .check-row .link {
@@ -7542,6 +7659,15 @@ main > section:has(.sf-side) {
     }
 }
 
+/* What a clone leaves behind, a line each */
+.svc-not-copied {
+    margin-bottom: 16px;
+}
+
+.svc-not-copied > * {
+    display: block;
+}
+
 /* A machine's Settings: a card left aside while another is open steps back; the open one is
    marked while it differs from what is saved, and its Save writes it at once. While a new service
    is made its cards are a column */
@@ -7677,10 +7803,6 @@ main > section:has(.sf-side) {
     display: inline-flex;
     gap: 6px;
     align-items: center;
-}
-
-.form .rf-cards .rf-says {
-    margin: -4px 16px 0;
 }
 
 .rf-cards .rf-field,
@@ -9411,14 +9533,10 @@ input[type=checkbox]:disabled:checked::before {
     margin-top: 12px;
 }
 
-.term-lead {
-    margin: 0 0 12px;
-}
-
 /* A folder's path or a name longer than a phone is wide breaks where it must: past the edge it
    would take the terminal along */
-.term-lead,
-.term-band > b {
+.term-band > b,
+.term-band > code {
     min-width: 0;
     overflow-wrap: anywhere;
 }
@@ -9832,7 +9950,8 @@ article.logline > p {
     padding-bottom: 8px;
 }
 
-.ll-head > .seg {
+.ll-head > .ll-open {
+    margin-right: 8px;
     margin-left: auto;
 }
 
@@ -9949,14 +10068,6 @@ article.logline .card-body > p {
 
 /* What Logline's lines take: a bar a day up to today, red for the days a delete would take; the
    bars share the card's width, however many days there are */
-.ld-total {
-    flex-wrap: wrap;
-}
-
-.ld-total b {
-    font-size: 1.25rem;
-}
-
 .ld-chart {
     display: flex;
     align-items: flex-end;
@@ -10140,6 +10251,11 @@ article.ov-pane {
 
 .lt p {
     margin: 0;
+}
+
+/* What a load test that runs has done so far, over its lines: three numbers in a row */
+.svc-status > .lt-live {
+    grid-template-columns: repeat(3, minmax(0, 12rem));
 }
 
 .lt-head {
@@ -10667,8 +10783,28 @@ article.ov-pane {
     font-variant-numeric: tabular-nums;
 }
 
+.ov-uptime-tip li > span + span {
+    margin-left: 10px;
+}
+
 .ov-uptime-tip p.muted {
     font-size: .75rem;
+}
+
+/* A machine's name stays on one line, cut with the whole of it in its title and in the crumbs,
+   and where the charts leave it no room its state goes under it: a long name moves no tab */
+@container item-card (min-width: 52rem) {
+    .item-top:has(> .item-uptime) .item-name h1 {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@container item-card (min-width: 52rem) and (max-width: 90rem) {
+    .item-top:has(> .item-uptime) .item-name h1 {
+        width: 100%;
+    }
 }
 
 /* A head too narrow for it beside the charts: a row of its own under them, the dots spread
@@ -10773,6 +10909,31 @@ p.ov-block {
 .card-body > .ov-block > .facts {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, max(14rem, (100% - 80px)/4)), 1fr));
     margin-top: 12px;
+}
+
+/* What matters less than a fact's value, each on a line under it */
+.ov-block > .facts dd > span {
+    display: block;
+}
+
+/* What opens a device to the apps, side by side under it */
+.ov-device-acts {
+    display: flex;
+    gap: 12px;
+}
+
+/* A fact a line: the names in a column, the values beside them */
+.card-body > .ov-block > .ov-lines {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 24px;
+}
+
+.ov-lines > div {
+    display: contents;
+}
+
+.ov-lines dd {
+    margin-top: 0;
 }
 
 /* A long block folded: its title and its count, which a press opens, its mark turned down */
@@ -11632,6 +11793,7 @@ button.st-pill.problem-where {
     margin: 0;
     color: var(--muted);
     font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre-line;
     overflow-wrap: anywhere;
 }
 
@@ -11665,17 +11827,6 @@ button.st-pill.problem-where {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
-}
-
-/* On a phone's card a cell's checks read on in the row's line, joined as its cells are */
-@media (max-width: 600px) {
-    .dt-ph-line > .health-check {
-        display: inline;
-    }
-
-    .dt-ph-line > .health-check + .health-check::before {
-        content: ' · ';
-    }
 }
 
 .health-check .warn {
@@ -11789,6 +11940,24 @@ button.st-pill.problem-where {
     color: var(--bad);
 }
 
+/* What else is known, a fact a line: its name, then its value */
+.ts-facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 12px;
+    margin: 4px 0 0;
+    font-size: 13px;
+}
+
+.ts-facts dt {
+    color: var(--muted);
+}
+
+.ts-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
 /* On a phone a call is said on one line: since when it was asked again is on its page */
 @media (max-width: 600px) {
     .ts-call-since {
@@ -11877,6 +12046,16 @@ button.st-pill.problem-where {
 .sf-delete input:focus {
     border-color: var(--accent);
     outline: 0;
+}
+
+/* As wide whatever the machines are called: the button beside it keeps its place */
+.shared-folders .sf-pick select {
+    width: 16rem;
+}
+
+/* The machines a shared folder is mounted on, one under another */
+.sf-mounted-on {
+    display: block;
 }
 
 /* A shared folder's name typed again before it is deleted */
@@ -12147,6 +12326,15 @@ button.st-pill.problem-where {
         grid-area: given;
     }
 
+    /* Beside the size the apps are on one line, a comma between */
+    .databases .db-table .db-c-given .value-line {
+        display: inline;
+    }
+
+    .databases .db-table .db-c-given .value-line + .value-line::before {
+        content: ', ';
+    }
+
     .databases .db-narrow {
         display: inline;
     }
@@ -12349,16 +12537,6 @@ button.st-pill.problem-where {
 
 .databases .db-reach-rows dd.dim {
     color: var(--muted);
-}
-
-.databases .db-reach-rows .db-lock {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-    font-size: .85rem;
 }
 
 /* Coming up: its steps, the one now turning */
@@ -12569,18 +12747,18 @@ button.st-pill.problem-where {
 }
 
 /* The apps of a row wrap in their cell, each a link to its service */
-.databases .db-apps {
+.db-apps {
     white-space: normal;
 }
 
 /* Each name a link that wraps when it is long, its comma inside it, so a line never starts with
    one: a button is a box of its own, and a line may break on either side of it */
-.databases .db-apps button.link {
+.db-apps button.link {
     margin-right: .35em;
     overflow-wrap: anywhere;
 }
 
-.databases .db-comma {
+.db-comma {
     color: var(--muted);
 }
 
@@ -13173,11 +13351,10 @@ button.st-pill.problem-where {
     margin-right: .35rem;
 }
 
-/* How it stands and the machine it is on, which goes under it where the two do not fit a line */
+/* How it stands, and under it the machine it is on, however short: every card is as tall */
 .apps-pane .app-stands {
     display: flex;
-    flex-wrap: wrap;
-    column-gap: .7rem;
+    flex-direction: column;
 }
 
 .apps-pane .app-on {
@@ -13223,8 +13400,7 @@ a.app-tailnet:hover {
 }
 
 /* Over http while the tailnet gives no certificate: why is in its title, and in the note on top */
-.app-tailnet.http,
-.app-http-why {
+.app-tailnet.http {
     color: var(--busy-text);
 }
 
@@ -13290,12 +13466,19 @@ a.app-tailnet:hover {
     gap: .35rem;
 }
 
+/* An address a row, its Copy at the row's end: where it stands is not for the address to say */
 .apps-pane .app-page-link {
-    display: inline-flex;
+    display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: .2rem .5rem;
-    min-width: 0;
+    width: 100%;
+    max-width: 36rem;
+}
+
+/* The names before the addresses, as wide as each other */
+.apps-pane .app-page-link > .muted {
+    width: 4.5rem;
 }
 
 .apps-pane .app-page-link a {
@@ -13303,6 +13486,7 @@ a.app-tailnet:hover {
 }
 
 .apps-pane .app-page-link button {
+    margin-left: auto;
     padding: .1rem .55rem;
 }
 

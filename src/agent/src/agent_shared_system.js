@@ -320,7 +320,7 @@ function download_to(url, file, redirects_left)
             res.on('error', reject);
         });
         request.on('timeout', function () {
-            request.destroy(new Error(`${url}: no answer in ${DOWNLOAD_TIMEOUT_MS/1000} s`));
+            request.destroy(new Error(`${url}: timeout after ${DOWNLOAD_TIMEOUT_MS/1000}s`));
         });
         request.on('error', reject);
     });

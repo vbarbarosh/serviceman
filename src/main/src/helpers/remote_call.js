@@ -11,7 +11,7 @@ function remote_call(app, remote, method, params, timeout_ms)
 {
     const state = remote.state;
     if (state.phase !== 'online') {
-        return Promise.reject(new Error(`remote ${remote.name} is ${state.phase} — its agent is not dialled in`));
+        return Promise.reject(new Error(`${remote.name} is offline`));
     }
     const id = ++state.next_call_id;
     const wait_ms = (timeout_ms === undefined) ? DEFAULT_TIMEOUT_MS : timeout_ms;

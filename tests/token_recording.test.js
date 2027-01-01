@@ -26,7 +26,7 @@ test('a recording opens at the first thing it shows, plays on into its next part
     const frames = frames_of();
     const serviceman = serviceman_of(t, {index: INDEX, casts: CASTS});
     const {vm} = await recording_live(t, USE);
-    assert.deepStrictEqual([vm.is_reading, vm.none_said], [true, 'reading the recording…']);
+    assert.deepStrictEqual([vm.is_reading, vm.none_said], [true, 'Loading…']);
     await until(() => (vm.part !== null));
     assert.deepStrictEqual([vm.moment, vm.count, vm.time_said, vm.playing, vm.line_now], [1000, 1, '0:01 / 0:06', false, null]);
     assert.deepStrictEqual([vm.part.cols, vm.part.rows], [80, 24]);
@@ -84,7 +84,7 @@ test('a line entered is a way to its moment: from its list, or as the page of th
 
     const old = await recording_live(t, Object.assign({}, LINE, {id: gone.id}));
     await until(() => (old.vm.part !== null));
-    assert.deepStrictEqual([old.vm.moment, old.vm.bad, old.vm.note], [1000, false, 'The part of the recording this line is in is gone: the oldest go first.']);
+    assert.deepStrictEqual([old.vm.moment, old.vm.bad, old.vm.note], [1000, false, 'Deleted: 10 GB limit']);
 });
 
 test('a part that comes late is not shown once another moment was gone to', async function (t) {
@@ -135,13 +135,13 @@ test('a terminal still open plays what there is, and goes on with what came sinc
 test('where there is nothing to play it says why, and asks serviceman only when there may be', async function (t) {
     const none = {error: 'no recording of this use is kept', not_recorded: null};
     const cases = [
-        [{outcome: 'refused', recorded: null}, none, 'None: it was refused, and no terminal was opened.', 0],
-        [{recorded: null}, none, 'None: it was joined before terminals were recorded.', 0],
-        [{outcome: 'failed', recorded: null}, none, 'None: no terminal was opened.', 0],
-        [{outcome: 'open', recorded: null}, none, 'Nothing of it is recorded yet.', 0],
-        [{outcome: 'open'}, none, 'Nothing of it is recorded yet.', 1],
-        [{}, none, 'Kept no more: recordings take 10 GB at most, and the oldest go first.', 1],
-        [{}, Object.assign({}, none, {not_recorded: 'ENOSPC: no space left on device, write'}), 'Not recorded: ENOSPC: no space left on device, write. The terminal itself went on, and the lines entered in it are in the history.', 1],
+        [{outcome: 'refused', recorded: null}, none, 'None: access refused', 0],
+        [{recorded: null}, none, 'None: joined before recording began', 0],
+        [{outcome: 'failed', recorded: null}, none, 'None: no terminal opened', 0],
+        [{outcome: 'open', recorded: null}, none, 'No data', 0],
+        [{outcome: 'open'}, none, 'No data', 1],
+        [{}, none, 'Deleted: 10 GB limit', 1],
+        [{}, Object.assign({}, none, {not_recorded: 'ENOSPC: no space left on device, write'}), 'Not recorded: ENOSPC: no space left on device, write', 1],
     ];
     for (const [about, index, said, asks] of cases) {
         const serviceman = serviceman_of(t, {index, status: 404, casts: {}});
@@ -166,7 +166,7 @@ test('one that could not all be written plays what there is, and says why; what 
     serviceman_of(t, kept);
     const {vm} = await recording_live(t, USE);
     await until(() => (vm.is_reading === false));
-    assert.deepStrictEqual([vm.none_said, vm.bad, vm.may_ask], ['The recording could not be read: EACCES: permission denied, scandir', true, true]);
+    assert.deepStrictEqual([vm.none_said, vm.bad, vm.may_ask], ['Failed to load the recording: EACCES: permission denied, scandir', true, true]);
     Object.assign(kept, {index: Object.assign({}, INDEX, {not_recorded: 'ENOSPC'}), status: 200, casts: {[PARTS[0].part]: CASTS[PARTS[0].part]}});
     await vm.read();
     assert.deepStrictEqual([vm.bad, vm.not_recorded, vm.time_said], [false, 'ENOSPC', '0:01 / 0:06']);
@@ -175,7 +175,7 @@ test('one that could not all be written plays what there is, and says why; what 
     vm.play();
     vm.seek(6000);
     await until(() => vm.bad);
-    assert.deepStrictEqual([vm.note, vm.playing], ['This part of it could not be read: no such part of this recording, or no longer: the oldest go first', false]);
+    assert.deepStrictEqual([vm.note, vm.playing], ['Failed to load: no such part of this recording, or no longer: the oldest go first', false]);
     vm.seek(3000);
     assert.deepStrictEqual([vm.bad, vm.note, vm.part.part], [false, '', PARTS[0].part]);
 });

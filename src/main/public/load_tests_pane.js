@@ -9,6 +9,7 @@ import load_test_page from './load_test_page.js';
 import name_cell from './name_cell.js';
 import page_head from './page_head.js';
 import page_under from './page_under.js';
+import plural from './plural.js';
 import remote_title_of from './remote_title_of.js';
 import state_pill from './state_pill.js';
 import under_page from './under_page.js';
@@ -27,10 +28,13 @@ const load_tests_pane = {
     <data-table :columns="test_columns" :rows="tests" row_key="name" :row_class="test_class" :under="[]" :note="note" :note_bad="bad" framed :foot="test_foot" :empty_icon="TESTS_ICON" empty_title="No load tests">
         <template #empty_act><button type="button" class="primary" @click="click_new_test"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New test</button></template>
         <template #cell="{row, column}">
-            <name-cell v-if="(column.key === 'name')" :icon="TESTS_ICON" :name="row.name" :line="((last_of(row.name) === null) ? 'never run' : last_said(last_of(row.name)))" :tone="(test_bad(row) ? 'bad' : '')"/>
+            <name-cell v-if="(column.key === 'name')" :icon="TESTS_ICON" :name="row.name" :line="((last_of(row.name) === null) ? '' : last_said(last_of(row.name)))" :tone="(test_bad(row) ? 'bad' : '')"/>
             <button v-else-if="(column.key === 'service')" type="button" class="link" @click="$emit('select', row.service)">{{ row.service }}</button>
             <button v-else-if="(column.key === 'remote')" type="button" class="link" @click="$emit('remote', row.remote)">{{ remote_title_of(state.remotes, row.remote) }}</button>
             <template v-else-if="(column.key === 'load')">{{ load_text(row) }}</template>
+            <span v-else-if="(['p95', 'rps'].includes(column.key) && (result_of(row) === null))" class="muted">—</span>
+            <span v-else-if="(column.key === 'p95')" :class="{bad: (result_of(row).p95_passed === false)}">{{ answer_ms_said(result_of(row).p95_ms) }}</span>
+            <template v-else-if="(column.key === 'rps')">{{ Math.round(result_of(row).rps).toLocaleString() }}</template>
             <state-pill v-else-if="(column.key === 'last')" :tone="((last_of(row.name) === null) ? 'idle' : load_run_said(last_of(row.name)).tone)" :text="((last_of(row.name) === null) ? 'never run' : load_run_said(last_of(row.name)).text)"/>
         </template>
         <!-- What it asks in full, on its page: the address, when it passes, how it was reached -->
@@ -70,14 +74,16 @@ const load_tests_pane = {
         return {busy: false, note: '', bad: false, TESTS_ICON: CATEGORIES.find(v => v.key === 'load-tests').icon};
     },
     computed: {
-        // The test over its last result, its target, where it runs from, its load, how its last
-        // run went; on a phone the target and the machine share a line
+        // The test over when it last ran, its target, where it runs from, its load, what its last
+        // run measured and how it went; on a phone the target and the machine share a line
         test_columns: function () {
             return [
                 {key: 'name', label: 'Test'},
                 {key: 'service', label: 'Target', fold: 3},
                 {key: 'remote', label: 'Machine', fold: 1},
                 {key: 'load', label: 'Load', fold: 2, phone: 'hide'},
+                {key: 'p95', label: 'p95', fold: 5, align: 'right', phone: 'hide', hide: v => (this.result_of(v) === null)},
+                {key: 'rps', label: 'Req/s', fold: 4, align: 'right', phone: 'hide', hide: v => (this.result_of(v) === null)},
                 {key: 'last', label: 'Status', phone: 'state'},
             ];
         },
@@ -85,7 +91,7 @@ const load_tests_pane = {
         test_foot: function () {
             const running = this.tests.filter(v => this.going_of(v.name) !== null).length;
             const failed = this.tests.filter(v => this.test_bad(v)).length;
-            const out = [{text: `${this.tests.length} ${(this.tests.length === 1) ? 'test' : 'tests'}`, tone: ''}];
+            const out = [{text: plural(this.tests.length, '# test', '# tests'), tone: ''}];
             if (running > 0) {
                 out.push({text: `${running} running`, tone: ''});
             }
@@ -102,6 +108,7 @@ const load_tests_pane = {
         },
     },
     methods: {
+        answer_ms_said,
         load_run_said,
         remote_title_of,
         last_of: function (name) {
@@ -137,13 +144,14 @@ const load_tests_pane = {
         test_class: function (test) {
             return this.test_bad(test) ? 'dt-bad' : [];
         },
-        // The line under a test's name: how far its run is, or what the last one measured
+        // The line under a test's name: how far its run is, or when the last one was
         last_said: function (run) {
-            if (run.ended_at === null) {
-                return load_run_live_said(run, this.state.now);
-            }
-            const ago = format_ms_ago(this.state.now - run.started_at);
-            return (run.result === null) ? ago : `p95 ${answer_ms_said(run.result.p95_ms)} · ${Math.round(run.result.rps).toLocaleString()} req/s · ${ago}`;
+            return (run.ended_at === null) ? load_run_live_said(run, this.state.now) : format_ms_ago(this.state.now - run.started_at);
+        },
+        // What a test's last run measured, null while it runs, or when it measured nothing
+        result_of: function (test) {
+            const last = this.last_of(test.name);
+            return ((last === null) || (last.ended_at === null)) ? null : last.result;
         },
         click_new_test: function () {
             page_under.open(['new'], 'New load test');

@@ -79,7 +79,7 @@ test('a key over a link it may not travel on is refused before the machine is as
     const host = await serve(() => ({ok: true}), false);
     try {
         const opened = await fetch_json(`${host.base}/projects/open`, 'POST', {key: KEY});
-        assert.deepStrictEqual(opened, {status: 403, body: {code: 'key_not_safe', error: 'a key is taken only over https or from this machine'}});
+        assert.deepStrictEqual(opened, {status: 403, body: {code: 'key_not_safe', error: 'HTTPS required for a key'}});
         const created = await fetch_json(host.base, 'POST', Object.assign({}, VOLUME, {key: KEY}));
         assert.strictEqual(created.status, 403);
         assert.deepStrictEqual(host.asked, []);
@@ -105,10 +105,10 @@ test('the machine\'s refusals keep their status and what they carry; an unknown 
 });
 
 test('a machine that cannot be asked is a 502 that says why', async function () {
-    const host = await serve(() => Promise.reject(new Error('remote phone is offline — its agent is not dialled in')), true);
+    const host = await serve(() => Promise.reject(new Error('phone is offline')), true);
     try {
         const answer = await fetch_json(host.base, 'GET');
-        assert.deepStrictEqual(answer, {status: 502, body: {error: 'remote phone is offline — its agent is not dialled in'}});
+        assert.deepStrictEqual(answer, {status: 502, body: {error: 'phone is offline'}});
     }
     finally {
         host.close();

@@ -6,10 +6,10 @@ whether it had crashed, somebody had stopped it, or it only slept.
 
 ## Expected
 
-He opens `plants`: under what it is stands **When it ran**, a row a day, today last, and at the
+He opens `plants`: under what it is stands **Uptime**, a row a day, today last, and at the
 end of each how long it ran that day. He points at the green band: `10:02 – 10:24 · ran 22m ·
 slept: idle for 10m`, so nothing was wrong, and the orange tick before it says how long the start
-took that he waited for. He presses **Stop** and points again: `stopped by hand`. With serviceman
+took that he waited for. He presses **Stop** and points again: `stopped`. With serviceman
 restarted all of it is still there, and `grep service=plants` in serviceman's log shows the same
 lines.
 

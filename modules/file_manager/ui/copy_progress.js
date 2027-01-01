@@ -6,8 +6,8 @@ const BIG_BYTES = 8*1024*1024;
 
 // One copy as one panel, the same for every copy a page shows (uploads, a copy between
 // machines, a new version of an app): what it is and how far it is, the speed across it as a
-// file manager on the desktop draws it, the time and the files left, and the file under way. Once
-// it is over it is its head alone: what it came to, in one line.
+// file manager on the desktop draws it, the time left, the files and the size, and the file under
+// way. Once it is over it is its head alone: what it came to, in one line.
 //
 // Props
 //     copy = {
@@ -27,12 +27,15 @@ const BIG_BYTES = 8*1024*1024;
 //                     said and bad for why it waits, busy while said is work going on (a folder
 //                     being read); size null while not known; unit what done and size count when
 //                     it is not bytes: link, folder
-//         summary     the head's line, when the copy says it its own way; else made of the above
-//         counting    true while that line is what there is to copy being counted
+//         summary     the head's line, when the copy says it its own way; '' or none, and it is
+//                     made of the above
+//         notes       what that line says after that, a few words each; none by default
+//         counting    true while what there is to copy is being counted
 //         unit        what its files are: file by default, layer for an image coming down
 //         ratio       how far it is, 0 to 1, for a copy whose bytes are not all known; else null
 //         note        one more line under the head, '' for none; note_bad for an error's colour
-//         facts       [{name, said}], said beside the time and the files left; none by default
+//         facts       [{name, said}], said after the time left, the files and the size; none by
+//                     default
 //     }
 //
 // Slots
@@ -50,7 +53,7 @@ const copy_progress = {
     <p v-if="((copy.note !== undefined) && (copy.note !== ''))" class="fm-copy-note" :class="(copy.note_bad ? 'bad' : 'muted')" :title="copy.note">{{ copy.note }}</p>
     <template v-if="(copy.state === 'counting')">
         <div class="fm-graph"><span class="meter fm-copy-total fm-counting"><i/></span></div>
-        <div class="fm-facts"><span><b>Time left</b> …</span><span><b>Files left</b> {{ files_left }}</span></div>
+        <div class="fm-facts"><span v-for="fact of facts" :key="fact.name"><b>{{ fact.name }}</b> {{ fact.said }}</span></div>
     </template>
     <!-- The speed across the copy, as a file manager on the desktop draws it: how fast it went
          at each point of the way, the part done shaded, the speed now a dashed line -->
@@ -65,15 +68,11 @@ const copy_progress = {
             </svg>
             <span v-if="(graph.now_y !== null)" class="fm-graph-speed" :class="{under: label_under}" :style="{top: (graph.now_y + '%')}">Speed: {{ format_bytes(graph.speed) }}/s</span>
         </div>
-        <div class="fm-facts">
-            <span><b>Time left</b> {{ left }}</span>
-            <span v-if="(copy.files !== null)"><b>{{ (units[0] === 'file') ? 'Files' : 'Layers' }} left</b> {{ files_left }}</span>
-            <span v-for="fact of copy.facts" :key="fact.name"><b>{{ fact.name }}</b> {{ fact.said }}</span>
-        </div>
+        <div class="fm-facts"><span v-for="fact of facts" :key="fact.name"><b>{{ fact.name }}</b> {{ fact.said }}</span></div>
     </template>
     <!-- The file under way, with its own bar; between two files the last one stays, so the
          line never comes and goes and nothing under it jumps -->
-    <div v-if="(copy.state === 'counting')" class="fm-copy"><code class="muted">reading the folder</code><span class="fm-copy-state"></span></div>
+    <div v-if="(copy.state === 'counting')" class="fm-copy"><code class="muted">Loading…</code><span class="fm-copy-state"></span></div>
     <div v-else-if="((copy.now !== null) && (copy.now !== undefined))" class="fm-copy">
         <code :title="copy.now.label">{{ copy.now.label }}</code>
         <span class="fm-copy-state fm-copy-going">
@@ -118,43 +117,60 @@ const copy_progress = {
         summary_busy: function () {
             return (this.copy.state === 'counting') || (this.copy.counting === true);
         },
-        // "48% · 1417 of 2940 files · 1.4GB of 2.9GB"; the speed and the time left are under the
-        // graph. One file has no percent: its own line says it all. A copy stopped halfway says
-        // so, however it says the rest.
+        // How far it is and what did not go: "48% · 3 failed". The files and the size stand under
+        // the graph; with no graph, and once the copy is over, this line says them too.
         summary: function () {
             const copy = this.copy;
             if (this.is_said) {
                 return copy.over.summary;
             }
-            if ((copy.summary !== undefined) && (copy.summary !== null) && (copy.summary !== '')) {
-                return (copy.state === 'stopped') ? `${copy.summary} · stopped` : copy.summary;
-            }
             if (copy.state === 'counting') {
-                return `Counting… ${copy.files_done} ${plural(copy.files_done, ...this.units)} · ${format_bytes(copy.bytes_done)} so far`;
+                return 'Counting…';
+            }
+            if ((copy.summary !== undefined) && (copy.summary !== null) && (copy.summary !== '')) {
+                return copy.summary;
             }
             const said = [];
+            if (copy.state === 'stopped') {
+                said.push('Stopped');
+            }
             if (((copy.files !== null) && (copy.files > 1)) || ((copy.ratio !== undefined) && (copy.ratio !== null))) {
                 said.push(`${Math.floor(this.ratio*100)}%`);
             }
-            if (copy.files !== null) {
-                said.push(`${copy.files_done} of ${copy.files} ${plural(copy.files, ...this.units)}`);
-            }
-            if (copy.bytes !== null) {
-                said.push(`${format_bytes(copy.bytes_done)} of ${format_bytes(copy.bytes)}`);
-            }
-            else if (copy.bytes_done > 0) {
-                said.push(`${format_bytes(copy.bytes_done)} so far`);
+            if (this.is_over || (this.big === false)) {
+                if (copy.files !== null) {
+                    said.push(`${copy.files_done} of ${copy.files} ${plural(copy.files, ...this.units)}`);
+                }
+                if (this.size_said !== '') {
+                    said.push(this.size_said);
+                }
             }
             if (copy.failed > 0) {
                 said.push(`${copy.failed} failed`);
             }
-            if (copy.state === 'done') {
-                said.push('done');
+            return said.concat(Array.isArray(copy.notes) ? copy.notes : []).join(' · ');
+        },
+        size_said: function () {
+            const copy = this.copy;
+            if (copy.bytes !== null) {
+                return `${format_bytes(copy.bytes_done)} of ${format_bytes(copy.bytes)}`;
             }
-            if (copy.state === 'stopped') {
-                said.push('stopped');
+            return (copy.bytes_done > 0) ? format_bytes(copy.bytes_done) : '';
+        },
+        // Under the graph, a name and a value each. While it is counted, how much there is so far
+        facts: function () {
+            const copy = this.copy;
+            const facts = [{name: 'Time left', said: this.left}];
+            if (copy.state === 'counting') {
+                facts.push({name: 'Files', said: String(copy.files_done)});
             }
-            return said.join(' · ');
+            else if (copy.files !== null) {
+                facts.push({name: (this.units[0] === 'file') ? 'Files' : 'Layers', said: `${copy.files_done} of ${copy.files}`});
+            }
+            if (this.size_said !== '') {
+                facts.push({name: 'Size', said: this.size_said});
+            }
+            return facts.concat(Array.isArray(copy.facts) ? copy.facts : []);
         },
         left: function () {
             const copy = this.copy;
@@ -164,18 +180,7 @@ const copy_progress = {
             if ((copy.left_ms === null) || (copy.left_ms === undefined) || (['going', 'retrying', 'paused'].includes(copy.state) === false)) {
                 return '…';
             }
-            return (copy.left_ms < 1000) ? 'less than a second' : `about ${format_ms(copy.left_ms)}`;
-        },
-        files_left: function () {
-            const copy = this.copy;
-            if (copy.state === 'counting') {
-                return `${copy.files_done} (${format_bytes(copy.bytes_done)})`;
-            }
-            if (copy.files === null) {
-                return '…';
-            }
-            const left = copy.files - copy.files_done - copy.failed;
-            return (copy.bytes === null) ? String(left) : `${left} (${format_bytes(Math.max(0, copy.bytes - copy.bytes_done))})`;
+            return (copy.left_ms < 1000) ? '< 1s' : `~${format_ms(copy.left_ms)}`;
         },
         // A file the copy does not mark goes while the copy goes
         now_going: function () {

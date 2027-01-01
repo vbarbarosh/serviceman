@@ -2,7 +2,7 @@
 
 Pia has the photos of her holiday on her laptop, and her server keeps them all, a folder for every
 year, somewhere under `srv`. In **Files** on the laptop she ticks the folder and presses
-**Copy to…**. She does not know by heart how the folders of the server are called.
+**Copy…**. She does not know by heart how the folders of the server are called.
 
 ## Expected
 

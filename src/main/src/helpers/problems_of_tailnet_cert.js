@@ -19,18 +19,16 @@ function problems_of_tailnet_cert(app)
     }
     const off = (cert.off === true) || RE_HTTPS_OFF.test(cert.error);
     // In a few words, for the note beside each app's tailnet link
-    const why = off ? 'HTTPS is off for your tailnet' : 'tailscale gives no certificate';
+    const why = off ? 'HTTPS disabled for the tailnet' : 'No certificate from tailscale';
     return [{
         key: 'tailnet_cert',
         kind: 'tailnet',
         remote: null,
-        subject: `No https for the apps: ${why}`,
+        subject: 'Apps: no HTTPS',
         why,
-        cause: (cert.off === true) ? 'the tailnet gives no certificates: HTTPS is off in its DNS settings, and none is asked for' : `tailscale gives no certificate: ${cert.error}`,
-        fix: off
-            ? 'Turn HTTPS on for the tailnet: Tailscale\'s admin, the DNS page, HTTPS Certificates, Enable HTTPS (MagicDNS on first). serviceman looks again every 10 minutes, with no restart.'
-            : 'serviceman asks tailscale again every 10 minutes; its reason above says what keeps the certificate back.',
-        link: off ? {text: 'Turn HTTPS on in Tailscale', href: TAILSCALE_DNS_URL} : null,
+        cause: (cert.off === true) ? why : `tailscale: ${cert.error}`,
+        fix: off ? 'Tailscale admin: DNS, HTTPS Certificates' : 'Retried every 10 min',
+        link: off ? {text: 'Enable HTTPS', href: TAILSCALE_DNS_URL} : null,
         since: null,
     }];
 }

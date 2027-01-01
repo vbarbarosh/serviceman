@@ -5,13 +5,13 @@ const NEW = '+';
 // The wall something stands behind, picked from a list: none, each wall there is (its team
 // beside it), or a new one. The last option picks nothing: it asks for the Authwall page's form
 // (create), and the list stays on what it was. One list wherever a wall is picked: a
-// service's Sign-in, the settings of every app.
+// service's Auth, the settings of every app.
 const wall_select = {
     template: `
 <select class="wall-select" :value="modelValue" :disabled="disabled" :aria-label="label" @change="change_wall($event.target)">
     <option value="">{{ none }}</option>
-    <option v-for="item of shown" :key="item.name" :value="item.name">behind {{ item.name }}{{ ((item.team === '') ? '' : (' · ' + item.team)) }}</option>
-    <option :value="NEW">+ A wall for another team…</option>
+    <option v-for="item of shown" :key="item.name" :value="item.name">{{ item.name }}{{ ((item.team === '') ? '' : (', ' + item.team)) }}</option>
+    <option :value="NEW">+ Authwall…</option>
 </select>
 `,
     props: {
@@ -24,7 +24,7 @@ const wall_select = {
         // The service this is for: a wall is never put behind itself
         self: {type: String, default: ''},
         disabled: {type: Boolean, default: false},
-        label: {type: String, default: 'Sign-in'},
+        label: {type: String, default: 'Auth'},
     },
     emits: ['update:modelValue', 'create'],
     data: function () {

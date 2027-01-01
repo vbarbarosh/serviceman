@@ -7,7 +7,7 @@ where every box reads it.
 
 ## Expected
 
-On **Tokens** he opens the agent's token, and under **Terminals: Fenced** ticks **ai-box**. The page
+On **Tokens** he opens the agent's token, and under **Terminals**, at **Sandboxed**, ticks **ai-box**. The page
 asks the server: ready. Had ai-box not been built there, the page would say so, with the command that
 builds it. The bar says "1 change: ai-box added", and he presses **Save**.
 

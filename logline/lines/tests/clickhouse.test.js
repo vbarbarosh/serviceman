@@ -169,7 +169,7 @@ test('what breaks inside is said in Logline’s own log, never to the machine', 
     const running = await serve(t, {clickhouse: 'http://127.0.0.1:1', table: 'default.none', tokens_file: path.join(dir, 'tokens.json')});
     const answer = await call(running, 'POST', '/lines', 'whatever', []);
     assert.strictEqual(answer.status, 500);
-    assert.deepStrictEqual(answer.body, {error: 'Logline could not take that: its log says why'}, 'a fixed text: nothing of this host’s insides (SM-163)');
+    assert.deepStrictEqual(answer.body, {error: 'Request failed, see the log of Logline'}, 'a fixed text: nothing of this host’s insides (SM-163)');
 });
 
 async function serve(t, options)

@@ -3,7 +3,7 @@
 Hana keeps her blog on her VPS, `vps1`, as a docker service in a folder of its own:
 `compose.yaml` runs the image `demo/blog:1` on port 8080, and `data/posts.txt` holds her posts.
 She opens it once at `blog.localhost`. Then she sends the next version from her laptop as
-`blog.zip`, the way the page's **New version, a zip…** sends it: its `compose.yaml` runs
+`blog.zip`, the way the page's **Upload zip…** sends it: its `compose.yaml` runs
 `demo/blog:2`, and it holds a `data/` of its own, a draft she was trying there.
 
 ## Expected

@@ -48,9 +48,9 @@ test('the Tailscale page says what tailscale says, and keeps each call but not i
     for (const said of [true, false]) {
         app.config.apps.http_said = said;
         const refused = (await tailscale_view(app)).certificate.https_off;
-        assert.strictEqual(refused.why, 'HTTPS is off for your tailnet', `http_said ${said}`);
-        assert.match(refused.fix, /Enable HTTPS/);
-        assert.deepStrictEqual(refused.link, {text: 'Turn HTTPS on in Tailscale', href: 'https://login.tailscale.com/admin/dns'});
+        assert.strictEqual(refused.why, 'HTTPS disabled for the tailnet', `http_said ${said}`);
+        assert.deepStrictEqual([refused.fix, refused.link.text], ['Tailscale admin: DNS, HTTPS Certificates', 'Enable HTTPS']);
+        assert.deepStrictEqual(refused.link, {text: 'Enable HTTPS', href: 'https://login.tailscale.com/admin/dns'});
     }
     app.config.apps.http_said = true;
     app.tailnet_cert.error = null;

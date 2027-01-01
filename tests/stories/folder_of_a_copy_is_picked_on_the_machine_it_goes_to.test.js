@@ -32,28 +32,28 @@ describe('The folder of a copy is picked on the machine it goes to | stories', f
         file_put(path.join(there, 'photos', '2025', 'snow.jpg'), 'snow');
         file_put(path.join(there, 'programs', 'read me.txt'), 'read me');
 
-        // Copy to…: this machine's own folder first, then the server is picked
-        const field = await field_open(t, rig, {modelValue: here, base: '/api/v1/remotes/laptop/fs', none_says: 'the copy makes it'});
+        // Copy…: this machine's own folder first, then the server is picked
+        const field = await field_open(t, rig, {modelValue: here, base: '/api/v1/remotes/laptop/fs', none_says: 'new folder'});
         const {vm} = field;
         Object.assign(field.props, {base: '/api/v1/remotes/server/fs', where: 'Server'});
         await rig.until(() => vm.reading === false, 'the server lists its folder');
-        for (const name of [`Up to ${rig.dir}`, 'server', 'srv']) {
+        for (const name of ['..', 'server', 'srv']) {
             await vm.take(vm.rows.find(v => v.name === name));
             await rig.until(() => vm.reading === false, `the server lists ${name}`);
         }
-        assert.deepStrictEqual([vm.title, vm.rows.map(v => v.name)], [`Folders in ${there} on Server`, [`Up to ${path.dirname(there)}`, 'photos', 'programs']]);
+        assert.deepStrictEqual([vm.title, vm.rows.map(v => v.name)], [`Folders in ${there}`, ['..', 'photos', 'programs']]);
 
         // Written by heart, with a slip
         write(vm, `${there}/photoes`);
         await vm.$nextTick();
-        assert.deepStrictEqual([vm.says, vm.marked], ['No folder in it is called photoes: the copy makes it.', null]);
+        assert.deepStrictEqual([vm.says, vm.marked], ['New folder', null]);
 
         // Begun, and finished with Enter
         write(vm, `${there}/ph`);
         await vm.$nextTick();
         enter(vm);
         await rig.until(() => (vm.text === `${there}/photos/`) && (vm.reading === false), 'the server lists photos');
-        assert.deepStrictEqual(vm.rows.map(v => v.name), [`Up to ${there}`, '2025']);
+        assert.deepStrictEqual(vm.rows.map(v => v.name), ['..', '2025']);
 
         // Enter again is Copy's
         enter(vm);
@@ -73,7 +73,7 @@ function file_put(file, text)
     fs.writeFileSync(file, text);
 }
 
-// The field of Copy to… alive as the page runs it, asking this story's serviceman
+// The field of Copy… alive as the page runs it, asking this story's serviceman
 async function field_open(t, rig, props)
 {
     const folder_field = (await import(path.join(PUBLIC, 'folder_field.js'))).default;

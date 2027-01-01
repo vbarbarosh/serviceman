@@ -12,7 +12,7 @@ function rename_said(word, total, done, taken, stopped)
     const why = [];
     if (taken.length > 0) {
         const more = taken.length - 1;
-        why.push((more === 0) ? taken[0] : `${taken[0]}, and so ${(more === 1) ? 'is' : 'are'} ${more} more`);
+        why.push((more === 0) ? taken[0] : `${taken[0]}, and ${more} more`);
     }
     if (stopped !== '') {
         why.push(stopped);
@@ -21,8 +21,8 @@ function rename_said(word, total, done, taken, stopped)
         return why.join('; ');
     }
     const stay = total - done;
-    const counts = (done === 0) ? `none of ${total} ${word}` : `${done} of ${total} ${word}, ${stay} ${(stay === 1) ? 'stays' : 'stay'} here`;
-    return `${counts} — ${why.join('; ')}`;
+    const counts = (done === 0) ? `0 of ${total} ${word}` : `${done} of ${total} ${word}, ${stay} left`;
+    return `${counts}: ${why.join('; ')}`;
 }
 
 export default rename_said;

@@ -42,11 +42,11 @@ async function agent_apt_upgrade(state, options, say)
         state.apt_waiting = false;
         if (state.apt_waiting_cancelled === true) {
             state.apt_waiting_cancelled = false;
-            return {ok: false, cancelled: true, code: null, stdout: '', stderr: 'cancelled before it began'};
+            return {ok: false, cancelled: true, code: null, stdout: '', stderr: 'Cancelled'};
         }
     }
     if ((state.apt !== undefined) && (state.apt !== null)) {
-        return {ok: false, stderr: 'apt is already running on this machine'};
+        return {ok: false, stderr: 'apt is already running'};
     }
     // Both apt-gets are run through whatever this machine says apt-get is, and snap through what
     // it says snap is — `sudo -n apt-get` and `sudo -n /usr/bin/snap` where the agent is not
@@ -74,7 +74,7 @@ async function agent_apt_install(state, options, packages)
         await state.apt_refresh;
     }
     if ((state.apt !== undefined) && (state.apt !== null)) {
-        return {ok: false, code: null, error: 'apt is already running on this machine'};
+        return {ok: false, code: null, error: 'apt is already running'};
     }
     const apt = apt_command(options);
     // A fetch that fails for one source still leaves the rest fetched: the install is tried anyway
@@ -95,7 +95,7 @@ async function agent_apt_install(state, options, packages)
 function agent_apt_refresh(state, options)
 {
     if (((state.apt !== undefined) && (state.apt !== null)) || ((state.apt_refresh !== undefined) && (state.apt_refresh !== null))) {
-        return Promise.resolve({ok: false, skipped: true, code: null, stderr: 'apt is already running on this machine'});
+        return Promise.resolve({ok: false, skipped: true, code: null, stderr: 'apt is already running'});
     }
     const base = (options.apt_root_dir === undefined) ? '' : options.apt_root_dir;
     const promise = apt_run(state, `${apt_command(options)} -q update`, null, REFRESH_MAX_MS).then(function (ran) {
@@ -205,7 +205,7 @@ function agent_apt_cancel(state)
     }
     const child = state.apt;
     if ((child === undefined) || (child === null)) {
-        return waiting ? {stopped: true} : {stopped: false, reason: 'nothing is being installed on this machine'};
+        return waiting ? {stopped: true} : {stopped: false, reason: 'No installation in progress'};
     }
     state.apt_cancelled = true;
     kill(child.pid, 'SIGINT');

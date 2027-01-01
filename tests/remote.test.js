@@ -100,7 +100,7 @@ test('a call the agent does not know comes back as an error, and so does a call 
     try {
         await wait_until(() => remote.state.phase === 'online');
         await assert.rejects(remote_call(running.app, remote, 'fly'), /this agent knows nothing called "fly"/);
-        await assert.rejects(remote_call(running.app, running.app.remote_by_name.vps2, 'ping'), /remote vps2 is offline — its agent is not dialled in/);
+        await assert.rejects(remote_call(running.app, running.app.remote_by_name.vps2, 'ping'), /^Error: vps2 is offline$/);
     }
     finally {
         agent.kill('SIGKILL');
@@ -112,7 +112,7 @@ test('a token no remote holds is refused, and the agent says why', async functio
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}]);
     try {
         const wrong = await agent_output(running.control_port, 'wrong-token-wrong-token');
-        assert.match(wrong, /refused the link: 403 no remote in the config holds that token/);
+        assert.match(wrong, /refused the connection: 403 unknown token/);
         assert.strictEqual(running.app.remote_by_name.vps1.state.phase, 'offline');
         assert.strictEqual(running.app.log_lines.some(v => /\[remote_refused\] from=127\.0\.0\.1 reason=unknown_token/.test(v)), true);
     }
@@ -130,7 +130,7 @@ test('the token says which remote dialled in, and a second agent on the same tok
         assert.strictEqual(running.app.remote_by_name.vps1.state.phase, 'offline', 'the other remote was never touched');
 
         const twice = await agent_output(running.control_port, TOKEN2);
-        assert.match(twice, /refused the link: 409 an agent is already connected as remote vps2/);
+        assert.match(twice, /refused the connection: 409 vps2 is already connected/);
         assert.strictEqual(running.app.log_lines.some(v => /\[remote_refused\] remote=vps2 from=127\.0\.0\.1 reason=token_in_use/.test(v)), true);
         assert.strictEqual(second.state.phase, 'online', 'the agent that was there keeps the link');
     }
@@ -204,8 +204,8 @@ test('a remote that is left alone in the config keeps its link when the config i
         const applied = await app_apply_config(running.app, config);
 
         assert.deepStrictEqual(applied.notes, [
-            'remote vps3: new remote, waiting for its agent to dial in',
-            'remote vps2: removed from the config',
+            'machine vps3: new, not connected yet',
+            'machine vps2: removed',
         ]);
         assert.strictEqual(running.app.remote_by_name.vps1.state.socket, socket);
         assert.strictEqual(running.app.remote_by_name.vps1.state.phase, 'online');
@@ -257,14 +257,14 @@ test('remotes are made, reshaped and taken away from the control page', async fu
     try {
         const made = await control(running, 'POST', '/api/v1/remotes', {remote: {name: 'vps1', title: 'the first box', token: TOKEN}});
         assert.strictEqual(made.status, 200);
-        assert.deepStrictEqual(made.body.notes, ['remote vps1: new remote, waiting for its agent to dial in']);
+        assert.deepStrictEqual(made.body.notes, ['machine vps1: new, not connected yet']);
         assert.deepStrictEqual(config_file_read(running).remotes, [{name: 'vps1', title: 'the first box', token: TOKEN}]);
         assert.deepStrictEqual(Object.keys(config_file_read(running)), ['listen', 'control', 'remotes', 'services'], 'the machines come before what runs on them');
         assert.deepStrictEqual((await state_read(running)).remotes.map(v => [v.name, v.phase]), [['vps1', 'offline']]);
 
         const twice = await control(running, 'POST', '/api/v1/remotes', {remote: {name: 'vps1', token: TOKEN}});
         assert.strictEqual(twice.status, 400);
-        assert.strictEqual(twice.body.error, 'a remote named "vps1" already exists');
+        assert.strictEqual(twice.body.error, 'Machine "vps1" already exists');
 
         const weak = await control(running, 'POST', '/api/v1/remotes', {remote: {name: 'vps2', token: 'hunter2'}});
         assert.strictEqual(weak.status, 400);
@@ -280,7 +280,7 @@ test('remotes are made, reshaped and taken away from the control page', async fu
         assert.strictEqual(held.status, 409, 'it is there and in use, which is not a 404');
         // The refusal is about the machine, and names what is keeping it: a person pressing
         // Remove on a machine is not looking at services[1]
-        assert.strictEqual(held.body.error, 'vps1 is where far runs — say where it runs instead, then take the machine away');
+        assert.strictEqual(held.body.error, 'vps1 is in use by far');
         assert.deepStrictEqual(held.body.services, ['far'], 'named as well as said, so the page can offer to open them');
         assert.strictEqual(config_file_read(running).remotes.length, 1, 'the remote a service needs is kept');
 
@@ -395,7 +395,7 @@ test('a machine nobody wrote down adds itself with the join token, and claims on
                 impostor.stdout.on('data', v => text += v.toString('utf8'));
                 impostor.on('close', () => resolve(text));
             });
-            assert.match(said, /403 box-17 joined before and holds a token of its own: the join token joins a machine once/);
+            assert.match(said, /403 box-17 has already joined: use its own token/);
             assert.strictEqual(app.log_lines.some(v => /\[remote_refused\] remote=auto-box-17 machine=box-17 from=127\.0\.0\.1 reason=joined_before/.test(v)), true);
             assert.strictEqual(app.remote_by_name['auto-box-17'].state.phase, 'online', 'the real one is untouched');
         }
@@ -612,7 +612,7 @@ test('a stranger without the join token is still turned away', async function ()
     const running = await serviceman_start([{name: 'vps1', token: TOKEN}], {join: {token: JOIN_TOKEN, tags_allowed: ['gpu']}});
     try {
         const wrong = await agent_output(running.control_port, 'wrong-token-wrong-token');
-        assert.match(wrong, /refused the link: 403 no remote in the config holds that token/);
+        assert.match(wrong, /refused the connection: 403 unknown token/);
         assert.strictEqual(running.app.remotes.length, 1, 'nothing was added');
     }
     finally {
@@ -679,7 +679,7 @@ test('an agent from before machine shells is not asked for one, and its link sur
             note = (message.type === 'note') ? message.text : note;
         });
         await new Promise(v => client.on('close', v));
-        assert.match(note, /from before machine shells/);
+        assert.match(note, /Agent on ui1 is outdated/);
         assert.strictEqual(remote.state.phase, 'online', 'the answer is a note, never a dead link');
     }
     finally {
@@ -809,7 +809,7 @@ test('the updates of several machines are installed at once, the one serviceman 
         assert.strictEqual(began.status, 202);
         assert.deepStrictEqual(began.body.started, ['vps1', 'vps2']);
         assert.strictEqual(began.body.held, 'vps2');
-        assert.deepStrictEqual(began.body.skipped, [{name: 'vps3', reason: 'vps3 is not connected'}]);
+        assert.deepStrictEqual(began.body.skipped, [{name: 'vps3', reason: 'vps3 is offline'}]);
         await wait_until(() => vps1.state.apt.lines.some(v => /Unpacking demo-package-1 /.test(v)), 10000);
         assert.strictEqual(vps2.state.apt.phase, 'waiting');
 
@@ -913,7 +913,7 @@ test('a Cancel that comes before the machine was asked to install stops the run,
         assert.strictEqual(vps1.state.apt.phase, 'running');
         assert.deepStrictEqual((await control(running, 'POST', '/api/v1/remotes/vps1/packages/cancel', null)).body, {stopped: true});
         await wait_until(() => vps1.state.apt.phase !== 'running', 5000);
-        assert.deepStrictEqual([vps1.state.apt.phase, vps1.state.apt.error, vps1.state.apt.lines.length], ['cancelled', 'cancelled before it began', 0]);
+        assert.deepStrictEqual([vps1.state.apt.phase, vps1.state.apt.error, vps1.state.apt.lines.length], ['cancelled', 'Cancelled', 0]);
         assert.strictEqual(running.app.log_lines.some(v => v.includes('method=apt_upgrade')), false, 'the machine was never asked to install');
 
         // The next Install is its own: it runs, and a Cancel stops it on the machine
@@ -1116,7 +1116,7 @@ test('a root half from before the firewall says it is updating, not that the mac
         await wait_until(() => remote.state.phase === 'online');
         const answer = await control(running, 'GET', '/api/v1/remotes/ui1/firewall', null);
         assert.strictEqual(answer.status, 502);
-        assert.match(answer.body.error, /the root half on this machine is from before the firewall; it updates itself within half a minute/);
+        assert.match(answer.body.error, /^ui1: Root agent is outdated$/);
     }
     finally {
         agent.kill('SIGKILL');
@@ -1232,10 +1232,10 @@ test('a machine taken out of the config is told so when it dials in, and stops d
 
         assert.strictEqual(code, 0, 'it stopped instead of dialling again');
         const text = said.join('');
-        assert.match(text, /was taken out of the config on this host/);
+        assert.match(text, /refused the connection: 410 ui1 was removed from the config/);
         // It runs from the repo here, and nothing will delete a checkout
         assert.match(text, /agent_uninstall_refused/);
-        assert.match(text, /is not a bundled agent/);
+        assert.match(text, / is not a bundled agent/);
         assert.strictEqual(running.app.log_lines.some(v => /\[remote_refused\] remote=ui1 .*reason=removed/.test(v)), true);
     }
     finally {
@@ -1380,8 +1380,8 @@ test('the agent of a machine is fetched again on a press, and the file goes with
         // page shows rather than a silent nothing
         const asked = await control(running, 'POST', '/api/v1/remotes/ui1/agent-update', null);
         assert.strictEqual(asked.status, 502);
-        assert.match(asked.body.error, /is not a bundled agent — this one runs from the repo/);
-        assert.match(remote.state.update_refused, /is not a bundled agent/);
+        assert.match(asked.body.error, /^Not a bundled agent: runs from the repository$/);
+        assert.match(remote.state.update_refused, /^Not a bundled agent: /);
         assert.strictEqual(running.app.log_lines.some(v => /\[remote_update_asked\].*asked="by hand"/.test(v)), true);
 
         // And the page is told which agent this host serves, so it knows what behind means
@@ -1494,7 +1494,7 @@ test('a picture the size of a postage stamp is not a screen, and is not answered
 
         const answer = await control(running, 'POST', '/api/v1/remotes/ui1/screenshot', null);
         assert.strictEqual(answer.status, 502);
-        assert.match(answer.body.tried[0], /wrote a 1×1 picture, which is not this screen/);
+        assert.match(answer.body.tried[0], /: 1×1 picture, not this screen$/);
     }
     finally {
         agent.kill('SIGKILL');
@@ -1513,7 +1513,7 @@ test('a screenful of one flat colour is a screen that is off, and is not answere
 
         const answer = await control(running, 'POST', '/api/v1/remotes/ui1/screenshot', null);
         assert.strictEqual(answer.status, 502);
-        assert.match(answer.body.tried[0], /picture of one flat colour — the screen is off or locked/);
+        assert.match(answer.body.tried[0], /blank \d+×\d+ picture: screen off or locked$/);
     }
     finally {
         agent.kill('SIGKILL');
@@ -1530,7 +1530,7 @@ test('a machine that will not take a picture says what every way it tried answer
 
         const answer = await control(running, 'POST', '/api/v1/remotes/ui1/screenshot', null);
         assert.strictEqual(answer.status, 502);
-        assert.match(answer.body.error, /no way to take a picture of the screen on ui1/);
+        assert.match(answer.body.error, /^Screenshots not supported on ui1$/);
         assert.strictEqual(answer.body.tried.length, 1, 'a line of its own is tried alone');
         assert.match(answer.body.tried[0], /^the --screenshot line: /);
     }
@@ -1640,7 +1640,7 @@ test('a terminal kept on a machine outlives its page and its agent, and its tab 
         let screen = '';
         first.on('data', v => screen += v.toString('utf8'));
         const note = await new Promise(v => first.on('note', v));
-        assert.match(note, /the terminal work on ui1/);
+        assert.match(note, /Terminal work on ui1/);
         first.write('echo kept-$((40+2)); stty size\r');
         await wait_until(() => screen.includes('kept-42'), 8000);
         await wait_until(() => screen.includes('30 100'), 8000);
@@ -1775,14 +1775,14 @@ test('a terminal is made with the variables and the folder asked for', async fun
         assert.doesNotMatch(JSON.stringify(bad_value.body), /41/);
         const no_folder = await post({name: 'bad', cwd: path.join(dir, 'none')});
         assert.strictEqual(no_folder.status, 400);
-        assert.match(no_folder.body.error, /no folder .+\/none on this machine/);
+        assert.match(no_folder.body.error, /^ui1: No folder .+\/none$/);
         assert.deepStrictEqual((await terminals_list({url, remote: 'ui1', token: fetch_host.OWNER_TOKEN})).items.map(v => v.name), ['env']);
 
         // What an older agent says it can do: no word about env and cwd
         remote.state.resources.can = remote.state.resources.can.filter(v => v !== 'term_env');
         const old = await post({name: 'old', cwd: dir});
         assert.strictEqual(old.status, 400);
-        assert.match(old.body.error, /from before env and cwd/);
+        assert.match(old.body.error, /^Agent on ui1 is outdated$/);
         assert.deepStrictEqual(await post({name: 'old'}), {status: 200, body: {name: 'old', created: true}}, 'without them it is made as before');
     }
     finally {
@@ -1913,7 +1913,7 @@ test('a whole tree of a machine comes in one request through serviceman, each ha
         // An agent from before the typed tree is told to update, not asked
         remote.state.resources.can = remote.state.resources.can.filter(v => v !== 'fs_tree_typed');
         const old = await control_fetch(ask);
-        assert.deepStrictEqual([old.status, /from before a whole tree is listed by type/.test((await old.json()).error)], [400, true]);
+        assert.deepStrictEqual([old.status, /^Agent on \S+ is outdated$/.test((await old.json()).error)], [400, true]);
     }
     finally {
         agent.kill('SIGKILL');
@@ -2306,7 +2306,7 @@ test('a folder\'s copy is kept within the folder it makes by the machine copied 
         // says how that changes, once; a file alone goes to it as before
         vps2.state.resources.can = vps2.state.resources.can.filter(v => v !== 'fs_root');
         const old = await copied(path.join(dir, 'a-true', 'own'), path.join(dir, 'c'));
-        assert.deepStrictEqual([old.phase, old.said, old.wait_s, fs.existsSync(path.join(dir, 'c'))], ['error', 'the agent on vps2 is from before a folder\'s copy is kept within its folder — its page says how it updates', 0, false]);
+        assert.deepStrictEqual([old.phase, old.said, old.wait_s, fs.existsSync(path.join(dir, 'c'))], ['error', 'Agent on vps2 is outdated', 0, false]);
         const file = await copied(path.join(dir, 'a-true', 'proj', 'a.txt'), path.join(dir, 'c'));
         assert.deepStrictEqual([file.phase, fs.readFileSync(path.join(dir, 'c', 'a.txt'), 'utf8')], ['ok', 'a']);
     }
@@ -2379,7 +2379,7 @@ test('an agent\'s token with the files right is kept within its folder by the ma
         // Within its folder a name that is taken is refused as it is for the owner, and a
         // free one is where the file goes
         const taken = await as_token('POST', '/rename', JSON.stringify({from: 'a.txt', to: 'inner/new.txt'}));
-        assert.deepStrictEqual([taken.status, JSON.parse(taken.body)], [502, {error: 'remote ui1: new.txt is there already'}]);
+        assert.deepStrictEqual([taken.status, JSON.parse(taken.body)], [502, {error: 'ui1: new.txt already exists'}]);
         assert.strictEqual((await as_token('POST', '/rename', JSON.stringify({from: 'a.txt', to: 'inner/a.txt'}))).status, 200);
         assert.deepStrictEqual([fs.readFileSync(path.join(notes, 'inner', 'new.txt'), 'utf8'), fs.readFileSync(path.join(notes, 'inner', 'a.txt'), 'utf8')], ['new', 'mine']);
 
@@ -2522,12 +2522,12 @@ test('many files reach a machine as one tar through serviceman, with their times
         walked.write('        ', 148);
         walked.write(`${walked.subarray(0, 512).reduce((v, vv) => v + vv, 0).toString(8).padStart(6, '0')}\0 `, 148);
         const refused = await control_fetch(ask, {method: 'POST', body: walked});
-        assert.deepStrictEqual([refused.status, (await refused.json()).error], [400, '"../out" walks out of the folder the tar is sent to']);
+        assert.deepStrictEqual([refused.status, (await refused.json()).error], [400, 'Path outside the folder: "../out"']);
 
         // An agent from before the tar is not asked: the page sends the files apart
         remote.state.resources.can = remote.state.resources.can.filter(v => v !== 'tar_put');
         const old = await control_fetch(ask, {method: 'POST', body: tarred});
-        assert.deepStrictEqual([old.status, /from before files come in one tar/.test((await old.json()).error)], [501, true]);
+        assert.deepStrictEqual([old.status, /^Agent on \S+ is outdated$/.test((await old.json()).error)], [501, true]);
     }
     finally {
         agent.kill('SIGKILL');
@@ -2634,7 +2634,7 @@ test('a machine says the room left on the disk of a folder, made or not yet; an 
         // An agent from before the room is said is not asked: the page uploads unchecked
         remote.state.resources.can = remote.state.resources.can.filter(v => v !== 'fs_room');
         const old = await control_fetch(ask);
-        assert.deepStrictEqual([old.status, /from before a disk says its room/.test((await old.json()).error)], [501, true]);
+        assert.deepStrictEqual([old.status, /^Agent on \S+ is outdated$/.test((await old.json()).error)], [501, true]);
     }
     finally {
         agent.kill('SIGKILL');
@@ -2667,7 +2667,7 @@ test('a folder of a machine is read from its page, and a folder that is not ther
 
         const nowhere = await fs_list(running, 'nowhere', dir);
         assert.strictEqual(nowhere.status, 404);
-        assert.match(nowhere.body.error, /no remote named "nowhere"/);
+        assert.match(nowhere.body.error, /^No machine named "nowhere"$/);
 
         // One file comes back as itself, under its own name and type, sized and seekable —
         // the path is the address's own tail, not a query
@@ -2748,9 +2748,9 @@ test('a folder of a machine is read from its page, and a folder that is not ther
         // and the file there held the other's bytes. Nothing is moved into a folder either.
         fs.writeFileSync(path.join(dir, 'draft.txt'), 'the draft\n');
         const taken = await fs_do(running, 'ui1', 'rename', {from: path.join(dir, 'draft.txt'), to: path.join(dir, 'inner', 'hi.txt')});
-        assert.deepStrictEqual([taken.status, taken.body], [502, {error: 'remote ui1: hi.txt is there already'}]);
+        assert.deepStrictEqual([taken.status, taken.body], [502, {error: 'ui1: hi.txt already exists'}]);
         const into = await fs_do(running, 'ui1', 'rename', {from: path.join(dir, 'draft.txt'), to: path.join(dir, 'inner')});
-        assert.deepStrictEqual([into.status, into.body], [502, {error: 'remote ui1: inner is there already'}]);
+        assert.deepStrictEqual([into.status, into.body], [502, {error: 'ui1: inner already exists'}]);
         assert.deepStrictEqual([fs.readFileSync(path.join(dir, 'inner', 'hi.txt'), 'utf8'), fs.readFileSync(path.join(dir, 'draft.txt'), 'utf8')], ['hello\n', 'the draft\n']);
         fs.rmSync(path.join(dir, 'draft.txt'));
 
@@ -2854,7 +2854,7 @@ test('a file opened in a tab is granted its own folder under the machine\'s name
 
         // A refusal says where the file is opened from, and is in the log
         const refused = await fetch_host({port, host: name, path: key, token: null, headers: {cookie}});
-        assert.match(refused.body, /Open it from the File Manager/);
+        assert.match(refused.body, /<h1>Link expired<\/h1>\s*<p class="error">Open the file again from the File Manager<\/p>/);
         assert.ok(running.app.log_lines.some(v => v.includes('[control_token_refused]') && v.includes('reason=no_grant')));
     }
     finally {
@@ -2889,11 +2889,11 @@ test('a machine that is not connected is not sent a file, and neither is one nob
     try {
         const away = await file_copy(running, 'ui1', '~', 'hello.txt', 'hello\n');
         assert.strictEqual(away.status, 409);
-        assert.match(away.body.error, /ui1 is not connected/);
+        assert.match(away.body.error, /^ui1 is offline$/);
 
         const nowhere = await file_copy(running, 'nowhere', '~', 'hello.txt', 'hello\n');
         assert.strictEqual(nowhere.status, 404);
-        assert.match(nowhere.body.error, /no remote named "nowhere"/);
+        assert.match(nowhere.body.error, /^No machine named "nowhere"$/);
     }
     finally {
         await running.close();
@@ -2929,7 +2929,7 @@ test('what a machine is running, and what it is listening on, are read from its 
 
         const nowhere = await machine_read(running, 'nowhere', 'processes');
         assert.strictEqual(nowhere.status, 404);
-        assert.match(nowhere.body.error, /no remote named "nowhere"/);
+        assert.match(nowhere.body.error, /^No machine named "nowhere"$/);
     }
     finally {
         agent.kill('SIGKILL');
@@ -2942,11 +2942,11 @@ test('a machine that is not connected says nothing about its processes or its po
     try {
         const procs = await machine_read(running, 'ui1', 'processes');
         assert.strictEqual(procs.status, 409);
-        assert.match(procs.body.error, /ui1 is not connected/);
+        assert.match(procs.body.error, /^ui1 is offline$/);
 
         const ports = await machine_read(running, 'ui1', 'ports');
         assert.strictEqual(ports.status, 409);
-        assert.match(ports.body.error, /ui1 is not connected/);
+        assert.match(ports.body.error, /^ui1 is offline$/);
     }
     finally {
         await running.close();
@@ -3015,13 +3015,13 @@ test('a machine keeps its own numbers, the page reads them, and sees the last of
         remote.state.resources.can = remote.state.resources.can.filter(v => v !== 'metrics_live');
         const no_live = await machine_read(running, 'ui1', 'metrics?range=10m');
         assert.strictEqual(no_live.status, 400);
-        assert.match(no_live.body.error, /before the ten-minute chart/);
+        assert.match(no_live.body.error, /^Agent on ui1 is outdated$/);
 
         // An agent from before charts is told so, not asked
         remote.state.resources.can = remote.state.resources.can.filter(v => v !== 'metrics');
         const old = await machine_read(running, 'ui1', 'metrics?range=24h');
         assert.strictEqual(old.status, 400);
-        assert.match(old.body.error, /from before charts/);
+        assert.match(old.body.error, /^Agent on ui1 is outdated$/);
 
         // Away, the range read last is still there, marked as such; one never read is not
         agent.kill('SIGKILL');
@@ -3128,7 +3128,7 @@ test('a machine counts its uptime from servermon, the page reads it by day, and 
         remote.state.resources.can = can.filter(v => v !== 'uptime');
         const old = await machine_read(running, 'ui1', 'uptime');
         assert.strictEqual(old.status, 400);
-        assert.match(old.body.error, /from before uptime/);
+        assert.match(old.body.error, /^Agent on ui1 is outdated$/);
         remote.state.resources.can = can;
 
         // Away, the last answer is still there, marked as such
@@ -3286,7 +3286,7 @@ test('a machine door serves the names it was given and no others, and none at al
             ],
         }, __dirname);
         const applied = await app_apply_config(running.app, config);
-        assert.deepStrictEqual(applied.notes, ['remote ui1: the names its door answers changed']);
+        assert.deepStrictEqual(applied.notes, ['machine ui1: domains changed']);
         assert.strictEqual(running.app.remote_by_name.ui1.state.socket, socket);
         // The machine's table follows a moment later, sent over that same link
         let back = null;

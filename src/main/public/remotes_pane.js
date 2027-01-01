@@ -23,13 +23,13 @@ const remotes_pane = {
 <article id="detail" class="list">
     <page-head category="remotes" :count="remotes.length">
         <template #acts>
-            <button type="button" title="What apt has waiting on each machine, and Install" @click="$emit('updates')">Updates</button>
-            <button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New remote</button>
+            <button type="button" @click="$emit('updates')">Updates</button>
+            <button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Machine</button>
         </template>
     </page-head>
-    <data-table class="machines-table" :columns="columns" :rows="cards" row_key="name" :row_class="(row => ((row.tone === '') ? [] : ('dt-' + row.tone)))" :on_row="(row => $emit('select', row.name))" framed :total="remotes.length" :foot="foot" :empty_icon="REMOTES_ICON" empty_title="No machines yet" empty="A machine joins when its agent dials in: one line to run on it, and it shows up here with its memory, disk and services.">
+    <data-table class="machines-table" :columns="columns" :rows="cards" row_key="name" :row_class="(row => ((row.tone === '') ? [] : ('dt-' + row.tone)))" :on_row="(row => $emit('select', row.name))" framed :total="remotes.length" :foot="foot" :empty_icon="REMOTES_ICON" empty_title="No machines">
         <template #tools>
-            <input v-model.trim="filter" type="search" placeholder="Find a machine" aria-label="Find a machine by its name, hostname, tailnet name or tag" spellcheck="false">
+            <input v-model.trim="filter" type="search" placeholder="Filter" aria-label="Filter" spellcheck="false">
             <span class="dt-chips">
                 <button v-for="chip of chips" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" @click="show = chip.value">
                     <span v-if="(chip.phase !== null)" class="dot" :class="chip.phase"/>
@@ -38,20 +38,20 @@ const remotes_pane = {
                 </button>
             </span>
         </template>
-        <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New remote</button></template>
+        <template #empty_act><button type="button" class="primary" @click="$emit('create')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Machine</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="row.icon" :name="row.name" :line="row.line" :tone="row.tone"/>
             <span v-else-if="((column.key === 'system') && (row.system !== ''))">{{ row.system }}</span>
             <span v-else-if="(bar_of(row, column.key) !== null)" class="load" :title="bar_of(row, column.key).text">
                 <span class="dt-ph-label">{{ bar_of(row, column.key).label }}</span>
                 <span class="meter" :class="bar_of(row, column.key).level"><i :style="{width: (Math.max(2, bar_of(row, column.key).percent) + '%')}"/></span>
-                <button v-if="(column.key === 'disk')" type="button" class="link" title="Every disk of this machine, with its inodes" @click="$emit('disks', row.name)">{{ bar_of(row, column.key).percent }}%</button>
+                <button v-if="(column.key === 'disk')" type="button" class="link" title="Disks" @click="$emit('disks', row.name)">{{ bar_of(row, column.key).percent }}%</button>
                 <span v-else>{{ bar_of(row, column.key).percent }}%</span>
             </span>
             <span v-else-if="((column.key === 'cpu') || (column.key === 'memory') || (column.key === 'disk'))" class="muted dt-none">—</span>
             <!-- Its services open their own list, holding only what this machine carries -->
             <template v-else-if="(column.key === 'services')">
-                <button v-if="(row.services > 0)" type="button" class="link" title="Only the services on this machine" @click="$emit('services', row.name)">{{ row.services }}</button>
+                <button v-if="(row.services > 0)" type="button" class="link" @click="$emit('services', row.name)">{{ row.services }}</button>
                 <span v-else class="muted">0</span>
             </template>
             <state-pill v-else-if="(column.key === 'state')" :tone="row.pill_tone" :text="row.pill"/>
@@ -81,7 +81,7 @@ const remotes_pane = {
                 {value: 'all', label: 'All', phase: null, count: this.remotes.length},
                 {value: 'online', label: 'Online', phase: 'running', count: online},
                 {value: 'offline', label: 'Offline', phase: 'failed', count: offline},
-                {value: 'new', label: 'Not connected yet', phase: 'stopped', count: fresh},
+                {value: 'new', label: 'Not connected', phase: 'stopped', count: fresh},
                 {value: 'update', label: 'Update', phase: 'stopping', count: this.remotes.filter(v => this.update_waits(v)).length},
             ].filter(v => (v.value !== 'new') || (fresh > 0) || (this.show === 'new'));
         },
@@ -96,10 +96,10 @@ const remotes_pane = {
                 out.push({text: `${offline} offline`, tone: 'bad'});
             }
             if (fresh > 0) {
-                out.push({text: `${fresh} not connected yet`, tone: ''});
+                out.push({text: `${fresh} not connected`, tone: ''});
             }
             if (update > 0) {
-                out.push({text: `${update} update waiting`, tone: 'warn'});
+                out.push({text: `${update} outdated`, tone: 'warn'});
             }
             return out;
         },
@@ -154,17 +154,17 @@ const remotes_pane = {
                 troubles.push(remote.error);
             }
             if (online && (machine !== null) && (machine.docker === null) && services.some(v => v.type === 'docker')) {
-                troubles.push('No docker on this machine — its docker services cannot start');
+                troubles.push('No Docker');
             }
             if (online && (remote.update_refused !== null) && (remote.update_refused !== undefined)) {
-                troubles.push(`The agent refused an update: ${remote.update_refused}`);
+                troubles.push(`Update refused: ${remote.update_refused}`);
             }
             const unanswered = remote_unanswered_said(remote);
             if (unanswered !== '') {
                 troubles.push(unanswered);
             }
             const bars = machine_bars_of(remote);
-            const said = this.said_of(remote, troubles, unanswered, bars, services);
+            const said = this.said_of(remote, troubles, unanswered, bars);
             return Object.assign({
                 name: remote.name,
                 icon: machine_icons[remote.kind] || machine_icons.server,
@@ -174,26 +174,20 @@ const remotes_pane = {
                 system: (machine === null) ? '' : (machine.os || machine.platform || ''),
             }, said);
         },
-        // The line under its name and its pill: away, red, with what waits for it; something
-        // wrong, red; an agent behind, not answering or a disk nearly full, orange; else its title,
-        // and what waits for one only named so far
-        said_of: function (remote, troubles, unanswered, bars, services) {
-            // Online, offline or not connected yet, as drawn; how long its calls have waited when
+        // The line under its name and its pill: away, red, since when; something wrong, red; an
+        // agent behind, not answering or a disk nearly full, orange; else its title
+        said_of: function (remote, troubles, unanswered, bars) {
+            // Online, offline or not connected, as drawn; how long its calls have waited when
             // it does not answer
             const pill = ((unanswered === '') && (remote.phase === 'online')) ? 'online' : remote_state_text(remote);
             const pill_tone = {failed: 'bad', starting: 'busy', running: 'run'}[remote_dot(remote)] || 'idle';
             const title = ((remote.title === null) || (remote.title === undefined) || (remote.title === remote.name)) ? '' : remote.title;
+            if (machine_is_new(remote)) {
+                return {line: title, tone: '', pill, pill_tone};
+            }
             if (remote.phase !== 'online') {
-                const since = ((remote.left_at === null) || (remote.left_at === undefined)) ? 'not linked since serviceman started' : `not linked since ${clock_of(remote.left_at)}`;
-
-                // What serviceman keeps itself on it is served all the same
-                const waiting = services.filter(v => (v.remotes.length > 0));
-                const first = (waiting.length === 0) ? '' : (waiting[0].title || waiting[0].name);
-                const waits = (waiting.length === 0) ? '' : ((waiting.length === 1) ? `${first} waits for it` : `${first} and ${waiting.length - 1} more wait for it`);
-                if (machine_is_new(remote)) {
-                    return {line: waits || title, tone: '', pill, pill_tone};
-                }
-                return {line: [since, waits].filter(v => v !== '').join('; '), tone: 'bad', pill, pill_tone};
+                const since = ((remote.left_at === null) || (remote.left_at === undefined)) ? 'Offline' : `Offline since ${clock_of(remote.left_at)}`;
+                return {line: since, tone: 'bad', pill, pill_tone};
             }
             const hard = troubles.filter(v => v !== unanswered);
             if (hard.length > 0) {
@@ -203,11 +197,11 @@ const remotes_pane = {
                 return {line: unanswered, tone: 'warn', pill, pill_tone};
             }
             if (this.update_waits(remote)) {
-                return {line: `agent ${remote.agent_version || 'of an older build'}; a newer one waits`, tone: 'warn', pill: 'update waiting', pill_tone: 'busy'};
+                return {line: `agent ${remote.agent_version || 'outdated'}`, tone: 'warn', pill: 'Outdated', pill_tone: 'busy'};
             }
             const full = bars.filter(v => (v.level === 'full') && (v.key !== 'cpu')).map(v => v.label.toLowerCase());
             if (full.length > 0) {
-                return {line: `${full.join(' and ')} nearly full`, tone: 'warn', pill, pill_tone};
+                return {line: `${full.join(', ')} almost full`, tone: 'warn', pill, pill_tone};
             }
             return {line: title, tone: '', pill, pill_tone};
         },

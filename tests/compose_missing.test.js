@@ -31,14 +31,14 @@ test('an app on a machine whose Docker has no Compose says what to install, on i
     const service = {name: 'shop', type: 'docker', remote: 'vps1', cwd: folder, publish: {host: 'shop.localhost', port: 8080}};
     assert.strictEqual((await rig.call('POST', '/api/v1/services', {service})).status, 200);
 
-    const wanted = 'Docker on vps1 has no Compose, which shop is run with. On Ubuntu: apt-get install docker-compose-v2; where its Docker is from docker.com: docker-compose-plugin';
+    const wanted = 'No Docker Compose on vps1: apt-get install docker-compose-v2 (Ubuntu) or docker-compose-plugin (docker.com)';
     const visit = await rig.visit('shop.localhost', '/');
     assert.strictEqual(visit.status, 502);
     assert.ok(visit.body.includes(wanted), 'the visitor is told');
     assert.ok(visit.body.includes('unknown flag') === false, 'and not in docker\'s words');
     const status = (await rig.call('GET', '/api/v1/status')).body;
     const note = service_note_said(status.services[0], status.remotes[0], Date.now());
-    assert.strictEqual(note.text, wanted, 'its page says it');
+    assert.ok(note.texts.includes(wanted), 'its page says it');
     assert.deepStrictEqual(note.lines, []);
 
     // Fetch again meets it as well, before a first start

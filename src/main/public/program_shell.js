@@ -6,7 +6,7 @@ import unread_note from './unread_note.js';
 const RECONNECT_TRIES = 30;
 const RECONNECT_MS = 1000;
 
-const NO_ANSWER = 'the answer never came back';
+const NO_ANSWER = 'No response';
 
 // A program's shell: a terminal kept on its machine, named after the service and opened in its
 // folder. It is one of the machine's terminals, so its Shell tab lists it too, and leaving the
@@ -15,18 +15,15 @@ const program_shell = {
     template: `
 <terminal v-if="(url !== null)" id="detail" :key="url" class="term-card" :url="url" :theme="theme" :restart="false" @ended="closed">
     <template #head>
-        <div>
-            <p class="muted term-lead">Opened in <code>{{ place.folder }}</code> on {{ place.remote.name }}. It keeps running when this page closes; the machine's Shell lists it too.</p>
-            <div class="term-band"><b>{{ view.title || view.name }}</b> <span class="muted">kept on {{ place.remote.name }}</span></div>
-        </div>
+        <div class="term-band"><b>{{ view.title || view.name }}</b> <code class="muted">{{ place.folder }}</code></div>
     </template>
 </terminal>
 <article v-else id="detail" class="terminal term-card">
     <div class="term-band"><b>{{ view.title || view.name }}</b></div>
     <p v-if="(place.remote === null)" class="muted">{{ place.why }}</p>
-    <p v-else-if="(place.remote.phase !== 'online')" class="muted">{{ place.remote.name }} is not connected: its shell opens here when it is back.</p>
-    <p v-else-if="ended" class="muted">The shell ended. <button type="button" class="link" @click="open">Open again</button></p>
-    <unread-note v-else reading="opening…" :trouble="((error === null) ? '' : ('The shell could not be opened: ' + error))" @again="open"/>
+    <p v-else-if="(place.remote.phase !== 'online')" class="muted">Machine offline</p>
+    <p v-else-if="ended" class="muted">Shell exited <button type="button" class="link" @click="open">Reopen</button></p>
+    <unread-note v-else reading="Opening…" :trouble="((error === null) ? '' : ('Failed to open the shell: ' + error))" @again="open"/>
 </article>
 `,
     components: {terminal, 'unread-note': unread_note},
@@ -102,7 +99,7 @@ const program_shell = {
                 }
                 await new Promise(v => setTimeout(v, RECONNECT_MS));
             }
-            this.error = 'its machine does not answer';
+            this.error = 'No response';
         },
         terminals_read: async function () {
             try {

@@ -8,13 +8,13 @@ function remote_from_instance(app, service, instance)
         // Nothing is reserved yet — the first machine it may run on is the one to ask
         const remote = remote_candidates(app, service)[0];
         if (remote === undefined) {
-            throw new Error(`${service.name}: nothing in the config answers ${service.remotes.join(', ')}`);
+            throw new Error(`${service.name}: no machine for ${service.remotes.join(', ')}`);
         }
         return remote;
     }
     const remote = app.remote_by_name[instance.remote];
     if (remote === undefined) {
-        throw new Error(`${service.name}: no remote named ${instance.remote} is in the config`);
+        throw new Error(`${service.name}: no machine named ${instance.remote}`);
     }
     return remote;
 }

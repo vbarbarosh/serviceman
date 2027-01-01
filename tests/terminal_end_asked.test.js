@@ -4,7 +4,9 @@ const fs = require('fs');
 const node_module = require('node:module');
 const path = require('path');
 const test = require('node:test');
+const {createSSRApp} = require('vue');
 const {pathToFileURL} = require('node:url');
+const {renderToString} = require('vue/server-renderer');
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'src', 'main', 'public');
@@ -105,19 +107,23 @@ test('a question about a terminal goes with the terminal, and is not asked of th
     assert.strictEqual(shell.ask_shown, null);
 });
 
-test('the question names the first of what runs, and counts the others', async function () {
+test('the question names the terminal and the first of what runs in it, and counts the others', async function () {
     const {default: remote_shell} = await import(pathToFileURL(path.join(PUBLIC, 'remote_shell.js')));
-    const said = [
+    const said = [];
+    for (const asking of [
         {name: '1', running: []},
         {name: '1', running: ['vim notes.txt']},
         {name: '1', running: ['vim notes.txt', 'node count.js']},
         {name: 'work', running: ['a', 'b', 'c', 'd']},
-    ].map(v => component_drive(remote_shell.components['term-tabs'], {items: [], asking: v}));
-    assert.deepStrictEqual(said.map(v => [v.asked_words, v.asked_yes]), [
-        ['What runs in 1 · Shell, if anything does, ends with it.', 'End it'],
-        ['is running in 1 · Shell, and ends with it.', 'End both'],
-        ['and 1 more are running in 1 · Shell, and end with it.', 'End all'],
-        ['and 3 more are running in work, and end with it.', 'End all'],
+    ]) {
+        const html = await renderToString(createSSRApp(remote_shell.components['term-tabs'], {items: [], pick: null, machine: 'vps1', error: null, commands: [], asking, ending: ''}));
+        said.push(html.slice(html.indexOf('role="alert">') + 'role="alert">'.length).replace(/<!--.*?-->|<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+    }
+    assert.deepStrictEqual(said, [
+        'Close 1 · Shell? Close Cancel',
+        'Close 1 · Shell? Kills vim notes.txt Close Cancel',
+        'Close 1 · Shell? Kills vim notes.txt +1 Close Cancel',
+        'Close work? Kills a +3 Close Cancel',
     ]);
 });
 

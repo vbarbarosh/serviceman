@@ -14,7 +14,7 @@ puts them back as they were. The click it ends in opens no folder.
 
 A folder of more than 200 names has only the rows near the view on the page, and gaps as tall as
 the others (the table's `rows_widest`), so one of ten thousand opens, scrolls and is left as fast
-as one of ten. **Find in this folder** looks in all of its names; the browser's own find sees only
+as one of ten. **Filter** looks in all of its names; the browser's own find sees only
 the rows that are on the page.
 
 It has two halves and knows nothing of where the files are. The page half is a Vue
@@ -35,7 +35,7 @@ reached over the link that machine's agent dialled.
     server/file_manager_transfers_serve.js   the HTTP API of those copies
     server/file_manager_transfers_manifest.js   their kind and its commands
     ui/file_manager.js             the component
-    ui/copy_progress.js            one copy as a panel: the graph, speed, time and files left
+    ui/copy_progress.js            one copy as a panel: the graph, speed, time left, files and size
     ui/copy_sampler.js             the speed across a copy, sampled for that graph
     ui/upload_queue.js             the uploads, kept by the page so they outlive the component
     ui/rename_said.js              what the bar says of a rename or a move that did not all go
@@ -81,7 +81,7 @@ from before 1.14.0) answers `room` with 501, so the page uploads without checkin
 
 `POST <base>/rename` onto a name that is there is refused by the disk, where the rename is
 made: a 502 with `{"error": "<name> is there already"}` (a machine's disk says its name first,
-`remote laptop: report.txt is there already`), and both names stay as they were. Whatever is
+`laptop: report.txt is there already`), and both names stay as they were. Whatever is
 there counts: a file, a folder, full or empty, a link, leading somewhere or nowhere. Nothing is
 moved into a folder of that name either. A name carried onto itself is `{}`, with nothing done.
 
@@ -89,7 +89,7 @@ The page says so before it asks when the folder it shows holds the name: Rename 
 the reason under it. Its list may be old, and a move goes to a folder it does not show, so the
 disk has the last word: the question stays open with what was typed, and the note under it says
 the disk's words. Of several names moved, the ones taken there stay, ticked, and the rest go:
-`2 of 3 moved, 1 stays here — remote laptop: b.txt is there already`. To put one file in the
+`2 of 3 moved, 1 left: laptop: b.txt is there already`. To put one file in the
 place of another, delete that one first.
 
 An upload and a copy between disks are another matter: a file of the same name is written
@@ -163,7 +163,7 @@ object of one shape, its keys always in this order:
   machine's full path. Checking for an `error` key catches both.
 - **A whole list ends with `{"type": "end"}`.** One that stopped short ends with an error object
   with no path instead: a walk that broke half way, or one JSON of more than 50,000 names,
-  `{"type": "error", "error": "more than 50000 names: the list stops here"}`.
+  `{"type": "error", "error": "Over 50000 names, list cut"}`.
 - One JSON is a bare array, compact, with no indents.
 - Asked with `Accept: text/event-stream`, the same objects come as events, each the moment it is
   read, one plain `data:` line each, with no event names: `data: {"type": "file", …}`. Events
@@ -387,10 +387,10 @@ Cancel and a copy that stands still work as before.
   nothing for 30 s is cut as any copy is, and the rest of that copy goes through the server.
 - **Within one disk** nothing is opened: it reads and writes by itself.
 - **The copy says which way it goes:** `way` is `straight` or `serviceman`, through the server,
-  and `way_why` then says why in words: `laptop does not reach server at 100.64.0.20:7303: no
-  answer within 3 s`, `server's agent is older than straight copies: update it`. It is of the
+  and `way_why` then says why in words: `No route from laptop to server at 100.64.0.20:7303: no
+  answer within 3 s`, `Agent on server is outdated`. It is of the
   step on its way, or of the last one once the copy is over. The page says it as **Route**,
-  beside the time and the files left.
+  beside the time left, the files and the size.
 - **Which of the two stands,** when one does, is told as in any copy (`waits_for`): the disk
   that fetches says how far it is four times a second, whether anything moved or not, so one
   that waits for the other is told from one that stands itself.
@@ -455,11 +455,11 @@ same file system counts as taken. When all of it fits it goes, with no word of t
 When it does not, not a byte of it goes. Its copies wait with the phase `asks`, and those behind them
 in line go on. `short` says what a person needs to decide: `{copies, bytes_free, inodes_free, bytes,
 files, fit_bytes, fit_files, fits, looked_ms}`, how many copies it is about, how much is free, how much all of it needs, and how much of
-it fits. The page asks it in a card, on the Files of either machine: `Not room enough on vps1 for all
-of it. 41GB free, this needs 80GB.`, with **Copy what fits**, how many files and how big, and
-**Don't copy**. The question waits as long as it takes, over a restart too. While a page shows it,
+it fits. The page asks it in a card, on the Files of either machine: `Not enough space on vps1`, and
+under it what is needed, what is free and how much of it fits, files and size, with **Copy what
+fits** and **Cancel**. Inodes are among them when it is they that run out. The question waits as long as it takes, over a restart too. While a page shows it,
 the room is looked at again every three seconds; once there is room for all of it, `fits` is true and
-the card offers **Copy all of it**, and still nothing goes by itself.
+the card offers **Copy all**, and still nothing goes by itself.
 
 What fits is told file by file, in the order they go: one too big is passed over, and those after it
 that have room go, until a hundredth of what was free is left. The copy says at its end how many did
@@ -486,16 +486,16 @@ folder both have, walked on both disks:
   size, mtime_ms, from: {size, mtime_ms}, standing}]`, each as it is there and `from` as it is
   here, null for a folder; `standing` is `newer`, `same` or `other`
 
-The bar then asks: `Copy trip to vps2 — 3 of the 12 files are there already, 1 of them newer than
-the copy`, with **Copy the other 9**, **Write over the 3 too** and **Don't copy**, and under it
-the files, each with its size and its date there and of the copy. With all of them there, only the
-last two are left to choose from; a folder where a file would go, or a file where a folder would,
+The bar then asks: `Copy trip to vps2 — 3 of 12 files exist, 1 newer`, with **Skip existing** (the
+other 9 go), **Overwrite** (all 12 go) and **Cancel**, and under it the files, each with its size
+and its date there, **Existing**, and of the copy, **New**. With all of them there, only the last
+two are left to choose from; a folder where a file would go, or a file where a folder would,
 is said, and is not offered to be written over. The question stands in the bar until it is
 answered, through other folders too, and nothing goes meanwhile. An upload is asked about in the
 same way: what the folder holds is its list, and the tree of each folder that the drop has as well.
 A folder whose tree cannot be read (a container's disk, more names than one answer holds) is said
-to be there, and that its files could not be looked at. So a drop that broke off halfway is
-finished by dropping it again: what is in already is the same, and **Copy the other** brings the
+to exist, `contents unknown`, and is not offered to be skipped. So a drop that broke off halfway is
+finished by dropping it again: what is in already is the same, and **Skip existing** brings the
 rest.
 
 A script that asks for a copy is asked nothing: it calls `<base>/there` by itself, or says `keep`.
@@ -558,15 +558,15 @@ CodeMirror bundle made from `vendor_src/codemirror.js`, in its import map:
 | `theme` | `light` or `dark`, for the editor |
 | `offline` | true greys out everything that asks the disk |
 | `open_base` | where a file opens in a tab of its own, its path appended; `<base>/file` by default |
-| `opens_in` | where that is, in the host's words, `in a tab` by default: **Open in a tab**. A desktop app that hands the file to another program says `in its own program` |
-| `title` | the name of the place, in the question before a delete |
-| `deletes_to` | where a deleted name goes, in the host's words, in that question too; none by default: **Nothing brings it back.** A desktop app that puts it in the trash says `the trash of this computer`: **It goes to the trash of this computer.** It may change while the page is open, from one folder to another |
-| `user` | who the files are written as, in the hint on a drop |
-| `home_title` | what the home button says it goes to |
+| `opens_in` | where that is, in the host's words, the tooltip of **Open**: `in a tab` by default. A desktop app that hands the file to another program says `in its own program` |
+| `title` | the name of the place, in the question of a copy that does not fit |
+| `deletes_to` | where a deleted name goes, in the host's words, in the question before a delete; none by default: **Cannot be undone**. A desktop app that puts it in the trash says `the trash of this computer`: **Moves to the trash of this computer**. It may change while the page is open, from one folder to another |
+| `user` | who the files are read and written as, said of a folder that user has no access to |
+| `home_title` | what the home button goes to, its tooltip: `Home` by default |
 | `start` | the folder shown, or a file, shown ticked in its folder; the disk's starting folder when none. Another one given later is gone to |
-| `transfers` | where the host's copies between disks are; without it there is no Copy to… |
+| `transfers` | where the host's copies between disks are; without it there is no **Copy…** |
 | `disk` | this disk's name among them |
-| `targets` | the disks a file may be copied to, its own first: `[{value, label, title, base, online}]`, `title` its plain name, `base` where its own API is, `online` false for one that takes the copy once it is back; Copy to… opens on the first each time |
+| `targets` | the disks a file may be copied to, its own first: `[{value, label, title, base, online}]`, `title` its plain name, `base` where its own API is, `online` false for one that takes the copy once it is back; **Copy…** opens on the first each time |
 | `acts` | what the host does with a file of a kind, beside Download (below); none by default |
 
 It emits `path`, the folder it shows, each time it shows another one, and whether `start` led
@@ -574,8 +574,8 @@ there: the host keeps it where a reload finds it and gives it back as `start`. s
 in the address, `/remotes/<name>/files?path=<folder>`, so a reload, Back and a link sent to
 somebody come back to it; the folder an address led to takes that address's place in the
 history, a file's or none, where any other folder is a step of its own. A `start` that is not
-there any more opens the nearest folder on its way that is, and says so, and so does one the
-disk's user may not open.
+there any more opens the nearest folder on its way that is, and says `Not found`, and one the
+disk's user may not open says `No access`.
 
 ### A Markdown file, rendered
 
@@ -609,7 +609,7 @@ by its machine's agent ([A SQLite file](../../docs/databases.md#a-sqlite-file)).
 
 ### The folder a copy or a move goes into
 
-**Copy to…** and **Move to…** ask for a folder, and the folders of the disk it is on stand under
+**Copy…** and **Move…** ask for a folder, and the folders of the disk it is on stand under
 the field, read from that disk's own API:
 
 - A press goes into one, and what is in it is the next to pick from; the first row goes up. A name
@@ -622,9 +622,10 @@ the field, read from that disk's own API:
   This browser keeps them.
 - Until then the folders beside the one shown stand under those in it, **Beside it, in …**: another
   year, another project, where a thing is most often moved to. A press goes into one.
-- What is at the place is said under the bar before anything goes: a folder that is not there,
-  which a copy makes and a move does not, so a move is not offered; a file; a folder the disk's
-  user may not read; a disk that is away, which takes the copy once it is back.
+- What is at the place is said under the bar before anything goes: **New folder**, one that is not
+  there and that a copy makes; **Not found** for a move, which makes none; **Not a folder**; that it
+  could not be read, and why; **Queued until vps2 is online**, a disk that is away, which takes the
+  copy once it is back.
 
 The field is the host's `folder_field.js`, served at its root as `data_table.js` is.
 
@@ -642,28 +643,28 @@ What the dialogs take, a drop takes, as the rulebook's UIM-04 to UIM-06 ask:
   folder that is there. A drop made while another goes waits in line, its folders too.
 - Each file goes up under its way from the folder taken (`photos/2024/a.jpg`), A to Z. A name
   the browser cannot read is a failed row in Uploads, the rest still goes.
-- A big drop is counted first (Counting… 1,284 files · 812 MB so far, with Cancel); nothing goes
+- A big drop is counted first (**Counting…**, its files and size so far, with Cancel); nothing goes
   before it is. A drop counted within 0.3 s shows no Counting card.
 - What is there already is asked about before anything goes, for a drop, a file picked and
-  **Copy to…** alike ([What is there already](#what-is-there-already)).
+  **Copy…** alike ([What is there already](#what-is-there-already)).
 - Before anything goes, one file alone too, `<base>/room` says whether the disk has the bytes and
   the inodes for it (a file and a folder are one each). When not, Uploads asks: **Copy what fits**,
-  each file that has room, in the order they go, or **Don't copy**. A disk that cannot say lets
-  everything go. **Copy to…** asks the same ([Room for it](#room-for-it)).
+  each file that has room, in the order they go, or **Cancel**. A disk that cannot say lets
+  everything go. **Copy…** asks the same ([Room for it](#room-for-it)).
 - The files taken at once go as one stream, a tar (below), in pieces of about a minute each at
   the speed seen (1 to 64 MB, halved on a 413), since a server cuts a request at five minutes and
   a proxy may refuse a big body. A file over 64 MB, a single file, and every file of a disk that
   takes no tar go one by one: in parts that carry on after a break, or whole up to 1 MB.
 - Uploads shows the speed across the copy as a graph, the part done shaded and the speed now a
-  dashed line; under it the time left and the files left, then the file under way with its own
-  bar, and the last few files that failed. No list of every file. Every copy is drawn so, by
-  one component, `copy_progress`: Uploads, Copy to…, and a host's own copies, such as a new
-  version of an app sent to its machine or an image coming down, whose files are layers. Copy
-  to… is drawn as Uploads is: every copy of the disk shown, in line or over, is one copy, its
+  dashed line; under it the time left, the files and the size, in and in all, then the file under
+  way with its own bar, and the last few files that failed. No list of every file. Every copy is drawn so, by
+  one component, `copy_progress`: Uploads, Copy…, and a host's own copies, such as a new
+  version of an app sent to its machine or an image coming down, whose files are layers. Copy…
+  is drawn as Uploads is: every copy of the disk shown, in line or over, is one copy, its
   files and bytes counted together, with the same Pause, Resume and Cancel, one line for the
   file on its way, and rows for what failed. From two copies up, each has a row under that, in
   the order they go: its name, where it goes when they go to several places, how it stands (its
-  bar and percent, `waits its turn`, `being counted…`, `done`, or why it failed), how much it
+  bar and percent, `Queued`, `Counting…`, `Done`, or why it failed), how much it
   is, and an **×** of its own that gives up that one alone; of more than six, the ones that
   count, and the rest under **Show all**. A copy asked for deep in a long folder, its panel far
   above, is said by a line that stays in view and leads to the panel. Once a copy is over, an

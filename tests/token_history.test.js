@@ -33,7 +33,7 @@ test('a history is read a page at a time, and a search goes on until it has a pa
     const {vm} = await history_live(t);
     assert.deepStrictEqual([vm.known, vm.busy], [false, true]);
     await until(() => (vm.busy === false));
-    assert.deepStrictEqual([vm.rows.length, vm.total, vm.foot.map(v => v.text)], [50, 100, ['kept since 1 December 2026', '7.0KB in data/token_uses/a1']]);
+    assert.deepStrictEqual([vm.rows.length, vm.total, vm.foot.map(v => v.text)], [50, 100, ['since 1 December 2026', '7.0KB in data/token_uses/a1']]);
     await vm.read(true);
     assert.deepStrictEqual([vm.rows.length, vm.rows[0].id, vm.before], [100, uses_of(1, 100)[0].id, null]);
 
@@ -41,13 +41,13 @@ test('a history is read a page at a time, and a search goes on until it has a pa
     vm.find = 'plan.md';
     const looked = vm.read(false);
     await until(() => (serviceman.asks.length === 4));
-    assert.deepStrictEqual([vm.rows.length, vm.looking_said], [100, 'looking… back to Sunday 20 December, 17:00:00']);
+    assert.deepStrictEqual([vm.rows.length, vm.looking_said], [100, 'Loading… back to Sunday 20 December, 17:00:00']);
     found(answer_of({rows: uses_of(1, 3)}));
     await looked;
     assert.deepStrictEqual([vm.rows.length, vm.busy], [1, false]);
     vm.find = 'nothing like it';
     await vm.read(false);
-    assert.deepStrictEqual([vm.rows.length, vm.none_said], [0, 'Nothing matches.']);
+    assert.deepStrictEqual([vm.rows.length, vm.none_said], [0, 'No matches']);
     assert.deepStrictEqual(serviceman.asks, [
         '/api/v1/tokens/a1/uses?limit=50&show=all&find=&each=0&tz=Europe/Athens',
         '/api/v1/tokens/a1/uses?limit=50&show=all&find=&each=0&tz=Europe/Athens&before=20261223_150000_000_0001',
@@ -87,12 +87,12 @@ test('an answer that comes late takes the place of no newer one, and one that ne
     await slow;
     assert.deepStrictEqual([vm.rows.map(v => v.id), vm.busy], [uses_of(1, 7).map(v => v.id), false]);
     await vm.read(false);
-    assert.deepStrictEqual([vm.bad, vm.note, vm.rows.length], [true, 'its history could not be read: no token a1', 1], 'and what was read stays');
+    assert.deepStrictEqual([vm.bad, vm.note, vm.rows.length], [true, 'Failed to load the history: no token a1', 1], 'and what was read stays');
 });
 
 test('new uses are counted as they come and read on a click; an empty history fills by itself; one going on is told as it is now', async function (t) {
     const [first] = uses_of(1, 1);
-    const [shell] = uses_of(1, 4).map(v => Object.assign(v, {did: 'join the terminal', what: 'work', outcome: 'open', status: null, upgrade: 'websocket'}));
+    const [shell] = uses_of(1, 4).map(v => Object.assign(v, {did: 'join terminal', what: 'work', outcome: 'open', status: null, upgrade: 'websocket'}));
     const serviceman = serviceman_of(t, [
         answer_of({rows: [], uses: 0}),
         answer_of({rows: [], uses: 1}),
@@ -160,7 +160,7 @@ test('a day and an hour picked are what is asked for and what the chips count', 
 
     // Counted then, and its lines are gone since: that is no "nothing matches"
     vm.rows = [];
-    assert.match(vm.none_said, /^It was used then, and what for is kept no more/);
+    assert.strictEqual(vm.none_said, 'Deleted: 256 MB limit');
 });
 
 test('a use opened by its address is read when it is not among the rows, and said to be missing when there is none', async function (t) {
@@ -194,7 +194,7 @@ test('the chart has a bar for each day up to today, a month at least, and for ea
     const long = await chart_of({hours, now});
     long.fits = 90;
     assert.deepStrictEqual([long.bars.length, long.has_earlier, long.says], [90, true, 'most 20, 22 Dec']);
-    assert.deepStrictEqual(long.bars.slice(-2).map(v => [v.label, v.share, v.more]), [['Yesterday: 20 uses', 1, '2 changes · 1 refused · 0 failed · 2.0KB sent, 0B back'], ['Today: 6 uses', 0.3, '0 changes · 0 refused · 0 failed · 0B sent, 0B back']]);
+    assert.deepStrictEqual(long.bars.slice(-2).map(v => [v.label, v.share, v.more]), [['Yesterday: 20 uses', 1, ['2 changes', '1 refused', '0 failed', '2.0KB sent', '0B received']], ['Today: 6 uses', 0.3, ['0 changes', '0 refused', '0 failed', '0B sent', '0B received']]]);
     long.back = 1;
     assert.deepStrictEqual([long.bars.length, long.bars[0].label, long.has_earlier], [90, 'Tuesday 1 September: 3 uses', false]);
 
@@ -202,7 +202,7 @@ test('the chart has a bar for each day up to today, a month at least, and for ea
     const lengths = [[2026, 2, 29], [2026, 9, 25], [2026, 11, 22]].map(v => new Date(...v).getTime());
     assert.deepStrictEqual(await Promise.all(lengths.map(async v => (await chart_of({hours, now, day: v})).bars.length)), [23, 25, 24]);
     const october = await chart_of({hours, now, day: lengths[1]});
-    assert.deepStrictEqual([october.bars.filter(v => (v.uses > 0)).map(v => v.label), october.says], [['03:00–03:00: 1 use'], '25 Oct · most 1, 03:00']);
+    assert.deepStrictEqual([october.bars.filter(v => (v.uses > 0)).map(v => v.label), october.says], [['03:00–03:00: 1 use'], '25 Oct: most 1, 03:00']);
 });
 
 test('a bar picks its day, then its hour, and an hour again lets go of it; a day with nothing in it picks nothing', async function () {
@@ -232,22 +232,22 @@ test('a bar picks its day, then its hour, and an hour again lets go of it; a day
 test('a use\'s page says all the history has of it, a line each, and how to find its lines in the log', async function (t) {
     const token_use_page = await page_of('token_use_page');
     t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({use, log: 'data/logs/20261223.log'})));
-    const [use] = uses_of(1, 1).map(v => Object.assign(v, {method: 'POST', path: '/api/v1/remotes/vps1/terminals', did: 'make a terminal', what: 'work', asked: {name: 'work', env: ['API_KEY', 'HOST'], cwd: '~/notes'}, at: '2026-12-23T15:41:07.123Z', status: 400, error: 'no folder ~/notes', outcome: 'failed', ms: 1500, in: 61, out: 2041, from: '192.0.2.24', agent: 'notes-agent/2.1', group: 'c0k3f', times: 3, since: '2026-12-23T15:50:00.000Z', remote: 'vps1', right: 'terminals'}));
+    const [use] = uses_of(1, 1).map(v => Object.assign(v, {method: 'POST', path: '/api/v1/remotes/vps1/terminals', did: 'create terminal', what: 'work', asked: {name: 'work', env: ['API_KEY', 'HOST'], cwd: '~/notes'}, at: '2026-12-23T15:41:07.123Z', status: 400, error: 'no folder ~/notes', outcome: 'failed', ms: 1500, in: 61, out: 2041, from: '192.0.2.24', agent: 'notes-agent/2.1', group: 'c0k3f', times: 3, since: '2026-12-23T15:50:00.000Z', remote: 'vps1', right: 'terminals'}));
     const page = component_live(token_use_page, {token_id: 'a1', use});
     t.after(page.close);
     assert.deepStrictEqual(page.vm.rows.map(v => `${v.name}: ${v.text}${(v.name === 'When') ? '' : (v.more ? ` · ${v.more}` : '')}${v.bad ? ' (bad)' : ''}`), [
         'Request: POST /api/v1/remotes/vps1/terminals',
         'Asked: name: work\nenv: API_KEY=*** HOST=***\ncwd: ~/notes',
         'Machine: vps1',
-        'With the right: terminals',
+        'Right: terminals',
         'Answer: 400: no folder ~/notes (bad)',
         'When: 23 December 2026, 17:41:07.123',
         'Took: 2s · 1,500 ms',
         'Sent: 61B',
-        'Got back: 2.0KB · 2,041 bytes',
+        'Received: 2.0KB · 2,041 bytes',
         'From: 192.0.2.24',
         'Program: notes-agent/2.1',
-        'The same: 3 times, from 23 December 2026, 17:50:00.000 to 23 December 2026, 17:41:07.123',
+        'Repeats: 3, 23 December 2026, 17:50:00.000 – 23 December 2026, 17:41:07.123',
     ]);
     await until(() => (page.vm.log !== null));
     assert.deepStrictEqual([page.vm.log, page.emitted], ['data/logs/20261223.log', [['read', use]]]);
@@ -261,7 +261,7 @@ test('a use\'s page says all the history has of it, a line each, and how to find
     ].map(v => component_drive(token_use_page, {token_id: 'a1', use: Object.assign({}, uses_of(1, 1)[0], {remote: null, right: null, in: null, out: null, agent: null, ms: null}, v)}).rows.filter(vv => ['Asked', 'Answer', 'Ended', 'Took'].includes(vv.name)).map(vv => `${vv.name}: ${vv.text}${vv.more ? ` · ${vv.more}` : ''}`));
     assert.deepStrictEqual(lines, [
         ['Answer: joined', 'Ended: the caller left'],
-        ['Answer: going on', 'Took: 2s · so far'],
+        ['Answer: running', 'Took: 2s · so far'],
         ['Answer: the token "a" has no right to this'],
         ['Asked: forwards:\n    {"label":"db"}\n    {"label":"web"}', 'Answer: none'],
     ]);
@@ -269,29 +269,29 @@ test('a use\'s page says all the history has of it, a line each, and how to find
 
 test('a line entered in a terminal is a row of its own, and its page leads to the whole terminal', async function (t) {
     const [line, joined] = uses_of(2, 9).map(v => Object.assign(v, {right: 'terminals', upgrade: 'websocket', remote: 'vps1', asked: {term: 'work'}, path: '/api/v1/shell?remote=vps1&term=work', recorded: null, not_recorded: null, terminal: null, typed: null}));
-    Object.assign(line, {did: 'type in the terminal', what: 'npm test', status: null, ms: null, in: null, out: null, terminal: joined.id});
-    Object.assign(joined, {did: 'join the terminal', what: 'work', status: 101, recorded: '2026-12-23T15:41:07.123Z'});
+    Object.assign(line, {did: 'type in terminal', what: 'npm test', status: null, ms: null, in: null, out: null, terminal: joined.id});
+    Object.assign(joined, {did: 'join terminal', what: 'work', status: 101, recorded: '2026-12-23T15:41:07.123Z'});
     const terminals = {dir: 'data/token_terminals/a1', bytes: 5*1024*1024, since_ms: Date.parse('2026-12-02T10:00:00Z'), error: null};
     const answer = Object.assign(answer_of({rows: [line, joined]}), {terminals});
     serviceman_of(t, [answer, Object.assign({}, answer, {terminals: Object.assign({}, terminals, {error: 'EACCES'})})]);
     const {vm} = await history_live(t);
     await until(() => (vm.busy === false));
     const [row, terminal] = vm.rows;
-    assert.deepStrictEqual([vm.command_of(row), vm.line_of(row), vm.token_use_answer(row)], [{name: 'npm test', mono: true}, 'in the terminal work on vps1', {tone: 'run', text: 'typed'}]);
-    assert.deepStrictEqual([vm.command_of(terminal), vm.line_of(terminal), vm.token_use_answer(terminal).text], [{name: 'Join the terminal', what: 'work', mono: false}, 'WebSocket /api/v1/shell?remote=vps1&term=work', 'joined']);
+    assert.deepStrictEqual([vm.command_of(row), vm.line_of(row), vm.token_use_answer(row)], [{name: 'npm test', mono: true}, 'work on vps1', {tone: 'run', text: 'typed'}]);
+    assert.deepStrictEqual([vm.command_of(terminal), vm.line_of(terminal), vm.token_use_answer(terminal).text], [{name: 'Join terminal', what: 'work', mono: false}, 'WebSocket /api/v1/shell?remote=vps1&term=work', 'joined']);
     const unwritten = Object.assign({}, terminal, {not_recorded: 'ENOSPC'});
     assert.deepStrictEqual([terminal, unwritten].map(v => [vm.tone_of(v), vm.row_class(v)]), [['', []], ['warn', 'dt-warn']]);
     assert.strictEqual(vm.line_of(unwritten), 'not recorded: ENOSPC');
-    assert.deepStrictEqual(vm.foot.map(v => v.text), ['kept since 1 December 2026', '7.0KB in data/token_uses/a1', 'its terminals recorded since 2 December 2026: 5.0MB in data/token_terminals/a1']);
+    assert.deepStrictEqual(vm.foot.map(v => v.text), ['since 1 December 2026', '7.0KB in data/token_uses/a1', 'recordings since 2 December 2026: 5.0MB in data/token_terminals/a1']);
     await vm.read(false);
-    assert.deepStrictEqual(vm.foot[2], {text: 'its terminals\' recordings could not be read: EACCES', tone: 'bad'});
+    assert.deepStrictEqual(vm.foot[2], {text: 'Failed to load recordings: EACCES', tone: 'bad'});
 
     const page_under = await page_of('page_under');
     const token_use_page = await page_of('token_use_page');
     page_under.back_to(['a1', line.id]);
     const page = component_drive(token_use_page, {token_id: 'a1', use: line});
     assert.strictEqual(page.is_terminal, true);
-    assert.deepStrictEqual(page.rows.map(v => `${v.name}: ${v.text}`).filter(v => (v.startsWith('When') === false)), ['Entered: npm test', 'In the terminal: work', 'Machine: vps1', 'From: 192.0.2.24']);
+    assert.deepStrictEqual(page.rows.map(v => `${v.name}: ${v.text}`).filter(v => (v.startsWith('When') === false)), ['Input: npm test', 'Terminal: work', 'Machine: vps1', 'From: 192.0.2.24']);
     page.click_open(page.rows[1].opens);
     assert.deepStrictEqual(page_under.at, ['a1', joined.id]);
     assert.deepStrictEqual([joined, uses_of(1, 1)[0]].map(v => component_drive(token_use_page, {token_id: 'a1', use: v}).is_terminal), [true, false]);
@@ -299,7 +299,7 @@ test('a line entered in a terminal is a row of its own, and its page leads to th
 
 test('a use is named by what it did, its answer is a pill, and its day a heading', async function () {
     const [format_day, token_use_answer, token_use_name] = await Promise.all(['format_day', 'token_use_answer', 'token_use_name'].map(page_of));
-    assert.deepStrictEqual([{did: 'make the folder', what: '~/notes'}, {did: 'read the status', what: ''}, {did: null, what: '', method: 'GET', path: '/api/v1/secrets'}].map(token_use_name), ['Make the folder: ~/notes', 'Read the status', 'GET /api/v1/secrets']);
+    assert.deepStrictEqual([{did: 'create folder', what: '~/notes'}, {did: 'read status', what: ''}, {did: null, what: '', method: 'GET', path: '/api/v1/secrets'}].map(token_use_name), ['Create folder: ~/notes', 'Read status', 'GET /api/v1/secrets']);
     assert.deepStrictEqual([
         {outcome: 'ok', status: 200, upgrade: null},
         {outcome: 'ok', status: 101, upgrade: 'websocket'},
@@ -308,7 +308,7 @@ test('a use is named by what it did, its answer is a pill, and its day a heading
         {outcome: 'failed', status: 502, upgrade: null},
         {outcome: 'failed', status: null, upgrade: null},
         {outcome: 'failed', status: 101, upgrade: 'websocket'},
-    ].map(token_use_answer).map(v => `${v.tone} ${v.text}`), ['run 200', 'run joined', 'acc open', 'bad refused', 'busy 502', 'busy no answer', 'busy not joined']);
+    ].map(token_use_answer).map(v => `${v.tone} ${v.text}`), ['run 200', 'run joined', 'acc open', 'bad refused', 'busy 502', 'busy no response', 'busy not joined']);
     const now = Date.parse('2026-12-23T15:41:07.123Z');
     assert.deepStrictEqual(['2026-12-22T22:00:00Z', '2026-12-22T21:59:59Z', '2026-12-20T10:00:00Z', '2025-12-31T10:00:00Z'].map(v => format_day(v, now)), ['Today', 'Yesterday', 'Sunday 20 December', 'Wednesday 31 December 2025']);
 });
@@ -316,9 +316,9 @@ test('a use is named by what it did, its answer is a pill, and its day a heading
 test('a revoked token has a chip of its own once there is one, and what it was used for as its page is open is said over it', async function () {
     const page = component_drive(await page_of('tokens_form'), {});
     page.tokens = [Object.assign({}, TOKEN, {remotes: ['vps1']}), Object.assign({}, TOKEN, {id: 'a2', used_at: null, remotes: ['vps1']})];
-    assert.deepStrictEqual(page.chips.map(v => `${v.label} ${v.count}`), ['All 2', 'Used 1', 'Not used yet 1']);
+    assert.deepStrictEqual(page.chips.map(v => `${v.label} ${v.count}`), ['All 2', 'Used 1', 'Unused 1']);
     page.revoked = [Object.assign({}, TOKEN, {id: 'a3', remotes: ['vps1'], revoked_at: '2026-12-23T16:00:00.000Z'})];
-    assert.deepStrictEqual(page.chips.map(v => `${v.label} ${v.count}`), ['All 2', 'Used 1', 'Not used yet 1', 'Revoked 1']);
+    assert.deepStrictEqual(page.chips.map(v => `${v.label} ${v.count}`), ['All 2', 'Used 1', 'Unused 1', 'Revoked 1']);
     assert.deepStrictEqual([page.tokens_shown.map(v => v.id), page.tokens_all.map(v => v.id)], [['a1', 'a2'], ['a1', 'a2', 'a3']]);
     page.show = 'revoked';
     assert.deepStrictEqual(page.tokens_shown.map(v => v.id), ['a3']);
@@ -380,7 +380,7 @@ function hour_of(uses, more)
 // `count` uses, the newest first, the newest being the `last`-th of them all
 function uses_of(count, last)
 {
-    return Array.from({length: count}, (v, i) => ({id: `20261223_15${String(last - i).padStart(4, '0')}_000_0000`, at: '2026-12-23T15:41:07.123Z', since: '2026-12-23T15:41:07.123Z', times: 1, method: 'GET', path: '/api/v1/status', upgrade: null, did: 'read the status', what: '', asked: null, status: 200, outcome: 'ok', error: null, cut: null, ms: 5, in: 0, out: 900, from: '192.0.2.24', agent: null, group: null, right: 'status', remote: null, same: null}));
+    return Array.from({length: count}, (v, i) => ({id: `20261223_15${String(last - i).padStart(4, '0')}_000_0000`, at: '2026-12-23T15:41:07.123Z', since: '2026-12-23T15:41:07.123Z', times: 1, method: 'GET', path: '/api/v1/status', upgrade: null, did: 'read status', what: '', asked: null, status: 200, outcome: 'ok', error: null, cut: null, ms: 5, in: 0, out: 900, from: '192.0.2.24', agent: null, group: null, right: 'status', remote: null, same: null}));
 }
 
 async function history_live(t, token = TOKEN)

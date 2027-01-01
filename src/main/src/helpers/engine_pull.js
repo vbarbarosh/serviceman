@@ -24,7 +24,7 @@ async function engine_pull(connect, image)
             continue;
         }
         if ((said.error !== undefined) || (said.errorDetail !== undefined)) {
-            throw new Error(`docker could not pull ${image}: ${said.error || said.errorDetail.message}`);
+            throw new Error(`Failed to pull ${image}: ${said.error || said.errorDetail.message}`);
         }
     }
     return true;

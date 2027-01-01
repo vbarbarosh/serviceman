@@ -8,7 +8,7 @@ const {registerHooks} = require('node:module');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const FAILED = {
-    error: 'the new version of hi failed, and the version before is back and runs: its program ended (code 1) before anything answered on 127.0.0.1:3100',
+    error: 'the new version of hi failed, and the version before is back and runs: exited with code 1 before a response on 127.0.0.1:3100',
     kept: 'old',
     step: 'start',
     said: ['Error: Cannot find module \'./draw\'', 'Node.js v24.4.1'],
@@ -23,14 +23,14 @@ registerHooks({
 // printed is nowhere else on the page
 test('a new version that failed says why on the app\'s card, with what it printed', async function (t) {
     const service_drop = (await import(path.join(PUBLIC, 'service_drop.js'))).default;
-    const answers = [new Response(JSON.stringify(FAILED), {status: 502}), new Response(JSON.stringify({error: 'hi is busy taking its new version: try again when it is done'}), {status: 409}), new Response('{}', {status: 200})];
+    const answers = [new Response(JSON.stringify(FAILED), {status: 502}), new Response(JSON.stringify({error: 'Busy: installing the new version'}), {status: 409}), new Response('{}', {status: 200})];
     t.mock.method(globalThis, 'fetch', async () => answers.shift());
     const card = component_drive(service_drop, {state: {listen: {port: 3000}, apps: null, services: [{name: 'hi', type: 'shell', app_folder: '/srv/hi', publish: {hosts: ['hi.localhost']}}], remotes: []}});
     const given = {folder: [{path: 'hi/bin/run', file: new File(['#!/bin/sh'], 'run')}]};
     await card.give(given, 'hi');
     assert.deepStrictEqual([card.sent.busy, card.sent.error, card.sent.said], [false, FAILED.error, FAILED.said]);
     await card.give(given, 'hi');
-    assert.deepStrictEqual([card.sent.error, card.sent.said], ['hi is busy taking its new version: try again when it is done', []], 'one refused printed nothing');
+    assert.deepStrictEqual([card.sent.error, card.sent.said], ['Busy: installing the new version', []], 'one refused printed nothing');
     await card.give(given, 'hi');
     assert.deepStrictEqual([card.sent.error, card.sent.said], ['', []]);
     assert.match(service_drop.template, /<pre v-if="\(sent\.said\.length > 0\)" class="svc-note-lines">\{\{ sent\.said\.join\('\\n'\) \}\}<\/pre>/);

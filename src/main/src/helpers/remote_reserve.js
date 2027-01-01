@@ -11,7 +11,7 @@ function remote_reserve(app, service, instance, refused)
     const waiting = [];
     const candidates = remote_candidates(app, service);
     if (candidates.length === 0) {
-        throw new Error(`${service.name}: nothing in the config answers ${service.remotes.join(', ')}`);
+        throw new Error(`${service.name}: no machine for ${service.remotes.join(', ')}`);
     }
     for (const remote of candidates) {
         if (skip.includes(remote.name)) {
@@ -32,17 +32,17 @@ function remote_reserve(app, service, instance, refused)
     }
     instance.remote = null;
     if (waiting.length > 0) {
-        throw new Error(`${service.name}: ${said(waiting)} offline — no machine to start it on`);
+        throw new Error(`${service.name}: ${said(waiting)} offline`);
     }
-    throw new Error(`${service.name}: every remote it may run on has already refused it`);
+    throw new Error(`${service.name}: failed on every machine`);
 }
 
 function said(names)
 {
     if (names.length === 1) {
-        return `remote ${names[0]} is`;
+        return `${names[0]} is`;
     }
-    return `remotes ${names.join(', ')} are`;
+    return `${names.join(', ')} are`;
 }
 
 module.exports = remote_reserve;

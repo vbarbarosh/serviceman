@@ -25,7 +25,7 @@ function service_with_env_kept(app, remote, service)
         return Object.assign({}, service, {env});
     }
     if (remote_can(remote, 'program_env_file') === false) {
-        throw new Error(`the agent on ${remote.name} is from before the variables kept for an app — its page says how it updates`);
+        throw new Error(`Agent on ${remote.name} is outdated`);
     }
     return Object.assign({}, service, {env, env_kept});
 }

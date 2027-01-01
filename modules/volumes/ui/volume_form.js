@@ -16,9 +16,9 @@ const RE_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 // Emits: make({machine, name, target, size, passphrase}), cancel
 const volume_form = {
     template: `
-<step-frame title="New volume" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" create_label="Make the volume" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
+<step-frame title="New volume" :steps="steps" :step="step" :mode="mode" :can_next="step_ok.ok" :next_title="step_ok.why" create_label="Create" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="make">
     <template #where>
-        <div class="machine-cards" role="radiogroup" aria-label="The machine that keeps it">
+        <div class="machine-cards" role="radiogroup" aria-label="Machine">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === fresh.machine)" :disabled="item.away" :title="item.why" @click="fresh.machine = item.value"/>
         </div>
     </template>
@@ -27,12 +27,13 @@ const volume_form = {
             <div class="sf-field">
                 <label for="vol-new-name">Name</label>
                 <input id="vol-new-name" v-model.trim="fresh.name" class="sf-mono" placeholder="notes" maxlength="40" spellcheck="false" autocomplete="off">
-                <p class="sf-hint">Small letters, digits and hyphens; its file is <code>/var/lib/serviceman/volumes/{{ fresh.name || 'notes' }}.img</code></p>
+                <p class="sf-hint">a-z 0-9 -</p>
+                <p class="sf-hint">File: <code>/var/lib/serviceman/volumes/{{ fresh.name || 'notes' }}.img</code></p>
             </div>
             <div class="sf-field">
                 <label for="vol-new-target">Folder</label>
                 <input id="vol-new-target" v-model.trim="fresh.target" class="sf-mono" :placeholder="target_of('notes')" spellcheck="false" autocomplete="off" @input="target_typed = true">
-                <p class="sf-hint">In {{ owner }}'s home, where it opens. Files already there are copied in, and the plain folder is kept beside it for you to delete.</p>
+                <p class="sf-hint">Existing files are copied in, the original stays unencrypted</p>
             </div>
         </div>
     </template>
@@ -41,32 +42,33 @@ const volume_form = {
             <div class="sf-field">
                 <label for="vol-new-size">Size</label>
                 <input id="vol-new-size" v-model.trim="fresh.size" class="sf-mono" placeholder="10G" spellcheck="false" autocomplete="off">
-                <p class="sf-hint">At least 64M; it takes on the disk only what is written, and grows later.</p>
+                <p class="sf-hint">Min 64M</p>
             </div>
             <div class="sf-field">
                 <label for="vol-new-passphrase">Passphrase</label>
                 <input id="vol-new-passphrase" v-model="fresh.passphrase" type="password" autocomplete="new-password">
-                <p class="sf-hint">At least {{ PASSPHRASE_MIN }} characters. It is kept nowhere: you type it at every Open, after every restart of the machine. Lost, the volume cannot be opened by anyone.</p>
+                <p class="sf-hint">Min {{ PASSPHRASE_MIN }} characters</p>
+                <p class="sf-hint warn">Not stored. Lost passphrase: lost data</p>
             </div>
             <div class="sf-field">
-                <label for="vol-new-again">The passphrase again</label>
+                <label for="vol-new-again">Repeat passphrase</label>
                 <input id="vol-new-again" v-model="fresh.again" type="password" autocomplete="new-password">
-                <p v-if="((fresh.again !== '') && (fresh.again !== fresh.passphrase))" class="sf-hint bad">The two differ.</p>
+                <p v-if="((fresh.again !== '') && (fresh.again !== fresh.passphrase))" class="sf-hint bad">Passphrases differ</p>
             </div>
-            <p v-if="(key_safe === false)" class="alert">{{ KEY_SAID }}.</p>
+            <p v-if="(key_safe === false)" class="alert">{{ KEY_SAID }}</p>
         </div>
     </template>
     <template #check>
         <div class="check-rows">
-            <div v-for="line of lines" :key="line.key" class="check-row">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="line.icon"/>
-                <span class="cr-text"><span>{{ line.text }}</span><span class="muted">{{ line.note }}</span></span>
-                <button type="button" class="link" @click="step = steps.findIndex(v => (v.key === line.key))">Change</button>
+            <div v-for="row of check_rows" :key="row.key" class="check-row">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="row.icon"/>
+                <span class="cr-text"><span>{{ row.title }}</span><span class="muted">{{ row.text }}</span></span>
+                <button type="button" class="link" @click="step = steps.findIndex(v => (v.key === row.key))">Change</button>
             </div>
         </div>
     </template>
     <template #summary>
-        <p v-for="line of lines" :key="line.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="line.icon"/><span>{{ line.text }}</span></p>
+        <p v-for="row of sum_rows" :key="row.name" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="row.icon"/><span class="sum-name">{{ row.name }}</span><span :class="{mono: row.mono}">{{ row.value }}</span></p>
     </template>
     <template #note>
         <span class="bad">{{ note }}</span>
@@ -102,16 +104,13 @@ const volume_form = {
         tiles: function () {
             return this.machines.map(v => Object.assign({}, v.tile, {why: v.why, away: (v.why !== '')}, (v.why === '') ? {} : {lines: [v.why], meter: null}));
         },
-        owner: function () {
-            return ((this.machine === null) || (this.machine.user === undefined)) ? 'its user' : this.machine.user;
-        },
         // Which machine, when there is more than one; its name; its size and key; then Review
         steps: function () {
-            const where = {key: 'where', name: 'Machine', says: 'A file on that machine\'s disk, encrypted: a stolen disk shows random bytes.', answer: this.fresh.machine};
+            const where = {key: 'where', name: 'Machine', answer: this.fresh.machine};
             const rest = [
-                {key: 'name', name: 'Name', says: '', answer: this.fresh.name},
-                {key: 'key', name: 'Size and passphrase', says: '', answer: this.fresh.size},
-                {key: 'check', name: 'Review', says: '', answer: ''},
+                {key: 'name', name: 'Name', answer: this.fresh.name},
+                {key: 'key', name: 'Size and passphrase', answer: this.fresh.size},
+                {key: 'check', name: 'Review', answer: ''},
             ];
             return (this.machines.length > 1) ? [where].concat(rest) : rest;
         },
@@ -126,38 +125,46 @@ const volume_form = {
             const fresh = this.fresh;
             const out = [];
             if (fresh.machine === '') {
-                out.push({key: 'where', text: 'No machine can have volumes now; each says why'});
+                out.push({key: 'where', text: 'No machine available'});
             }
             if (RE_NAME.test(fresh.name) === false) {
-                out.push({key: 'name', text: 'A name of small letters, digits and hyphens first'});
+                out.push({key: 'name', text: 'Name required: a-z 0-9 -'});
             }
             if (fresh.target === '') {
-                out.push({key: 'name', text: 'The folder it opens at first'});
+                out.push({key: 'name', text: 'Folder required'});
             }
             if (this.key_safe === false) {
                 out.push({key: 'key', text: KEY_SAID});
             }
             if (fresh.size === '') {
-                out.push({key: 'key', text: 'Its size first'});
+                out.push({key: 'key', text: 'Size required'});
             }
             if (fresh.passphrase.length < PASSPHRASE_MIN) {
-                out.push({key: 'key', text: `A passphrase of at least ${PASSPHRASE_MIN} characters first`});
+                out.push({key: 'key', text: `Passphrase required, min ${PASSPHRASE_MIN} characters`});
             }
             if (fresh.again !== fresh.passphrase) {
-                out.push({key: 'key', text: 'The same passphrase twice first'});
+                out.push({key: 'key', text: 'Passphrases differ'});
             }
             return out;
         },
-        // What it comes to, a line a step
-        lines: function () {
+        // What it comes to, a row a step
+        check_rows: function () {
             const fresh = this.fresh;
-            const out = [];
-            if (this.machines.length > 1) {
-                out.push({key: 'where', icon: ICONS.where, text: fresh.machine || 'No machine yet', note: 'its file is on that machine\'s disk'});
-            }
-            out.push({key: 'name', icon: ICONS.name, text: fresh.name || 'No name yet', note: `opens at ${fresh.target || '…'}`});
-            out.push({key: 'key', icon: ICONS.key, text: `${fresh.size || 'No size yet'}, opened by its passphrase`, note: 'typed at every Open, and kept nowhere'});
-            return out;
+            const rows = [
+                {key: 'name', icon: ICONS.name, title: 'Name', text: `${fresh.name || 'no name'}, ${fresh.target || 'none'}`},
+                {key: 'key', icon: ICONS.key, title: 'Size', text: fresh.size || 'none'},
+            ];
+            return (this.machines.length > 1) ? [{key: 'where', icon: ICONS.where, title: 'Machine', text: fresh.machine || 'none'}].concat(rows) : rows;
+        },
+        // The same on one page, a value a line: [{name, icon, value, mono}]
+        sum_rows: function () {
+            const fresh = this.fresh;
+            const rows = [
+                {name: 'Name', icon: ICONS.label, value: fresh.name || 'no name', mono: (fresh.name !== '')},
+                {name: 'Folder', icon: ICONS.name, value: fresh.target || 'none', mono: (fresh.target !== '')},
+                {name: 'Size', icon: ICONS.key, value: fresh.size || 'none', mono: false},
+            ];
+            return (this.machines.length > 1) ? [{name: 'Machine', icon: ICONS.where, value: fresh.machine || 'none', mono: false}].concat(rows) : rows;
         },
     },
     watch: {
@@ -194,9 +201,10 @@ const volume_form = {
     },
 };
 
-const KEY_SAID = 'A passphrase travels only over https or from a page on this machine: open this page over https to make one';
+const KEY_SAID = 'HTTPS or localhost required';
 // The insides of 24x24 stroked svgs
 const ICONS = {
+    label: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
     where: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
     name: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
     key: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',

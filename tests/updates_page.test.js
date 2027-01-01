@@ -31,7 +31,7 @@ test('Install pressed while serviceman is away says, once it is back, that nothi
         page_fetch_end = page_fetch_begin(running.port);
         await pressed;
         assert.deepStrictEqual({looking: section.looking, sending: section.sending, mode: section.mode, batch: section.batch}, {looking: false, sending: false, mode: 'pick', batch: null});
-        assert.strictEqual(section.error, 'Not started: serviceman was away when Install was pressed, a restart most often. It is back now: Install again.');
+        assert.strictEqual(section.error, 'Not started: serviceman was down. Retry');
     }
     finally {
         section.closed = true;
@@ -81,7 +81,7 @@ test('an install serviceman no longer has after a restart leaves its rows as las
 
         running.app.apt_all = null;
         await section.read();
-        assert.deepStrictEqual({forgotten: section.forgotten, ended: section.ended, phases: section.batch.remotes.map(v => `${v.name} ${v.phase}`), foot: section.run_foot.map(v => v.text)}, {forgotten: true, ended: true, phases: ['laptop lost', 'vps1 ok'], foot: ['Installed on 2', '1 done', '1 not followed', 'a row opens its machine\'s Configure tab, with every line']});
+        assert.deepStrictEqual({forgotten: section.forgotten, ended: section.ended, phases: section.batch.remotes.map(v => `${v.name} ${v.phase}`), foot: section.run_foot.map(v => v.text)}, {forgotten: true, ended: true, phases: ['laptop lost', 'vps1 ok'], foot: ['Installed on 2 machines', '1 done', '1 unknown']});
     }
     finally {
         section.closed = true;
@@ -167,23 +167,23 @@ test('a row says what waits on its machine, and whether Install can take it', as
     const {updates_row} = await import(path.join(PUBLIC, 'updates_page.js'));
     const now = Date.UTC(2026, 10, 20, 12, 0);
     const hour = 3600000;
-    assert.deepStrictEqual(said(updates_row(online({pending: 12, security: 3, held: 0, reboot: false, lists_at: now - 3*hour}), null, 'server', now)), ['12 to install · 3 security', 'bad', 'install', true, null]);
+    assert.deepStrictEqual(said(updates_row(online({pending: 12, security: 3, held: 0, reboot: false, lists_at: now - 3*hour}), null, 'server', now)), ['12 to install, 3 security', 'bad', 'install', true, null]);
     assert.deepStrictEqual(said(updates_row(online({pending: 4, security: 0, held: 2, reboot: false, lists_at: now - 2*hour}), null, 'server', now)), ['4 to install', 'acc', 'install', true, null]);
     assert.deepStrictEqual(said(updates_row(online({pending: 0, security: 0, held: 11, reboot: false, lists_at: now - hour}), null, 'server', now)), ['up to date', 'run', 'current', false, null]);
-    assert.deepStrictEqual(said(updates_row(online({pending: 0, security: 0, held: null, reboot: true, lists_at: now - 5*hour}), null, 'server', now)), ['wants a restart', 'busy', 'needs', false, 'restart']);
-    assert.deepStrictEqual(said(updates_row(online({pending: 0, security: 0, held: null, reboot: false, lists_at: now - 9*24*hour}), null, 'server', now)), ['lists 9 days old', 'busy', 'needs', false, 'fetch']);
+    assert.deepStrictEqual(said(updates_row(online({pending: 0, security: 0, held: null, reboot: true, lists_at: now - 5*hour}), null, 'server', now)), ['Restart required', 'busy', 'needs', false, 'restart']);
+    assert.deepStrictEqual(said(updates_row(online({pending: 0, security: 0, held: null, reboot: false, lists_at: now - 9*24*hour}), null, 'server', now)), ['stale lists', 'busy', 'needs', false, 'fetch']);
     const away = updates_row(online(null, {phase: 'offline', left_at: now - hour}), null, 'server', now);
     assert.deepStrictEqual(said(away).concat([away.tone, away.lists, away.held]), ['offline', 'bad', 'offline', false, null, 'bad', '—', null]);
     const old = updates_row(online(null, {machine: {os: 'Debian 12', can: [], updates: null}}), null, 'server', now);
-    assert.deepStrictEqual(said(old).concat([old.line]), ['not said', 'idle', 'needs', false, null, 'its agent is from before updates']);
+    assert.deepStrictEqual(said(old).concat([old.line]), ['Unknown', 'idle', 'needs', false, null, 'agent too old']);
 });
 
-// The machine serviceman runs on goes last, alone: its row says so before Install is pressed
-test('the machine serviceman runs on says it goes last, alone', async function () {
+// The machine serviceman runs on last: its row says so before Install is pressed
+test('the machine serviceman runs on says it last', async function () {
     const {updates_row} = await import(path.join(PUBLIC, 'updates_page.js'));
     const now = Date.now();
     const remote = {name: 'laptop', title: 'this computer', phase: 'online', agent_version: '1.40.0', left_at: null, serviceman_here: true, machine: {os: 'Ubuntu 24.04', can: ['apt'], updates: {pending: 4, security: 0, held: 2, reboot: false, lists_at: now}}};
     const row = updates_row(remote, null, 'laptop', now);
-    assert.deepStrictEqual([row.line, row.own, row.able], ['this computer · goes last, alone', true, true]);
-    assert.strictEqual(updates_row(Object.assign({}, remote, {title: 'laptop'}), null, 'laptop', now).line, 'goes last, alone', 'a title that is its name is not said twice');
+    assert.deepStrictEqual([row.line, row.own, row.able], ['this computer · last', true, true]);
+    assert.strictEqual(updates_row(Object.assign({}, remote, {title: 'laptop'}), null, 'laptop', now).line, 'last', 'a title that is its name is not said twice');
 });

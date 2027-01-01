@@ -16,19 +16,19 @@ async function health_of_logline(logline)
     if ((logline.ui === null) || (logline.ui === undefined)) {
         return [];
     }
-    return [await ask('logline:ui', logline.ui, 'Open Logline')];
+    return [await ask('logline:ui', logline.ui)];
 }
 
-async function ask(key, url, what)
+async function ask(key, url)
 {
     const begin = Date.now();
     try {
         await fetch(url, {method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS)});
-        return [key, {state: 'ok', text: `answers in ${Date.now() - begin} ms`, detail: url}];
+        return [key, {state: 'ok', text: `${Date.now() - begin} ms`, detail: url}];
     }
     catch (error) {
         const cause = (error.cause === undefined) ? error.message : (error.cause.code || error.cause.message);
-        return [key, {state: 'bad', text: 'does not answer', detail: `${url}: ${cause}. ${what} go nowhere: see that Logline runs there.`, cause: `nothing answers at ${url}: ${cause}`}];
+        return [key, {state: 'bad', text: 'no response', detail: `${url}: ${cause}`}];
     }
 }
 

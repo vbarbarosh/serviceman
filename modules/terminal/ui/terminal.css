@@ -8,9 +8,17 @@
     min-height: 0;
 }
 
-/* What can be done there stands apart from the words before it */
+/* The note, and at the row's end what can be done: a longer note moves no button */
+.terminal > p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    align-items: center;
+    overflow-wrap: anywhere;
+}
+
 .terminal > p > .link {
-    margin-left: 8px;
+    margin-left: auto;
 }
 
 .terminal .term {

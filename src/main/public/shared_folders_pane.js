@@ -25,63 +25,73 @@ const shared_folders_pane = {
 <article id="detail" class="list shared-folders">
     <page-head category="shared-folders" :count="folders_count">
         <template #acts>
-            <button type="button" class="primary" :disabled="(home_ready === false)" :title="((home_ready || (view === null)) ? '' : 'A shared folder needs its home first: set it up below')" @click="click_new_folder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New shared folder</button>
+            <button type="button" class="primary" :disabled="(home_ready === false)" :title="((home_ready || (view === null)) ? '' : 'Set up storage first')" @click="click_new_folder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New shared folder</button>
         </template>
     </page-head>
-    <!-- With no home yet, a band of its own over the empty list: what a home is, and the pick
-         that sets one up -->
+    <!-- With no home yet, a band of its own over the empty list: the pick that sets one up -->
     <unread-note v-if="((view === null) || (load_error !== ''))" :trouble="load_error" card :under="[]" @again="refresh(true)"/>
     <div v-if="(view !== null)" class="card sf-card sf-home" :class="{'sf-home-first': (home === null)}">
         <template v-if="((home === null) || (home.phase === 'failed'))">
             <template v-if="(home === null)">
-                <h3><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Shared folders need a home first</h3>
-                <p>One of your VPSes: Redis keeps the names there and Garage keeps the bytes, both in docker, reached over the tailnet.</p>
+                <h3><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Set up storage</h3>
             </template>
-            <p v-else class="bad">Setting up the home on {{ home.title }} failed: {{ home.error }}</p>
+            <p v-else class="bad">Setup failed on {{ home.title }}: {{ home.error }}</p>
             <div class="row-of sf-pick">
-                <select v-model="home_pick" aria-label="The machine to be the home">
+                <select v-model="home_pick" aria-label="Machine">
                     <option v-for="item of home_options" :key="item.value" :value="item.value" :disabled="item.disabled">{{ item.label }}</option>
                 </select>
-                <button type="button" class="primary" :disabled="((home_pick === '') || busy)" @click="home_set">{{ (home === null) ? 'Set up the home' : 'Try again' }}</button>
+                <button type="button" class="primary" :disabled="((home_pick === '') || busy)" data-words="Set&nbsp;up Retry" @click="home_set">{{ (home === null) ? 'Set up' : 'Retry' }}</button>
             </div>
-            <p v-if="(home_options.every(v => v.disabled))" class="muted">No machine can be the home yet: it needs to be online, with docker, the agent's root half and a tailnet address.</p>
+            <p v-if="(home_options.every(v => v.disabled))" class="muted">Required: Docker, root agent, tailnet address</p>
         </template>
         <template v-else-if="(home.phase === 'setting_up')">
             <div class="row-of svc-state">
                 <state-pill tone="busy" :text="('setting up on ' + home.title)"/>
-                <span class="muted">pulling Redis and Garage, starting them, making the encrypted volume; a few minutes the first time</span>
+                <span class="muted">a few minutes</span>
             </div>
         </template>
         <dl v-else class="facts">
             <div>
-                <dt>Home</dt>
+                <dt>Storage machine</dt>
                 <dd class="row-of">
                     <span class="dot" :class="(home.online ? 'running' : 'failed')"/>
                     <button type="button" class="link" @click="$emit('remote', home.remote)">{{ home.title }}</button>
-                    <span class="muted">{{ home.online ? '' : 'offline: folders stay mounted, but nothing new can be made' }}</span>
+                    <span v-if="(home.online === false)" class="muted">offline, no new folders</span>
                 </dd>
             </div>
             <div>
-                <dt>Reached at</dt>
-                <dd><code>{{ home.address }}</code><span class="muted"> · Redis :{{ home.redis_port }} · Garage :{{ home.s3_port }} · the tailnet only</span></dd>
+                <dt>Address</dt>
+                <dd><code>{{ home.address }}</code></dd>
             </div>
             <div>
-                <dt>Encrypted</dt>
-                <dd>the bytes, AES-256-GCM, on each machine before they leave it</dd>
+                <dt>Redis port</dt>
+                <dd><code>{{ home.redis_port }}</code></dd>
+            </div>
+            <div>
+                <dt>Garage port</dt>
+                <dd><code>{{ home.s3_port }}</code></dd>
+            </div>
+            <div>
+                <dt>Access</dt>
+                <dd>tailnet only</dd>
+            </div>
+            <div>
+                <dt>Encryption</dt>
+                <dd>AES-256-GCM, before upload</dd>
             </div>
         </dl>
     </div>
     <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-    <data-table v-if="(home_ready || ((view !== null) && (home === null)))" :columns="folder_columns" :rows="folders" row_key="name" :under="[]" :page_facts="false" :note="note" :note_bad="bad" :row_class="folder_class" framed :foot="folder_foot" :empty_icon="SHARED_ICON" empty_title="No shared folders yet" :empty="(home_ready ? 'A shared folder is the same on every machine that mounts it, each at a path of its own.' : 'Once the home is set up, a shared folder is the same on every machine that mounts it, each at a path of its own.')">
+    <data-table v-if="(home_ready || ((view !== null) && (home === null)))" :columns="folder_columns" :rows="folders" row_key="name" :under="[]" :page_facts="false" :note="note" :note_bad="bad" :row_class="folder_class" framed :foot="folder_foot" :empty_icon="SHARED_ICON" empty_title="No shared folders">
         <template v-if="home_ready" #empty_act><button type="button" class="primary" @click="click_new_folder"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New shared folder</button></template>
         <template #cell="{row, column}">
             <name-cell v-if="(column.key === 'name')" :icon="SHARED_ICON" :name="row.name" :line="folder_line(row)" :tone="folder_tone(row)"/>
-            <span v-else-if="(column.key === 'mounts')" class="sf-mounted"><template v-for="(mount, index) of row.mounts" :key="mount.remote"><template v-if="(index > 0)"> · </template><b>{{ mount.title }}</b> <span class="muted">{{ (mount.mode === 'rw') ? 'rw' : 'ro' }}</span></template><span v-if="(row.mounts.length === 0)" class="muted">on no machine</span></span>
+            <span v-else-if="(column.key === 'mounts')" class="sf-mounted"><span v-for="mount of row.mounts" :key="mount.remote" class="sf-mounted-on"><b>{{ mount.title }}</b> <span class="muted">{{ (mount.mode === 'rw') ? 'read-write' : 'read-only' }}</span></span><span v-if="(row.mounts.length === 0)" class="muted">none</span></span>
             <state-pill v-else-if="(column.key === 'state')" :tone="folder_pill(row).tone" :text="folder_pill(row).text"/>
         </template>
         <template #actions="{row: folder}">
-            <button type="button" :disabled="(tiles.length === folder.mounts.length)" :title="((tiles.length === folder.mounts.length) ? 'mounted on every machine already' : '')" @click="click_mount(folder)">Mount on a machine…</button>
-            <button type="button" class="danger" :disabled="(folder.mounts.length > 0)" :title="((folder.mounts.length > 0) ? 'unmount it everywhere first' : '')" @click="click_delete(folder)">Delete…</button>
+            <button type="button" :disabled="(tiles.length === folder.mounts.length)" :title="((tiles.length === folder.mounts.length) ? 'On all machines' : '')" @click="click_mount(folder)">Mount…</button>
+            <button type="button" class="danger" :disabled="(folder.mounts.length > 0)" :title="((folder.mounts.length > 0) ? 'Unmount first' : '')" @click="click_delete(folder)">Delete…</button>
         </template>
         <template #page="{row: folder}">
             <shared-folder-page :folder="folder" :tiles="tiles" :deleting="(deleting === folder.name)" :busy="busy" :note="note" @delete="folder_delete(folder)" @delete_end="deleting = null" @remote="$emit('remote', $event)" @saved="saved" @unmount="unmount(folder, $event)"/>
@@ -111,7 +121,7 @@ const shared_folders_pane = {
     },
     computed: {
         home_title: function () {
-            return (this.home === null) ? 'its machine' : (this.home.title || this.home.remote);
+            return (this.home === null) ? 'none' : (this.home.title || this.home.remote);
         },
         home: function () {
             return (this.view === null) ? null : this.view.home;
@@ -143,12 +153,12 @@ const shared_folders_pane = {
             const bad = this.folders.filter(v => this.folder_tone(v) === 'bad').length;
             const out = [{text: `${this.folders.length} ${(this.folders.length === 1) ? 'folder' : 'folders'}`, tone: ''}];
             if (bad > 0) {
-                out.push({text: `${bad} ${(bad === 1) ? 'needs' : 'need'} you`, tone: 'bad'});
+                out.push({text: `${bad} ${(bad === 1) ? 'issue' : 'issues'}`, tone: 'bad'});
             }
             return out;
         },
         home_options: function () {
-            const out = [{value: '', label: 'Pick a VPS…', disabled: true}];
+            const out = [{value: '', label: 'Select machine…', disabled: true}];
             for (const item of this.view.machines) {
                 out.push({value: item.name, label: (item.home_why === null) ? item.title : `${item.title} — ${item.home_why}`, disabled: (item.home_why !== null)});
             }
@@ -174,7 +184,7 @@ const shared_folders_pane = {
                 }
             }
             catch (error) {
-                this.load_error = `The shared folders could not be read: ${error.message}`;
+                this.load_error = `Failed to load shared folders: ${error.message}`;
             }
         },
         // One change asked for: whether it was done; what it was refused for is said on the page
@@ -217,7 +227,7 @@ const shared_folders_pane = {
             return this.saved();
         },
         click_mount: function (folder) {
-            page_under.open([page_under.step_of(folder.name), 'new'], 'Mount on a machine');
+            page_under.open([page_under.step_of(folder.name), 'new'], 'Mount');
         },
         // Its page, where its name is typed again
         click_delete: function (folder) {
@@ -240,10 +250,7 @@ const shared_folders_pane = {
         },
         mounted_text: function (folder) {
             const count = folder.mounts.filter(v => v.state === 'mounted').length;
-            if (folder.mounts.length === 0) {
-                return 'on no machine';
-            }
-            return `mounted on ${count} of ${folder.mounts.length}`;
+            return (folder.mounts.length === 0) ? '' : `${count} of ${folder.mounts.length} mounted`;
         },
         // A folder is wrong where a mount of it failed, behind where one waits or is in use
         folder_tone: function (folder) {
@@ -258,7 +265,7 @@ const shared_folders_pane = {
             return (tone === '') ? [] : `dt-${tone}`;
         },
         // The line under its name: the first mount that is not plain mounted, its machine and why
-        // (or its state where it says no why), else how many machines have it
+        // (or its state where it says no why), else how many machines have it; '' for none
         folder_line: function (folder) {
             const wrong = folder.mounts.find(v => ['bad', 'busy'].includes(shared_mount_said(v).tone));
             if (wrong === undefined) {
@@ -273,7 +280,7 @@ const shared_folders_pane = {
                 return {tone: 'bad', text: 'failed'};
             }
             if (tone === 'warn') {
-                return {tone: 'busy', text: 'on its way'};
+                return {tone: 'busy', text: 'pending'};
             }
             return (folder.mounts.length === 0) ? {tone: 'idle', text: 'not mounted'} : {tone: 'run', text: 'mounted'};
         },

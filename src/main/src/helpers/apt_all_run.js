@@ -36,7 +36,7 @@ async function held_run(app, held)
         return;
     }
     if (held.state.phase !== 'online') {
-        Object.assign(held.state.apt, {phase: 'error', ended_at: Date.now(), error: `${held.name} was not connected when its turn came`});
+        Object.assign(held.state.apt, {phase: 'error', ended_at: Date.now(), error: `${held.name} is offline`});
         return;
     }
     await apt_run(app, held);

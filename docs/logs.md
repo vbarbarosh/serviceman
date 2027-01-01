@@ -479,7 +479,7 @@ group says whose it is, and that group's `group_spawn` here names the link it ca
 | `remote_docker_look_error` | Asking it again what docker it has failed, and why: it is asked again a minute later. |
 | `remote_gpu_look_error` | Asking it how its video card stands, right before an app that is given one starts there, failed, and why: the app starts with the card as the machine said it last. |
 | `serviceman_here_error` | A machine that connected did not say whether serviceman itself runs there, and why: its next Security look says it. |
-| `link_test_begin`      | A test of its link began (Test the link).                        |
+| `link_test_begin`      | A test of its link began (**Test** beside its speed).                        |
 | `link_test_end_ok`     | It is over: `idle=` round trip, `down=` and `up=` speeds, each way's longest call wait (`down_wait=`) and longest stand (`down_stood=`), and what each end dropped and sent again (`drops_here=`, `drops_there=`, `resends_here=`, `resends_there=`). |
 | `link_test_end_error`  | It could not finish, and why.                                    |
 | `remote_ping_error`    | The regular ping failed; `link=` says what became of it.         |
@@ -615,7 +615,7 @@ list, in a bar under its header and first on its Health page.
 | `security_view_error`    | No checks could be made of what a machine's look found, and why: said once, its row says the same until the next look, and the other machines keep theirs. |
 | `security_mended`        | A click on the Security page mended a machine: `mend=` what (`ssh_passwords_off`, `ssh_passwords_on`, `auto_updates_on`). |
 | `security_mend_error`    | That mend failed, and why (sshd refused the file, no root half…); its check says the same. |
-| `device_opened`          | **Open it** on a machine's page opened a device of it to its apps: `device=` which (`/dev/kvm`, or `gpu`, its video card). |
+| `device_opened`          | **Enable** on a machine's page opened a device of it to its apps: `device=` which (`/dev/kvm`, or `gpu`, its video card). |
 | `device_open_error`      | It did not, and why (no root half, what udev said); the page says the same. |
 | `machine_restart_asked`  | A machine was asked to restart from the page (a kernel card's or its Updates' **Restart**). |
 | `machine_restart_going`  | Its root half answered and is restarting it: `by=` with what (`systemctl reboot`, `shutdown -r now`). |

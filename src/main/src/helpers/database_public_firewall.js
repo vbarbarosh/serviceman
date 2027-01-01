@@ -32,10 +32,10 @@ async function database_public_firewall(app, server)
 async function rules_write(app, remote, server, forward)
 {
     if ((remote === undefined) || (remote.state.phase !== 'online')) {
-        throw new Error(`${server.remote} is not online`);
+        throw new Error(`${server.remote} is offline`);
     }
     if (remote_can(remote, 'ufw') === false) {
-        throw new Error(`the agent on ${server.remote} is from before the firewall`);
+        throw new Error(`Agent on ${server.remote} is outdated`);
     }
     const comment = `serviceman:${server.name}:public`;
     const status = await ufw(app, remote, ['status']);
@@ -54,9 +54,9 @@ async function rules_write(app, remote, server, forward)
         return '';
     }
     if (active === false) {
-        return `its firewall, ufw, is off: port ${forward.to.port} is open to whoever reaches ${server.remote}`;
+        return `ufw off: port ${forward.to.port} open to anyone`;
     }
-    return (forward.allow.length === 0) ? `its firewall lets port ${forward.to.port} in from anywhere` : `its firewall lets port ${forward.to.port} in from ${forward.allow.join(', ')} alone`;
+    return (forward.allow.length === 0) ? `ufw: port ${forward.to.port} open to anyone` : `ufw: port ${forward.to.port} open to ${forward.allow.join(', ')}`;
 }
 
 async function ufw(app, remote, argv)

@@ -31,7 +31,7 @@ const RE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 async function app_socket_put(app, name, given, token)
 {
     if (RE_NAME.test(name) === false) {
-        throw failure(400, `${name}: an app's name is lowercase letters, digits, - and _`);
+        throw failure(400, `Invalid name ${name}: only a-z, 0-9, - and _`);
     }
     const refused = app_token_refusal(app, token, name);
     if (refused !== null) {
@@ -42,13 +42,13 @@ async function app_socket_put(app, name, given, token)
     // On serviceman's own side a path is in its state folder, typed as the cards say it or not
     const socket = (remote === null) ? socket_place.typed(app, typed) : typed;
     if ((remote !== null) && (socket.startsWith('/') === false) && (socket.startsWith('~/') === false)) {
-        throw failure(400, `the socket is the path of the file the app listens on there, from / or from ~/ (got ${JSON.stringify(given.socket)})`);
+        throw failure(400, `socket: a path from / or ~/ (got ${JSON.stringify(given.socket)})`);
     }
     if (socket === '') {
-        throw failure(400, 'the socket is the path of the file the app listens on');
+        throw failure(400, 'socket required');
     }
     if ((remote !== null) && (app.remote_by_name[remote] === undefined)) {
-        throw failure(400, `no machine named ${remote} is in the config`);
+        throw failure(400, `No machine named ${remote}`);
     }
     const kept = app_socket_token_refusal(app, token, name, socket, remote);
     if (kept !== null) {
@@ -56,10 +56,10 @@ async function app_socket_put(app, name, given, token)
     }
     const before = app.service_by_name[name];
     if ((before !== undefined) && ((before.type !== 'external') || (before.upstream.socket === undefined))) {
-        throw failure(409, `${name} is a service of another kind already: pick another name for the app`);
+        throw failure(409, `Name ${name} is taken`);
     }
     if (app.config.path === undefined) {
-        throw failure(409, 'serviceman runs without a config file, so a new app cannot be written into it');
+        throw failure(409, 'No config file');
     }
     const added = await config_locked(app, () => config_put(app, name, socket, remote));
     // A new app is the token's that made it, from now on

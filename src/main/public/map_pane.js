@@ -11,7 +11,7 @@ import service_state_word from './service_state_word.js';
 const MAP_COLUMNS = [
     {value: 'address', label: 'Addresses'},
     {value: 'service', label: 'Services'},
-    {value: 'machine', label: 'Remotes'},
+    {value: 'machine', label: 'Machines'},
     {value: 'logline', label: 'Logs'},
 ];
 
@@ -62,11 +62,11 @@ const map_pane = {
             </div>
         </div>
         <p class="muted map-legend">
-            <span><i class="map-key run"></i>runs there now</span>
-            <span><i class="map-key may"></i>may run there</span>
-            <span v-if="(columns.length > 3)"><i class="map-key logs"></i>sends its logs</span>
-            <span><span class="dot running"/>well</span>
-            <span><span class="dot failed"/>failed or away</span>
+            <span><i class="map-key run"></i>running</span>
+            <span><i class="map-key may"></i>allowed</span>
+            <span v-if="(columns.length > 3)"><i class="map-key logs"></i>logs</span>
+            <span><span class="dot running"/>OK</span>
+            <span><span class="dot failed"/>failed or offline</span>
         </p>
     </section>
 </article>
@@ -197,8 +197,8 @@ function map_graph(state)
     const remotes = state.remotes.slice().sort((a, b) => name_compare(a.title || a.name, b.title || b.name));
     const machine_index = {'': 0};
     const here = remotes.find(v => (v.serviceman_here === true));
-    const sub = (here === undefined) ? 'serviceman' : `serviceman, on ${here.title || here.name}`;
-    nodes.push({id: 'm:', kind: 'machine', name: '', label: 'this host', sub, phase: 'running', host: true, behind: false, hint: 'The machine serviceman itself runs on'});
+    const sub = (here === undefined) ? 'serviceman' : `serviceman on ${here.title || here.name}`;
+    nodes.push({id: 'm:', kind: 'machine', name: '', label: 'serviceman host', sub, phase: 'running', host: true, behind: false, hint: ''});
     for (const remote of remotes) {
         machine_index[remote.name] = Object.keys(machine_index).length;
         const machine = (remote.machine === undefined) ? null : remote.machine;
@@ -253,14 +253,14 @@ function map_graph(state)
         }
     }
     for (const item of addresses) {
-        nodes.push({id: `a:${item.host}`, kind: 'address', name: item.host, service: item.service, label: item.host, sub: '', phase: null, host: false, behind: false, hint: `${item.host} — answered by ${item.service}`});
+        nodes.push({id: `a:${item.host}`, kind: 'address', name: item.host, service: item.service, label: item.host, sub: '', phase: null, host: false, behind: false, hint: `${item.host} → ${item.service}`});
         edges.push({key: `a:${item.host}>s:${item.service}`, from: `a:${item.host}`, to: `s:${item.service}`, kind: 'run'});
     }
     // Logline, where machines send their lines to it
     const sending = remotes.filter(v => (v.logline !== undefined) && (v.logline !== null) && (v.logline.logs === 'all'));
     if (sending.length > 0) {
         const viewer = sending.map(v => v.logline.viewer).find(v => (v !== null) && (v !== undefined));
-        nodes.push({id: 'l:', kind: 'logline', name: 'logline', label: 'Logline', sub: (viewer === undefined) ? '' : 'open its viewer', phase: null, host: false, behind: false, viewer: (viewer === undefined) ? null : viewer, hint: 'Where the machines send their logs'});
+        nodes.push({id: 'l:', kind: 'logline', name: 'logline', label: 'Logline', sub: (viewer === undefined) ? '' : 'open viewer', phase: null, host: false, behind: false, viewer: (viewer === undefined) ? null : viewer, hint: ''});
         for (const remote of sending) {
             edges.push({key: `m:${remote.name}>l:`, from: `m:${remote.name}`, to: 'l:', kind: 'logs'});
         }

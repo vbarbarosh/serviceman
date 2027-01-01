@@ -10,6 +10,10 @@ import {Comment, Fragment} from 'vue';
 // A table of more rows than this has only those near the view on the page (rows_widest)
 const LONG_FROM = 200;
 
+// A framed card's Show all draws every row at once: of a list longer than this it would hold the
+// page still, so that one shows fifty more a click instead
+const ALL_AT_ONCE = 500;
+
 // How far over and under the view its rows are drawn, in px: a turn of the wheel meets them there
 const SPARE_PX = 1000;
 
@@ -60,7 +64,7 @@ const ROW_PX = 44;
 //     known      false until the list is read: what the address names is waited for till then.
 //                With no row yet, the table says that it is being read, never that there is
 //                nothing
-//     trouble    why the list could not be read, or '': said in its place with Try again, over
+//     trouble    why the list could not be read, or '': said in its place with Retry, over
 //                the rows where there are some from before, and in place of what the address names
 //     page_facts false for a page that says all of it in a form of its own (slot page): the
 //                columns are not said over it
@@ -73,7 +77,7 @@ const ROW_PX = 44;
 //     depth      (row) => how deep the row is in a tree, its first cell indented as much
 //     branch     (row) => open | closed | null: a branch's mark in its first cell, emitting
 //                branch(row) on its click; the page opens and closes it
-//     limit      how many rows are shown before a button shows the other ones
+//     limit      how many rows are shown before Show all shows the other ones
 //     rows_widest   for a list that may be thousands of rows long: a row or two as wide in every
 //                column as any of them. The table then has only the rows near the view on the
 //                page, a gap as tall as they are in place of the others, and these, never seen,
@@ -93,7 +97,8 @@ const ROW_PX = 44;
 //                that ticks them all
 //     framed     the kit's table card: the tools on top (slot tools), a band of headers, a ⋯ at
 //                the end of each row, a menu of what the row can do (menu_pop), a footer of
-//                counts (foot), fifty rows and Show 50 more past them
+//                counts (foot), fifty rows and Show all past them (Show 50 more in a list
+//                too long to draw at once)
 //     total      how many there are before the filter: none at all draws the empty state,
 //                empty_icon (the inside of a 24x24 svg), empty_title and empty, with slot
 //                empty_act, in place of the tools and the table
@@ -119,7 +124,7 @@ const ROW_PX = 44;
 //     foot_acts   what the footer holds at its end, for a list read a page at a time: Show older
 //     rows        {rows}: the rows shown, drawn by the page its own way in the table's place, as cards
 //
-// Emits: sort(key), selected(keys), branch(row), again (Try again, after a trouble)
+// Emits: sort(key), selected(keys), branch(row), again (Retry, after a trouble)
 const data_table = {
     template: `
 <div class="data-table-room" :class="{'card dt-card': framed}">
@@ -171,7 +176,7 @@ const data_table = {
                             <slot v-else name="actions" :row="row" :ask="(question, yes, action) => ask(row, question, yes, action)"/>
                         </td>
                         <td v-if="menu_shown(fold.folded)" class="dt-menu-cell">
-                            <menu-pop v-if="menu_of(row)" :label="('What ' + name_said(row) + ' can do')" :asking="asking_of(row)" @closed="asking = null">
+                            <menu-pop v-if="menu_of(row)" :label="('Actions: ' + name_said(row))" :asking="asking_of(row)" @closed="asking = null">
                                 <span v-if="asking_of(row)" class="dt-confirm">{{ asking.question }}<span class="dt-confirm-acts"><button type="button" class="danger" @click="ask_yes">{{ asking.yes }}</button><button type="button" @click="asking = null">Cancel</button></span></span>
                                 <template v-else>
                                     <button v-if="opens_of(row)" type="button" @click="row_open(row, $event)">{{ opens_text }}</button>
@@ -192,7 +197,7 @@ const data_table = {
                 </tr>
                 </template>
                 <tr v-if="((framed === false) && (rows_shown.length < rows.length))" class="dt-more">
-                    <td :colspan="span_of(fold.folded)"><button type="button" class="link" @click="all_shown = true">Show the other {{ rows.length - rows_shown.length }}</button></td>
+                    <td :colspan="span_of(fold.folded)"><button type="button" class="link" @click="all_shown = true">Show all {{ rows.length }}</button></td>
                 </tr>
             </tbody>
         </table>
@@ -202,8 +207,8 @@ const data_table = {
     <div v-if="(framed && is_read && (empty_big === false) && ((foot !== null) || (rows_shown.length < rows.length)))" class="dt-foot">
         <span v-if="(foot !== null)" class="dt-foot-says"><template v-for="(part, i) of foot" :key="i"><template v-if="(i > 0)"> · </template><span :class="part.tone">{{ part.text }}</span></template></span>
         <span v-if="(rows_shown.length < rows.length)" class="dt-foot-more">
-            <button type="button" @click="shown_more += 50">Show {{ Math.min(50, rows.length - rows_shown.length) }} more</button>
-            <button type="button" @click="all_shown = true">Show all {{ rows.length }}</button>
+            <button v-if="(rows.length > ALL_AT_ONCE)" type="button" @click="shown_more += 50">Show 50 more</button>
+            <button v-else type="button" @click="all_shown = true">Show all {{ rows.length }}</button>
         </span>
         <span v-if="($slots.foot_acts !== undefined)" class="dt-foot-more"><slot name="foot_acts"/></span>
     </div>
@@ -273,7 +278,7 @@ const data_table = {
     emits: ['sort', 'selected', 'branch', 'again'],
     data: function () {
         // all_shown: every row is shown past the limit
-        // shown_more: the rows shown past a framed card's first fifty, fifty a click
+        // shown_more: the rows a long framed card shows past its first fifty, fifty a click
         // asking: the question standing in a row's actions, {key, question, yes, action}
         // answered: the key of the row whose question was answered yes on its page
         // band: the rectangle being drawn over the rows, {left, top, width, height} in px from the
@@ -281,7 +286,7 @@ const data_table = {
         // view: what is seen of a long table, {top, bottom} in px from the top of its first row,
         // as it was when the rows on the page now were picked
         // row_px: how tall one of its rows is that was not on the page yet
-        return {all_shown: false, shown_more: 0, asking: null, answered: null, band: null, view: {top: 0, bottom: SPARE_PX}, row_px: ROW_PX};
+        return {ALL_AT_ONCE, all_shown: false, shown_more: 0, asking: null, answered: null, band: null, view: {top: 0, bottom: SPARE_PX}, row_px: ROW_PX};
     },
     watch: {
         // What the address names is not on the list: removed on its own page a moment ago, the

@@ -31,7 +31,7 @@ const RE_NOT_ITS_OWN = /^(serviceman_route|.*_stdout|.*_stderr)$/;
 async function service_visits(app, service, ask)
 {
     if (log_file_of(app, Date.now()) === null) {
-        throw Object.assign(new Error('serviceman writes no log file (SERVICEMAN_LOG_DIR=none), and that is where these lines come from'), {status: 409});
+        throw Object.assign(new Error('No log files: SERVICEMAN_LOG_DIR=none'), {status: 409});
     }
     const look = look_of(app, service.name, ask);
     function read() {

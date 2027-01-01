@@ -151,17 +151,17 @@ test('Logline\'s machine away, ClickHouse not answering there, or no service log
     const rig = await logline_rig(t, {clickhouse: answer_rows});
     await rig.clickhouse_stop();
     const down = await fetch_host({port: rig.port, method: 'POST', path: '/logline/viewer/clickhouse', body: SQL});
-    assert.deepStrictEqual([down.status, down.body], [502, `ClickHouse does not answer on server: nothing listens on 127.0.0.1:${process.env.SERVICEMAN_LOGLINE_CLICKHOUSE_PORT} there, so Logline is not running or not started yet\n`]);
+    assert.deepStrictEqual([down.status, down.body], [502, `Logline is not running on server: port ${process.env.SERVICEMAN_LOGLINE_CLICKHOUSE_PORT} closed\n`]);
     await rig.agent_stop();
     const away = await fetch_host({port: rig.port, method: 'POST', path: '/logline/viewer/clickhouse', body: SQL});
-    assert.deepStrictEqual([away.status, away.body], [503, 'server, where Logline runs, is not connected\n']);
+    assert.deepStrictEqual([away.status, away.body], [503, 'server is offline\n']);
     const lines = await fetch_host({port: rig.port, path: '/api/v1/services/notes/lines'});
-    assert.deepStrictEqual([lines.status, JSON.parse(lines.body)], [503, {error: 'server, where Logline runs, is not connected'}], 'the Logs tab says the same');
+    assert.deepStrictEqual([lines.status, JSON.parse(lines.body)], [503, {error: 'server is offline'}], 'the Logs tab says the same');
 
     const none = await logline_rig(t, {clickhouse: answer_rows, services: [{name: 'notes', type: 'external', remote: 'server', upstream: '127.0.0.1:9', publish: {host: 'notes.test'}}]});
     const unknown = await fetch_host({port: none.port, method: 'POST', path: '/logline/viewer/clickhouse', body: SQL});
     assert.strictEqual(unknown.status, 503);
-    assert.match(unknown.body, /^no service is named logline: /);
+    assert.match(unknown.body, /^No service named logline$/m);
 });
 
 // ClickHouse's answer to a query: one row

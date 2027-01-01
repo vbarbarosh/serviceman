@@ -18,11 +18,11 @@ function database_url(app, server, database, remote, inside)
     const engine = database_engines.find(v => v.value === server.engine);
     const host = host_of(app, server, remote, inside, engine);
     if (server.phase !== 'up') {
-        throw new Error(`${server.name} is not up: see Databases`);
+        throw new Error(`${server.name} is not running`);
     }
     const user = server.users[database];
     if (user === undefined) {
-        throw new Error(`${server.name} has no database ${database} made by serviceman`);
+        throw new Error(`No database ${database} on ${server.name}`);
     }
     if (server.engine === 'couchdb') {
         return `${engine.scheme}://${user.user}:${user.password}@${host}`;
@@ -40,13 +40,13 @@ function host_of(app, server, remote, inside, engine)
     const there = app.config.forwards.filter(v => (v.database === server.name) && (v.to.here === false) && (v.to.remote === remote) && (v.to.port !== null));
     const forward = there.find(v => v.off === false) || there[0];
     if (forward === undefined) {
-        throw new Error(`${server.name} is on ${server.remote}, and its port is not brought to ${remote}: bring it there on its page in Databases`);
+        throw new Error(`No forward of ${server.name} to ${remote}`);
     }
     if (forward.off) {
-        throw new Error(`${server.name} is on ${server.remote}, and its forward to ${remote} is set aside: turn it on in Forwards`);
+        throw new Error(`Forward of ${server.name} to ${remote} disabled`);
     }
     if (inside) {
-        throw new Error(`${server.name} is on ${server.remote}, its port brought to ${remote}'s 127.0.0.1, which a container does not reach: a program or an app folder there does`);
+        throw new Error(`${server.name} is at 127.0.0.1 of ${remote}: unreachable from a container`);
     }
     return `127.0.0.1:${forward.to.port}`;
 }

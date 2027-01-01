@@ -27,9 +27,9 @@ test('a program that listens on another port than it was told: the page says whi
         proc_list: {items: [{pid: 7, ppid: 1}, {pid: 78, ppid: 1}, {pid: 81, ppid: 80}, {pid: 80, ppid: 78}]},
     }), service, instance({pid: 78}));
     assert.deepStrictEqual(listens, {ports: [8099, 9229], apart: [], from: 'sockets'}, 'those of its process and of the ones under it');
-    assert.deepStrictEqual(listens_said(service, listens), {text: 'it listens on 8099 and 9229, not on 8082', ports: [8099, 9229]});
+    assert.deepStrictEqual(listens_said(service, listens), {text: 'listening on 8099 and 9229, not on 8082', ports: [8099, 9229]});
     assert.strictEqual(listens_said(program({port: 8099}), listens), null, 'it listens where it was told: it has only not answered yet');
-    assert.strictEqual(listens_said(service, {ports: [3000, 3001, 5173], apart: [], from: 'sockets'}).text, 'it listens on 3000, 3001 and 5173, not on 8082');
+    assert.strictEqual(listens_said(service, {ports: [3000, 3001, 5173], apart: [], from: 'sockets'}).text, 'listening on 3000, 3001 and 5173, not on 8082');
     assert.strictEqual(listens_said(service, null), null);
     assert.strictEqual(listens_said(service, {ports: [], apart: [], from: 'sockets'}), null, 'nothing of it listens yet');
 });
@@ -40,8 +40,8 @@ test('a program that listens where serviceman does not ask: at which address, an
         const listens = await service_listens(app_with({port_list: {items: [socket(address, 5173, 78)]}, proc_list: {items: []}}), service, instance({pid: 78}));
         return listens_said(service, listens);
     }
-    assert.deepStrictEqual(await said('::1'), {text: 'it listens on [::1]:5173, and is asked on 127.0.0.1: have it listen there', ports: []});
-    assert.deepStrictEqual(await said('100.64.0.20'), {text: 'it listens on 100.64.0.20:5173, and is asked on 127.0.0.1: have it listen there', ports: []});
+    assert.deepStrictEqual(await said('::1'), {text: 'listening on [::1]:5173, not on 127.0.0.1', ports: []});
+    assert.deepStrictEqual(await said('100.64.0.20'), {text: 'listening on 100.64.0.20:5173, not on 127.0.0.1', ports: []});
     for (const address of ['*', '0.0.0.0', '::', '127.0.0.1', '::ffff:127.0.0.1']) {
         assert.strictEqual(await said(address), null, `${address} answers`);
     }
@@ -58,7 +58,7 @@ test('a container: its own sockets, read in it, docker\'s name server left out',
     }}), service, instance({}));
     assert.deepStrictEqual(asked, ['exec serviceman-whoami cat /proc/net/tcp /proc/net/tcp6']);
     assert.deepStrictEqual(listens, {ports: [8099], apart: [], from: 'sockets'});
-    assert.deepStrictEqual(listens_said(service, listens), {text: 'it listens on 8099 inside, not on 8082', ports: [8099]});
+    assert.deepStrictEqual(listens_said(service, listens), {text: 'listening on 8099 inside, not on 8082', ports: [8099]});
 });
 
 test('a container that listens for itself alone: the right port, and nothing reaches it', async function () {
@@ -66,7 +66,7 @@ test('a container that listens for itself alone: the right port, and nothing rea
     async function said(...addresses) {
         return listens_said(service, await service_listens(app_with({docker: () => ({ok: true, stdout: proc_net(...addresses), stderr: ''})}), service, instance({})));
     }
-    const text = 'it listens on 127.0.0.1:8082 inside, which nothing outside its container reaches: have it listen on 0.0.0.0';
+    const text = 'listening on 127.0.0.1:8082 inside, not on 0.0.0.0';
     assert.deepStrictEqual(await said('0100007F:1F92'), {text, ports: []});
     assert.deepStrictEqual(await said('0000000000000000FFFF00000100007F:1F92'), {text, ports: []});
     assert.deepStrictEqual(await said('0100007F:0050', '0100007F:1F92'), {text, ports: []}, 'the port it was told is the one spoken of');
@@ -80,7 +80,7 @@ test('a container with no cat in it: the ports its image opens', async function 
     }
     const listens = await heard('{"80/tcp":{},"53/udp":{},"8082/tcp":{}}');
     assert.deepStrictEqual(listens, {ports: [80], apart: [], from: 'image'}, 'docker adds the port it publishes to the image\'s own');
-    assert.deepStrictEqual(listens_said(service, listens), {text: 'its image opens 80, not 8082', ports: [80]});
+    assert.deepStrictEqual(listens_said(service, listens), {text: 'image exposes 80, not 8082', ports: [80]});
     assert.strictEqual(listens_said(service, await heard('null')), null);
 });
 
@@ -109,12 +109,12 @@ test('a start that nothing answers ends with where the program does listen, and 
     t.after(() => copy.agent.destroy());
     const upstream = {host: '127.0.0.1', port};
     const app = app_with({port_list: {items: [socket('127.0.0.1', 8099, 78)]}, proc_list: {items: []}});
-    await assert.rejects(wait_http_answer(app, service, copy, upstream, 300), {message: `nothing answered on 127.0.0.1:${port} — it listens on 8099, not on ${port}`});
+    await assert.rejects(wait_http_answer(app, service, copy, upstream, 300), {message: `No response on 127.0.0.1:${port}: listening on 8099, not on ${port}`});
     assert.deepStrictEqual(copy.listens, {ports: [8099], apart: [], from: 'sockets'});
 
     const deaf = app_with({port_list: {items: []}, proc_list: {items: []}});
     copy.listens = null;
-    await assert.rejects(wait_http_answer(deaf, service, copy, upstream, 300), {message: `nothing answered on 127.0.0.1:${port} — connect ECONNREFUSED 127.0.0.1:${port} — is publish.port (${port}) the port it listens on inside?`}, 'nothing is known: the question stays');
+    await assert.rejects(wait_http_answer(deaf, service, copy, upstream, 300), {message: `No response on 127.0.0.1:${port}: connect ECONNREFUSED 127.0.0.1:${port}, check publish.port (${port})`}, 'nothing is known: the question stays');
 });
 
 test('a start that nothing answers did not end: how the run before it ended is not said of it', async function () {
@@ -130,7 +130,7 @@ test('a start that nothing answers did not end: how the run before it ended is n
 
     // Restart stopped the run before it
     copy.exit = 'SIGTERM';
-    await assert.rejects(instance_start(app, service, copy), /nothing answered on /);
+    await assert.rejects(instance_start(app, service, copy), /^Error: No response on /);
     assert.deepStrictEqual([copy.phase, copy.exit], ['failed', null]);
     copy.agent.destroy();
 });

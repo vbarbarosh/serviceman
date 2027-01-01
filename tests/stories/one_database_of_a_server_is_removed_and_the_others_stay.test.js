@@ -54,7 +54,7 @@ describe('One database of a server is removed and the others stay | stories', fu
         assert.strictEqual((await rig.call('POST', '/api/v1/services/shop/restart')).status, 202);
         await rig.until(async () => (await rig.visit('shop.localhost', '/')).body === 'shop', 'the shop answers again');
         assert.strictEqual((await rig.call('POST', '/api/v1/services/demo/restart')).status, 202);
-        const said = 'demo picked trial on mysql-1, and mysql-1 has no database trial made by serviceman now: pick another in its Data tab';
+        const said = 'Database missing: trial on mysql-1';
         await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.services.find(v => v.name === 'demo').instances.some(v => v.error === said), 'the demo says what is gone');
 
         // The server whole is a removal of its own

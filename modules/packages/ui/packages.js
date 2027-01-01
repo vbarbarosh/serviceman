@@ -12,7 +12,7 @@ import items_view from '../../items_view.js';
 const packages = {
     template: `
 <article class="packages">
-    <items-view :base="base" module="packages" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" :name_of="name_said" :step="name_said" reading="reading… dpkg, then a dry-run upgrade, which takes a second or two" empty="dpkg lists no package on this machine." @answer="answer_read">
+    <items-view :base="base" module="packages" :offline="offline" :connected_at="connected_at" :filter="shown" :filter_name="show" :name_of="name_said" :step="name_said" reading="Loading…" empty="No packages" @answer="answer_read">
         <template #tools="{items, known}">
             <span class="dt-chips">
                 <button v-for="chip of chips_of(items)" :key="chip.value" type="button" class="chip" :class="{on: (chip.value === show)}" :title="chip.title" @click="show = chip.value">
@@ -26,12 +26,12 @@ const packages = {
         </template>
         <template #cell-name="{item}">
             <code>{{ item.name }}</code><span v-if="is_foreign(item)" class="muted">:{{ item.arch }}</span>
-            <span v-if="item.held" class="tag" title="apt-mark hold: an upgrade leaves it where it is">held</span>
-            <span v-if="item.broken" class="tag bad" title="dpkg did not finish with it; sudo dpkg --configure -a finishes what was interrupted">half installed</span>
+            <span v-if="item.held" class="tag package-tag" title="apt-mark hold">held</span>
+            <span v-if="item.broken" class="tag bad package-tag" title="Fix: sudo dpkg --configure -a">half installed</span>
         </template>
         <template #cell-version="{item}">
             <code>{{ item.version }}</code>
-            <div v-if="(item.update !== null)" class="package-next">→ <code>{{ item.update.version }}</code><span v-if="item.update.security" class="tag package-security">security</span></div>
+            <div v-if="(item.update !== null)" class="package-next">→ <code>{{ item.update.version }}</code><span v-if="item.update.security" class="tag package-tag package-security">security</span></div>
         </template>
     </items-view>
 </article>
@@ -68,17 +68,17 @@ const packages = {
         },
         chips_of: function (items) {
             const out = [
-                {value: 'all', label: 'All', count: items.length, title: 'Every installed package'},
-                {value: 'manual', label: 'By hand', count: items.filter(v => v.manual).length, title: 'Asked for by name; the rest came along as something else needed them'},
-                {value: 'update', label: 'To update', count: items.filter(v => (v.update !== null)).length, title: 'What apt-get full-upgrade would move on, as of the last apt-get update'},
+                {value: 'all', label: 'All', count: items.length, title: ''},
+                {value: 'manual', label: 'Manual', count: items.filter(v => v.manual).length, title: 'Without dependencies'},
+                {value: 'update', label: 'Updates', count: items.filter(v => (v.update !== null)).length, title: 'As of the last apt-get update'},
             ];
             const held = items.filter(v => v.held).length;
             if (held > 0) {
-                out.push({value: 'held', label: 'Held', count: held, title: 'Kept where they are by apt-mark hold'});
+                out.push({value: 'held', label: 'Held', count: held, title: 'apt-mark hold'});
             }
             const broken = items.filter(v => v.broken).length;
             if (broken > 0) {
-                out.push({value: 'broken', label: 'Half installed', count: broken, title: 'dpkg did not finish with these'});
+                out.push({value: 'broken', label: 'Half installed', count: broken, title: 'Fix: sudo dpkg --configure -a'});
             }
             return out;
         },
@@ -91,16 +91,16 @@ const packages = {
             const security = update.filter(v => v.update.security).length;
             const parts = [`${items.length} ${plural(items.length, 'package', 'packages')} · ${format_bytes(size)}`];
             if (this.updates_known === false) {
-                parts.push('apt could not be asked what an upgrade would bring');
+                parts.push('Update check failed');
             }
             else if (update.length > 0) {
-                parts.push(`${update.length} to update${(security > 0) ? `, ${security} of them security` : ''}`);
+                parts.push(`${update.length} ${plural(update.length, 'update', 'updates')}${(security > 0) ? `, ${security} security` : ''}`);
             }
             else {
-                parts.push('nothing to update');
+                parts.push('up to date');
             }
             if (this.manual_known === false) {
-                parts.push('apt-mark could not say which were installed by hand');
+                parts.push('apt-mark failed');
             }
             return parts.join(' · ');
         },
