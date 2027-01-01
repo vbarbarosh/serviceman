@@ -14,8 +14,8 @@ nobody visits. What it is and how it works: [README.md](README.md) and [docs/](d
 - **Page:** Vue 3, options API, templates as strings, ES modules served as they are from
   `src/main/public` and `modules/*/ui`, with no build step; `bin/vendor` copies the libraries
   into `src/main/public/vendor`.
-- **Modules:** `modules/disks`, `docker`, `file_manager`, `firewall`, `packages`, `processes`,
-  `terminal`, `volumes`, `vulnerabilities`, each with `server/`, `ui/` and `tests/`.
+- **Modules:** `modules/data_browser`, `disks`, `docker`, `file_manager`, `firewall`, `packages`,
+  `processes`, `terminal`, `volumes`, `vulnerabilities`, each with `server/`, `ui/` and `tests/`.
 - **Logline:** `logline/` (its server in `logline/lines`, its page in `logline/log-ui`) is
   self-contained and is moving to a repository of its own; keep it free of serviceman's code.
 - **web-terminal:** a page and a server of its own, in `src/web-terminal/`.
@@ -52,12 +52,12 @@ nobody visits. What it is and how it works: [README.md](README.md) and [docs/](d
   terminals go on running.
 - **The running serviceman is the docker image.** A change shows only after `bin/build` and a
   restart; say so when handing a change over.
-- **The file manager is a module, and may be used in other places** ([Modules](README.md#modules)),
-  each with a copy of it from GitHub. A change to `modules/file_manager`, or to a file of
-  `src/main/public` its page takes (`modules/file_manager/app/src/page_file_by_address.js` lists
-  them), is handed over with a last part for whoever has a copy:
-  `Take the file manager again, as of <commit>: <what changed, in a line>`. It names any file new to
-  that list, and a commit that has no hash yet by its title.
+- **The modules are made to be used in other places too** ([Modules](README.md#modules)): whoever
+  uses one takes a copy of it from GitHub. So a change to a module, or to a file of
+  `src/main/public` its page takes, is handed over with a last part for whoever has a copy:
+  `Take the <module> again, as of <commit>: <what changed, in a line>`. It names any file the page
+  did not take before, and a commit that has no hash yet by its title. What the file manager's page
+  takes is listed in `modules/file_manager/app/src/page_file_by_address.js`.
 - **An app folder's `data/` is the service's working space.** A service run as `bin/run` in a
   folder of its own keeps its state in `data/` (its keys, saves, logs), and nothing serviceman
   does ever merges into it or overwrites it: a new version, a zip or a folder sends no `data/`
