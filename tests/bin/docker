@@ -483,6 +483,9 @@ function update(argv)
 async function run(argv)
 {
     const options = options_from_argv(argv);
+    if (device_refused(options.devices)) {
+        return;
+    }
     const host_port = await free_port();
     state_change(function (state) {
         state.containers[options.name] = {
@@ -520,6 +523,9 @@ async function start(argv)
         process.stderr.write(`Error: No such container: ${name}\n`);
         process.exit(1);
     }
+    if (device_refused(found.devices)) {
+        return;
+    }
 
     // Running before it is started: one that ends at once says so after this
     state_change(function (now) {
@@ -532,6 +538,17 @@ async function start(argv)
     state_change(function (now) {
         now.containers[name].pid = child.pid;
     });
+}
+
+// Whether a container is refused for a device the machine has not, or has no more, in podman's words
+function device_refused(devices)
+{
+    const gone = (devices || []).find(v => (fs.existsSync(v) === false));
+    if (gone !== undefined) {
+        process.stderr.write(`Error: stat ${gone}: no such file or directory\n`);
+        process.exitCode = 125;
+    }
+    return (gone !== undefined);
 }
 
 // One this stand-in did not make is of the engine a test runs at DOCKER_HOST, a database server's:
@@ -583,10 +600,11 @@ function env_of(options, dir)
         out[name] = dir;
     }
 
-    // A container has no /dev/kvm but one it was given (kvm_stand_in)
+    // A container has no /dev/kvm but one it was given (kvm_stand_in), nor a node of a video card
     if ((options.devices || []).includes('/dev/kvm') === false) {
         delete out.SERVICEMAN_TEST_KVM;
     }
+    out.SERVICEMAN_TEST_CARD_NODES = (options.devices || []).join(',');
     const secrets = mounted_at(options, INSIDE_SECRETS);
     if (secrets !== undefined) {
         Object.assign(out, {SERVICEMAN_SECRETS: secrets, PATH: `${path.dirname(secrets)}:${out.PATH}`});

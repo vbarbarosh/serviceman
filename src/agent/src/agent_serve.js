@@ -640,17 +640,21 @@ async function method_run(options, state, method, params, say, group)
     }
     if (method === 'device_open') {
         // Root's alone: a rule of udev's, and udev told to read it
-        const opened = await agent_root_or(options, 'device_open', {device: params.device}, undefined, function (why) {
+        const method_root = (params.device === 'gpu') ? 'gpu_open' : 'device_open';
+        const opened = await agent_root_or(options, method_root, {device: params.device}, undefined, function (why) {
             if (why.root_old === true) {
                 throw new Error('the root half on this machine is from before opening a device; it updates itself within half a minute — ask again then');
             }
             throw new Error('a click opens a device only through the root agent, and this machine has none; its page says how to install it, or how it is done by hand');
         });
         const devices = program_devices.here(options.engine_said);
-        if (devices[opened.device] !== 'open') {
-            throw new Error(`${opened.device} is ${opened.user}'s now, by ${opened.file}, and the agent, run by ${os.userInfo().username}, still cannot open it`);
+        const gpu_nodes = program_devices.gpu_nodes_read(options.engine_said);
+        const nodes = (opened.device === 'gpu') ? gpu_nodes : {[opened.device]: devices[opened.device]};
+        const closed = Object.keys(nodes).find(v => (nodes[v] !== 'open'));
+        if (closed !== undefined) {
+            throw new Error(`${closed} is ${opened.user}'s now, by ${opened.file}, and the agent, run by ${os.userInfo().username}, still cannot open it`);
         }
-        return {devices};
+        return {devices, gpu_nodes};
     }
     if (method === 'machine_restart') {
         // Root's alone, like the mends: a sudo here would ask for a password nobody is there

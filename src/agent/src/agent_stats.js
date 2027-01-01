@@ -47,6 +47,7 @@ async function agent_stats(options)
         // running. After every wait above, so that no beat says what stood before an answer that
         // went out first
         devices: program_devices.here(options.engine_said),
+        gpu_nodes: program_devices.gpu_nodes_read(options.engine_said),
         // How its lines to Logline are going
         logline: agent_logline_status(),
         // How long ago each service of this machine last had a request through a door, in this

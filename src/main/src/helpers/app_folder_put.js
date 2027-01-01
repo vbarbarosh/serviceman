@@ -187,7 +187,7 @@ async function place_of(app, name, given, token)
     }
     const odd = given.devices.find(v => (program_devices.DEVICES.includes(v) === false));
     if (odd !== undefined) {
-        throw failure(400, 'check', `an app is given ${program_devices.DEVICES.join(', ')} of its machine and no other device, not ${JSON.stringify(odd)}`);
+        throw failure(400, 'check', `an app is given ${program_devices.DEVICES.join(' or ')} of its machine and no other device, not ${JSON.stringify(odd)}`);
     }
     if (app.config.path === undefined) {
         throw failure(409, 'check', 'serviceman runs without a config file, so a new app cannot be written into it');
@@ -211,7 +211,7 @@ async function place_of(app, name, given, token)
     return {remote, folder, entry, service, in_config: false};
 }
 
-// The machine gives what the app is to have
+// The machine gives what the app is not run without
 async function devices_check(app, remote, devices)
 {
     let refused;

@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li class="current"><a href="remotes.html" aria-current="page">Remotes</a><ul class="toc"><li><a href="#add-a-remote">Add a remote</a></li><li><a href="#put-the-agent-on-the-machine">Put the agent on the machine</a></li><li><a href="#what-the-installer-leaves-on-the-machine">What the installer leaves on the machine</a></li><li><a href="#newer-agents-find-their-way-over">Newer agents find their way over</a></li><li><a href="#keep-it-up">Keep it up</a></li><li><a href="#a-kind-of-machine-not-one-machine">A kind of machine, not one machine</a></li><li><a href="#a-machine-that-adds-itself">A machine that adds itself</a></li><li><a href="#run-a-service-there">Run a service there</a></li><li><a href="#what-the-host-knows-about-a-remote">What the host knows about a remote</a></li><li><a href="#its-updates">Its updates</a></li><li><a href="#a-restart-from-the-page">A restart from the page</a></li><li><a href="#its-ports-and-its-firewall">Its ports and its firewall</a></li><li><a href="#its-security">Its security</a></li><li><a href="#devkvm-for-its-apps">/dev/kvm for its apps</a></li><li><a href="#its-vulnerabilities">Its vulnerabilities</a></li><li><a href="#its-encrypted-volumes">Its encrypted volumes</a></li><li><a href="#when-something-is-wrong">When something is wrong</a></li><li><a href="#when-the-machine-is-away">When the machine is away</a></li><li><a href="#testing-its-link">Testing its link</a></li><li><a href="#dialling-in-over-a-socket-file">Dialling in over a socket file</a></li><li><a href="#reaching-this-host">Reaching this host</a></li><li><a href="#a-machine-that-takes-the-traffic">A machine that takes the traffic</a></li><li><a href="#a-port-or-a-socket-from-one-machine-to-another">A port or a socket from one machine to another</a></li><li><a href="#through-a-reverse-proxy">Through a reverse proxy</a></li><li><a href="#what-the-token-buys">What the token buys</a></li><li><a href="#not-built-yet">Not built yet</a></li></ul></li>
+<li class="current"><a href="remotes.html" aria-current="page">Remotes</a><ul class="toc"><li><a href="#add-a-remote">Add a remote</a></li><li><a href="#put-the-agent-on-the-machine">Put the agent on the machine</a></li><li><a href="#what-the-installer-leaves-on-the-machine">What the installer leaves on the machine</a></li><li><a href="#newer-agents-find-their-way-over">Newer agents find their way over</a></li><li><a href="#keep-it-up">Keep it up</a></li><li><a href="#a-kind-of-machine-not-one-machine">A kind of machine, not one machine</a></li><li><a href="#a-machine-that-adds-itself">A machine that adds itself</a></li><li><a href="#run-a-service-there">Run a service there</a></li><li><a href="#what-the-host-knows-about-a-remote">What the host knows about a remote</a></li><li><a href="#its-updates">Its updates</a></li><li><a href="#a-restart-from-the-page">A restart from the page</a></li><li><a href="#its-ports-and-its-firewall">Its ports and its firewall</a></li><li><a href="#its-security">Its security</a></li><li><a href="#devkvm-for-its-apps">/dev/kvm for its apps</a></li><li><a href="#the-video-card-for-its-apps">The video card for its apps</a></li><li><a href="#its-vulnerabilities">Its vulnerabilities</a></li><li><a href="#its-encrypted-volumes">Its encrypted volumes</a></li><li><a href="#when-something-is-wrong">When something is wrong</a></li><li><a href="#when-the-machine-is-away">When the machine is away</a></li><li><a href="#testing-its-link">Testing its link</a></li><li><a href="#dialling-in-over-a-socket-file">Dialling in over a socket file</a></li><li><a href="#reaching-this-host">Reaching this host</a></li><li><a href="#a-machine-that-takes-the-traffic">A machine that takes the traffic</a></li><li><a href="#a-port-or-a-socket-from-one-machine-to-another">A port or a socket from one machine to another</a></li><li><a href="#through-a-reverse-proxy">Through a reverse proxy</a></li><li><a href="#what-the-token-buys">What the token buys</a></li><li><a href="#not-built-yet">Not built yet</a></li></ul></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -1208,7 +1208,8 @@ every half minute itself, its uptime with them, whether a page has it open or no
 last answer for each. Its <strong>Overview</strong> tab
 shows what no other tab of its page shows: its history, a card for the
 machine (how long it is up, its temperature, its battery and
-<a href="#devkvm-for-its-apps">its /dev/kvm</a> among them, while it is online), and its raw state folded away
+<a href="#devkvm-for-its-apps">its /dev/kvm</a> and <a href="#the-video-card-for-its-apps">its video card</a> among them,
+while it is online), and its raw state folded away
 at the end; a
 machine away since before serviceman started has a line saying so there, and its raw state. What
 has a tab
@@ -1652,6 +1653,65 @@ sudo chown root /dev/kvm
 </code></pre>
 <p>The press is <code>POST /api/v1/remotes/&lt;name&gt;/devices/open</code> <code>{&quot;device&quot;: &quot;/dev/kvm&quot;}</code>, the owner&#39;s alone,
 and answers <code>{&quot;remote&quot;, &quot;devices&quot;}</code> once the agent could open it.</p>
+<h2 id="the-video-card-for-its-apps"><a class="anchor" href="#the-video-card-for-its-apps" aria-hidden="true" tabindex="-1">#</a>The video card for its apps</h2>
+<p>An app that computes may be given the machine&#39;s video card (<a href="config.html#the-video-card">The video card</a>),
+and starts without it where there is none. The machine&#39;s <strong>Overview</strong> says how it stands by its nodes,
+under <strong>Video card</strong> in the card <strong>Machine</strong>, and <code>GET /api/v1/status</code> in <code>remotes[].machine.devices</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>The page</th>
+<th>The status</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/dev/dri/renderD128</code>, <code>/dev/kfd</code> open to apps</td>
+<td><code>{&quot;gpu&quot;: &quot;open&quot;}</code></td>
+<td>An app here can compute on it, by AMD&#39;s ROCm too.</td>
+</tr>
+<tr>
+<td><code>/dev/dri/renderD128</code> open to apps · <code>/dev/kfd</code> for ROCm, closed to apps</td>
+<td><code>{&quot;gpu&quot;: &quot;open&quot;}</code></td>
+<td>It can, but not by ROCm.</td>
+</tr>
+<tr>
+<td><code>/dev/dri/renderD128</code> closed to apps</td>
+<td><code>{&quot;gpu&quot;: &quot;closed&quot;}</code></td>
+<td>It is there, and an app could not open it.</td>
+</tr>
+<tr>
+<td>none here to give an app</td>
+<td><code>{&quot;gpu&quot;: &quot;none&quot;}</code></td>
+<td>The machine has none, or one that is none to an app: with NVIDIA&#39;s own driver, which wants NVIDIA&#39;s toolkit, or a virtual machine&#39;s, which draws on the processor.</td>
+</tr>
+<tr>
+<td>nothing</td>
+<td>no <code>gpu</code></td>
+<td>Its agent is from before this, and updates itself.</td>
+</tr>
+</tbody></table>
+</div>
+<p>Beside it <code>remotes[].machine.gpu_nodes</code> has each node and how it stands, <code>{&quot;/dev/dri/renderD128&quot;: &quot;open&quot;, &quot;/dev/kfd&quot;: &quot;closed&quot;}</code>, <code>{}</code> for no card.</p>
+<p>The agent looks with every beat, as at <code>/dev/kvm</code>, but it reads who may open a node and never opens one:
+opening a card wakes it when it sleeps, and asked every few seconds the second card of a laptop would
+never sleep again. Under docker a node is open too where its group may read and write it.</p>
+<p><strong>Open it</strong> writes one file for the cards and for ROCm&#39;s node, <code>/etc/udev/rules.d/90-serviceman-card.rules</code>,</p>
+<pre><code>KERNEL==&quot;renderD*&quot;, SUBSYSTEM==&quot;drm&quot;, OWNER=&quot;user&quot;
+KERNEL==&quot;kfd&quot;, SUBSYSTEM==&quot;kfd&quot;, OWNER=&quot;user&quot;
+</code></pre>
+<p>and has udev read it and look at them again:</p>
+<pre><code>udevadm control --reload
+udevadm trigger --subsystem-match=drm --subsystem-match=kfd --sysname-match=&#39;renderD*&#39; --sysname-match=kfd
+</code></pre>
+<p>The rest is as with <code>/dev/kvm</code>: it needs the root half, <strong>By hand</strong> has the same lines, and it stays open
+after a restart. An app that runs has the card from its next start on. To close it again, on the machine,
+the last line without <code>/dev/kfd</code> where there is none:</p>
+<pre><code>sudo rm /etc/udev/rules.d/90-serviceman-card.rules
+sudo udevadm control --reload
+sudo chown root /dev/dri/renderD* /dev/kfd
+</code></pre>
+<p>The press is <code>POST /api/v1/remotes/&lt;name&gt;/devices/open</code> <code>{&quot;device&quot;: &quot;gpu&quot;}</code>.</p>
 <h2 id="its-vulnerabilities"><a class="anchor" href="#its-vulnerabilities" aria-hidden="true" tabindex="-1">#</a>Its vulnerabilities</h2>
 <p>The <strong>Vulnerabilities</strong> column of the Security page, and the <strong>Vulnerabilities</strong> tab of a
 machine, say which of Ubuntu&#39;s critical CVEs hit it, as Ubuntu&#39;s own list says them: what each
@@ -2275,8 +2335,8 @@ and keeps them, reads, writes and deletes files as the user it runs as, lists th
 processes, ports, packages and disks, and takes a picture of its screen where it has one. It
 upgrades packages with apt; and where the machine has the agent&#39;s root half
 (<code>sudo bin/install-root</code>), it writes ufw&#39;s rules, turns ssh&#39;s passwords off, turns automatic
-updates on, opens <code>/dev/kvm</code> to its apps, and makes, opens and mounts encrypted volumes and shared
-folders, as root. Streams
+updates on, opens <code>/dev/kvm</code> and the video card to its apps, and makes, opens and mounts encrypted
+volumes and shared folders, as root. Streams
 go to any port on the machine&#39;s loopback and to its docker socket. So a remote trusts this host
 as much as this host trusts whoever reaches its control page: whoever holds the owner&#39;s token
 there holds every machine as its agent&#39;s user, and as root where the root half is. A token

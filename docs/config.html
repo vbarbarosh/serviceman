@@ -1695,7 +1695,7 @@ the next visitor through the door starts it again.</p>
 </tr>
 <tr>
 <td><code>devices</code></td>
-<td>What of its machine that image&#39;s container is given: <code>[&quot;/dev/kvm&quot;]</code>, or nothing (<a href="#a-device-of-the-machine">A device of the machine</a>).</td>
+<td>What of its machine that image&#39;s container is given: <code>&quot;/dev/kvm&quot;</code>, <code>&quot;gpu&quot;</code>, the video card, or both, <code>[&quot;/dev/kvm&quot;, &quot;gpu&quot;]</code>; or nothing (<a href="#a-device-of-the-machine">A device of the machine</a>).</td>
 </tr>
 <tr>
 <td><code>lifecycle</code></td>
@@ -2036,7 +2036,7 @@ before it where the folder has them. Its own <code>data/</code> is left out and 
 </tr>
 <tr>
 <td><code>devices</code></td>
-<td>What of its machine <code>bin/run</code> is given: <code>/dev/kvm</code>, for an emulator (<a href="#a-device-of-the-machine">A device of the machine</a>). Several go with commas; any other device is refused. Left out, nothing.</td>
+<td>What of its machine <code>bin/run</code> is given: <code>/dev/kvm</code>, for an emulator, and <code>gpu</code>, the video card, for what computes on one (<a href="#a-device-of-the-machine">A device of the machine</a>). Both go with a comma, <code>/dev/kvm,gpu</code>; any other device is refused. Left out, nothing.</td>
 </tr>
 <tr>
 <td><code>title</code></td>
@@ -2066,8 +2066,8 @@ app</a>).</p>
 folder. Its files are sent, <code>bin/configure</code> and <code>bin/build</code> run, and only then is it written into
 the config, the entry the New service form writes for an app folder with an image, and started.
 Every line of it runs in a container of the image, which sees the app&#39;s folder as <code>/app</code> and nothing
-else of the machine, but for <code>/dev/kvm</code> where the call asked for it; the app is started by the same
-<code>docker run</code> line as every program in an image
+else of the machine, but for <code>/dev/kvm</code> and the video card where the call asked for them; the app is
+started by the same <code>docker run</code> line as every program in an image
 (<a href="#an-image-as-the-environment">An image as the environment</a>). <strong>A name that is there</strong> takes the zip
 as its new version, <code>data/</code> kept. The answer comes once the app answers, <code>201</code> for a new one and <code>200</code>
 for a new version:</p>
@@ -2088,7 +2088,8 @@ for a new version:</p>
     &quot;service&quot;: {}
 }
 </code></pre>
-<p><code>made</code> is whether it is new; <code>devices</code> is what of its machine it runs with, <code>[&quot;/dev/kvm&quot;]</code> or <code>[]</code>;
+<p><code>made</code> is whether it is new; <code>devices</code> is what of its machine it asks for, <code>[&quot;/dev/kvm&quot;]</code> or <code>[]</code>, with
+<code>&quot;gpu&quot;</code> in it on a machine that has no video card too;
 <code>address</code> opens it on the computer serviceman runs on, <code>tailnet</code> on every device of the tailnet
 (<code>null</code> off it), and <code>public</code> is its name outside (<code>null</code> with no apps domain). <code>boards</code> is the names
 of the <a href="#app-boards">boards</a> it is on, <code>[]</code> for none, and <code>env</code> the names of its variables, never a
@@ -2452,8 +2453,9 @@ is made: the image need not know a group of that name.</li>
 <li><strong>rootless podman</strong>: <code>keep-groups</code> leaves the program the groups of the agent&#39;s user, so what that
 user opens, the program does.</li>
 </ul>
-<p>It is the only device there is to ask for: a disk, the memory or the screen of a machine is refused,
-and a docker service names its devices to docker itself, in <code>run_args</code> or in its compose file. In the
+<p>It and <a href="#the-video-card">the video card</a> are all there is to ask for: a disk, the memory or the screen
+of a machine is refused, and a docker service names its devices to docker itself, in <code>run_args</code> or in
+its compose file. In the
 app&#39;s <strong>Settings</strong> it is a tick in <strong>What runs</strong>, for a program in an image alone, under <strong>More</strong> until
 it is given. <code>bin/configure</code>, <code>bin/build</code> and the lines of <code>lifecycle</code> are not given it. With a <code>user</code> of its own in the entry the
 program is no longer who the device was opened to: docker&#39;s group lets it in all the same, a
@@ -2465,6 +2467,33 @@ already goes on.</p>
 <p>What it gives is the kernel&#39;s virtualization and no more: no file, no memory and no other program of
 the machine. It is a door into the kernel all the same, one an app that is not given it does not
 have: ask for it where the app has a use for it.</p>
+<h4 id="the-video-card"><a class="anchor" href="#the-video-card" aria-hidden="true" tabindex="-1">#</a>The video card</h4>
+<p>What draws pictures with a model, or encodes video, is many times faster on a video card. A program
+run in an image asks for it as <code>&quot;devices&quot;: [&quot;gpu&quot;]</code>, and is given it where its machine has one open.</p>
+<p><strong>It is a wish, where <code>/dev/kvm</code> is a need.</strong> On a machine with no card, with a closed one, or with an
+agent from before it, the app is put there, moved there and started all the same, and computes on the
+processor. So the program looks for a card itself, and its page does well to say which of the two it
+computes on. The page of a move says it beforehand.</p>
+<p>It is given the nodes linux has for computing on a card, as they are when it starts:</p>
+<pre><code>docker run -d … --device /dev/dri/renderD128 --device /dev/kfd --group-add 992 … node:26-alpine /bin/sh -c &quot;bin/run&quot;
+podman run -d … --device /dev/dri/renderD128 --device /dev/kfd --group-add keep-groups … docker.io/library/node:26-alpine /bin/sh -c &quot;bin/run&quot;
+</code></pre>
+<ul>
+<li><strong><code>/dev/dri/renderD128</code></strong>, and the next number for each card more: Vulkan, OpenCL and video go
+through it. Never <code>/dev/dri/card0</code>, which is the screen.</li>
+<li><strong><code>/dev/kfd</code></strong> beside it, where the machine has it: AMD&#39;s ROCm computes through it.</li>
+</ul>
+<p>The libraries that speak to the card, Mesa&#39;s or ROCm&#39;s, are not given: the image or the app brings
+them. A card with NVIDIA&#39;s own driver is not one to an app, since a container reaches that driver by
+NVIDIA&#39;s toolkit alone; with the free driver, <code>nouveau</code>, it is. Nor is the card of a virtual machine,
+which draws on the processor.</p>
+<p>A card that came or went, or was opened or closed, makes another container of the app at its next
+start. What runs goes on as it is. The page of each machine says how its card stands, and opens a closed
+one (<a href="remotes.html#the-video-card-for-its-apps">The video card for its apps</a>).</p>
+<p>It gives no file, no screen and no other program of the machine, but it is shared: an app can take all
+of the card&#39;s time and memory from whatever else draws or computes on it, a desktop too. A card built
+into the processor has no memory of its own and takes the machine&#39;s, and what an app takes of it there
+no memory limit of its container counts.</p>
 <h2 id="policy"><a class="anchor" href="#policy" aria-hidden="true" tabindex="-1">#</a>Policy</h2>
 <div class="table-wrap"><table>
 <thead>

@@ -14,13 +14,13 @@ import compose_from_image from './compose_from_image.js';
 import compose_port_said from './compose_port_said.js';
 import control_call from './control_call.js';
 import copy_progress from 'file_manager/copy_progress.js';
+import device_said from './device_said.js';
 import docker_run_parse from './docker_run_parse.js';
 import folder_field from './folder_field.js';
 import folder_found_said from './folder_found_said.js';
 import format_bytes from './format_bytes.js';
 import forwards_from_brought from './forwards_from_brought.js';
 import github_address_parse from './github_address_parse.js';
-import kvm_said from './kvm_said.js';
 import machine_card from './machine_card.js';
 import machine_tile from './machine_tile.js';
 import remote_fs_base from './remote_fs_base.js';
@@ -436,10 +436,12 @@ const SETTINGS = `
                         <input id="set-user" :value="run_user" readonly placeholder="the agent's own">
                     </template>
                     <template v-if="(way_on('image') && is_shown('runs', 'devices'))">
-                        <label title="Virtualization, for an emulator in it">Device</label>
+                        <label title="Virtualization, for an emulator in it; the video card, for what computes on one">Device</label>
                         <div>
-                            <label class="check"><input v-model="m.devices" type="checkbox" value="/dev/kvm"> /dev/kvm</label>
+                            <label class="check wide"><input v-model="m.devices" type="checkbox" value="/dev/kvm"> /dev/kvm</label>
                             <p v-if="(kvm_trouble !== '')" class="bad">{{ kvm_trouble }}</p>
+                            <label class="check wide"><input v-model="m.devices" type="checkbox" value="gpu"> the video card, where there is one</label>
+                            <p v-if="(card_note !== '')" class="muted">{{ card_note }}</p>
                         </div>
                     </template>
                     <template v-if="is_shown('runs', 'install')">
@@ -953,6 +955,8 @@ const service_form = {
                     <div>
                         <label class="check wide"><input type="checkbox" v-model="m.devices" value="/dev/kvm"> given <code>/dev/kvm</code>, virtualization: for an emulator in it</label>
                         <p v-if="(kvm_trouble !== '')" class="bad">{{ kvm_trouble }}</p>
+                        <label class="check wide"><input type="checkbox" v-model="m.devices" value="gpu"> given the video card, where there is one: for what computes on it</label>
+                        <p v-if="(card_note !== '')" class="muted">{{ card_note }}</p>
                     </div>
                 </template>
                 <label>Install</label>
@@ -1397,7 +1401,11 @@ const service_form = {
         },
         // Why the machine picked would not give it the device it is to have, '' for nothing
         kvm_trouble: function () {
-            return this.kvm_trouble_of(this.m);
+            return this.device_said_of(this.m, '/dev/kvm');
+        },
+        // The same of the video card, without which it runs too
+        card_note: function () {
+            return this.device_said_of(this.m, 'gpu');
         },
         // Where its files are, for the card Storage and secrets
         keeps: function () {
@@ -2410,9 +2418,9 @@ const service_form = {
         remote_text: function (view) {
             return `${view.title || view.name}${(view.phase === 'online') ? '' : ' (offline)'}`;
         },
-        kvm_trouble_of: function (model) {
+        device_said_of: function (model, device) {
             const found = this.remotes.find(v => (v.name === model.places[0].text));
-            return ((model.image === '') || (model.devices.length === 0) || (found === undefined)) ? '' : kvm_said(found);
+            return ((model.image === '') || (model.devices.includes(device) === false) || (found === undefined)) ? '' : device_said(found, device);
         },
         section_open: function (id) {
             this.note = '';
@@ -3151,6 +3159,11 @@ function field_text(model, name)
     if (['env', 'env_kept', 'hosts', 'places', 'volumes', 'secrets'].includes(name)) {
         return JSON.stringify(value.filter(v => (is_row_empty(v) === false)).map(row_text));
     }
+
+    // Ticks, in whatever order they were pressed
+    if (name === 'devices') {
+        return JSON.stringify(value.slice().sort());
+    }
     return JSON.stringify(value);
 }
 
@@ -3264,7 +3277,7 @@ function form_from_service(service, defaults)
         // changed there
         argv: '',
         user: '',
-        // What of its machine a program in an image is given: ['/dev/kvm']
+        // What of its machine a program in an image is given: ['/dev/kvm', 'gpu']
         devices: [],
         secrets: [],
         start_tries: '',

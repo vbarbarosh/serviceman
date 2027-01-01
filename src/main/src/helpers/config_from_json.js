@@ -460,7 +460,7 @@ function service_from_json(json, service_defaults, base_dir, label)
         // number. Without one, the user running serviceman or the agent, by number.
         out.user = (json.user === undefined) ? null : String(json.user);
 
-        // What of its machine that image's container is given beside the folder: ['/dev/kvm']
+        // What of its machine that image's container is given beside the folder: ['/dev/kvm', 'gpu']
         out.devices = devices_from_json(json.devices, `${label}.devices`);
         // Storage, for a program that keeps something. It lives on one machine, which is why
         // a service with a volume may name only one.
@@ -633,7 +633,7 @@ function devices_from_json(json, label)
     }
     const known = program_devices.DEVICES;
     if ((Array.isArray(json) === false) || json.some(v => (known.includes(v) === false))) {
-        throw new Error(`${label}: a list with ${known.join(', ')} in it, and no other device (got ${JSON.stringify(json)})`);
+        throw new Error(`${label}: a list with ${known.join(' or ')} in it, and no other device (got ${JSON.stringify(json)})`);
     }
     return Array.from(new Set(json));
 }

@@ -346,9 +346,10 @@ async function method_run(state, options, job, say, group)
         // updates on; each judged by sshd or apt before it holds
         return await agent_security_mend(state, options, job.params);
     }
-    if (method === 'device_open') {
+    if ((method === 'device_open') || (method === 'gpu_open')) {
         // A device of the machine opened to the apps it is given to. The user it is opened to is
-        // the one this half was installed for, never one the asker names.
+        // the one this half was installed for, never one the asker names. The video card is asked for
+        // by a name of its own: a root half from before it knows nothing of that name, and is updated
         const user = user_from_options(options);
         if (user === '') {
             throw new Error('the root agent here was not told whose agent it serves: sudo bin/install-root in the agent\'s folder tells it');

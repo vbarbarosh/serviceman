@@ -55,6 +55,10 @@ of its own, and a change to how serviceman works is weighed against them.
   folders, a click opens Files on it, and once she deleted it the tree says so, and Refresh has
   the room back →
   `nearly_full_disk_names_the_file_that_fills_it_and_leads_to_it.md`, `nearly_full_disk_names_the_file_that_fills_it_and_leads_to_it.test.js`
+- Inga's coding agent sends her an app that draws pictures, on a video card where there is one: it goes
+  up on her VPS, which has none, and on her desktop, which keeps its card closed, one press there opens
+  it, the app draws on it from its next start, and with the card taken out it starts all the same →
+  `drawing_app_uses_the_video_card_where_its_machine_has_one.md`, `drawing_app_uses_the_video_card_where_its_machine_has_one.test.js`
 - Ivy adds Grafana from New service as a Docker image on her VPS: Create writes it as a folder
   there, `compose.yaml`, `env` and `data/`, serviceman.json keeps only the folder, and her first
   visit runs `docker compose up -d` in it →

@@ -66,7 +66,7 @@ describe('Phone emulator gets the virtualization of a VPS | stories', function (
         // The press on the machine's page, and the page and the status after it
         assert.strictEqual(await page_said(rig), 'Virtualization /dev/kvm closed to apps · Open it · By hand');
         const opened = await rig.call('POST', '/api/v1/remotes/vps1/devices/open', {device: '/dev/kvm'});
-        assert.deepStrictEqual([opened.status, opened.body], [200, {remote: 'vps1', devices: {'/dev/kvm': 'open'}}]);
+        assert.deepStrictEqual([opened.status, opened.body], [200, {remote: 'vps1', devices: {'/dev/kvm': 'open', gpu: 'none'}}]);
         assert.strictEqual(await page_said(rig), 'Virtualization /dev/kvm open to apps');
 
         const up = await zip_sent(rig, 'phone', app_of('Pixel'), 'vps1', '&devices=/dev/kvm');
@@ -126,6 +126,6 @@ async function zip_sent(rig, name, program, remote, more)
 async function page_said(rig)
 {
     const view = (await rig.call('GET', '/api/v1/status')).body.remotes.find(v => v.name === 'vps1');
-    const html = await renderToString(createSSRApp((await import(path.join(PUBLIC, 'remote_kvm.js'))).default, {view}));
+    const html = await renderToString(createSSRApp((await import(path.join(PUBLIC, 'remote_device.js'))).default, {view, device: '/dev/kvm'}));
     return html.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }

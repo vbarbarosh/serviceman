@@ -8,8 +8,10 @@
 // nothing, but for the folders Logline reads (`logline.dirs`), only compared as they stand.
 const DEVICES = {'*': 'text'};
 const SHAPES = {
-    // What of it a program in an image can be given, said with both, and again once one was opened
+    // What of it a program in an image can be given, said with both, and again once one was opened;
+    // and the nodes of its video card, which an agent from before it does not say
     devices: DEVICES,
+    gpu_nodes: maybe(DEVICES),
     resources: {
         hostname: 'text',
         user: maybe('text'),
@@ -25,6 +27,7 @@ const SHAPES = {
         docker_socket: maybe('text'),
         engine: maybe({name: 'text', rootless: maybe('flag'), init: maybe('flag')}),
         devices: maybe(DEVICES),
+        gpu_nodes: maybe(DEVICES),
         can: maybe(['text']),
         dir: maybe('text'),
         services: maybe('text'),
@@ -35,6 +38,7 @@ const SHAPES = {
     stats: {
         can: maybe(['text']),
         devices: maybe(DEVICES),
+        gpu_nodes: maybe(DEVICES),
         uptime_ms: 'number',
         // null, the three of them, while servermon is off or silent
         load: 'number?',
@@ -69,7 +73,7 @@ const SHAPES = {
 // what it will, and what is kept is read for as long as serviceman runs: it is checked here,
 // once, before it is kept.
 //
-//     what   'resources', 'stats' or 'devices'
+//     what   'resources', 'stats', 'devices' or 'gpu_nodes'
 function remote_said_refusal(what, said)
 {
     return part_odd(said, SHAPES[what], what);

@@ -35,7 +35,7 @@ function service_changes_said(was, now, said)
     out.push(...pair_changed('machine', places_text(was.places, said.place), places_text(now.places, said.place)));
     out.push(...pair_changed('pid 1', init_text(was.init), init_text(now.init)));
     out.push(...pair_changed('fetched', prepull_text(was.prepull), prepull_text(now.prepull)));
-    out.push(...texts_changed('device', was.devices, now.devices));
+    out.push(...devices_changed(was.devices, now.devices));
     for (const [name, label] of LINES.filter(v => (was[v[0]] !== now[v[0]]))) {
         out.push(`${label} ${change_word(was[name], now[name])}`);
     }
@@ -58,6 +58,16 @@ function service_changes_said(was, now, said)
         out.push('how it grows and shrinks changed');
     }
     out.push(...targets_changed(was.brought, now.brought, said.place));
+    return out;
+}
+
+// A device by its name, and the video card in words
+function devices_changed(was, now)
+{
+    const out = texts_changed('device', was.filter(v => (v !== 'gpu')), now.filter(v => (v !== 'gpu')));
+    if (was.includes('gpu') !== now.includes('gpu')) {
+        out.push(`video card ${now.includes('gpu') ? 'added' : 'removed'}`);
+    }
     return out;
 }
 

@@ -332,14 +332,15 @@ test('a docker service from an image still needs its image', function () {
     assert.throws(() => config_from_json({remotes: REMOTES, services: [service]}, '/srv'), /services\[0\]\.image/);
 });
 
-test('a program in an image may be given /dev/kvm of its machine, and nothing else is', function () {
+test('a program in an image may be given /dev/kvm and the video card of its machine, and nothing else is', function () {
     function service_of(json) {
         const service = Object.assign({name: 'phone', type: 'shell', remote: 'vps1', image: 'node:26-alpine', command: 'bin/run', publish: {host: 'phone.test', port: 8080}}, json);
         return config_from_json({remotes: REMOTES, services: [service]}, '/srv').services[0];
     }
     assert.deepStrictEqual([undefined, null, [], ['/dev/kvm'], ['/dev/kvm', '/dev/kvm']].map(v => service_of({devices: v}).devices), [[], [], [], ['/dev/kvm'], ['/dev/kvm']]);
-    for (const devices of [['/dev/sda'], ['/dev/kvm', '/dev/mem'], ['/dev/../dev/kvm'], ['/dev/kvm:/dev/kvm:rwm'], [['/dev/kvm']], [null], '/dev/kvm', {'/dev/kvm': true}, true]) {
-        assert.throws(() => service_of({devices}), /^Error: services\[0\]\.devices: a list with \/dev\/kvm in it, and no other device \(got /, JSON.stringify(devices));
+    assert.deepStrictEqual([['gpu'], ['gpu', '/dev/kvm', 'gpu']].map(v => service_of({devices: v}).devices), [['gpu'], ['gpu', '/dev/kvm']]);
+    for (const devices of [['/dev/sda'], ['/dev/kvm', '/dev/mem'], ['/dev/../dev/kvm'], ['/dev/kvm:/dev/kvm:rwm'], [['/dev/kvm']], [null], '/dev/kvm', {'/dev/kvm': true}, true, 'gpu', ['GPU'], ['gpu', '/dev/dri/renderD128'], ['/dev/kfd']]) {
+        assert.throws(() => service_of({devices}), /^Error: services\[0\]\.devices: a list with \/dev\/kvm or gpu in it, and no other device \(got /, JSON.stringify(devices));
     }
 
     // Where no container of serviceman's is made of it, it would be asked for and never given

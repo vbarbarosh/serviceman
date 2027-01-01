@@ -94,9 +94,10 @@ hash is kept. **Rotate…** gives it a new value and **Revoke…** ends it at on
 as for any token ([A token for every caller](deploy.md#a-token-for-every-caller)).
 
 **Create** also lets the box put up an app that runs on that machine, in a container
-([by one call](config.md#an-app-put-on-a-machine-in-one-call)). `app_send` sends pages alone, and the
-right `apps` is enough for those: ticked by itself under **The rights one by one**, with **only the
-apps it makes** under it, as it is for a new token, it wants no machine.
+([by one call](config.md#an-app-put-on-a-machine-in-one-call)), with the machine's video card where the
+call asks for it and there is one ([The video card](config.md#the-video-card)). `app_send` sends pages
+alone, and the right `apps` is enough for those: ticked by itself under **The rights one by one**, with
+**only the apps it makes** under it, as it is for a new token, it wants no machine.
 
 An `apps` token sends an app of files, a new one or a new version, adds an app on a socket
 (`PUT /api/v1/apps/<name>/socket`) on a machine it sees alone and at the socket named after the

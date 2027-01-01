@@ -835,9 +835,10 @@ its apps may run on; then <strong>Check</strong>, and <strong>Make the token</st
 hash is kept. <strong>Rotate…</strong> gives it a new value and <strong>Revoke…</strong> ends it at once,
 as for any token (<a href="deploy.html#a-token-for-every-caller">A token for every caller</a>).</p>
 <p><strong>Create</strong> also lets the box put up an app that runs on that machine, in a container
-(<a href="config.html#an-app-put-on-a-machine-in-one-call">by one call</a>). <code>app_send</code> sends pages alone, and the
-right <code>apps</code> is enough for those: ticked by itself under <strong>The rights one by one</strong>, with <strong>only the
-apps it makes</strong> under it, as it is for a new token, it wants no machine.</p>
+(<a href="config.html#an-app-put-on-a-machine-in-one-call">by one call</a>), with the machine&#39;s video card where the
+call asks for it and there is one (<a href="config.html#the-video-card">The video card</a>). <code>app_send</code> sends pages
+alone, and the right <code>apps</code> is enough for those: ticked by itself under <strong>The rights one by one</strong>, with
+<strong>only the apps it makes</strong> under it, as it is for a new token, it wants no machine.</p>
 <p>An <code>apps</code> token sends an app of files, a new one or a new version, adds an app on a socket
 (<code>PUT /api/v1/apps/&lt;name&gt;/socket</code>) on a machine it sees alone and at the socket named after the
 app, and lists the apps it may send to (<code>GET /api/v1/apps</code>). An app of files touches no machine,

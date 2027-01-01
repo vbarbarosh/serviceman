@@ -26,6 +26,7 @@ const mounts_counts_apply = require('./mounts_counts_apply');
 const mounts_tell = require('./mounts_tell');
 const program_ended = require('./program_ended');
 const remote_call = require('./remote_call');
+const remote_devices_keep = require('./remote_devices_keep');
 const remote_linked_known = require('./remote_linked_known');
 const remote_measure = require('./remote_measure');
 const remote_said_refusal = require('./remote_said_refusal');
@@ -227,7 +228,7 @@ function message_read(app, remote, message)
 
         // Nor is what it can give a program: a device is opened there, or closed, by hand too
         if ((message.stats.devices !== undefined) && (state.resources !== null)) {
-            state.resources.devices = message.stats.devices;
+            remote_devices_keep(app, remote, message.stats);
         }
         docker_look_again(app, remote);
         return;

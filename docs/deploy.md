@@ -260,8 +260,8 @@ Even on this machine, and through the control socket, nothing gets in without a 
   [their variables](config.md#the-variables-of-an-app), whose values it cannot read back, lists them,
   and starts, stops and removes them. An app it makes runs in a container that sees the app's own
   folder and nothing else of the machine's disk, but what it sends is a program that runs there and
-  reaches the network from there, and, where it asks for it and the machine keeps it open, the
-  processor's virtualization, `/dev/kvm`
+  reaches the network from there, and, where it asks for them and the machine keeps them open, the
+  processor's virtualization, `/dev/kvm`, and the video card
   ([a device of the machine](config.md#a-device-of-the-machine)). Sent `beside` an app, a new one goes
   on the [boards](config.md#app-boards) that have that app, one the token need not see, and so answers
   at its name on the machines they are published on, which it need not see either; the answer names
@@ -555,7 +555,7 @@ the control hostname over the service port.
 | `POST /api/v1/remotes`                   | Add a remote.                                   |
 | `PUT /api/v1/remotes/<name>`             | Reshape one.                                    |
 | `DELETE /api/v1/remotes/<name>`          | Take one away, unless a service names it.       |
-| `POST /api/v1/remotes/<name>/devices/open` | Open [a device it keeps closed](remotes.md#devkvm-for-its-apps) to the apps on it: `{"device": "/dev/kvm"}`. |
+| `POST /api/v1/remotes/<name>/devices/open` | Open a device it keeps closed to the apps on it: [`{"device": "/dev/kvm"}`](remotes.md#devkvm-for-its-apps), or `"gpu"`, [its video card](remotes.md#the-video-card-for-its-apps). |
 | `GET /api/v1/tokens`                     | The agents' tokens, what each may do and when it was last used; those revoked whose history is kept. |
 | `GET /api/v1/fence_check?remote=&folder=&with=` | Whether machines can make [a fence](#a-fenced-terminal) around these folders; `with=internet` and `with=ai-box` ask for one with them. `remote` and `folder` come as many times as there are. It answers each by its name, `{"laptop": {"said": null, "command": null}}`, or why not and the command that mends it. |
 | `GET /api/v1/tokens/<id>/uses`           | [What a token did](#what-each-token-did), the newest first, and its uses by hour. `show` is `all`, `changes`, `refused` or `failed`, `find` some words, `from` and `to` times in ms, `limit` how many, `hours_from` a time in ms to count the hours from; `before`, as the last answer gave it, is the next page. `kept` and `terminals` say where its history and the recordings of its terminals are, how much they take and since when. |

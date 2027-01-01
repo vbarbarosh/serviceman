@@ -1053,8 +1053,8 @@ sends none. <code>app_folders</code> makes small web apps on its machines and gi
 <a href="config.html#the-variables-of-an-app">their variables</a>, whose values it cannot read back, lists them,
 and starts, stops and removes them. An app it makes runs in a container that sees the app&#39;s own
 folder and nothing else of the machine&#39;s disk, but what it sends is a program that runs there and
-reaches the network from there, and, where it asks for it and the machine keeps it open, the
-processor&#39;s virtualization, <code>/dev/kvm</code>
+reaches the network from there, and, where it asks for them and the machine keeps them open, the
+processor&#39;s virtualization, <code>/dev/kvm</code>, and the video card
 (<a href="config.html#a-device-of-the-machine">a device of the machine</a>). Sent <code>beside</code> an app, a new one goes
 on the <a href="config.html#app-boards">boards</a> that have that app, one the token need not see, and so answers
 at its name on the machines they are published on, which it need not see either; the answer names
@@ -1516,7 +1516,7 @@ the control hostname over the service port.</p>
 </tr>
 <tr>
 <td><code>POST /api/v1/remotes/&lt;name&gt;/devices/open</code></td>
-<td>Open <a href="remotes.html#devkvm-for-its-apps">a device it keeps closed</a> to the apps on it: <code>{&quot;device&quot;: &quot;/dev/kvm&quot;}</code>.</td>
+<td>Open a device it keeps closed to the apps on it: <a href="remotes.html#devkvm-for-its-apps"><code>{&quot;device&quot;: &quot;/dev/kvm&quot;}</code></a>, or <code>&quot;gpu&quot;</code>, <a href="remotes.html#the-video-card-for-its-apps">its video card</a>.</td>
 </tr>
 <tr>
 <td><code>GET /api/v1/tokens</code></td>

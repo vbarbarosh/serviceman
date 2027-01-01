@@ -17,7 +17,7 @@ const RIGHTS_SAID = {
     terminals: 'list, make, join and end the kept terminals: a shell on the machine',
     apps_read: 'list the apps: each one\'s name, kind and address',
     apps: 'send an app of files, new or a new version, as a zip, or give an app on a socket its address: nothing it sends runs on a machine',
-    app_folders: 'make an app that runs on a machine, from a zip, in a container that sees its own folder alone, and /dev/kvm where it asks for it; send its new versions and variables, start, stop and remove it',
+    app_folders: 'make an app that runs on a machine, from a zip, in a container that sees its own folder alone, and /dev/kvm and the video card where it asks for them; send its new versions and variables, start, stop and remove it',
     versions: 'send a new version of an app folder that is there, as a zip: curl -T app.zip',
     forwards_read: 'read the forwards between the machines',
     forwards: 'read and write the forwards between the machines: a way to what listens there, as ssh -L',

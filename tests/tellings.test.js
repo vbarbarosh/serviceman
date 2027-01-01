@@ -74,6 +74,8 @@ const RESOURCES_ODD = [
     ['doors', {peer: {addresses: [], port: '1'}}, 'doors.peer.port'],
     ['devices', ['/dev/kvm']],
     ['devices', {'/dev/kvm': true}, 'devices.*'],
+    ['gpu_nodes', 'open'],
+    ['gpu_nodes', {'/dev/dri/renderD128': null}, 'gpu_nodes.*'],
 ];
 // Stats of another shape, the same way
 const STATS_ODD = [
@@ -87,6 +89,8 @@ const STATS_ODD = [
     ['can', [5]],
     ['devices', 'open'],
     ['devices', {'/dev/kvm': 5}, 'devices.*'],
+    ['gpu_nodes', ['/dev/dri/renderD128']],
+    ['gpu_nodes', {'/dev/dri/renderD128': {}}, 'gpu_nodes.*'],
     ['uptime_ms', undefined],
     ['uptime_ms', null],
     ['uptime_ms', '1h'],

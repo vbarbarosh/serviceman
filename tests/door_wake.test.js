@@ -1,6 +1,7 @@
 const app_folder_rig = require('./app_folder_rig');
 const app_from_config = require('../src/main/src/helpers/app_from_config');
 const assert = require('assert');
+const card_make = require('./card_make');
 const config_from_json = require('../src/main/src/helpers/config_from_json');
 const door_inbound = require('../src/main/src/helpers/door_inbound');
 const doors_table = require('../src/main/src/helpers/doors_table');
@@ -8,6 +9,8 @@ const fetch_host = require('./fetch_host');
 const free_port = require('./free_port');
 const fs = require('fs');
 const http = require('http');
+const kvm_stand_in = require('./kvm_stand_in');
+const os = require('os');
 const path = require('path');
 const service_probe = require('../src/main/src/helpers/service_probe');
 const test = require('node:test');
@@ -61,6 +64,30 @@ test('a container is woken by its machine\'s door while it is what its service i
     assert.strictEqual((await visit(rig, 'vps1', 'site'))[0], 200);
     assert.notStrictEqual(made(rig, 'site'), first);
     assert.deepStrictEqual(rig.containers()['serviceman-site'].env, {EDITION: 'second'});
+});
+
+// Nothing of its definition changed: what its container is made of did, on the machine. The door is told
+// with the beat that says so
+test('a program whose machine has another video card than before is not woken in the container it had', async function (t) {
+    const card = card_make(fs.mkdtempSync(path.join(os.tmpdir(), 'serviceman-card-')), {});
+    t.after(() => fs.rmSync(card, {recursive: true, force: true}));
+    const rig = await doors_rig(t, [program('notes', {devices: ['gpu']})], Object.assign({SERVICEMAN_STATS_MS: '200'}, kvm_stand_in('/nowhere/kvm', card)));
+    for (const [cards, devices] of [[{}, []], [{renderD128: {driver: 'amdgpu', mode: 0o660}}, ['/dev/dri/renderD128']], [{}, []]]) {
+        card_make(card, cards);
+        await rig.until(() => (Object.keys(rig.app.remote_by_name.vps1.state.resources.gpu_nodes).length === devices.length), 'the machine says so');
+        await doors_told(rig);
+        assert.deepStrictEqual(await visit(rig, 'vps1', 'notes'), [200, 'first, no secrets here']);
+        assert.deepStrictEqual(rig.containers()['serviceman-notes'].devices, devices);
+        await asleep(rig, 'notes');
+
+        // The same card: the door wakes it by itself
+        const container = made(rig, 'notes');
+        const adopted = adopted_last(rig);
+        assert.deepStrictEqual(await visit(rig, 'vps1', 'notes'), [200, 'first, no secrets here']);
+        await rig.until(() => adopted_last(rig) !== adopted, 'woken by the machine');
+        assert.strictEqual(made(rig, 'notes'), container);
+        await asleep(rig, 'notes');
+    }
 });
 
 test('a program whose install line changed while it slept has its folder brought up to date before a visit at the door is answered', async function (t) {
@@ -213,8 +240,8 @@ async function changes_walked(t, service)
 }
 
 // vps1, where the services run, answers <name>.example.com at its door; vps2 answers <name>.example.net,
-// and its agent asks vps1's for them over the tailnet, 127.0.0.1 here
-async function doors_rig(t, services)
+// and its agent asks vps1's for them over the tailnet, 127.0.0.1 here. `env` is more for vps1's
+async function doors_rig(t, services, env)
 {
     const names = services.map(v => v.name);
     const [vps1, vps2] = app_folder_rig.REMOTES;
@@ -227,7 +254,7 @@ async function doors_rig(t, services)
         fs.mkdirSync(path.join(rig.folder_of(service.name), 'bin'), {recursive: true});
         fs.writeFileSync(path.join(rig.folder_of(service.name), 'bin/run'), PROGRAM, {mode: 0o755});
     }
-    await rig.machine_start('vps1', {SERVICEMAN_HTTP_SOCKET_MODE: '0600', SERVICEMAN_PEER_HOST: '127.0.0.1', SERVICEMAN_PEER_PORT: String(await free_port())});
+    await rig.machine_start('vps1', Object.assign({SERVICEMAN_HTTP_SOCKET_MODE: '0600', SERVICEMAN_PEER_HOST: '127.0.0.1', SERVICEMAN_PEER_PORT: String(await free_port())}, env));
     await rig.machine_start('vps2', {SERVICEMAN_HTTP_SOCKET_MODE: '0600', SERVICEMAN_PEER_PORT: '0'});
     await rig.until(() => fs.existsSync(door_of(rig, 'vps1')) && fs.existsSync(door_of(rig, 'vps2')), 'both doors are open');
     await doors_told(rig);

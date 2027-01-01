@@ -111,6 +111,7 @@ const recording_route = require('./recording_route');
 const remote_call = require('../helpers/remote_call');
 const remote_can = require('../helpers/remote_can');
 const remote_containers_running = require('../helpers/remote_containers_running');
+const remote_devices_keep = require('../helpers/remote_devices_keep');
 const remote_disk = require('../helpers/remote_disk');
 const remote_file_read = require('../helpers/remote_file_read');
 const remote_is_busy = require('../helpers/remote_is_busy');
@@ -1982,7 +1983,7 @@ async function handle_remote_restart(app, res, name)
     }
 }
 
-// POST /api/v1/remotes/<name>/devices/open {"device": "/dev/kvm"}
+// POST /api/v1/remotes/<name>/devices/open {"device": "/dev/kvm"}, or "gpu", its video card
 // A device its machine has and keeps closed, opened to the user its agent runs as, and so to the apps
 // it is given to: by a rule of udev's the machine's root half writes (agent_device_open). The owner's
 // alone. Answered once the agent opened it: the status says so from then on.
@@ -1990,7 +1991,7 @@ async function remote_device_open_answer(app, req, res, name)
 {
     const {device} = await body_fields(req, BODY_LIMIT_BYTES);
     if (program_devices.DEVICES.includes(device) === false) {
-        send_json(res, 400, {error: `device is ${program_devices.DEVICES.join(', ')}: an app is given no other`});
+        send_json(res, 400, {error: `device is ${program_devices.DEVICES.join(' or ')}: an app is given no other`});
         return;
     }
     const remote = app.remote_by_name[name];
@@ -2002,17 +2003,17 @@ async function remote_device_open_answer(app, req, res, name)
         send_json(res, 409, {error: `${name} is not connected`});
         return;
     }
-    if (remote_can(remote, 'device_open') === false) {
+    if ((remote_can(remote, 'device_open') === false) || ((device === 'gpu') && (remote.state.resources.gpu_nodes === undefined))) {
         send_json(res, 400, {error: `the agent on ${name} is from before opening a device; it is asked to update, and can once it has`});
         return;
     }
     try {
-        const {devices} = await remote_call(app, remote, 'device_open', {device}, DEVICE_OPEN_TIMEOUT_MS);
-        const odd = remote_said_refusal('devices', devices);
+        const said = await remote_call(app, remote, 'device_open', {device}, DEVICE_OPEN_TIMEOUT_MS);
+        const odd = remote_said_refusal('devices', said.devices) || remote_said_refusal('gpu_nodes', said.gpu_nodes);
         if (odd !== null) {
             throw new Error(`${name} answered in a shape that cannot be kept: ${odd}`);
         }
-        remote.state.resources.devices = devices;
+        remote_devices_keep(app, remote, said);
     }
     catch (error) {
         log_event(app, 'device_open_error', {remote: name, device, reason: error.message});
@@ -2533,7 +2534,7 @@ function signal_of(res)
     return hang_up.signal;
 }
 
-// PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&devices=</dev/kvm>&title=<title>&start=<on_demand|always>&beside=<app> (body, header:x-app-env)
+// PUT /api/v1/apps/<name>/folder?remote=<machine>&image=<image>&devices=</dev/kvm,gpu>&title=<title>&start=<on_demand|always>&beside=<app> (body, header:x-app-env)
 // A small web app on a machine, or its next version: the zip of its folder as the body
 // (app_folder_put), and the variables it is given in a header, base64 of their JSON (app_env_read):
 // an address is in every log on its way. For the owner, and for a token with the app_folders right.

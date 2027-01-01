@@ -13,6 +13,7 @@ const log_event = require('./log_event');
 const program_container_look = require('./program_container_look');
 const program_env = require('./program_env');
 const remote_call = require('./remote_call');
+const remote_gpu_look = require('./remote_gpu_look');
 const secrets_file_remove = require('./secrets_file_remove');
 const service_said = require('./service_said');
 const volume_paths_create = require('./volume_paths_create');
@@ -26,6 +27,10 @@ const START_TIMEOUT_MS = 600000;
 // driver, because by then it is an ordinary container of ours.
 async function program_docker_start(app, remote, given, instance, secrets)
 {
+    if (given.devices.includes('gpu')) {
+        await remote_gpu_look(app, remote);
+    }
+
     // The databases it picked, in its env, reached by name on their network: made on it where the
     // agent can, joined to it once made where the agent is older; the folders it picked mounted
     const as_made = docker_service_as_made(app, remote, given);
@@ -47,7 +52,7 @@ async function program_docker_start(app, remote, given, instance, secrets)
     if (found.exists === false) {
         await volume_paths_create(app, remote, service);
         await image_pull(app, remote, service, true);
-        log_event(app, 'docker_run', {service: service.name, image: service.image, remote: remote.name});
+        log_event(app, 'docker_run', {service: service.name, image: service.image, remote: remote.name, devices: (service.devices.length === 0) ? undefined : service.devices});
         service_said(app, {service: service.name, text: `making the container from ${service.image}`});
         const made = await create(app, remote, service, instance, container, spec, secrets);
         if (made.ok === false) {

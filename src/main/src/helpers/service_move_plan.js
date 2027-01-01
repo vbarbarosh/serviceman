@@ -8,6 +8,7 @@ const docker_folder_argv = require('./docker_folder_argv');
 const docker_read = require('./docker_read');
 const fs = require('fs');
 const path = require('path');
+const program_devices = require('../../../helpers/program_devices');
 const remote_call = require('./remote_call');
 const remote_can = require('./remote_can');
 const remote_devices_refusal = require('./remote_devices_refusal');
@@ -65,7 +66,7 @@ async function service_move_plan(app, service, asked)
     }
     const no_devices = await remote_devices_refusal(app, to, service.devices);
     if (no_devices !== '') {
-        out.stops.push(`${out.service} is given ${service.devices.join(', ')}, and ${no_devices}`);
+        out.stops.push(`${out.service} is given ${program_devices.needs_of(service.devices).join(', ')}, and ${no_devices}`);
         return out;
     }
     Object.assign(out, await service_move_things(app, service, from));
@@ -361,6 +362,12 @@ function warns_put(app, service, from, to, out)
     }
     if (from.state.resources.arch !== to.state.resources.arch) {
         out.warns.push(`${out.from} is ${from.state.resources.arch} and ${out.to} ${to.state.resources.arch}: what it built for the one does not run on the other`);
+    }
+
+    // No reason to stop: it runs there all the same, and may be many times slower
+    const [card, card_there] = [from, to].map(v => (v.state.resources.devices || {}).gpu);
+    if ((service.devices || []).includes('gpu') && (card === 'open') && ['closed', 'none'].includes(card_there)) {
+        out.warns.push(`it computes on the video card of ${out.from}, and ${out.to} ${(card_there === 'closed') ? 'keeps its own closed, which its page opens' : 'has none for an app'}: without one it computes on the processor`);
     }
 }
 

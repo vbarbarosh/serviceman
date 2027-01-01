@@ -2,7 +2,7 @@ import clock_of from './clock_of.js';
 import format_ms from './format_ms.js';
 import overview_card from './overview_card.js';
 import remote_charts from './remote_charts.js';
-import remote_kvm from './remote_kvm.js';
+import remote_device from './remote_device.js';
 import remote_unanswered_said from './remote_unanswered_said.js';
 import to_clipboard from './to_clipboard.js';
 
@@ -68,7 +68,8 @@ const remote_overview = {
                     <span v-else class="bad">none — a service on it cannot start</span>
                 </dd>
             </div>
-            <remote-kvm :key="('kvm-' + view.name)" :view="view"/>
+            <remote-device :key="('kvm-' + view.name)" :view="view" device="/dev/kvm"/>
+            <remote-device :key="('gpu-' + view.name)" :view="view" device="gpu"/>
         </overview-card>
         <details class="card ov-raw" :open="raw_open">
             <summary @click.prevent="raw_toggle"><svg class="fold-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b>Raw state</b><span class="muted">everything serviceman knows of it, as JSON</span><button type="button" @click.stop.prevent="raw_copy">{{ (copied ? 'Copied' : 'Copy') }}</button></summary>
@@ -77,7 +78,7 @@ const remote_overview = {
     </div>
 </article>
 `,
-    components: {'overview-card': overview_card, 'remote-charts': remote_charts, 'remote-kvm': remote_kvm},
+    components: {'overview-card': overview_card, 'remote-charts': remote_charts, 'remote-device': remote_device},
     // charts: History's numbers as its page reads them, the head's reading among them
     // (remote_charts says their shape); @range: a span picked in History's head
     props: ['view', 'charts'],

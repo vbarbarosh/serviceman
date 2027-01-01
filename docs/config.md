@@ -775,7 +775,7 @@ The agent runs the command on its machine and keeps it alive:
 | `image`   | The environment its lines run in. Without one they run on the machine itself. |
 | `volumes` | The paths it keeps inside its image ([Storage](#storage)). A service with any runs on one named machine. |
 | `user`    | Who it is inside that image: `node:node`, `1000:1000`. Default: whoever runs the agent, by number. |
-| `devices` | What of its machine that image's container is given: `["/dev/kvm"]`, or nothing ([A device of the machine](#a-device-of-the-machine)). |
+| `devices` | What of its machine that image's container is given: `"/dev/kvm"`, `"gpu"`, the video card, or both, `["/dev/kvm", "gpu"]`; or nothing ([A device of the machine](#a-device-of-the-machine)). |
 | `lifecycle` | A line for each moment of its life. See below.                             |
 | `cwd`     | Where it runs. Left out, the agent's `services` folder — or one of its own there when it installs itself. |
 | `env`     | Added to the environment serviceman itself has, after `PORT` (below). What is kept out of the config goes over it: [the variables of an app](#the-variables-of-an-app). |
@@ -1092,7 +1092,7 @@ before it where the folder has them. Its own `data/` is left out and counted, as
 | `<name>`       | The app's name, and its address: `notes` is `notes.localhost`, and `notes.apps.example.com` under an apps domain, as [an app sent to serviceman](#an-app-sent-to-serviceman) gets them. Lowercase letters, digits, `-` and `_`. |
 | `remote`       | The machine it runs on: online, with docker. A new version may leave it out; one that names another machine is refused. |
 | `image`        | The docker image its three lines run in, `node:26-alpine`.                          |
-| `devices`      | What of its machine `bin/run` is given: `/dev/kvm`, for an emulator ([A device of the machine](#a-device-of-the-machine)). Several go with commas; any other device is refused. Left out, nothing. |
+| `devices`      | What of its machine `bin/run` is given: `/dev/kvm`, for an emulator, and `gpu`, the video card, for what computes on one ([A device of the machine](#a-device-of-the-machine)). Both go with a comma, `/dev/kvm,gpu`; any other device is refused. Left out, nothing. |
 | `title`        | What its card says over the name; left out, nothing.                                |
 | `start`        | `on_demand`, unless said: the first visit starts it and a quiet spell stops it. `always` keeps it up. |
 | `beside`       | An app that is there already, `mail`: the new one goes last on every [board](#app-boards) that has it. Left out, or with no board that has it, the new one is on none, and that is no error. |
@@ -1114,8 +1114,8 @@ app](#the-variables-of-an-app)).
 folder. Its files are sent, `bin/configure` and `bin/build` run, and only then is it written into
 the config, the entry the New service form writes for an app folder with an image, and started.
 Every line of it runs in a container of the image, which sees the app's folder as `/app` and nothing
-else of the machine, but for `/dev/kvm` where the call asked for it; the app is started by the same
-`docker run` line as every program in an image
+else of the machine, but for `/dev/kvm` and the video card where the call asked for them; the app is
+started by the same `docker run` line as every program in an image
 ([An image as the environment](#an-image-as-the-environment)). **A name that is there** takes the zip
 as its new version, `data/` kept. The answer comes once the app answers, `201` for a new one and `200`
 for a new version:
@@ -1139,7 +1139,8 @@ for a new version:
 }
 ```
 
-`made` is whether it is new; `devices` is what of its machine it runs with, `["/dev/kvm"]` or `[]`;
+`made` is whether it is new; `devices` is what of its machine it asks for, `["/dev/kvm"]` or `[]`, with
+`"gpu"` in it on a machine that has no video card too;
 `address` opens it on the computer serviceman runs on, `tailnet` on every device of the tailnet
 (`null` off it), and `public` is its name outside (`null` with no apps domain). `boards` is the names
 of the [boards](#app-boards) it is on, `[]` for none, and `env` the names of its variables, never a
@@ -1509,8 +1510,9 @@ the device opens to root and to one group:
 - **rootless podman**: `keep-groups` leaves the program the groups of the agent's user, so what that
   user opens, the program does.
 
-It is the only device there is to ask for: a disk, the memory or the screen of a machine is refused,
-and a docker service names its devices to docker itself, in `run_args` or in its compose file. In the
+It and [the video card](#the-video-card) are all there is to ask for: a disk, the memory or the screen
+of a machine is refused, and a docker service names its devices to docker itself, in `run_args` or in
+its compose file. In the
 app's **Settings** it is a tick in **What runs**, for a program in an image alone, under **More** until
 it is given. `bin/configure`, `bin/build` and the lines of `lifecycle` are not given it. With a `user` of its own in the entry the
 program is no longer who the device was opened to: docker's group lets it in all the same, a
@@ -1525,6 +1527,39 @@ already goes on.
 What it gives is the kernel's virtualization and no more: no file, no memory and no other program of
 the machine. It is a door into the kernel all the same, one an app that is not given it does not
 have: ask for it where the app has a use for it.
+
+#### The video card
+
+What draws pictures with a model, or encodes video, is many times faster on a video card. A program
+run in an image asks for it as `"devices": ["gpu"]`, and is given it where its machine has one open.
+
+**It is a wish, where `/dev/kvm` is a need.** On a machine with no card, with a closed one, or with an
+agent from before it, the app is put there, moved there and started all the same, and computes on the
+processor. So the program looks for a card itself, and its page does well to say which of the two it
+computes on. The page of a move says it beforehand.
+
+It is given the nodes linux has for computing on a card, as they are when it starts:
+
+    docker run -d … --device /dev/dri/renderD128 --device /dev/kfd --group-add 992 … node:26-alpine /bin/sh -c "bin/run"
+    podman run -d … --device /dev/dri/renderD128 --device /dev/kfd --group-add keep-groups … docker.io/library/node:26-alpine /bin/sh -c "bin/run"
+
+- **`/dev/dri/renderD128`**, and the next number for each card more: Vulkan, OpenCL and video go
+  through it. Never `/dev/dri/card0`, which is the screen.
+- **`/dev/kfd`** beside it, where the machine has it: AMD's ROCm computes through it.
+
+The libraries that speak to the card, Mesa's or ROCm's, are not given: the image or the app brings
+them. A card with NVIDIA's own driver is not one to an app, since a container reaches that driver by
+NVIDIA's toolkit alone; with the free driver, `nouveau`, it is. Nor is the card of a virtual machine,
+which draws on the processor.
+
+A card that came or went, or was opened or closed, makes another container of the app at its next
+start. What runs goes on as it is. The page of each machine says how its card stands, and opens a closed
+one ([The video card for its apps](remotes.md#the-video-card-for-its-apps)).
+
+It gives no file, no screen and no other program of the machine, but it is shared: an app can take all
+of the card's time and memory from whatever else draws or computes on it, a desktop too. A card built
+into the processor has no memory of its own and takes the machine's, and what an app takes of it there
+no memory limit of its container counts.
 
 ## Policy
 

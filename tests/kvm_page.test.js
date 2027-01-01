@@ -11,6 +11,7 @@ const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const PHONE = {name: 'phone', type: 'shell', remote: 'vps1', image: 'node:26-alpine', command: 'bin/run', cwd: '/srv/phone', publish: {host: 'phone.localhost', port: 8080}};
 const GIVEN = {name: 'phone', type: 'shell', remote: 'vps1', image: 'node:26-alpine', devices: ['/dev/kvm'], command: 'bin/run', cwd: '/srv/phone', publish: {host: 'phone.localhost', port: 8080}};
 const CAN = ['device_open', 'root'];
+const CARD = {'/dev/dri/renderD128': 'closed', '/dev/kfd': 'closed'};
 
 test('an app\'s form gives its container /dev/kvm and takes it away, and leaves the rest of its entry as it was', async function () {
     const plain = await form_of(PHONE, {});
@@ -38,16 +39,42 @@ test('what a Save would change says the device', async function () {
     }
 });
 
+// The two are ticks of one field, in whatever order they are pressed
+test('an app\'s form gives it the video card beside /dev/kvm, and a Save says it in words', async function () {
+    const plain = await form_of(PHONE, {});
+    plain.model.devices.push('gpu');
+    assert.deepStrictEqual(plain.entry_of(plain.model).devices, ['gpu']);
+
+    const both = Object.assign({}, GIVEN, {devices: ['/dev/kvm', 'gpu']});
+    const cases = [
+        [PHONE, ['gpu'], ['video card added']],
+        [both, ['/dev/kvm'], ['video card removed']],
+        [both, ['gpu'], ['device /dev/kvm removed']],
+        [GIVEN, ['gpu'], ['device /dev/kvm removed', 'video card added']],
+        [both, ['gpu', '/dev/kvm'], []],
+    ];
+    for (const [entry, devices, said] of cases) {
+        const form = await form_of(entry, {});
+        form.draft.devices = devices;
+        assert.deepStrictEqual([form.changed_ids, form.foot_changes], [(said.length === 0) ? [] : ['runs'], said], JSON.stringify(devices));
+    }
+});
+
 // Neither form asks it of a program on the machine itself, and Settings shows it unasked only where it
 // is given
 test('a new app\'s form and the one that changes it have the tick beside the image', async function () {
     const {template} = await component_from_file('service_form.js', 'service_form');
     const [made] = template.match(/<template v-if="\(m\.image !== ''\)">\s*<label>User<\/label>[^]*?<\/template>/);
     assert.match(made, /<input type="checkbox" v-model="m\.devices" value="\/dev\/kvm">/);
+    assert.match(made, /<input type="checkbox" v-model="m\.devices" value="gpu"> given the video card, where there is one/);
     const [changed] = template.match(/<template v-if="\(way_on\('image'\) && is_shown\('runs', 'devices'\)\)">[^]*?<\/template>/);
     assert.match(changed, /<input v-model="m\.devices" type="checkbox" value="\/dev\/kvm">/);
+    assert.match(changed, /<input v-model="m\.devices" type="checkbox" value="gpu"> the video card, where there is one/);
     for (const form of [made, changed]) {
+        // Each on a line of its own: side by side the second would stand as the first one's
+        assert.strictEqual(form.match(/<label class="check wide"><input /g).length, 2);
         assert.match(form, /<p v-if="\(kvm_trouble !== ''\)" class="bad">\{\{ kvm_trouble \}\}<\/p>/);
+        assert.match(form, /<p v-if="\(card_note !== ''\)" class="muted">\{\{ card_note \}\}<\/p>/);
     }
 
     const [given, plain, bare] = await Promise.all([GIVEN, PHONE, Object.assign({}, PHONE, {image: undefined})].map(v => form_of(v, {})));
@@ -76,6 +103,24 @@ test('an app\'s Settings warn where its machine does not give it the device', as
     assert.strictEqual(tagged.kvm_trouble, '', 'any machine of a tag: nobody knows which yet');
 });
 
+// It runs all the same: what is said is no fault, and each device has words of its own
+test('an app\'s Settings say where its machine has no video card for it, and warn of none', async function () {
+    const cases = [
+        [{devices: {gpu: 'open'}}, ''],
+        [{devices: {gpu: 'closed'}}, 'vps1 keeps its video card closed: its page opens it, or says how'],
+        [{devices: {gpu: 'none'}}, 'vps1 has no video card for an app: it computes on the processor there'],
+        [{devices: {'/dev/kvm': 'open'}}, 'the agent on vps1 is from before it gave one: it updates itself within a minute'],
+        [{devices: null}, 'the agent on vps1 is from before it gave one: it updates itself within a minute'],
+        [null, ''],
+    ];
+    for (const [machine, said] of cases) {
+        const given = await form_of(Object.assign({}, PHONE, {devices: ['gpu']}), machine);
+        assert.deepStrictEqual([given.card_note, given.kvm_trouble], [said, ''], JSON.stringify(machine));
+        const phone = await form_of(GIVEN, machine);
+        assert.strictEqual(phone.card_note, '', 'one that asks for none is told nothing');
+    }
+});
+
 test('a machine\'s card says its /dev/kvm is open, closed or not there, and nothing where nobody can say or nothing runs in a container', async function () {
     assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'open'}, can: CAN}), 'Virtualization /dev/kvm open to apps');
     assert.strictEqual(await fact_of({devices: {'/dev/kvm': 'closed'}, can: CAN}), 'Virtualization /dev/kvm closed to apps · Open it · By hand');
@@ -89,15 +134,43 @@ test('a machine\'s card says its /dev/kvm is open, closed or not there, and noth
     }
 });
 
+// A card is said by its nodes: ROCm's may be closed beside one that is open, and open beside a closed
+// one it is given to nobody
+test('a machine\'s card says its video card by its nodes, and ROCm\'s closed beside an open one', async function () {
+    const cases = [
+        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open'}, 'Video card /dev/dri/renderD128 open to apps'],
+        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/dri/renderD129': 'open', '/dev/kfd': 'open'}, 'Video card /dev/dri/renderD128 , /dev/dri/renderD129 , /dev/kfd open to apps'],
+        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/kfd': 'closed'}, 'Video card /dev/dri/renderD128 open to apps · /dev/kfd for ROCm, closed to apps · Open it · By hand'],
+        [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/dri/renderD129': 'closed', '/dev/kfd': 'closed'}, 'Video card /dev/dri/renderD128 open to apps · /dev/dri/renderD129 , /dev/kfd closed to apps · Open it · By hand'],
+        [{gpu: 'closed'}, CARD, 'Video card /dev/dri/renderD128 , /dev/kfd closed to apps · Open it · By hand'],
+        [{gpu: 'closed'}, {'/dev/dri/renderD128': 'closed', '/dev/kfd': 'open'}, 'Video card /dev/dri/renderD128 closed to apps · Open it · By hand'],
+        [{gpu: 'none'}, {}, 'Video card none here to give an app'],
+        // An agent from before it, and one from before any device
+        [{'/dev/kvm': 'open'}, null, ''],
+        [null, null, ''],
+    ];
+    for (const [devices, gpu_nodes, said] of cases) {
+        assert.strictEqual(await fact_of({devices, gpu_nodes, can: CAN}, 'online', 'gpu'), said, JSON.stringify([devices, gpu_nodes]));
+    }
+    assert.strictEqual(await fact_of({devices: {gpu: 'open'}, gpu_nodes: {'/dev/dri/renderD128': 'open'}, docker: null, can: CAN}, 'online', 'gpu'), '');
+    assert.strictEqual(await fact_of({devices: {gpu: 'closed'}, gpu_nodes: CARD, can: ['device_open']}, 'online', 'gpu'), 'Video card /dev/dri/renderD128 , /dev/kfd closed to apps · By hand');
+});
+
 // The lines are run with sudo by whoever copies them: they are the rule the press writes, and a
 // machine cannot put more than its user's name into them
 test('the lines by hand write the rule the press does, and hold no name that is more than one', async function () {
-    const lines = (await kvm_of({devices: {'/dev/kvm': 'closed'}, can: []})).hand_text.split('\n');
-    const rule = agent_device_open.rule_text('user').split('\n').find(v => (v.startsWith('#') === false));
-    assert.deepStrictEqual(lines, [`echo '${rule}' | sudo tee ${agent_device_open.RULE_FILE}`, 'sudo udevadm control --reload', 'sudo udevadm trigger --name-match=kvm']);
-    for (const user of ['x\'; reboot; \'', 'me", RUN+="/bin/sh', '$(reboot)', '', null]) {
-        const {hand_text} = await kvm_of({user, devices: {'/dev/kvm': 'closed'}, can: []});
-        assert.strictEqual(hand_text.split('\n')[0], `echo 'KERNEL=="kvm", SUBSYSTEM=="misc", OWNER="the-user-of-its-agent", OPTIONS+="static_node=kvm"' | sudo tee ${agent_device_open.RULE_FILE}`, String(user));
+    for (const device of ['/dev/kvm', 'gpu']) {
+        const {file, trigger} = agent_device_open.RULE_BY_DEVICE[device];
+        function text_of(user) {
+            const rules = agent_device_open.rule_text(user, device).split('\n').filter(v => ((v !== '') && (v.startsWith('#') === false)));
+            const asked = trigger.map(v => v.replace('renderD*', '\'renderD*\''));
+            return [`echo '${rules.join('\n')}' | sudo tee ${file}`, 'sudo udevadm control --reload', `sudo udevadm trigger ${asked.join(' ')}`].join('\n');
+        }
+        const machine = {devices: {'/dev/kvm': 'closed', gpu: 'closed'}, gpu_nodes: CARD, can: []};
+        assert.strictEqual((await device_of(machine, device)).hand_text, text_of('user'));
+        for (const user of ['x\'; reboot; \'', 'me", RUN+="/bin/sh', '$(reboot)', '', null]) {
+            assert.strictEqual((await device_of(Object.assign({user}, machine), device)).hand_text, text_of('the-user-of-its-agent'), String(user));
+        }
     }
 });
 
@@ -112,16 +185,24 @@ test('the press asks serviceman for the device, waits for the status to say it i
         asked.push([options.method, url, options.body]);
         return answer;
     };
-    const fact = await kvm_of({devices: {'/dev/kvm': 'closed'}, can: CAN});
+    const fact = await device_of({devices: {'/dev/kvm': 'closed'}, can: CAN}, '/dev/kvm');
     await fact.open();
     assert.deepStrictEqual(asked, [['POST', '/api/v1/remotes/vps1/devices/open', '{"device":"/dev/kvm"}']]);
     assert.deepStrictEqual([fact.busy, fact.error], [true, '']);
     fact.view.machine.devices = {'/dev/kvm': 'open'};
-    (await component_of('remote_kvm')).watch.stands.call(fact);
+    (await component_of('remote_device')).watch.parts_text.call(fact);
     assert.deepStrictEqual([fact.stands, fact.busy], ['open', false]);
 
+    // ROCm's node opens beside a card that stood open before: what the press waits for is its text
+    const card = await device_of({devices: {gpu: 'open'}, gpu_nodes: {'/dev/dri/renderD128': 'open', '/dev/kfd': 'closed'}, can: CAN}, 'gpu');
+    const before_press = card.parts_text;
+    await card.open();
+    assert.deepStrictEqual(asked.pop(), ['POST', '/api/v1/remotes/vps1/devices/open', '{"device":"gpu"}']);
+    card.view.machine.gpu_nodes = {'/dev/dri/renderD128': 'open', '/dev/kfd': 'open'};
+    assert.notStrictEqual(card.parts_text, before_press);
+
     answer = {ok: false, status: 502, json: async () => ({error: 'remote vps1: no udevadm is on this machine'})};
-    const refused = await kvm_of({devices: {'/dev/kvm': 'closed'}, can: CAN});
+    const refused = await device_of({devices: {'/dev/kvm': 'closed'}, can: CAN}, '/dev/kvm');
     await refused.open();
     assert.deepStrictEqual([refused.busy, refused.error], [false, 'remote vps1: no udevadm is on this machine']);
 });
@@ -142,14 +223,14 @@ function view_of(machine, phase = 'online')
     return {name: 'vps1', title: null, phase, machine: Object.assign({docker: 'docker 28.0.0', user: 'user'}, machine)};
 }
 
-async function kvm_of(machine)
+async function device_of(machine, device)
 {
-    return component_drive(await component_of('remote_kvm'), {view: view_of(machine)});
+    return component_drive(await component_of('remote_device'), {device, view: view_of(machine)});
 }
 
 // The fact as its page draws it, in words
-async function fact_of(machine, phase)
+async function fact_of(machine, phase, device = '/dev/kvm')
 {
-    const html = await renderToString(createSSRApp(await component_of('remote_kvm'), {view: view_of(machine, phase)}));
+    const html = await renderToString(createSSRApp(await component_of('remote_device'), {device, view: view_of(machine, phase)}));
     return html.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }

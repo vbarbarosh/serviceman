@@ -505,7 +505,8 @@ every half minute itself, its uptime with them, whether a page has it open or no
 last answer for each. Its **Overview** tab
 shows what no other tab of its page shows: its history, a card for the
 machine (how long it is up, its temperature, its battery and
-[its /dev/kvm](#devkvm-for-its-apps) among them, while it is online), and its raw state folded away
+[its /dev/kvm](#devkvm-for-its-apps) and [its video card](#the-video-card-for-its-apps) among them,
+while it is online), and its raw state folded away
 at the end; a
 machine away since before serviceman started has a line saying so there, and its raw state. What
 has a tab
@@ -900,6 +901,47 @@ is all there is where the machine has no root half. To close it again, on the ma
 
 The press is `POST /api/v1/remotes/<name>/devices/open` `{"device": "/dev/kvm"}`, the owner's alone,
 and answers `{"remote", "devices"}` once the agent could open it.
+
+## The video card for its apps
+
+An app that computes may be given the machine's video card ([The video card](config.md#the-video-card)),
+and starts without it where there is none. The machine's **Overview** says how it stands by its nodes,
+under **Video card** in the card **Machine**, and `GET /api/v1/status` in `remotes[].machine.devices`:
+
+| The page                                                                                | The status          | What it means |
+|-----------------------------------------------------------------------------------------|---------------------|---------------|
+| `/dev/dri/renderD128`, `/dev/kfd` open to apps                                          | `{"gpu": "open"}`   | An app here can compute on it, by AMD's ROCm too. |
+| `/dev/dri/renderD128` open to apps · `/dev/kfd` for ROCm, closed to apps                | `{"gpu": "open"}`   | It can, but not by ROCm. |
+| `/dev/dri/renderD128` closed to apps                                                    | `{"gpu": "closed"}` | It is there, and an app could not open it. |
+| none here to give an app                                                                | `{"gpu": "none"}`   | The machine has none, or one that is none to an app: with NVIDIA's own driver, which wants NVIDIA's toolkit, or a virtual machine's, which draws on the processor. |
+| nothing                                                                                 | no `gpu`            | Its agent is from before this, and updates itself. |
+
+Beside it `remotes[].machine.gpu_nodes` has each node and how it stands, `{"/dev/dri/renderD128":
+"open", "/dev/kfd": "closed"}`, `{}` for no card.
+
+The agent looks with every beat, as at `/dev/kvm`, but it reads who may open a node and never opens one:
+opening a card wakes it when it sleeps, and asked every few seconds the second card of a laptop would
+never sleep again. Under docker a node is open too where its group may read and write it.
+
+**Open it** writes one file for the cards and for ROCm's node, `/etc/udev/rules.d/90-serviceman-card.rules`,
+
+    KERNEL=="renderD*", SUBSYSTEM=="drm", OWNER="user"
+    KERNEL=="kfd", SUBSYSTEM=="kfd", OWNER="user"
+
+and has udev read it and look at them again:
+
+    udevadm control --reload
+    udevadm trigger --subsystem-match=drm --subsystem-match=kfd --sysname-match='renderD*' --sysname-match=kfd
+
+The rest is as with `/dev/kvm`: it needs the root half, **By hand** has the same lines, and it stays open
+after a restart. An app that runs has the card from its next start on. To close it again, on the machine,
+the last line without `/dev/kfd` where there is none:
+
+    sudo rm /etc/udev/rules.d/90-serviceman-card.rules
+    sudo udevadm control --reload
+    sudo chown root /dev/dri/renderD* /dev/kfd
+
+The press is `POST /api/v1/remotes/<name>/devices/open` `{"device": "gpu"}`.
 
 ## Its vulnerabilities
 
@@ -1508,8 +1550,8 @@ and keeps them, reads, writes and deletes files as the user it runs as, lists th
 processes, ports, packages and disks, and takes a picture of its screen where it has one. It
 upgrades packages with apt; and where the machine has the agent's root half
 (`sudo bin/install-root`), it writes ufw's rules, turns ssh's passwords off, turns automatic
-updates on, opens `/dev/kvm` to its apps, and makes, opens and mounts encrypted volumes and shared
-folders, as root. Streams
+updates on, opens `/dev/kvm` and the video card to its apps, and makes, opens and mounts encrypted
+volumes and shared folders, as root. Streams
 go to any port on the machine's loopback and to its docker socket. So a remote trusts this host
 as much as this host trusts whoever reaches its control page: whoever holds the owner's token
 there holds every machine as its agent's user, and as root where the root half is. A token

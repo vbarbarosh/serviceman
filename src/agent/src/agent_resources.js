@@ -59,8 +59,11 @@ async function agent_resources(options)
         // (agent_engine_read); null with `docker`
         engine: docker.engine,
         // What of the machine itself a program in an image can be given here, {'/dev/kvm': 'open'}, or
-        // 'closed' where it is there and does not open to one; no key for a device the machine lacks
+        // 'closed' where it is there and does not open to one; no key for a device the machine lacks,
+        // but for its video card, `gpu`, which is 'none' then
         devices: program_devices.here(docker.engine),
+        // The nodes of that card, by which a container is given it, and how each stands
+        gpu_nodes: program_devices.gpu_nodes_read(docker.engine),
         // What this agent can be asked for, by name. The host reads the list before asking:
         // a feature not named here is one this agent predates, and it is not asked.
         can,

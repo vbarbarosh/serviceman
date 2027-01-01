@@ -35,6 +35,11 @@ test('a machine shows which devices it gives an app, and an agent from before th
     assert.deepStrictEqual(view_from_remote(remote).machine.devices, {});
     delete remote.state.resources.devices;
     assert.strictEqual(view_from_remote(remote).machine.devices, null);
+
+    // The nodes its video card is made of, null from an agent from before it
+    assert.strictEqual(view_from_remote(remote).machine.gpu_nodes, null);
+    remote.state.resources.gpu_nodes = {'/dev/dri/renderD128': 'open'};
+    assert.deepStrictEqual(view_from_remote(remote).machine.gpu_nodes, {'/dev/dri/renderD128': 'open'});
 });
 
 function remote_make(resources)
