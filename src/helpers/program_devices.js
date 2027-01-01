@@ -1,4 +1,5 @@
 const fs = require('fs');
+const nvidia_lacks = require('./nvidia_lacks');
 const path = require('path');
 
 // What a program run in an image may be given of its machine beside its folder: the processor's
@@ -18,8 +19,12 @@ const RE_CARD = /^renderD\d+$/;
 // What AMD's ROCm computes through, one for all of its cards
 const KFD = '/dev/kfd';
 
-// Drivers of a card that is none to an app: NVIDIA's own, which a container reaches by NVIDIA's
-// toolkit alone, and those of a virtual machine, whose card draws on the processor
+// All the cards NVIDIA's own driver runs: no file, but a name docker and podman take for a device.
+// What it gives is in a file NVIDIA's toolkit wrote: the nodes, and the libraries (nvidia_lacks)
+const NVIDIA = 'nvidia.com/gpu=all';
+
+// Drivers whose node in there is not given: NVIDIA's own, whose card goes by the name above, and those
+// of a virtual machine, whose card draws on the processor
 const DRIVERS_PASSED_OVER = ['nvidia', 'virtio-pci', 'virtio_gpu', 'vmwgfx'];
 
 // What `docker run` is told for a program to open these devices. `--device` alone puts one in the
@@ -27,6 +32,7 @@ const DRIVERS_PASSED_OVER = ['nvidia', 'virtio-pci', 'virtio_gpu', 'vmwgfx'];
 // an ordinary user. Docker is given that group by its number. A rootless podman numbers groups
 // apart, so there the program keeps the groups of whoever runs the agent. A node of a video card
 // that went since it was looked up is left out: no container is made with one that is not there.
+// NVIDIA's card is no node, and what its name gives opens to everybody.
 //
 //     program_devices(['/dev/kvm'], {name: 'docker'})                    ['--device', '/dev/kvm', '--group-add', '993']
 //     program_devices(['/dev/kvm'], {name: 'podman', rootless: true})    ['--device', '/dev/kvm', '--group-add', 'keep-groups']
@@ -35,11 +41,12 @@ function program_devices(devices, engine)
     if ((devices === undefined) || (devices === null)) {
         return [];
     }
-    const given = devices.filter(v => ((v === KVM) || fs.existsSync(v)));
+    const given = devices.filter(v => ([KVM, NVIDIA].includes(v) || fs.existsSync(v)));
+    const nodes = given.filter(v => (v !== NVIDIA));
     if (given.length === 0) {
         return [];
     }
-    const groups = is_rootless(engine) ? ['keep-groups'] : Array.from(new Set(given.map(group_of)));
+    const groups = (is_rootless(engine) && (nodes.length > 0)) ? ['keep-groups'] : Array.from(new Set(nodes.map(group_of)));
     return given.flatMap(v => ['--device', v]).concat(groups.flatMap(v => ['--group-add', v]));
 }
 
@@ -59,7 +66,8 @@ program_devices.here = function (engine) {
 };
 
 // The video cards of this machine an app could compute on, by their nodes, and /dev/kfd beside them
-// where it is there: {'/dev/dri/renderD128': 'open', '/dev/kfd': 'closed'}, {} for no card.
+// where it is there: {'/dev/dri/renderD128': 'open', '/dev/kfd': 'closed'}, {} for no card. Those of
+// NVIDIA's own driver are one more, by its name: 'nvidia.com/gpu=all'.
 //
 // Each is judged by its rights and never opened. Opening a card wakes one that sleeps, and this is
 // asked with every beat: the second card of a laptop would never sleep again. And /dev/kfd, open to
@@ -76,18 +84,23 @@ program_devices.gpu_nodes_read = function (engine, base = '') {
         const file = path.join(base, node);
         out[node] = stands(file, may_open(file), engine);
     }
+    const lacks = nvidia_lacks(engine, base);
+    if (lacks !== null) {
+        out[NVIDIA] = (lacks === '') ? 'open' : 'closed';
+    }
     return out;
 };
 
 // What of a machine the container of a program is given for these devices, a video card by its nodes
-// there, as gpu_nodes_read has them: those that are open, and /dev/kfd only beside a card. Nothing for a
-// machine with none, or whose agent does not say
+// there, as gpu_nodes_read has them: those that are open, and /dev/kfd only beside a card's node. Nothing
+// for a machine with none, or whose agent does not say
 //
 //     program_devices.nodes_of(['/dev/kvm', 'gpu'], {'/dev/dri/renderD128': 'open', '/dev/kfd': 'closed'})
 //     ['/dev/kvm', '/dev/dri/renderD128']
 program_devices.nodes_of = function (devices, gpu_nodes) {
     const nodes = ((gpu_nodes === undefined) || (gpu_nodes === null)) ? [] : Object.keys(gpu_nodes).filter(v => (gpu_nodes[v] === 'open'));
-    const gpu = nodes.some(v => (v !== KFD)) ? nodes : [];
+    const has_node = nodes.some(v => v.startsWith(`${CARDS_DIR}/`));
+    const gpu = nodes.filter(v => ((v !== KFD) || has_node));
     return devices.flatMap(v => ((v === 'gpu') ? gpu : [v]));
 };
 
@@ -98,6 +111,7 @@ program_devices.needs_of = function (devices) {
 };
 
 program_devices.DEVICES = DEVICES;
+program_devices.NVIDIA = NVIDIA;
 
 function is_rootless(engine)
 {

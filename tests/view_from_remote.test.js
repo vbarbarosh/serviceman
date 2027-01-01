@@ -40,6 +40,13 @@ test('a machine shows which devices it gives an app, and an agent from before th
     assert.strictEqual(view_from_remote(remote).machine.gpu_nodes, null);
     remote.state.resources.gpu_nodes = {'/dev/dri/renderD128': 'open'};
     assert.deepStrictEqual(view_from_remote(remote).machine.gpu_nodes, {'/dev/dri/renderD128': 'open'});
+
+    // And what its NVIDIA card lacks, null where there is none to lack a thing, '' for nothing
+    assert.strictEqual(view_from_remote(remote).machine.nvidia_lacks, null);
+    for (const lacks of ['toolkit', '', null]) {
+        remote.state.resources.nvidia_lacks = lacks;
+        assert.strictEqual(view_from_remote(remote).machine.nvidia_lacks, lacks);
+    }
 });
 
 function remote_make(resources)

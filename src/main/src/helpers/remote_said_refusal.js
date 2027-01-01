@@ -9,9 +9,11 @@
 const DEVICES = {'*': 'text'};
 const SHAPES = {
     // What of it a program in an image can be given, said with both, and again once one was opened;
-    // and the nodes of its video card, which an agent from before it does not say
+    // and the nodes of its video card and what one of NVIDIA's lacks, which an agent from before them
+    // does not say
     devices: DEVICES,
     gpu_nodes: maybe(DEVICES),
+    nvidia_lacks: maybe('text'),
     resources: {
         hostname: 'text',
         user: maybe('text'),
@@ -28,6 +30,7 @@ const SHAPES = {
         engine: maybe({name: 'text', rootless: maybe('flag'), init: maybe('flag')}),
         devices: maybe(DEVICES),
         gpu_nodes: maybe(DEVICES),
+        nvidia_lacks: maybe('text'),
         can: maybe(['text']),
         dir: maybe('text'),
         services: maybe('text'),
@@ -39,6 +42,7 @@ const SHAPES = {
         can: maybe(['text']),
         devices: maybe(DEVICES),
         gpu_nodes: maybe(DEVICES),
+        nvidia_lacks: maybe('text'),
         uptime_ms: 'number',
         // null, the three of them, while servermon is off or silent
         load: 'number?',
@@ -74,7 +78,7 @@ const SHAPES = {
 // what it will, and what is kept is read for as long as serviceman runs: it is checked here,
 // once, before it is kept.
 //
-//     what   'resources', 'stats', 'devices' or 'gpu_nodes'
+//     what   'resources', 'stats', 'devices', 'gpu_nodes' or 'nvidia_lacks'
 function remote_said_refusal(what, said)
 {
     return part_odd(said, SHAPES[what], what);

@@ -77,6 +77,7 @@ const link_send_message = require('../../helpers/link_send_message');
 const log_uid = require('../../helpers/log_uid');
 const log_words = require('../../helpers/log_words');
 const net_counters_read = require('../../helpers/net_counters_read');
+const nvidia_lacks = require('../../helpers/nvidia_lacks');
 const os = require('os');
 const program_devices = require('../../helpers/program_devices');
 const shell_pty_argv = require('../../helpers/shell_pty_argv');
@@ -654,11 +655,13 @@ async function method_run(options, state, method, params, say, group)
         const devices = program_devices.here(options.engine_said);
         const gpu_nodes = program_devices.gpu_nodes_read(options.engine_said);
         const nodes = (opened.device === 'gpu') ? gpu_nodes : {[opened.device]: devices[opened.device]};
-        const closed = Object.keys(nodes).find(v => (nodes[v] !== 'open'));
+
+        // NVIDIA's card is no node of udev's, and is not what was asked for
+        const closed = Object.keys(nodes).find(v => ((nodes[v] !== 'open') && (v !== program_devices.NVIDIA)));
         if (closed !== undefined) {
             throw new Error(`${closed} is ${opened.user}'s now, by ${opened.file}, and the agent, run by ${os.userInfo().username}, still cannot open it`);
         }
-        return {devices, gpu_nodes};
+        return {devices, gpu_nodes, nvidia_lacks: nvidia_lacks(options.engine_said)};
     }
     if (method === 'machine_restart') {
         // Root's alone, like the mends: a sudo here would ask for a password nobody is there

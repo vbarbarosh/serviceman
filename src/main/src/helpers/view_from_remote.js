@@ -99,6 +99,8 @@ function machine_of(state)
         devices: (resources.devices === undefined) ? null : resources.devices,
         // The nodes of that card, and how each stands: {'/dev/dri/renderD128': 'open'}
         gpu_nodes: (resources.gpu_nodes === undefined) ? null : resources.gpu_nodes,
+        // What an NVIDIA card there lacks to be open (nvidia_lacks): '' for nothing, null for no such card
+        nvidia_lacks: (resources.nvidia_lacks === undefined) ? null : resources.nvidia_lacks,
         // null says the agent is from before the naming — not the same as an empty list
         can: Array.isArray(resources.can) ? resources.can : null,
         // The addresses others may see it at; null from an agent that does not say

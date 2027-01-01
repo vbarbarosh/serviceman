@@ -1558,11 +1558,15 @@ It is given the nodes linux has for computing on a card, as they are when it sta
 - **`/dev/dri/renderD128`**, and the next number for each card more: Vulkan, OpenCL and video go
   through it. Never `/dev/dri/card0`, which is the screen.
 - **`/dev/kfd`** beside it, where the machine has it: AMD's ROCm computes through it.
+- **`nvidia.com/gpu=all`** for a card with NVIDIA's own driver. It is no node but a name that docker and
+  podman know once NVIDIA's toolkit is on the machine ([An NVIDIA card](remotes.md#an-nvidia-card)). It
+  brings the card's nodes, `/dev/nvidia0` and the others, and the driver's libraries, for CUDA and for
+  Vulkan.
 
-The libraries that speak to the card, Mesa's or ROCm's, are not given: the image or the app brings
-them. A card with NVIDIA's own driver is not one to an app, since a container reaches that driver by
-NVIDIA's toolkit alone; with the free driver, `nouveau`, it is. Nor is the card of a virtual machine,
-which draws on the processor.
+The libraries that speak to the other cards, Mesa's or ROCm's, are not given: the image or the app
+brings them. NVIDIA's are built for glibc, so an app that uses them takes an image that has it,
+`node:26-slim` and not `node:26-alpine`. The card of a virtual machine, which draws on the processor, is
+not one to an app.
 
 A card that came or went, or was opened or closed, makes another container of the app at its next
 start. What runs goes on as it is. The page of each machine says how its card stands, and opens a closed

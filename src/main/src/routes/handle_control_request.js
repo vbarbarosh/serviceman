@@ -2016,7 +2016,7 @@ async function remote_device_open_answer(app, req, res, name)
     }
     try {
         const said = await remote_call(app, remote, 'device_open', {device}, DEVICE_OPEN_TIMEOUT_MS);
-        const odd = remote_said_refusal('devices', said.devices) || remote_said_refusal('gpu_nodes', said.gpu_nodes);
+        const odd = remote_said_refusal('devices', said.devices) || remote_said_refusal('gpu_nodes', said.gpu_nodes) || remote_said_refusal('nvidia_lacks', said.nvidia_lacks);
         if (odd !== null) {
             throw new Error(`${name} answered in a shape that cannot be kept: ${odd}`);
         }

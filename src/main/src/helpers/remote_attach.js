@@ -46,7 +46,8 @@ const HELLO_TIMEOUT_MS = 10000;
 const KEEPALIVE_MS = 30000;
 
 // How long after its last look a machine with no docker is asked again: one that booted says
-// hello before its docker daemon answers
+// hello before its docker daemon answers. And one whose docker does not take its NVIDIA card: it may
+// be told to by then
 const DOCKER_AGAIN_MS = 60000;
 
 // A key of a line is a word, as its sender is
@@ -402,15 +403,17 @@ function door_adopt(app, name)
 // A machine whose hello found no docker is asked what it is again, a minute after the last look,
 // for as long as its link lasts: a machine booting says hello before its docker daemon answers,
 // and its docker, its docker services and its databases are shown and offered once it does. Any
-// agent answers `resources`, the one a hello carries.
+// agent answers `resources`, the one a hello carries. One whose docker keeps its NVIDIA card from
+// the apps is asked the same way: the agent asks its docker with each answer, not with each beat.
 function docker_look_again(app, remote)
 {
     const state = remote.state;
-    if ((state.resources === null) || (state.resources.docker !== null) || ((Date.now() - state.docker_looked_at) < DOCKER_AGAIN_MS)) {
+    if ((state.resources === null) || is_docker_in_order(state.resources) || ((Date.now() - state.docker_looked_at) < DOCKER_AGAIN_MS)) {
         return;
     }
     state.docker_looked_at = Date.now();
     const resources = state.resources;
+    const had_docker = (resources.docker !== null);
     remote_call(app, remote, 'resources').then(function (said) {
         // A new hello while it answered said its own, and an answer of another shape is not kept
         if ((state.resources !== resources) || (remote_said_refusal('resources', said) !== null) || (said.docker === null)) {
@@ -419,11 +422,18 @@ function docker_look_again(app, remote)
         resources.docker = said.docker;
         resources.docker_socket = said.docker_socket;
         resources.engine = said.engine;
-        log_event(app, 'remote_docker_found', {remote: remote.name, docker: said.docker});
+        if (had_docker === false) {
+            log_event(app, 'remote_docker_found', {remote: remote.name, docker: said.docker});
+        }
         remotes_update(app);
     }, function (error) {
         log_event(app, 'remote_docker_look_error', {remote: remote.name, reason: error.message});
     });
+}
+
+function is_docker_in_order(resources)
+{
+    return (resources.docker !== null) && (['cdi', 'engine'].includes(resources.nvidia_lacks) === false);
 }
 
 function stats_keep(app, remote, stats)

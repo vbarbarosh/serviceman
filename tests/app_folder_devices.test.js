@@ -7,6 +7,7 @@ const component_from_file = require('./component_from_file');
 const fs = require('fs');
 const kvm_stand_in = require('./kvm_stand_in');
 const net = require('net');
+const nvidia_make = require('./nvidia_make');
 const os = require('os');
 const path = require('path');
 const test = require('node:test');
@@ -48,6 +49,11 @@ require('http').createServer(function (req, res) {
 `;
 const FILES_CARD = [app_folder_rig.file('bin/run', PROGRAM_CARD, 0o755)];
 const AMD = {renderD128: {driver: 'amdgpu', mode: 0o660}};
+
+// The same of an NVIDIA card: its nodes and the driver's library
+const FILES_NVIDIA = [app_folder_rig.file('bin/run', PROGRAM_CARD.replace('[\'/dev/dri/card0\'', '[\'/dev/nvidia0\', \'/usr/lib/x86_64-linux-gnu/libcuda.so.550.54.14\''), 0o755)];
+const NVIDIA = 'nvidia.com/gpu=all';
+const NVIDIA_SEEN = '/dev/nvidia0 /usr/lib/x86_64-linux-gnu/libcuda.so.550.54.14';
 
 test('a call that asks for /dev/kvm gets it, one that does not gets none, and a new version keeps what the app has', async function (t) {
     const {rig} = await machine_make(t, 0o660);
@@ -370,6 +376,71 @@ test('a card that came or went makes another container at the next start, and on
     assert.deepStrictEqual(await see(), ['the processor', 4], 'and no start fails for one that went');
 });
 
+// The name podman and docker have for all of NVIDIA's cards goes where a node goes, and brings the nodes
+// and the library
+test('an app that asks for the video card is given NVIDIA\'s beside the others, and the one beside it none', async function (t) {
+    const {rig, card} = await card_machine_make(t, {});
+    nvidia_make(card, {renderD128: {driver: 'i915', mode: 0o660}});
+    await lacks_said(rig, '');
+    assert.deepStrictEqual([await devices_in_status(rig), await gpu_nodes_in_status(rig)], [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', [NVIDIA]: 'open'}]);
+    assert.strictEqual((await rig.put('pictures', FILES_NVIDIA, {devices: 'gpu'})).status, 201);
+    assert.strictEqual((await rig.put('plain', FILES_NVIDIA)).status, 201);
+    assert.deepStrictEqual([await rig.page_of('pictures'), await rig.page_of('plain')], [[200, `${NVIDIA_SEEN} /dev/dri/renderD128`], [200, 'the processor']]);
+    const gid = String(fs.statSync(path.join(card, 'dev/dri/renderD128')).gid);
+    assert.deepStrictEqual(devices_of_runs(rig), [`--device /dev/dri/renderD128 --device ${NVIDIA} --group-add ${gid}`, '']);
+
+    // Alone it has no group to ask for
+    nvidia_make(card);
+    await rig.until(async () => (Object.keys(await gpu_nodes_in_status(rig)).length === 1), 'the other card went');
+    assert.strictEqual((await rig.put('alone', FILES_NVIDIA, {devices: 'gpu'})).status, 201);
+    assert.deepStrictEqual([await rig.page_of('alone'), devices_of_runs(rig).pop()], [[200, NVIDIA_SEEN], `--device ${NVIDIA}`]);
+});
+
+// The app's own start looks the card up, so none is made with a file that would not start it
+test('an NVIDIA card that opens, closes, comes or goes makes another container at the next start, and no start fails', async function (t) {
+    const {rig, card} = await card_machine_make(t, {}, null, {SERVICEMAN_STATS_MS: '600000'});
+    async function see() {
+        const answer = await rig.page_of('pictures');
+        assert.strictEqual((await rig.call('POST', '/api/v1/services/pictures/stop')).status, 202);
+        await rig.until(() => rig.app.service_by_name.pictures.state.instances.every(v => (v.phase === 'stopped')), 'pictures is stopped');
+        return [answer[1], devices_of_runs(rig).length];
+    }
+    nvidia_make(card, {}, {files: {}});
+    assert.strictEqual((await rig.put('pictures', FILES_NVIDIA, {devices: 'gpu'})).status, 201);
+    assert.deepStrictEqual(await see(), ['the processor', 1], 'no toolkit');
+    const entry = rig.config_kept();
+    nvidia_make(card);
+    assert.deepStrictEqual(await see(), [NVIDIA_SEEN, 2], 'the toolkit wrote its file');
+    assert.deepStrictEqual([devices_of_runs(rig), rig.config_kept()], [['', `--device ${NVIDIA}`], entry], 'the same app, with no new version of it');
+    assert.deepStrictEqual(await see(), [NVIDIA_SEEN, 2], 'the same: the container it had');
+
+    // The driver was updated under it: its file names a library that is gone
+    fs.rmSync(path.join(card, 'usr/lib/x86_64-linux-gnu/libcuda.so.550.54.14'));
+    assert.deepStrictEqual(await see(), ['the processor', 3]);
+    nvidia_make(card, AMD);
+    assert.deepStrictEqual(await see(), [`${NVIDIA_SEEN} /dev/dri/renderD128`, 4]);
+    nvidia_make(card, AMD, {files: {'/etc/cdi/nvidia.yaml': nvidia_make.cdi_text('535.01.02')}});
+    assert.deepStrictEqual(await see(), ['/dev/dri/renderD128', 5], 'a file for another driver');
+    card_make(card, {});
+    assert.deepStrictEqual(await see(), ['the processor', 6], 'the card went');
+});
+
+// By the folders docker says it reads: it knows of none, is told to read none, or reads another than the
+// toolkit wrote to
+test('what an NVIDIA card lacks is in the status, and an app that asks for it runs on the processor', async function (t) {
+    const rig = await app_folder_rig(t, {}, []);
+    const card = nvidia_make(path.join(rig.dir, 'card'));
+    for (const [dirs, lacks] of [['before', 'engine'], ['[]', 'cdi'], ['["/etc/cdi"]', 'toolkit']]) {
+        const agent = await rig.machine_start('vps1', Object.assign({SERVICEMAN_STATS_MS: '200', SERVICEMAN_TEST_CDI_DIRS: dirs}, kvm_stand_in('/nowhere/kvm', card)));
+        await lacks_said(rig, lacks);
+        assert.deepStrictEqual([await devices_in_status(rig), await gpu_nodes_in_status(rig)], [{gpu: 'closed'}, {[NVIDIA]: 'closed'}]);
+        assert.strictEqual((await rig.put(lacks, FILES_NVIDIA, {devices: 'gpu'})).status, 201);
+        assert.deepStrictEqual([await rig.page_of(lacks), devices_of_runs(rig).pop()], [[200, 'the processor'], '']);
+        agent.kill('SIGKILL');
+        await rig.until(() => (rig.app.remote_by_name.vps1.state.phase !== 'online'), 'vps1 is gone');
+    }
+});
+
 // A look that fails is no reason either: the app is given the card as its machine said it last
 test('an app starts where its machine cannot look its card up', async function (t) {
     const rig = await app_folder_rig(t, {}, []);
@@ -405,6 +476,21 @@ test('the press opens the card and ROCm\'s node beside it, and an app has them f
     assert.strictEqual((await gpu_nodes_in_status(rig))['/dev/kfd'], 'open');
 });
 
+// A press has nothing to do with an NVIDIA card: closed beside one, it stays so
+test('the press opens the card beside an NVIDIA one that lacks its toolkit, and is refused where that is alone', async function (t) {
+    const root = await root_make(t);
+    const {rig, card} = await card_machine_make(t, {}, null, {SERVICEMAN_ROOT_SOCKET: root.socket});
+    root.card = card;
+    nvidia_make(card, {renderD128: {driver: 'i915', mode: 0o000}}, {files: {}});
+    await lacks_said(rig, 'toolkit');
+    assert.deepStrictEqual(await press(rig, {device: 'gpu'}), {status: 200, body: {remote: 'vps1', devices: {gpu: 'open'}}});
+    assert.deepStrictEqual(await gpu_nodes_in_status(rig), {'/dev/dri/renderD128': 'open', [NVIDIA]: 'closed'});
+
+    nvidia_make(card, {}, {files: {}});
+    const alone = await press(rig, {device: 'gpu'});
+    assert.deepStrictEqual([alone.status, alone.body.error], [502, 'remote vps1: this machine has no video card for an app']);
+});
+
 // The agent updates itself first, and its root half within half a minute after: a press between the two
 test('a press for the card with a root half from before it says to ask again', async function (t) {
     const root = await root_make(t);
@@ -421,11 +507,11 @@ test('an app moves to a machine with no card for it, told so before, and compute
     card_make(there, {renderD128: {driver: 'amdgpu', mode: 0o000}});
     await rig.machine_start('vps2', Object.assign({SERVICEMAN_STATS_MS: '200'}, kvm_stand_in('/nowhere/kvm', there)));
     const closed = await rig.call('GET', '/api/v1/services/pictures/move?to=vps2');
-    assert.deepStrictEqual([closed.body.stops, closed.body.warns], [[], ['it computes on the video card of vps1, and vps2 keeps its own closed, which its page opens: without one it computes on the processor']], JSON.stringify(closed.body));
+    assert.deepStrictEqual([closed.body.stops, closed.body.warns], [[], ['Video card closed on vps2: runs on the processor']], JSON.stringify(closed.body));
     card_make(there, {});
     await rig.until(() => (rig.app.remote_by_name.vps2.state.resources.devices.gpu === 'none'), 'vps2 says it has none');
     const none = await rig.call('GET', '/api/v1/services/pictures/move?to=vps2');
-    assert.deepStrictEqual([none.body.stops, none.body.warns], [[], ['it computes on the video card of vps1, and vps2 has none for an app: without one it computes on the processor']]);
+    assert.deepStrictEqual([none.body.stops, none.body.warns], [[], ['No video card on vps2: runs on the processor']]);
 
     const moved = await rig.call('POST', '/api/v1/services/pictures/move', {to: 'vps2'});
     assert.strictEqual(moved.status, 200, JSON.stringify(moved.body));
@@ -469,7 +555,7 @@ async function root_make(t)
         if (job.method === 'gpu_open') {
             const {card} = out;
             out.asked.push(job.params);
-            udevadm_make(card, 'chmod 600 $base/dev/dri/renderD* $base/dev/kfd');
+            udevadm_make(card, 'chmod 600 $(ls -d $base/dev/dri/renderD* $base/dev/kfd 2> /dev/null)');
             return await agent_device_open({security_root_dir: card}, USER, job.params);
         }
         if (job.method === 'device_open') {
@@ -522,6 +608,12 @@ function agent_env_of(env, file)
 async function devices_in_status(rig)
 {
     return (await rig.call('GET', '/api/v1/status')).body.remotes.find(v => (v.name === 'vps1')).machine.devices;
+}
+
+// The machine says so of its NVIDIA card, with the next beat
+async function lacks_said(rig, lacks)
+{
+    await rig.until(async () => ((await rig.call('GET', '/api/v1/status')).body.remotes.find(v => (v.name === 'vps1')).machine.nvidia_lacks === lacks), `vps1 says "${lacks}" of its card`);
 }
 
 async function gpu_nodes_in_status(rig)

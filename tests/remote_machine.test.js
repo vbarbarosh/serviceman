@@ -197,6 +197,27 @@ test('a device that is none is said the same on the card and in the text', async
     assert.strictEqual(device_fact_of(machine_of({devices: null}), 'gpu'), null, 'an agent too old to say');
 });
 
+// Alone it has no node to be said by, and the line of the card is still not empty
+test('the button copies an NVIDIA card as the card says it, alone and beside another', async function (t) {
+    const copied = [];
+    clipboard_stand_in(t, async v => copied.push(v));
+    for (const [gpu_nodes, nvidia_lacks, line] of [
+        [{'nvidia.com/gpu=all': 'open'}, '', 'nvidia.com/gpu=all Available'],
+        [{'nvidia.com/gpu=all': 'closed'}, 'toolkit', 'nvidia.com/gpu=all NVIDIA Container Toolkit missing'],
+        [{'/dev/dri/renderD128': 'open', 'nvidia.com/gpu=all': 'closed'}, 'file', '/dev/dri/renderD128 open to apps · nvidia.com/gpu=all CDI file outdated'],
+        [{'/dev/dri/renderD128': 'closed', '/dev/kfd': 'open', 'nvidia.com/gpu=all': 'open'}, '', '/dev/dri/renderD128 closed to apps · nvidia.com/gpu=all Available'],
+    ]) {
+        const gpu = Object.values(gpu_nodes).includes('open') ? 'open' : 'closed';
+        const page = await card_open(t, {devices: {gpu}, gpu_nodes, nvidia_lacks});
+        page.event(page.root.find_class('ov-card-action')[0].find('button'), 'click');
+        await settled();
+        assert.deepStrictEqual(copied.pop().split('\n').filter(v => v.startsWith('- Video card:')), [`- Video card: ${line}`]);
+        for (const part of line.split(' · ')) {
+            assert.ok(page.root.text().includes(part), `the card says it too: ${part}`);
+        }
+    }
+});
+
 test('an older agent is not asked; its line leads to Configure, and once updated it is asked', async function (t) {
     const page = await card_open(t, {can: ['uptime']});
     assert.strictEqual(page.asked.length, 0);

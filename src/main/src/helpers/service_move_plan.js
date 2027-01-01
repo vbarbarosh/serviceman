@@ -367,7 +367,7 @@ function warns_put(app, service, from, to, out)
     // No reason to stop: it runs there all the same, and may be many times slower
     const [card, card_there] = [from, to].map(v => (v.state.resources.devices || {}).gpu);
     if ((service.devices || []).includes('gpu') && (card === 'open') && ['closed', 'none'].includes(card_there)) {
-        out.warns.push(`it computes on the video card of ${out.from}, and ${out.to} ${(card_there === 'closed') ? 'keeps its own closed, which its page opens' : 'has none for an app'}: without one it computes on the processor`);
+        out.warns.push(`${(card_there === 'closed') ? 'Video card closed' : 'No video card'} on ${out.to}: runs on the processor`);
     }
 }
 

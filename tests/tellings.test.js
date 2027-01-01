@@ -76,6 +76,7 @@ const RESOURCES_ODD = [
     ['devices', {'/dev/kvm': true}, 'devices.*'],
     ['gpu_nodes', 'open'],
     ['gpu_nodes', {'/dev/dri/renderD128': null}, 'gpu_nodes.*'],
+    ['nvidia_lacks', ['toolkit']],
 ];
 // Stats of another shape, the same way
 const STATS_ODD = [
@@ -91,6 +92,7 @@ const STATS_ODD = [
     ['devices', {'/dev/kvm': 5}, 'devices.*'],
     ['gpu_nodes', ['/dev/dri/renderD128']],
     ['gpu_nodes', {'/dev/dri/renderD128': {}}, 'gpu_nodes.*'],
+    ['nvidia_lacks', {engine: 'docker'}],
     ['uptime_ms', undefined],
     ['uptime_ms', null],
     ['uptime_ms', '1h'],
@@ -281,6 +283,30 @@ test('a machine whose hello found no docker is asked again a minute later, and i
     t.mock.timers.tick(60000);
     await stats_sent(machine, remote, 123000);
     assert.deepStrictEqual(asked.filter(v => v === 'resources'), ['resources']);
+});
+
+// A docker told to take CDI files, or a newer one in its place, is seen by an agent that asks it again:
+// it does so to say what the machine is, and not with each beat
+test('a machine whose docker keeps its NVIDIA card from the apps is asked again a minute later, until it does not', async function (t) {
+    t.mock.timers.enable({apis: ['Date'], now: Date.UTC(2026, 11, 11, 14, 36, 19)});
+    const running = await serviceman_start(t);
+    const remote = running.app.remote_by_name.laptop;
+    const asked = [];
+    const said = {...RESOURCES, docker: 'docker 29.1.3', gpu_nodes: {'nvidia.com/gpu=all': 'closed'}, nvidia_lacks: 'cdi'};
+    const machine = await machine_dial(running, function (method) {
+        asked.push(method);
+        return (method === 'resources') ? {ok: true, value: said} : {ok: false, error: `no ${method} here`};
+    });
+    link_send_message(machine, {type: 'hello', agent: '1.60.0', resources: said, stats: STATS});
+    await wait_until(() => remote.state.phase === 'online');
+    for (const [minute, lacks, times] of [[1, 'cdi', 1], [2, 'engine', 2], [3, 'toolkit', 2], [4, '', 2]]) {
+        remote.state.resources.nvidia_lacks = lacks;
+        t.mock.timers.tick(60000);
+        await stats_sent(machine, remote, 60000 + minute*61000);
+        await wait_until(() => (asked.filter(v => (v === 'resources')).length >= times));
+        assert.strictEqual(asked.filter(v => (v === 'resources')).length, times, lacks);
+    }
+    assert.ok(running.lines.every(v => (v.includes('remote_docker_found') === false)), 'its docker was there all along');
 });
 
 // An upgrade asks the machine its stats once more at its end, and kept that answer as it came

@@ -1788,9 +1788,19 @@ under <strong>Video card</strong> in the card <strong>Machine</strong>, and <cod
 <td>It is there, and an app could not open it.</td>
 </tr>
 <tr>
+<td><code>nvidia.com/gpu=all</code> Available</td>
+<td><code>{&quot;gpu&quot;: &quot;open&quot;}</code></td>
+<td>An app here can compute on its NVIDIA card.</td>
+</tr>
+<tr>
+<td><code>nvidia.com/gpu=all</code> NVIDIA Container Toolkit missing, or another state</td>
+<td><code>{&quot;gpu&quot;: &quot;closed&quot;}</code></td>
+<td>It has an NVIDIA card, and something keeps it from an app (<a href="#an-nvidia-card">An NVIDIA card</a>).</td>
+</tr>
+<tr>
 <td>none here to give an app</td>
 <td><code>{&quot;gpu&quot;: &quot;none&quot;}</code></td>
-<td>The machine has none, or one that is none to an app: with NVIDIA&#39;s own driver, which wants NVIDIA&#39;s toolkit, or a virtual machine&#39;s, which draws on the processor.</td>
+<td>The machine has none, or a virtual machine&#39;s, which draws on the processor.</td>
 </tr>
 <tr>
 <td>nothing</td>
@@ -1799,7 +1809,7 @@ under <strong>Video card</strong> in the card <strong>Machine</strong>, and <cod
 </tr>
 </tbody></table>
 </div>
-<p>Beside it <code>remotes[].machine.gpu_nodes</code> has each node and how it stands, <code>{&quot;/dev/dri/renderD128&quot;: &quot;open&quot;, &quot;/dev/kfd&quot;: &quot;closed&quot;}</code>, <code>{}</code> for no card.</p>
+<p>Beside it <code>remotes[].machine.gpu_nodes</code> has each node and how it stands, <code>{&quot;/dev/dri/renderD128&quot;: &quot;open&quot;, &quot;/dev/kfd&quot;: &quot;closed&quot;}</code>, <code>{}</code> for no card. With one open and another closed the machine is open.</p>
 <p>The agent looks with every beat, as at <code>/dev/kvm</code>, but it reads who may open a node and never opens one:
 opening a card wakes it when it sleeps, and asked every few seconds the second card of a laptop would
 never sleep again. Under docker a node is open too where its group may read and write it.</p>
@@ -1819,6 +1829,65 @@ sudo udevadm control --reload
 sudo chown root /dev/dri/renderD* /dev/kfd
 </code></pre>
 <p>The press is <code>POST /api/v1/remotes/&lt;name&gt;/devices/open</code> <code>{&quot;device&quot;: &quot;gpu&quot;}</code>.</p>
+<h3 id="an-nvidia-card"><a class="anchor" href="#an-nvidia-card" aria-hidden="true" tabindex="-1">#</a>An NVIDIA card</h3>
+<p>A container computes on a card with NVIDIA&#39;s own driver by the driver&#39;s nodes and its libraries, of the
+same version. A file on the machine lists them, in a form docker and podman read (CDI), and NVIDIA&#39;s
+Container Toolkit writes it. The page says how the card stands, with the lines that mend it under <strong>By
+hand</strong>, and <code>remotes[].machine.nvidia_lacks</code> in the status what it lacks, <code>null</code> for no such card.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>The page</th>
+<th>The status</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Available</td>
+<td><code>&quot;&quot;</code></td>
+<td>An app that asks for the card is given it.</td>
+</tr>
+<tr>
+<td>NVIDIA Container Toolkit missing</td>
+<td><code>&quot;toolkit&quot;</code></td>
+<td>docker or podman finds no such file here: the toolkit is not installed, or wrote none. An app that asks for the card starts without it.</td>
+</tr>
+<tr>
+<td>CDI file outdated</td>
+<td><code>&quot;file&quot;</code></td>
+<td>The file is for another version of the driver than the one that runs, or a library it lists is gone: no container would start with it. After an update of the driver, restart the machine first.</td>
+</tr>
+<tr>
+<td>CDI disabled</td>
+<td><code>&quot;cdi&quot;</code></td>
+<td>The file is good, and docker is not told to read it. From 28.3 on it reads it by itself. The lines restart docker, which stops what runs in it.</td>
+</tr>
+<tr>
+<td>Docker 25 required, Podman 4.1 required</td>
+<td><code>&quot;engine&quot;</code></td>
+<td>The one here knows nothing of such files. No line of the page mends that.</td>
+</tr>
+</tbody></table>
+</div>
+<p>The toolkit is installed once: it writes the file again with each new driver. The lines are NVIDIA&#39;s, for
+Ubuntu and Debian, and <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html">NVIDIA&#39;s guide</a>
+has the others. To see that it works, on the machine:</p>
+<pre><code>podman run --rm --device nvidia.com/gpu=all ubuntu nvidia-smi -L
+docker run --rm --device nvidia.com/gpu=all ubuntu nvidia-smi -L
+</code></pre>
+<p>Each card has a line there. Where the page still says another state:</p>
+<pre><code>ls -l /etc/cdi /var/run/cdi
+</code></pre>
+<ul>
+<li>The toolkit writes <code>/var/run/cdi/nvidia.yaml</code>. podman 5.1 to 5.5 reads <code>/etc/cdi</code> alone, so the lines for
+podman link it there.</li>
+<li>Of two folders the second wins, whatever is in the first, and with two files for the card in one folder
+neither is taken.</li>
+<li>The file the toolkit 1.20.2 writes starts no container of a podman without root, by NVIDIA&#39;s own word,
+and the page calls it outdated: a newer toolkit writes another.</li>
+</ul>
+<p>The agent reads the file with every beat, and never the card. It asks docker what it reads when it dials
+in, right before an app with the card starts, and each minute while it is docker that lacks something.</p>
 <h2 id="its-vulnerabilities"><a class="anchor" href="#its-vulnerabilities" aria-hidden="true" tabindex="-1">#</a>Its vulnerabilities</h2>
 <p>The <strong>Vulnerabilities</strong> column of the Security page, and the <strong>Vulnerabilities</strong> tab of a
 machine, say which of Ubuntu&#39;s critical CVEs hit it, as Ubuntu&#39;s own list says them: what each

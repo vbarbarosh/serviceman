@@ -312,7 +312,7 @@ The copies between machines that the serviceman before was stopped in go on by t
 | `docker_pull_no_pty`      | That machine has no `script`, so the download shows no progress. |
 | `docker_stdout`           | A line docker printed, as it printed it.                    |
 | `docker_stderr`           | The same, from its error output.                            |
-| `docker_run`              | A container was created. `devices=` what of its machine it was given, where it was given any: `["/dev/dri/renderD128","/dev/kfd"]` for a video card, and nothing where it asked for one and there was none. |
+| `docker_run`              | A container was created. `devices=` what of its machine it was given, where it was given any: `["/dev/dri/renderD128","/dev/kfd"]` for a video card, `["nvidia.com/gpu=all"]` for one of NVIDIA's, and nothing where it asked for one and there was none. |
 | `docker_start`            | A container that already existed was started again.         |
 | `docker_recreate`         | The definition changed, or a program got its first secret or lost its last one, so the container was replaced. |
 | `volume_create`           | A folder was made for a bind mount, on the remote.          |

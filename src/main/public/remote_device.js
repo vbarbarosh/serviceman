@@ -25,14 +25,14 @@ const RE_USER = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 // How a device of the machine stands, a fact of its Machine card: open to the apps that are given it,
 // closed, or none. A video card is said by its nodes, and may be open with ROCm's closed beside it. A
 // closed one is opened with a press where the machine has its root half, and by the lines under By hand
-// anywhere: the same rule of udev's. Not there for a machine that runs no containers, and for an agent
-// too old to say.
+// anywhere: the same rule of udev's. An NVIDIA card has a line of its own, with the lines that open that
+// one. Not there for a machine that runs no containers, and for an agent too old to say.
 const remote_device = {
     template: `
-<div v-if="(fact !== null)" :class="{wide: (hand_open || (error !== ''))}">
+<div v-if="(fact !== null)" :class="{wide: (hand_open || nvidia_open || (error !== ''))}">
     <dt>{{ fact.label }}</dt>
     <dd>
-        <span v-if="((stands === 'none') && (device === 'gpu'))" class="muted" title="NVIDIA's own driver gives a container nothing without NVIDIA's toolkit, and the card of a virtual machine draws on the processor: neither is one to an app">{{ fact.value }}</span>
+        <span v-if="((stands === 'none') && (device === 'gpu'))" class="muted" title="A virtual machine's card draws on the processor">{{ fact.value }}</span>
         <span v-else-if="(stands === 'none')" class="muted">no <code>{{ device }}</code> here to give an app</span>
         <template v-for="(part, i) in fact.parts" :key="part.said"><span v-if="(i > 0)" class="muted"> · </span><template v-for="(node, ii) in part.nodes" :key="node"><template v-if="(ii > 0)">, </template><code>{{ node }}</code></template> {{ part.said }}</template>
         <template v-if="(fact.closed.length > 0)">
@@ -44,6 +44,17 @@ const remote_device = {
                 <snip :text="hand_text"/>
             </template>
         </template>
+        <div v-if="(fact.nvidia !== null)">
+            <code>nvidia.com/gpu=all</code> <span :title="fact.nvidia.title">{{ fact.nvidia.said }}</span>
+            <template v-if="(fact.nvidia.lines.length > 0)">
+                <span class="muted"> · </span><button type="button" class="link" :aria-expanded="nvidia_open" @click="nvidia_open = (nvidia_open === false)">By hand</button>
+                <template v-if="nvidia_open">
+                    <p v-if="(fact.nvidia.warning !== '')" class="bad">{{ fact.nvidia.warning }}</p>
+                    <p v-else class="muted">Ubuntu, Debian <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html" target="_blank" rel="noopener">Other systems ↗</a></p>
+                    <snip :text="fact.nvidia.lines.join('\\n')"/>
+                </template>
+            </template>
+        </div>
     </dd>
 </div>
 `,
@@ -51,7 +62,7 @@ const remote_device = {
     // device: '/dev/kvm', or 'gpu', the video card
     props: ['view', 'device'],
     data: function () {
-        return {busy: false, error: '', hand_open: false};
+        return {busy: false, error: '', hand_open: false, nvidia_open: false};
     },
     computed: {
         // null where it is not said
@@ -85,6 +96,9 @@ const remote_device = {
             this.busy = false;
             this.error = '';
             this.hand_open = false;
+        },
+        'fact.nvidia.said': function () {
+            this.nvidia_open = false;
         },
     },
     methods: {

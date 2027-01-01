@@ -26,6 +26,9 @@ const INSIDE_SECRETS = '/run/serviceman/secrets.tsv';
 // The file compose reads in a folder, of the names it looks for, in its order
 const COMPOSE_FILES = ['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'docker-compose.yml'];
 
+// All of NVIDIA's cards, which are no node: a name podman and docker take as a device
+const NVIDIA = 'nvidia.com/gpu=all';
+
 cli(main);
 
 async function main()
@@ -72,6 +75,16 @@ async function main()
         // The running containers of that folder, by what stands for their id here
         const dir = argv.find(v => v.startsWith('label=com.docker.compose.project.working_dir=')).split('=')[2];
         process.stdout.write(compose_names(dir).filter(v => state_read().containers[v].running).map(v => `${v}\n`).join(''));
+        return;
+    }
+    if ((command === 'info') && argv.includes('{{json .CDISpecDirs}}')) {
+        // The folders it takes CDI files from, which a docker before 25 has no word for
+        if (process.env.SERVICEMAN_TEST_CDI_DIRS === 'before') {
+            console.error('template: :1:7: executing "" at <.CDISpecDirs>: can\'t evaluate field CDISpecDirs in type system.dockerInfo');
+            process.exitCode = 1;
+            return;
+        }
+        console.log(process.env.SERVICEMAN_TEST_CDI_DIRS || '["/etc/cdi","/var/run/cdi"]');
         return;
     }
     if (command === 'info') {
@@ -549,15 +562,22 @@ async function start(argv)
     });
 }
 
-// Whether a container is refused for a device the machine has not, or has no more, in podman's words
+// Whether a container is refused for a device the machine has not, or has no more, in podman's words. One
+// of NVIDIA's is what its file names, the library it mounts
 function device_refused(devices)
 {
-    const gone = (devices || []).find(v => (fs.existsSync(v) === false));
+    const gone = (devices || []).map(v => ((v === NVIDIA) ? nvidia_library() : v)).find(v => (fs.existsSync(v) === false));
     if (gone !== undefined) {
         process.stderr.write(`Error: stat ${gone}: no such file or directory\n`);
         process.exitCode = 125;
     }
     return (gone !== undefined);
+}
+
+function nvidia_library()
+{
+    const file = ['/var/run/cdi/nvidia.yaml', '/etc/cdi/nvidia.yaml'].find(v => fs.existsSync(v));
+    return (file === undefined) ? NVIDIA : /hostPath: (.*)/.exec(fs.readFileSync(file, 'utf8'))[1];
 }
 
 // One this stand-in did not make is of the engine a test runs at DOCKER_HOST, a database server's:

@@ -2,6 +2,7 @@ const agent_device_open = require('../src/agent/src/agent_device_open');
 const assert = require('assert');
 const card_make = require('./card_make');
 const fs = require('fs');
+const nvidia_make = require('./nvidia_make');
 const os = require('os');
 const path = require('path');
 const test = require('node:test');
@@ -64,6 +65,18 @@ test('a machine without a card for an app is said so, and one whose card stays c
     assert.deepStrictEqual(fs.readdirSync(path.join(deaf.base, path.dirname(CARD_RULE))), []);
 });
 
+// No rule of udev's gives an NVIDIA card to a container: it is none to open, and is left as it is where a
+// press opens the one beside it
+test('the press opens the card beside an NVIDIA one, and none where that is alone', async function (t) {
+    for (const nvidia of [{}, {files: {}}]) {
+        const alone = machine_make(t, {nvidia});
+        await assert.rejects(agent_device_open(alone.options, USER, {device: 'gpu'}), {message: 'this machine has no video card for an app'});
+        assert.deepStrictEqual([fs.existsSync(path.join(alone.base, '/etc/udev')), alone.asked()], [false, []]);
+    }
+    const both = machine_make(t, {cards: {renderD128: {driver: 'i915', mode: 0o600}}, nvidia: {files: {}}});
+    assert.deepStrictEqual(await agent_device_open(both.options, USER, {device: 'gpu'}), {device: 'gpu', user: USER, file: CARD_RULE});
+});
+
 // The name goes between quotes into a file udev reads as root: another rule in it would run a
 // program as root, and udev has `$` and `%` for its own
 test('a user whose name could be read as more than a name gets no rule', async function (t) {
@@ -117,13 +130,19 @@ test('a rule that changed nothing, or that udev refused, is taken out again', as
     assert.deepStrictEqual(deaf.asked().slice(-2), ['settle', 'control --reload']);
 });
 
-// A machine under a folder: a /dev/kvm that is this user's, the video cards given (card_make), and a
-// udevadm that keeps what it was asked, `trigger` what it does then
-function machine_make(t, {trigger = 'exit 0', cards = {}, kfd = null})
+// A machine under a folder: a /dev/kvm that is this user's, the video cards given (card_make), with
+// `nvidia` one of NVIDIA's too (nvidia_make), and a udevadm that keeps what it was asked, `trigger` what
+// it does then
+function machine_make(t, {trigger = 'exit 0', cards = {}, kfd = null, nvidia = null})
 {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-device-open-'));
     t.after(() => fs.rmSync(base, {recursive: true, force: true}));
-    card_make(base, cards, kfd);
+    if (nvidia === null) {
+        card_make(base, cards, kfd);
+    }
+    else {
+        nvidia_make(base, cards, nvidia);
+    }
     fs.mkdirSync(path.join(base, '/usr/bin'), {recursive: true});
     fs.writeFileSync(path.join(base, '/dev/kvm'), '');
     fs.writeFileSync(path.join(base, '/usr/bin/udevadm'), `#!/bin/sh\necho "$*" >> ${base}/asked\nif [ "$1" = trigger ]; then ${trigger}; fi\n`, {mode: 0o755});

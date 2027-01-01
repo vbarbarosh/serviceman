@@ -1,5 +1,6 @@
 const agent_addresses = require('./agent_addresses');
 const agent_can = require('./agent_can');
+const agent_cdi_dirs = require('./agent_cdi_dirs');
 const agent_dir = require('./agent_dir');
 const agent_disk = require('./agent_disk');
 const agent_docker_socket = require('./agent_docker_socket');
@@ -14,6 +15,7 @@ const agent_tailnet = require('./agent_tailnet');
 const crypto = require('crypto');
 const docker_socket_path = require('../../helpers/docker_socket_path');
 const fs = require('fs');
+const nvidia_lacks = require('../../helpers/nvidia_lacks');
 const os = require('os');
 const program_devices = require('../../helpers/program_devices');
 const timers = require('timers/promises');
@@ -34,7 +36,7 @@ async function agent_resources(options)
     const can = await agent_can(options);
 
     // The beats look at the devices anew by it (agent_stats): the engine itself is not asked in each
-    options.engine_said = docker.engine;
+    options.engine_said = (docker.engine === null) ? null : Object.assign({cdi_dirs: docker.cdi_dirs}, docker.engine);
     return {
         hostname: os.hostname(),
         // Who the agent is on that machine: whose desktop session it can reach, whose shell a
@@ -61,9 +63,11 @@ async function agent_resources(options)
         // What of the machine itself a program in an image can be given here, {'/dev/kvm': 'open'}, or
         // 'closed' where it is there and does not open to one; no key for a device the machine lacks,
         // but for its video card, `gpu`, which is 'none' then
-        devices: program_devices.here(docker.engine),
+        devices: program_devices.here(options.engine_said),
         // The nodes of that card, by which a container is given it, and how each stands
-        gpu_nodes: program_devices.gpu_nodes_read(docker.engine),
+        gpu_nodes: program_devices.gpu_nodes_read(options.engine_said),
+        // What its NVIDIA card lacks to be open: '' for nothing, null for no such card
+        nvidia_lacks: nvidia_lacks(options.engine_said),
         // What this agent can be asked for, by name. The host reads the list before asking:
         // a feature not named here is one this agent predates, and it is not asked.
         can,
@@ -87,14 +91,18 @@ async function agent_resources(options)
     };
 }
 
-// The container engine of this machine, as the hello says it: {text, socket, engine}
+// The container engine of this machine, as the hello says it: {text, socket, engine}, and the folders it
+// reads CDI files in (agent_cdi_dirs)
 async function docker_facts_read(options)
 {
-    const out = {text: null, socket: docker_socket_path({}, process.env), engine: null};
+    const out = {text: null, socket: docker_socket_path({}, process.env), engine: null, cdi_dirs: null};
     const engine = await Promise.race([agent_engine_read(options), timers.setTimeout(DOCKER_SAY_MS, null, {ref: false})]);
     if ((engine === null) || ((engine.name === 'podman') && (engine.rootless === null))) {
         return out;
     }
+
+    // Asked beside its version: one after the other, a docker that hangs would outlast the link's wait
+    const cdi_dirs = agent_cdi_dirs(engine, DOCKER_SAY_MS);
     if (engine.name === 'podman') {
         // Its socket is there once somebody turned it on, and only then is it the host's to dial
         const socket = await agent_docker_socket(options);
@@ -108,6 +116,7 @@ async function docker_facts_read(options)
         }
         out.text = `docker ${version.stdout}`;
     }
+    out.cdi_dirs = await cdi_dirs;
     out.engine = {name: engine.name, rootless: engine.rootless, init: engine.init};
     return out;
 }

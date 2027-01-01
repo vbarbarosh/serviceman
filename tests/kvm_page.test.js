@@ -187,6 +187,53 @@ test('a machine\'s card says its video card by its nodes, and ROCm\'s closed bes
     assert.strictEqual(await fact_of({devices: {gpu: 'closed'}, gpu_nodes: CARD, can: ['device_open']}, 'online', 'gpu'), 'Video card /dev/dri/renderD128 , /dev/kfd closed to apps · By hand');
 });
 
+// It has a line of its own, by a state in place of open and closed, and a By hand of its own: no press of
+// udev's opens it
+test('a machine\'s card says its NVIDIA card on a line of its own, and offers the lines where some help', async function () {
+    const open = {'nvidia.com/gpu=all': 'open'};
+    const closed = {'nvidia.com/gpu=all': 'closed'};
+    const cases = [
+        [open, '', 'nvidia.com/gpu=all Available'],
+        [{'/dev/dri/renderD128': 'open', ...open}, '', '/dev/dri/renderD128 open to apps nvidia.com/gpu=all Available'],
+        [closed, 'toolkit', 'nvidia.com/gpu=all NVIDIA Container Toolkit missing · By hand'],
+        [closed, 'file', 'nvidia.com/gpu=all CDI file outdated · By hand'],
+        [closed, 'cdi', 'nvidia.com/gpu=all CDI disabled · By hand'],
+        [closed, 'engine', 'nvidia.com/gpu=all Docker 25 required'],
+        [{'/dev/dri/renderD128': 'open', ...closed}, 'toolkit', '/dev/dri/renderD128 open to apps nvidia.com/gpu=all NVIDIA Container Toolkit missing · By hand'],
+        [{'/dev/dri/renderD128': 'closed', ...closed}, 'engine', '/dev/dri/renderD128 closed to apps · Open it · By hand nvidia.com/gpu=all Docker 25 required'],
+        // ROCm's node is given beside a card's alone, and NVIDIA's is none of those
+        [{'/dev/dri/renderD128': 'closed', '/dev/kfd': 'open', ...open}, '', '/dev/dri/renderD128 closed to apps · Open it · By hand nvidia.com/gpu=all Available'],
+        // A reason of an agent newer than this page, and one that is none
+        [closed, 'another', 'nvidia.com/gpu=all Unavailable'],
+        [closed, null, 'nvidia.com/gpu=all Unavailable'],
+    ];
+    for (const [gpu_nodes, nvidia_lacks, said] of cases) {
+        const gpu = Object.values(gpu_nodes).includes('open') ? 'open' : 'closed';
+        assert.strictEqual(await fact_of({devices: {gpu}, gpu_nodes, nvidia_lacks, can: CAN}, 'online', 'gpu'), `Video card ${said}`, JSON.stringify([gpu_nodes, nvidia_lacks]));
+    }
+    assert.strictEqual(await fact_of({devices: {gpu: 'closed'}, gpu_nodes: closed, nvidia_lacks: 'engine', docker: 'podman 4.0.3', can: CAN}, 'online', 'gpu'), 'Video card nvidia.com/gpu=all Podman 4.1 required');
+});
+
+// Nothing a machine says is in them
+test('the lines by hand for an NVIDIA card are NVIDIA\'s own, and are no part of those for the card beside it', async function () {
+    async function hand_of(nvidia_lacks, docker = 'docker 28.0.0') {
+        const gpu_nodes = {'/dev/dri/renderD128': 'closed', 'nvidia.com/gpu=all': 'closed'};
+        const {fact} = await device_of({devices: {gpu: 'closed'}, gpu_nodes, nvidia_lacks, docker, can: []}, 'gpu');
+        assert.deepStrictEqual(fact.closed, ['/dev/dri/renderD128']);
+        assert.strictEqual(fact.nvidia.warning, fact.nvidia.lines.includes('sudo systemctl restart docker') ? 'Stops running containers' : '');
+        return fact.nvidia.lines;
+    }
+    const docker = await hand_of('toolkit');
+    assert.deepStrictEqual([docker.length, docker.slice(-3)], [5, ['sudo apt-get update', 'sudo apt-get install -y nvidia-container-toolkit', 'sudo systemctl restart nvidia-cdi-refresh']]);
+    assert.deepStrictEqual(await hand_of('file'), docker);
+
+    // Some of podman's read one folder, and the toolkit writes in the other
+    const podman = await hand_of('toolkit', 'podman 5.4.2');
+    assert.deepStrictEqual([podman.slice(0, 5), podman.slice(5)], [docker, ['sudo mkdir -p /etc/cdi', 'sudo ln -sf /var/run/cdi/nvidia.yaml /etc/cdi/nvidia.yaml']]);
+    assert.deepStrictEqual(await hand_of('cdi'), ['sudo nvidia-ctk runtime configure --runtime=docker --cdi.enabled', 'sudo systemctl restart docker']);
+    assert.deepStrictEqual([await hand_of('engine'), await hand_of('x; reboot')], [[], []]);
+});
+
 // The lines are run with sudo by whoever copies them: they are the rule the press writes, and a
 // machine cannot put more than its user's name into them
 test('the lines by hand write the rule the press does, and hold no name that is more than one', async function () {
@@ -263,5 +310,5 @@ async function device_of(machine, device)
 async function fact_of(machine, phase, device = '/dev/kvm')
 {
     const html = await renderToString(createSSRApp(await component_of('remote_device'), {device, view: view_of(machine, phase)}));
-    return html.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    return html.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/&#39;/g, '\'').replace(/\s+/g, ' ').trim();
 }

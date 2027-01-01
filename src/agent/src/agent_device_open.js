@@ -53,7 +53,7 @@ async function agent_device_open(options, user, params)
     if (id.ok === false) {
         throw new Error(`no user named ${user} is on this machine`);
     }
-    const nodes = (device === 'gpu') ? Object.keys(program_devices.gpu_nodes_read(null, base)) : [device].filter(v => fs.existsSync(path.join(base, v)));
+    const nodes = (device === 'gpu') ? Object.keys(program_devices.gpu_nodes_read(null, base)).filter(v => (v !== program_devices.NVIDIA)) : [device].filter(v => fs.existsSync(path.join(base, v)));
     if (nodes.length === 0) {
         throw new Error((device === 'gpu') ? 'this machine has no video card for an app' : `this machine has no ${device}`);
     }

@@ -2495,11 +2495,15 @@ podman run -d … --device /dev/dri/renderD128 --device /dev/kfd --group-add kee
 <li><strong><code>/dev/dri/renderD128</code></strong>, and the next number for each card more: Vulkan, OpenCL and video go
 through it. Never <code>/dev/dri/card0</code>, which is the screen.</li>
 <li><strong><code>/dev/kfd</code></strong> beside it, where the machine has it: AMD&#39;s ROCm computes through it.</li>
+<li><strong><code>nvidia.com/gpu=all</code></strong> for a card with NVIDIA&#39;s own driver. It is no node but a name that docker and
+podman know once NVIDIA&#39;s toolkit is on the machine (<a href="remotes.html#an-nvidia-card">An NVIDIA card</a>). It
+brings the card&#39;s nodes, <code>/dev/nvidia0</code> and the others, and the driver&#39;s libraries, for CUDA and for
+Vulkan.</li>
 </ul>
-<p>The libraries that speak to the card, Mesa&#39;s or ROCm&#39;s, are not given: the image or the app brings
-them. A card with NVIDIA&#39;s own driver is not one to an app, since a container reaches that driver by
-NVIDIA&#39;s toolkit alone; with the free driver, <code>nouveau</code>, it is. Nor is the card of a virtual machine,
-which draws on the processor.</p>
+<p>The libraries that speak to the other cards, Mesa&#39;s or ROCm&#39;s, are not given: the image or the app
+brings them. NVIDIA&#39;s are built for glibc, so an app that uses them takes an image that has it,
+<code>node:26-slim</code> and not <code>node:26-alpine</code>. The card of a virtual machine, which draws on the processor, is
+not one to an app.</p>
 <p>A card that came or went, or was opened or closed, makes another container of the app at its next
 start. What runs goes on as it is. The page of each machine says how its card stands, and opens a closed
 one (<a href="remotes.html#the-video-card-for-its-apps">The video card for its apps</a>).</p>

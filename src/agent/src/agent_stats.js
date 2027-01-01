@@ -8,6 +8,7 @@ const agent_servermon_lines = require('./agent_servermon_lines');
 const agent_updates = require('./agent_updates');
 const agent_uptime_of = require('./agent_uptime_of');
 const agent_uptime_state = require('./agent_uptime_state');
+const nvidia_lacks = require('../../helpers/nvidia_lacks');
 const os = require('os');
 const path = require('path');
 const program_devices = require('../../helpers/program_devices');
@@ -51,6 +52,7 @@ async function agent_stats(options)
         // went out first
         devices: program_devices.here(options.engine_said),
         gpu_nodes: program_devices.gpu_nodes_read(options.engine_said),
+        nvidia_lacks: nvidia_lacks(options.engine_said),
         // How its lines to Logline are going
         logline: agent_logline_status(),
         // How long ago each service of this machine last had a request through a door, in this

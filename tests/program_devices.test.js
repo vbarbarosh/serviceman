@@ -83,9 +83,9 @@ test('a video card is open, closed or none, by its nodes and who may read and wr
     }
 });
 
-// NVIDIA's own driver wants NVIDIA's toolkit in a container, and the others draw on the processor. A node
-// nothing drives has no card behind it: that of the Windows Subsystem for Linux, say
-test('a card an app could not compute on is none: NVIDIA\'s own driver, a virtual machine\'s, or no driver', function (t) {
+// The card of NVIDIA's own driver is given by another name (nvidia_lacks), and the others draw on the
+// processor. A node nothing drives has no card behind it: that of the Windows Subsystem for Linux, say
+test('a node an app could not compute on is none: of NVIDIA\'s own driver, a virtual machine\'s, or no driver', function (t) {
     for (const driver of ['nvidia', 'virtio-pci', 'virtio_gpu', 'vmwgfx', null]) {
         process.env.SERVICEMAN_TEST_CARD = card_dir_make(t, {renderD128: {driver, mode: 0o666}}, 0o666);
         assert.deepStrictEqual([program_devices.here(PODMAN), program_devices.gpu_nodes_read(PODMAN)], [{gpu: 'none'}, {}], String(driver));
