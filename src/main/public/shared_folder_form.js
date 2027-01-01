@@ -59,9 +59,9 @@ const shared_folder_form = {
     computed: {
         steps: function () {
             return [
-                {key: 'name', name: 'Name', question: 'What is it called?', says: `Its files are kept encrypted in the home, on ${this.home_title}.`, answer: this.name},
-                {key: 'where', name: 'Where it lives', question: 'Which machine has it first?', says: 'Every machine that mounts it sees the same folder.', answer: (this.remote === '') ? 'not mounted yet' : this.remote},
-                {key: 'check', name: 'Check', question: 'Check, then create', says: '', answer: ''},
+                {key: 'name', name: 'Name', says: `Its files are kept encrypted in the home, on ${this.home_title}.`, answer: this.name},
+                {key: 'where', name: 'Machine', says: 'Every machine that mounts it sees the same folder.', answer: (this.remote === '') ? 'not mounted yet' : this.remote},
+                {key: 'check', name: 'Review', says: '', answer: ''},
             ];
         },
         step_ok: function () {

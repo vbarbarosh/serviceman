@@ -84,15 +84,15 @@ const app_php_add = {
         return {ADMINER_SAID, INFO_ICON: ICONS.info, file: null, name: '', name_kept: false, remote: '', is_adminer: false, is_over: false, drop_said: '', step: 0, mode: 'steps', busy: false, note: ''};
     },
     computed: {
-        // The file, the machine, the name, then Check, which on one page is the summary beside it
+        // The file, the machine, the name, then Review, which on one page is the summary beside it
         steps: function () {
             const out = [
-                {key: 'file', name: 'File', question: 'Which PHP file?', says: 'One file is the whole app: PHP\'s own server gives it every request.', answer: (this.file === null) ? '' : this.file.name},
-                {key: 'machine', name: 'Machine', question: 'Which machine runs it?', says: 'In PHP 8.4, with the drivers of MySQL and PostgreSQL; one online, with docker.', answer: this.remote},
-                {key: 'name', name: 'Name', question: 'What is it called?', says: 'Its address is named after it.', answer: this.name},
+                {key: 'file', name: 'File', says: 'One file is the whole app: PHP\'s own server gives it every request.', answer: (this.file === null) ? '' : this.file.name},
+                {key: 'machine', name: 'Machine', says: 'In PHP 8.4, with the drivers of MySQL and PostgreSQL; one online, with docker.', answer: this.remote},
+                {key: 'name', name: 'Name', says: 'Its address is named after it.', answer: this.name},
             ];
             if (this.mode === 'steps') {
-                out.push({key: 'check', name: 'Check', question: 'Check, then make it', says: 'It is an app folder of its own on that machine, and starts on its first visit.', answer: ''});
+                out.push({key: 'check', name: 'Review', says: 'It is an app folder of its own on that machine, and starts on its first visit.', answer: ''});
             }
             return out;
         },
@@ -133,7 +133,7 @@ const app_php_add = {
         waits: function () {
             return [{key: 'file', text: this.file_wrong}, {key: 'machine', text: this.machine_wrong}, {key: 'name', text: this.name_wrong}].filter(v => (v.text !== ''));
         },
-        // What the open step wants before Next; on one page and at Check, all of them
+        // What the open step wants before Next; on one page and at Review, all of them
         step_ok: function () {
             const key = this.steps[Math.min(this.step, this.steps.length - 1)].key;
             const wait = this.waits.find(v => ((this.mode === 'page') || (key === 'check') || (v.key === key)));

@@ -55,8 +55,8 @@ const app_github_add = {
     computed: {
         steps: function () {
             return [
-                {key: 'repository', name: 'Repository', question: 'Which repository on GitHub?', says: 'Its pages ready to open: they are served as they are, nothing is built.', answer: this.repository},
-                {key: 'name', name: 'Name', question: 'What is it called?', says: 'Its address is named after it.', answer: this.name},
+                {key: 'repository', name: 'Repository', says: 'Its pages ready to open: they are served as they are, nothing is built.', answer: this.repository},
+                {key: 'name', name: 'Name', says: 'Its address is named after it.', answer: this.name},
             ];
         },
         // What the address names (github_address_parse), or null

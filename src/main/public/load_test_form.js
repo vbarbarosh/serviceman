@@ -96,14 +96,14 @@ const load_test_form = {
         mode_now: function () {
             return (this.test === null) ? this.mode : 'page';
         },
-        // Target, Load, Passes when, then Check, which on one page is its name alone
+        // Target, Load, Thresholds, then Review, which on one page is its name alone
         steps: function () {
             const form = this.form;
-            const check = (this.mode_now === 'steps') ? {name: 'Check', question: 'Check, then create', says: 'What Create writes, one row an answer.', answer: ''} : {name: 'Name', question: 'What is it called?', says: 'It names the test here and in the log.', answer: form.name};
+            const check = (this.mode_now === 'steps') ? {name: 'Review', says: 'What Create writes, one row an answer.', answer: ''} : {name: 'Name', says: 'It names the test here and in the log.', answer: form.name};
             return [
-                {key: 'target', name: 'Target', question: 'Which service, at which address?', says: 'A service of yours; its address, or another one it answers on.', answer: (form.url !== '') ? form.url : form.service},
-                {key: 'load', name: 'Load', question: 'How many users, for how long?', says: 'k6 sends them at once, each asking again as soon as it is answered; a sleeping service is woken first.', answer: `${form.vus} users, ${form.duration}`},
-                {key: 'passes', name: 'Passes when', question: 'When does it pass?', says: 'Both at once: fast enough, and few enough errors.', answer: `p95 < ${form.p95_ms} ms`},
+                {key: 'target', name: 'Target', says: 'A service of yours; its address, or another one it answers on.', answer: (form.url !== '') ? form.url : form.service},
+                {key: 'load', name: 'Load', says: 'k6 sends them at once, each asking again as soon as it is answered; a sleeping service is woken first.', answer: `${form.vus} users, ${form.duration}`},
+                {key: 'passes', name: 'Thresholds', says: 'Both at once: fast enough, and few enough errors.', answer: `p95 < ${form.p95_ms} ms`},
                 Object.assign({key: 'check'}, check),
             ];
         },

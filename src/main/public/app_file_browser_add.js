@@ -81,15 +81,15 @@ const app_file_browser_add = {
         return {FOLDER_ICON: ICONS.folder, remote: (free === undefined) ? '' : free.value, from: 'kept', path: '', found: null, name: app_name_free('files', this.names), step: 0, mode: 'steps', busy: false, note: ''};
     },
     computed: {
-        // The machine, the folder, the name, then Check, which on one page is the summary beside it
+        // The machine, the folder, the name, then Review, which on one page is the summary beside it
         steps: function () {
             const out = [
-                {key: 'machine', name: 'Machine', question: 'Which machine are the files on?', says: 'serviceman\'s File Manager runs there, as an app of its own.', answer: this.remote},
-                {key: 'folder', name: 'Folder', question: 'Which folder does it open?', says: 'It opens on that folder, and never leaves it.', answer: (this.from === 'kept') ? 'kept for it' : this.path},
-                {key: 'name', name: 'Name', question: 'What is it called?', says: 'Its address is named after it.', answer: this.name},
+                {key: 'machine', name: 'Machine', says: 'serviceman\'s File Manager runs there, as an app of its own.', answer: this.remote},
+                {key: 'folder', name: 'Folder', says: 'It opens on that folder, and never leaves it.', answer: (this.from === 'kept') ? 'kept for it' : this.path},
+                {key: 'name', name: 'Name', says: 'Its address is named after it.', answer: this.name},
             ];
             if (this.mode === 'steps') {
-                out.push({key: 'check', name: 'Check', question: 'Check, then make it', says: 'It is sent to the machine, and starts on its first visit.', answer: ''});
+                out.push({key: 'check', name: 'Review', says: 'It is sent to the machine, and starts on its first visit.', answer: ''});
             }
             return out;
         },
@@ -132,7 +132,7 @@ const app_file_browser_add = {
         waits: function () {
             return [{key: 'machine', text: this.machine_wrong}, {key: 'folder', text: this.path_wrong}, {key: 'name', text: this.name_wrong}].filter(v => (v.text !== ''));
         },
-        // What the open step wants before Next; on one page and at Check, all of them
+        // What the open step wants before Next; on one page and at Review, all of them
         step_ok: function () {
             const key = this.steps[Math.min(this.step, this.steps.length - 1)].key;
             const wait = this.waits.find(v => ((this.mode === 'page') || (key === 'check') || (v.key === key)));

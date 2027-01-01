@@ -66,8 +66,8 @@ const secret_form = {
         },
         steps: function () {
             return [
-                {key: 'value', name: 'Value', question: 'What is the secret?', says: 'Kept by serviceman only, never in the config.', answer: this.name},
-                {key: 'given', name: 'Given to', question: 'Which programs get it?', says: 'Each gets a copy of its own, under the same name; none is fine, it waits in the library.', answer: (this.given.length === 0) ? 'the library alone' : this.given.join(', ')},
+                {key: 'value', name: 'Value', says: 'Kept by serviceman only, never in the config.', answer: this.name},
+                {key: 'given', name: 'Used by', says: 'Each gets a copy of its own, under the same name; none is fine, it waits in the library.', answer: (this.given.length === 0) ? 'the library alone' : this.given.join(', ')},
             ];
         },
         value_ok: function () {

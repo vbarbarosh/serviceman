@@ -1,10 +1,10 @@
 // The frame every create form stands in, a card of its own: its title and the switch Step by
 // step | One page in its head; step by step, the steps in a band under it (a number, the name,
 // the answer under each one done, a line joining them; a click on a done one goes back to it;
-// on a phone, the step's name, Step n of m and a bar), one question a screen with one line under
-// it, and a bar at its foot: Back or Cancel on the left, Show serviceman.json and Next or Create
+// on a phone, the step's name, Step n of m and a bar), one step a screen under its name and a
+// line, and a bar at its foot: Back or Cancel on the left, Show serviceman.json and Next or Create
 // on the right, and beside a Next that waits, why. One page, the same steps as sections, each
-// under its question, and beside them what Create makes, with Cancel and Create side by side under
+// under its name, and beside them what Create makes, with Cancel and Create side by side under
 // it and the form's note under them: that side stays in view however long the sections are, so
 // neither button is ever looked for. Both are drawn from the one model of the form that holds the
 // frame, so the switch keeps every answer. The form gives each step its body as a slot named after
@@ -42,7 +42,7 @@ const step_frame = {
             </div>
         </div>
         <div ref="body" class="sf-body" tabindex="-1">
-            <h2>{{ step_now.question }}</h2>
+            <h2>{{ step_now.name }}</h2>
             <p v-if="has_says(step_now)" class="sf-says">{{ step_now.says }}</p>
             <slot :name="step_now.key"/>
         </div>
@@ -55,7 +55,7 @@ const step_frame = {
                         <svg v-if="(item.answer !== '')" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>
                         <template v-else>{{ index + 1 }}</template>
                     </span>
-                    {{ item.question }}
+                    {{ item.name }}
                 </h3>
                 <div class="sf-section-body"><slot :name="item.key"/></div>
             </div>
@@ -145,7 +145,7 @@ const step_frame = {
     props: {
         // '' for a form on its thing's own page, which is named at its head
         title: {type: String, required: true},
-        // [{key, name, question, says, answer}]: says is the one line under the question; answer
+        // [{key, name, says, answer}]: says is the one line under the name; answer
         // is what was picked, shown under a step done
         steps: {type: Array, required: true},
         // The step open, step by step

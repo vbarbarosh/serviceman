@@ -111,8 +111,8 @@ const log_folder_form = {
         },
         steps: function () {
             return [
-                {key: 'folder', name: 'Folder', question: 'Which folder is read?', says: 'Every file in it, a line at a time, from the moment it is added.', answer: (this.path_said === '') ? this.path : ''},
-                {key: 'service', name: 'Service', question: 'What are its lines about?', says: 'The name they are found by in Logline, beside this machine\'s.', answer: (this.service_said === '') ? this.service_now : ''},
+                {key: 'folder', name: 'Folder', says: 'Every file in it, a line at a time, from the moment it is added.', answer: (this.path_said === '') ? this.path : ''},
+                {key: 'service', name: 'Service', says: 'The name they are found by in Logline, beside this machine\'s.', answer: (this.service_said === '') ? this.service_now : ''},
             ];
         },
         // What is still missing or wrong, by its step, in their order

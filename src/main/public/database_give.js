@@ -5,7 +5,7 @@ import step_frame from './step_frame.js';
 const DATABASE_ICON = '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>';
 const VARIABLE_ICON = '<path d="M8 4c-3 0-1 8-5 8 4 0 2 8 5 8M16 4c3 0 1 8 5 8-4 0-2 8-5 8"/>';
 const LOCK_ICON = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
-const STEPS = [{key: 'apps', name: 'Apps', question: 'Which apps get it?', says: '', answer: ''}];
+const STEPS = [{key: 'apps', name: 'Apps', says: '', answer: ''}];
 
 // Give it to an app, a level under a database's page: every app, those that reach the database to
 // tick (on its machine, or a program on a machine its port is brought to, as the Data tab offers

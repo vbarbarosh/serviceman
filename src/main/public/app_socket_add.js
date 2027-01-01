@@ -70,14 +70,14 @@ const app_socket_add = {
         return {FOLDER_ICON: ICONS.where, name: '', remote: '', socket: '', step: 0, mode: 'steps', busy: false, note: ''};
     },
     computed: {
-        // Its name, where it listens, then Check, which on one page is the summary beside it
+        // Its name, where it listens, then Review, which on one page is the summary beside it
         steps: function () {
             const out = [
-                {key: 'name', name: 'Name', question: 'What is it called?', says: 'Its address is named after it, and its socket until another is typed.', answer: this.name},
-                {key: 'where', name: 'Socket', question: 'Which file does it listen on?', says: 'Your app makes it when it starts listening; serviceman passes every request into it.', answer: this.socket_path},
+                {key: 'name', name: 'Name', says: 'Its address is named after it, and its socket until another is typed.', answer: this.name},
+                {key: 'where', name: 'Socket', says: 'Your app makes it when it starts listening; serviceman passes every request into it.', answer: this.socket_path},
             ];
             if (this.mode === 'steps') {
-                out.push({key: 'check', name: 'Check', question: 'Check, then add it', says: 'Nothing is started: the app is yours to run.', answer: ''});
+                out.push({key: 'check', name: 'Review', says: 'Nothing is started: the app is yours to run.', answer: ''});
             }
             return out;
         },
@@ -101,7 +101,7 @@ const app_socket_add = {
         waits: function () {
             return [{key: 'name', text: this.name_wrong}, {key: 'where', text: this.socket_wrong}].filter(v => (v.text !== ''));
         },
-        // What the open step wants before Next; on one page and at Check, all of them
+        // What the open step wants before Next; on one page and at Review, all of them
         step_ok: function () {
             const key = this.steps[Math.min(this.step, this.steps.length - 1)].key;
             const wait = this.waits.find(v => ((this.mode === 'page') || (key === 'check') || (v.key === key)));

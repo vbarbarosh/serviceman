@@ -48,7 +48,7 @@ test('New address: the service is known, and its wall is the one there is unless
     const state = {services: [service('notes'), service('authwall'), service('team')], remotes: [remote('vps1', {inbound: {'shop.example.com': 'shop', '*.example.com': '*', 'team.example.com': {service: 'team'}}}), remote('laptop')]};
     const writes = config_taken(t, [{name: 'vps1', token: 'x', inbound: state.remotes[0].inbound}, {name: 'laptop', token: 'y'}]);
     const {vm: form, emitted} = await form_live(t, {state, to: 'notes'});
-    assert.deepStrictEqual([form.steps.map(v => v.name), form.service, form.auth, form.machine], [['Name', 'In front'], 'notes', 'authwall', '']);
+    assert.deepStrictEqual([form.steps.map(v => v.name), form.service, form.auth, form.machine], [['Name', 'Auth'], 'notes', 'authwall', '']);
     assert.deepStrictEqual(form.fronts.map(v => v.name), ['authwall', 'team'], 'not the service itself');
 
     // A name that door answers already is not taken over

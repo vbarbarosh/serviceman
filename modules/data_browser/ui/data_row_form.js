@@ -58,7 +58,7 @@ const data_row_form = {
             return (this.id === undefined);
         },
         steps: function () {
-            return [{key: 'text', name: this.words.Item, question: 'What does it hold?', says: '', answer: ''}];
+            return [{key: 'text', name: this.words.Item, says: '', answer: ''}];
         },
         can_type: function () {
             return (this.text !== null) && (this.reading === false);

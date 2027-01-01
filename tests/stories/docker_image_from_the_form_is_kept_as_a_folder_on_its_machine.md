@@ -2,7 +2,7 @@
 
 Ivy adds Grafana on her VPS, `vps1`, with **New service**, **Docker image**: the image
 `grafana/grafana:11.2.0` on port 3000, one variable, `GF_SECURITY_ADMIN_USER=ivy`, and
-`/var/lib/grafana` kept. Check says it is written as `services/grafana` on `vps1`, and she
+`/var/lib/grafana` kept. Review says it is written as `services/grafana` on `vps1`, and she
 presses **Create**.
 
 ## Expected

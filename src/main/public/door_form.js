@@ -88,9 +88,9 @@ const door_form = {
             return (this.rule === null) ? this.mode : 'page';
         },
         steps: function () {
-            const service = (this.to === '') ? {name: 'Answered by', question: 'Who answers it?', says: 'A service of yours, on whichever machine it runs.', answer: this.service} : {name: 'In front', question: 'What stands in front of it?', says: `What ${this.to} answers there, a visitor sees once the wall says yes.`, answer: this.front || 'nothing'};
+            const service = (this.to === '') ? {name: 'Service', says: 'A service of yours, on whichever machine it runs.', answer: this.service} : {name: 'Auth', says: `What ${this.to} answers there, a visitor sees once the wall says yes.`, answer: this.front || 'nothing'};
             return [
-                {key: 'name', name: 'Name', question: 'Which name, at whose door?', says: 'A public name, and the machine it points at: that machine\'s web server hands it to the door.', answer: ((this.host === '') || (this.machine === '')) ? '' : `${this.host} at ${this.machine}`},
+                {key: 'name', name: 'Name', says: 'A public name, and the machine it points at: that machine\'s web server hands it to the door.', answer: ((this.host === '') || (this.machine === '')) ? '' : `${this.host} at ${this.machine}`},
                 Object.assign({key: 'service'}, service),
             ];
         },

@@ -91,12 +91,12 @@ const WHAT = [
 
 // The second step of each, as its bar names it and asks it
 const SOURCE_STEP = {
-    docker: {name: 'Image', question: 'Which image?', says: 'Its name on Docker Hub or a registry of yours.'},
-    app: {name: 'Folder', question: 'Which app folder?', says: 'Its folder on this computer with bin/run or compose.yaml in it, or a .zip of it: serviceman copies it to its machine.'},
-    program: {name: 'Command', question: 'What runs it?', says: 'The line it is started with, kept alive on its machine.'},
-    files: {name: 'Folder', question: 'Which folder does it serve?', says: 'A folder of serviceman\'s own machine: serviceman serves its files itself, nothing runs.'},
-    socket: {name: 'Socket', question: 'Which socket does it listen on?', says: 'The file its app listens on; serviceman passes every request into it.'},
-    external: {name: 'Answers at', question: 'Where does it answer already?', says: 'Where it answers now; serviceman only gives it an address and passes requests on.'},
+    docker: {name: 'Image', says: 'Its name on Docker Hub or a registry of yours.'},
+    app: {name: 'Folder', says: 'Its folder on this computer with bin/run or compose.yaml in it, or a .zip of it: serviceman copies it to its machine.'},
+    program: {name: 'Command', says: 'The line it is started with, kept alive on its machine.'},
+    files: {name: 'Folder', says: 'A folder of serviceman\'s own machine: serviceman serves its files itself, nothing runs.'},
+    socket: {name: 'Socket', says: 'The file its app listens on; serviceman passes every request into it.'},
+    external: {name: 'Upstream', says: 'Where it answers now; serviceman only gives it an address and passes requests on.'},
 };
 
 // What the machine step says when there is no machine yet, for each kind that runs on one
@@ -686,8 +686,8 @@ const service_form = {
 <article id="detail" class="list form svc">
     <!-- What the page holding this puts above the cards -->
     <slot/>
-    <!-- A new service in the step frame: one question a screen, or all of them on one page; All
-         settings, from Check, is the whole form -->
+    <!-- A new service in the step frame: one step a screen, or all of them on one page; All
+         settings, from Review, is the whole form -->
     <step-frame v-if="(creating && simple)" :title="heading" :steps="steps" :step="step" :mode="mode" :can_next="next_ok.ok" :next_title="next_ok.why" :busy="busy" :create_label="create_label" @step="step_go" @mode="mode = $event" @typed="report('', false)" @cancel="$emit('close')" @create="create">
         <template #what>
             <div class="kind-tiles" role="radiogroup" aria-label="What it runs">
@@ -1499,19 +1499,19 @@ const service_form = {
             return this.what_items.find(v => v.key === this.what);
         },
         // The steps of what was picked: what it is, where it comes from, the machine it runs on
-        // for what runs on one, its address, then Check; each with its answer so far
+        // for what runs on one, its address, then Review; each with its answer so far
         steps: function () {
             const now = this.model_now();
             const source = SOURCE_STEP[this.what] || SOURCE_STEP.docker;
-            const out = [{key: 'what', name: 'What', question: 'What will it run?', says: 'Pick one; the next steps ask only what it needs.', answer: this.what_item.name}];
-            out.push({key: 'source', name: source.name, question: source.question, says: source.says, answer: this.source_answer(now)});
+            const out = [{key: 'what', name: 'Type', says: 'Pick one; the next steps ask only what it needs.', answer: this.what_item.name}];
+            out.push({key: 'source', name: source.name, says: source.says, answer: this.source_answer(now)});
             if (['docker', 'app', 'program'].includes(this.what)) {
                 const says = (this.machine_cards.length === 0) ? NO_MACHINE_SAYS[this.what] : 'A machine whose agent is online; the free memory is now.';
-                out.push({key: 'machine', name: 'Remote', question: 'Where will it run?', says, answer: (now.places[0].text === '') ? '' : now.places[0].text});
+                out.push({key: 'machine', name: 'Machine', says, answer: (now.places[0].text === '') ? '' : now.places[0].text});
             }
             const host = now.hosts.find(v => v.text !== '');
-            out.push({key: 'address', name: 'Address', question: 'Where will people open it?', says: 'A name a request arrives on; serviceman routes it to this service.', answer: (host === undefined) ? '' : host.text});
-            out.push({key: 'check', name: 'Check', question: 'Check, then create', says: 'What Create writes, one row an answer.', answer: ''});
+            out.push({key: 'address', name: 'Address', says: 'A name a request arrives on; serviceman routes it to this service.', answer: (host === undefined) ? '' : host.text});
+            out.push({key: 'check', name: 'Review', says: 'What Create writes, one row an answer.', answer: ''});
             return out;
         },
         // Whether the step open has what it needs to go on, and why not
@@ -1897,7 +1897,7 @@ const service_form = {
             const max = this.m.max;
             return this.creating && (this.what === 'docker') && (this.m.type === 'docker') && (places.length === 1) && (places[0].startsWith('#') === false) && (this.app_home !== null) && ((max === '') || (Number(max) <= 1));
         },
-        // ...as the Check step and its card say it
+        // ...as the Review step and its card say it
         image_folder_said: function () {
             const name = (this.m.name === '') ? this.easy_name : this.m.name;
             const files = ['compose.yaml'].concat(this.m.env.some(v => v.name !== '') ? ['env'] : [], ['data/']);

@@ -110,9 +110,9 @@ const firewall_rule_form = {
             const [action, direction] = [ACTIONS.find(v => v.value === this.action), DIRECTIONS.find(v => v.value === this.direction)];
             const is_out = (this.direction === 'out');
             return [
-                {key: 'action', name: 'What it does', question: 'What does the rule do?', says: 'It goes last: the first rule that matches is the one ufw goes by.', answer: `${action.label} ${direction.label.toLowerCase()}`},
-                {key: 'port', name: 'Port', question: 'Which port?', says: is_out ? 'The port at the other end, the one this machine dials.' : 'The port on this machine, the one others knock at.', answer: ((this.port === '') || (this.port_said !== '')) ? '' : this.ports_name},
-                {key: 'from', name: 'From', question: is_out ? 'From which of its addresses?' : 'From where?', says: is_out ? 'What goes out leaves from an address of this machine: empty is any of them.' : '', answer: (this.from_said === '') ? this.from : ''},
+                {key: 'action', name: 'Action', says: 'It goes last: the first rule that matches is the one ufw goes by.', answer: `${action.label} ${direction.label.toLowerCase()}`},
+                {key: 'port', name: 'Port', says: is_out ? 'The port at the other end, the one this machine dials.' : 'The port on this machine, the one others knock at.', answer: ((this.port === '') || (this.port_said !== '')) ? '' : this.ports_name},
+                {key: 'from', name: 'From', says: is_out ? 'What goes out leaves from an address of this machine: empty is any of them.' : '', answer: (this.from_said === '') ? this.from : ''},
             ];
         },
         // 22/tcp, as a rule for it is called; 22 over both

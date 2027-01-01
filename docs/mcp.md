@@ -87,9 +87,9 @@ its own.
 
 ## The token
 
-On serviceman's page, **Tokens**, **New token**, step by step: **Who for**, a label that says
-whose it is (`the box of the notes project`); **Rights**, **Create** in **Apps**; **Where**, the machine
-its apps may run on; then **Check**, and **Make the token**. It is shown once, so copy it then: only its
+On serviceman's page, **Tokens**, **New token**, step by step: **Label**, which says
+whose it is (`the box of the notes project`); **Rights**, **Create** in **Apps**; **Machines**, the one
+its apps may run on; then **Review**, and **Make the token**. It is shown once, so copy it then: only its
 hash is kept. **Rotate…** gives it a new value and **Revoke…** ends it at once,
 as for any token ([A token for every caller](deploy.md#a-token-for-every-caller)).
 

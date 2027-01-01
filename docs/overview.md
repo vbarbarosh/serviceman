@@ -115,10 +115,10 @@ the service itself stays up.
 `serviceman.localhost` (and a second port of its own) serves a small Vue page. It shows every
 service, its state, its addresses, its policy and its instances, and it does the work:
 
-- **New service** — one question a screen, or all of them on one page: what it is, where it
-  comes from, the machine, its address and who may open it, then Check. The name and the port
+- **New service** — one step a screen, or all of them on one page: what it is, where it
+  comes from, the machine, its address and who may open it, then Review. The name and the port
   come from the image when left empty, and an address with a path strips its prefix. The rest
-  — storage, policy, copies — stays on serviceman's defaults until changed on Check.
+  — storage, policy, copies — stays on serviceman's defaults until changed on Review.
 - **The service page** — its state on top. Its **Settings** have every field in its place: what
   runs and when, variables, addresses, name, storage and secrets, copies. **Save** writes all
   that was changed at once; **Cancel** takes it back.

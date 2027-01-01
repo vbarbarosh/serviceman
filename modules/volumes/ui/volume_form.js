@@ -105,13 +105,13 @@ const volume_form = {
         owner: function () {
             return ((this.machine === null) || (this.machine.user === undefined)) ? 'its user' : this.machine.user;
         },
-        // Which machine, when there is more than one; its name; its size and key; then Check
+        // Which machine, when there is more than one; its name; its size and key; then Review
         steps: function () {
-            const where = {key: 'where', name: 'Where it is kept', question: 'Which machine keeps it?', says: 'A file on that machine\'s disk, encrypted: a stolen disk shows random bytes.', answer: this.fresh.machine};
+            const where = {key: 'where', name: 'Machine', says: 'A file on that machine\'s disk, encrypted: a stolen disk shows random bytes.', answer: this.fresh.machine};
             const rest = [
-                {key: 'name', name: 'Name', question: 'What is it called, and where does it open?', says: '', answer: this.fresh.name},
-                {key: 'key', name: 'Size and passphrase', question: 'How big is it, and what opens it?', says: '', answer: this.fresh.size},
-                {key: 'check', name: 'Check', question: 'Check, then make it', says: '', answer: ''},
+                {key: 'name', name: 'Name', says: '', answer: this.fresh.name},
+                {key: 'key', name: 'Size and passphrase', says: '', answer: this.fresh.size},
+                {key: 'check', name: 'Review', says: '', answer: ''},
             ];
             return (this.machines.length > 1) ? [where].concat(rest) : rest;
         },

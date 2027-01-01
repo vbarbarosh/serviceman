@@ -68,7 +68,7 @@ all of them as a table, and a page of yours is online once you drop it there.
 1. Press **New service** and pick what it is.
 2. Say its image, its folder or its command, and the machine it runs on.
 3. Give it an address. The form says who may open it there.
-4. **Check** shows all of it before anything is made. **Create** makes it.
+4. **Review** shows all of it before anything is made. **Create** makes it.
 
 ### Put a page online
 
@@ -149,7 +149,7 @@ yours, empty or filled with a sample.
 
 1. Press **New database** and pick the engine, and what it starts with.
 2. Pick the machine, then the apps that get it, or none yet.
-3. **Check** shows all of it. **Create database** says each step as it takes it.
+3. **Review** shows all of it. **Create database** says each step as it takes it.
 
 ### Good to know
 
@@ -257,7 +257,7 @@ another opens it.
 
 1. The first time, press **Set up the home** and pick a machine with docker, the agent's root half
    and a tailnet address.
-2. Press **New shared folder**: its name, the first machine and the path there. After **Check**,
+2. Press **New shared folder**: its name, the first machine and the path there. After **Review**,
    **Create folder** makes it.
 3. **Mount on a machine…** puts it on one more, to read and write, or to read only.
 
@@ -292,7 +292,7 @@ where they are.
 1. Press **New mount**.
 2. **From** is the machine the folder is on, and the folder.
 3. **To** is the machine that sees it, the path there, and the mode.
-4. **Check** shows all of it, and **Mount** makes it.
+4. **Review** shows all of it, and **Mount** makes it.
 
 ### Good to know
 
@@ -329,7 +329,7 @@ VPS answers at `127.0.0.1` on your laptop.
 1. Press **New forward**.
 2. **From** is where the service is: the machine, and its port or socket file.
 3. **To** is where it shows up: the machine, and the port or socket file there.
-4. **Check** shows all of it, and **Add the forward** makes it.
+4. **Review** shows all of it, and **Add the forward** makes it.
 
 ### Good to know
 
@@ -398,15 +398,14 @@ to the agent beside it, and the agent carries it to the service, there or on ano
 2. The door is the file `http.sock` beside the agent. Put the web server's user in that file's group
    and point the server at the file, with the `Host` header kept as it came: the door goes by that
    name. [The lines for nginx](remotes.md#a-machine-that-takes-the-traffic) are there to copy.
-3. Press **New door name**: the name and the machine, the service that answers it, the wall in front,
-   then **Check**.
+3. Press **New door name**: the name and the machine, the service that answers it, the wall in front.
 
 ### Good to know
 
 - The mode is who may knock. `0660` lets the group in, and `0600` nobody but the agent's own user.
 - `*.example.com` stands for every name under it. Answered by `*`, each of them goes to the app whose
   own address it is: one rule for every app.
-- **In front** is a wall. A wall that cannot be asked lets nobody through.
+- **Auth** is a wall. A wall that cannot be asked lets nobody through.
 - **Set aside** keeps a name and stops answering it. **Answer again** brings it back.
 - **Each machine's door**, at the foot of the page, says whether it is open and holds the latest
   table.
@@ -543,8 +542,8 @@ name, the rights you give, and nothing else.
 2. **Rights**: press a level in each section it is to use, and read beside it what it may then do. For an
    agent that puts up its own apps, **Create** in **Apps**. Files and fenced terminals ask for their
    folders.
-3. **Where**: tick the machines.
-4. **Check**, then **Make the token**. Copy it now: it is shown once, and only its hash is kept.
+3. **Machines**: tick them.
+4. **Review**, then **Make the token**. Copy it now: it is shown once, and only its hash is kept.
 
 ### Good to know
 
@@ -686,8 +685,8 @@ Many visitors at once, to see how a service holds: how fast it answers, and how 
 
 1. Press **New test**. **Target** is the service and its address.
 2. **Load**: how many users, for how long, and the machine they come from.
-3. **Passes when**: how fast 95% of the answers must be, and how many may fail.
-4. **Check** gives it a name, and **Create test** keeps it. **Run** starts it, and **Stop** ends it
+3. **Thresholds**: how fast 95% of the answers must be, and how many may fail.
+4. **Review** gives it a name, and **Create test** keeps it. **Run** starts it, and **Stop** ends it
    early.
 
 ### Good to know

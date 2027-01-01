@@ -95,8 +95,8 @@ const wall_form = {
         },
         steps: function () {
             return [
-                {key: 'team', name: 'Team', question: 'Which team is it for?', says: `A copy of ${this.base}: the same image, machines and settings, with an address, a secret and users of its own.`, answer: (this.is_named && (this.name_said === '')) ? this.name : ''},
-                {key: 'user', name: 'First user', question: 'Who signs in first?', says: 'Optional: a wall with no user lets nobody in until one signs up, if its settings let them.', answer: this.waits.some(v => (v.key === 'user')) ? '' : this.who},
+                {key: 'team', name: 'Team', says: `A copy of ${this.base}: the same image, machines and settings, with an address, a secret and users of its own.`, answer: (this.is_named && (this.name_said === '')) ? this.name : ''},
+                {key: 'user', name: 'First user', says: 'Optional: a wall with no user lets nobody in until one signs up, if its settings let them.', answer: this.waits.some(v => (v.key === 'user')) ? '' : this.who},
             ];
         },
         // What is still missing or wrong, by its step, in their order

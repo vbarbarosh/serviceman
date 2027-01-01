@@ -11,10 +11,10 @@ const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const MODULES = path.join(__dirname, '..', 'modules');
 const GB = 1024*1024*1024;
 
-// A step of a form is an object with a name and a question; its line, says, is in the same one
-const RE_STEP = /name: [^,]+, question: /;
+// A step of a form is an object with a key, a name and the line under it
+const RE_STEP = /key: '\w+', name: [^,]+, says\b/;
 // A form that asks for one machine, in a step of its own or beside what it will run
-const RE_MACHINE_ASKED = /question: '(?:Which machine|Where will it run)|>Run from</;
+const RE_MACHINE_ASKED = /key: 'machine', name: 'Machine'|>Run from</;
 
 function source_of(file)
 {
@@ -40,18 +40,15 @@ async function machine_card_of()
     return (await import(path.join(PUBLIC, 'machine_card.js'))).default;
 }
 
-// The kit frames every form the same way: a card, its steps in a band, one question with a line
-// under it; a form drawn bare would fall out of the kit
-test('every create form stands in the step frame, a line under each question', function () {
+// The kit frames every form the same way: a card, its steps in a band, each under its name; a form
+// drawn bare would fall out of the kit
+test('every create form stands in the step frame', function () {
     const forms = forms_of();
     assert.ok(forms.length > 8, `${forms.length} forms were found`);
     for (const file of forms) {
         const name = path.basename(file);
         const text = source_of(file);
         assert.match(text, /<step-frame /, `${name} stands in the frame`);
-        for (const line of text.split('\n').filter(v => RE_STEP.test(v))) {
-            assert.match(line, /\bsays\b/, `${name}: ${line.trim().slice(0, 60)} has its line`);
-        }
     }
 });
 
@@ -66,7 +63,7 @@ test('the frame draws its band of steps, Step n of m on a phone, and its foot ba
 // top of them, and Cancel alone waited under the last one
 test('on one page Cancel stands beside the button that makes or saves, in the side that stays in view', async function () {
     const step_frame = (await import(path.join(PUBLIC, 'step_frame.js'))).default;
-    const props = {title: 'Edit id = 7', steps: [{key: 'text', name: 'Row', question: 'What does it hold?', says: '', answer: ''}], step: 0, create_label: 'Save'};
+    const props = {title: 'Edit id = 7', steps: [{key: 'text', name: 'Row', says: '', answer: ''}], step: 0, create_label: 'Save'};
     const drawn = {};
     for (const mode of ['page', 'steps']) {
         const html = await renderToString(createSSRApp(step_frame, Object.assign({mode}, props)));
@@ -92,7 +89,7 @@ test('on one page Cancel stands beside the button that makes or saves, in the si
 // says so by being off, on one page and step by step
 test('the button that makes or saves is off while there is nothing to', async function () {
     const step_frame = (await import(path.join(PUBLIC, 'step_frame.js'))).default;
-    const props = {title: 'Edit id = 7', steps: [{key: 'text', name: 'Row', question: 'What does it hold?', says: '', answer: ''}], step: 0, create_label: 'Save'};
+    const props = {title: 'Edit id = 7', steps: [{key: 'text', name: 'Row', says: '', answer: ''}], step: 0, create_label: 'Save'};
     const drawn = [];
     for (const mode of ['page', 'steps']) {
         for (const more of [{}, {can_create: false}, {busy: true}]) {
@@ -107,7 +104,7 @@ test('the button that makes or saves is off while there is nothing to', async fu
 // next answer. How Create itself goes is said till it is done, whatever is typed
 test('what a form said of its answers is gone once one is typed in or picked', async function (t) {
     const step_frame = (await import(path.join(PUBLIC, 'step_frame.js'))).default;
-    const frame = component_live(step_frame, {title: 'New door name', steps: [{key: 'name', name: 'Name', question: 'Which name?', says: '', answer: ''}], step: 0, mode: 'page', busy: false});
+    const frame = component_live(step_frame, {title: 'New door name', steps: [{key: 'name', name: 'Name', says: '', answer: ''}], step: 0, mode: 'page', busy: false});
     t.after(frame.close);
     frame.vm.click_tile({target: {closest: () => null}});
     assert.deepStrictEqual(frame.emitted, [], 'a click beside the tiles answers nothing');

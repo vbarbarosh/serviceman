@@ -859,7 +859,7 @@ page, and so is one whose machine is away; its own page says why, and what to do
 <li>Press <strong>New service</strong> and pick what it is.</li>
 <li>Say its image, its folder or its command, and the machine it runs on.</li>
 <li>Give it an address. The form says who may open it there.</li>
-<li><strong>Check</strong> shows all of it before anything is made. <strong>Create</strong> makes it.</li>
+<li><strong>Review</strong> shows all of it before anything is made. <strong>Create</strong> makes it.</li>
 </ol>
 <h3 id="put-a-page-online"><a class="anchor" href="#put-a-page-online" aria-hidden="true" tabindex="-1">#</a>Put a page online</h3>
 <p><span class="picture"><svg role="img" aria-label="A page dropped here is served by serviceman, and a .php file is run by a machine you pick. Both answer at an address of their own at once." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 208" font-family="system-ui, sans-serif" font-size="14">
@@ -983,7 +983,7 @@ it.</li>
 <ol>
 <li>Press <strong>New database</strong> and pick the engine, and what it starts with.</li>
 <li>Pick the machine, then the apps that get it, or none yet.</li>
-<li><strong>Check</strong> shows all of it. <strong>Create database</strong> says each step as it takes it.</li>
+<li><strong>Review</strong> shows all of it. <strong>Create database</strong> says each step as it takes it.</li>
 </ol>
 <h3 id="good-to-know-2"><a class="anchor" href="#good-to-know-2" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
@@ -1150,7 +1150,7 @@ sizes, Garage the bytes.</li>
 <ol>
 <li>The first time, press <strong>Set up the home</strong> and pick a machine with docker, the agent&#39;s root half
 and a tailnet address.</li>
-<li>Press <strong>New shared folder</strong>: its name, the first machine and the path there. After <strong>Check</strong>,
+<li>Press <strong>New shared folder</strong>: its name, the first machine and the path there. After <strong>Review</strong>,
 <strong>Create folder</strong> makes it.</li>
 <li><strong>Mount on a machine…</strong> puts it on one more, to read and write, or to read only.</li>
 </ol>
@@ -1200,7 +1200,7 @@ goes, and why.</li>
 <li>Press <strong>New mount</strong>.</li>
 <li><strong>From</strong> is the machine the folder is on, and the folder.</li>
 <li><strong>To</strong> is the machine that sees it, the path there, and the mode.</li>
-<li><strong>Check</strong> shows all of it, and <strong>Mount</strong> makes it.</li>
+<li><strong>Review</strong> shows all of it, and <strong>Mount</strong> makes it.</li>
 </ol>
 <h3 id="good-to-know-5"><a class="anchor" href="#good-to-know-5" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
@@ -1251,7 +1251,7 @@ service there. There is no ssh and no key.</li>
 <li>Press <strong>New forward</strong>.</li>
 <li><strong>From</strong> is where the service is: the machine, and its port or socket file.</li>
 <li><strong>To</strong> is where it shows up: the machine, and the port or socket file there.</li>
-<li><strong>Check</strong> shows all of it, and <strong>Add the forward</strong> makes it.</li>
+<li><strong>Review</strong> shows all of it, and <strong>Add the forward</strong> makes it.</li>
 </ol>
 <h3 id="good-to-know-6"><a class="anchor" href="#good-to-know-6" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
@@ -1374,8 +1374,7 @@ The control page is never one of them.</li>
 and point the server at the file, with the <code>Host</code> header kept as it came: the door goes by that
 name. <a href="remotes.html#a-machine-that-takes-the-traffic">The lines for nginx</a> are there to copy.</p>
 </li>
-<li><p>Press <strong>New door name</strong>: the name and the machine, the service that answers it, the wall in front,
-then <strong>Check</strong>.</p>
+<li><p>Press <strong>New door name</strong>: the name and the machine, the service that answers it, the wall in front.</p>
 </li>
 </ol>
 <h3 id="good-to-know-7"><a class="anchor" href="#good-to-know-7" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
@@ -1383,7 +1382,7 @@ then <strong>Check</strong>.</p>
 <li>The mode is who may knock. <code>0660</code> lets the group in, and <code>0600</code> nobody but the agent&#39;s own user.</li>
 <li><code>*.example.com</code> stands for every name under it. Answered by <code>*</code>, each of them goes to the app whose
 own address it is: one rule for every app.</li>
-<li><strong>In front</strong> is a wall. A wall that cannot be asked lets nobody through.</li>
+<li><strong>Auth</strong> is a wall. A wall that cannot be asked lets nobody through.</li>
 <li><strong>Set aside</strong> keeps a name and stops answering it. <strong>Answer again</strong> brings it back.</li>
 <li><strong>Each machine&#39;s door</strong>, at the foot of the page, says whether it is open and holds the latest
 table.</li>
@@ -1616,8 +1615,8 @@ rights let it write.</li>
 <li><strong>Rights</strong>: press a level in each section it is to use, and read beside it what it may then do. For an
 agent that puts up its own apps, <strong>Create</strong> in <strong>Apps</strong>. Files and fenced terminals ask for their
 folders.</li>
-<li><strong>Where</strong>: tick the machines.</li>
-<li><strong>Check</strong>, then <strong>Make the token</strong>. Copy it now: it is shown once, and only its hash is kept.</li>
+<li><strong>Machines</strong>: tick them.</li>
+<li><strong>Review</strong>, then <strong>Make the token</strong>. Copy it now: it is shown once, and only its hash is kept.</li>
 </ol>
 <h3 id="good-to-know-11"><a class="anchor" href="#good-to-know-11" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
@@ -1849,8 +1848,8 @@ Logline has it.</li>
 <ol>
 <li>Press <strong>New test</strong>. <strong>Target</strong> is the service and its address.</li>
 <li><strong>Load</strong>: how many users, for how long, and the machine they come from.</li>
-<li><strong>Passes when</strong>: how fast 95% of the answers must be, and how many may fail.</li>
-<li><strong>Check</strong> gives it a name, and <strong>Create test</strong> keeps it. <strong>Run</strong> starts it, and <strong>Stop</strong> ends it
+<li><strong>Thresholds</strong>: how fast 95% of the answers must be, and how many may fail.</li>
+<li><strong>Review</strong> gives it a name, and <strong>Create test</strong> keeps it. <strong>Run</strong> starts it, and <strong>Stop</strong> ends it
 early.</li>
 </ol>
 <h3 id="good-to-know-15"><a class="anchor" href="#good-to-know-15" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>

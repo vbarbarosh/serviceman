@@ -236,9 +236,9 @@ const remote_form = {
     computed: {
         steps: function () {
             return [
-                {key: 'name', name: 'Name', question: 'What do you call this machine?', says: 'A service names its machine by this.', answer: (this.saved_name === null) ? '' : this.saved_name},
-                {key: 'connect', name: 'Connect', question: (this.saved_name === null) ? 'Connect it' : `Run this command on ${this.saved_name}`, says: 'As the user that will run its services; the agent then dials in by itself.', answer: (this.joined === null) ? '' : 'agent dialled in'},
-                {key: 'connected', name: 'Connected', question: (this.joined === null) ? 'Connected' : `${this.saved_name} is here`, says: '', answer: ''},
+                {key: 'name', name: 'Name', says: 'A service names its machine by this.', answer: (this.saved_name === null) ? '' : this.saved_name},
+                {key: 'connect', name: 'Connect', says: 'As the user that will run its services; the agent then dials in by itself.', answer: (this.joined === null) ? '' : 'agent dialled in'},
+                {key: 'connected', name: 'Connected', says: '', answer: ''},
             ];
         },
         // Whether the step open can go on: a name first, then its agent dialled in

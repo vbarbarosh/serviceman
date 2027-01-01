@@ -161,11 +161,11 @@ const join_form = {
         },
         steps: function () {
             const out = [
-                {key: 'tags', name: 'Tags', question: 'What may such a machine say it is?', says: 'Optional: with no tag it joins all the same.', answer: (this.tags_said !== '') ? '' : (this.tags_list.join(', ') || 'no tags')},
-                {key: 'name', name: 'Name', question: 'What is it called here?', says: '', answer: (this.prefix_said === '') ? `${this.prefix_now}…` : ''},
+                {key: 'tags', name: 'Tags', says: 'Optional: with no tag it joins all the same.', answer: (this.tags_said !== '') ? '' : (this.tags_list.join(', ') || 'no tags')},
+                {key: 'name', name: 'Name', says: '', answer: (this.prefix_said === '') ? `${this.prefix_now}…` : ''},
             ];
             if (this.kept !== null) {
-                out.push({key: 'token', name: 'Token', question: 'What lets it in?', says: '', answer: (this.token_said === '') ? 'its token' : ''});
+                out.push({key: 'token', name: 'Token', says: '', answer: (this.token_said === '') ? 'its token' : ''});
             }
             return out;
         },

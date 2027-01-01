@@ -26,12 +26,12 @@ in an app's Data tab (that app ticked).
    with a meter of it; one that is offline or has no docker its agent reaches is shown, and says
    why. **Add a machine** opens New remote and comes back with every answer kept and the new
    machine picked.
-3. **Given to:** every app a row, those on that machine that serviceman starts (a docker image,
+3. **Used by:** every app a row, those on that machine that serviceman starts (a docker image,
    an app folder, a program) ticked or not; one on another machine, a page or an address already
    running is shown, and says why it cannot be. The first one ticked shows what it finds at every
    start, its password hidden: `DATABASE_URL=postgresql://orders:••••••@127.0.0.1:<port>/orders`,
    `MONGODB_URL=mongodb://orders:••••••@serviceman-db-mongodb-1:27017/orders`.
-4. **Check:** its name, up to 32 small letters, digits and `_`, a letter first (a sample and a
+4. **Review:** its name, up to 32 small letters, digits and `_`, a letter first (a sample and a
    CouchDB name it themselves); a row per answer, each with **Change**; the rest as it is today:
    reached from its machine only, Adminer as an app (not for a MongoDB: Adminer speaks SQL).
 

@@ -1055,8 +1055,8 @@ lists every machine's volumes under its folders: the folder, open or closed, how
 the file takes on the disk. **Close** and **Grow** are in a volume's row and on its own page; a
 close that something still holds says what holds it, a process or a container, and closes
 nothing; a systemd service's sandbox, which only sees the mount, holds nothing. **New volume**
-makes one step by step: **Where it is kept**, its machine; **Name**, and the folder it opens at;
-**Size and passphrase**, one you type, kept nowhere; **Check**. **Open…** in its row opens it
+makes one step by step: **Machine**, the one that keeps it; **Name**, and the folder it opens at;
+**Size and passphrase**, one you type, kept nowhere; **Review**. **Open…** in its row opens it
 again: you type it after
 every reboot, and a lost one opens it never. A typed passphrase is hashed with argon2id at the
 cost cryptsetup measures on the machine. Visual Agents makes and opens its own through the API,
@@ -1409,7 +1409,7 @@ A forward makes a port of one machine show up on another, the way `ssh -L` does,
 the machines' agents carry it. `from` is where the service is, `to` where it shows up. The
 **Forwards** page's **New forward** asks for them step by step, or on one page: **From**, the
 machine and its port, address or socket; **To**, where it comes out, the two drawn as cards
-joined by an arrow; **Check**, with a label. A
+joined by an arrow; **Review**, with a label. A
 Loki on vps1's loopback, as a socket file on the laptop:
 
 ```json

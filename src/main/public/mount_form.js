@@ -170,12 +170,12 @@ const mount_form = {
         mode_now: function () {
             return (this.mount === null) ? this.mode : 'page';
         },
-        // From, To, then Check, which on one page is its label alone
+        // From, To, then Review, which on one page is its label alone
         steps: function () {
-            const check = (this.mode_now === 'steps') ? {name: 'Check', question: 'Check, then mount it', says: 'What it does, and the label it is shown by.', answer: ''} : {name: 'Label', question: 'What is it called?', says: 'The label it is shown by.', answer: this.fresh.label || this.label_auto};
+            const check = (this.mode_now === 'steps') ? {name: 'Review', says: 'What it does, and the label it is shown by.', answer: ''} : {name: 'Label', says: 'The label it is shown by.', answer: this.fresh.label || this.label_auto};
             return [
-                {key: 'from', name: 'From', question: 'Which folder, on which machine?', says: 'The folder of one machine, mounted on another.', answer: (this.fresh.from === '') ? '' : `${this.from_title} ${this.fresh.from}`},
-                {key: 'to', name: 'To', question: 'Where does it appear?', says: 'The folder of one machine, mounted on another.', answer: (this.fresh.to === '') ? '' : this.fresh.to},
+                {key: 'from', name: 'From', says: 'The folder of one machine, mounted on another.', answer: (this.fresh.from === '') ? '' : `${this.from_title} ${this.fresh.from}`},
+                {key: 'to', name: 'To', says: 'The folder of one machine, mounted on another.', answer: (this.fresh.to === '') ? '' : this.fresh.to},
                 Object.assign({key: 'check'}, check),
             ];
         },

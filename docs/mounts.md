@@ -8,7 +8,7 @@ own; the files stay where they are.
 The page is **Mounts**, on Home beside Shared folders. **New mount** asks step by step, or on one
 page: **From**, the machine the folder is on and the folder; **To**, the machine it is mounted on
 and where, the two drawn as cards joined by an arrow, and the mode, read and write or read only;
-**Check**, with a label of its own. Both folders are
+**Review**, with a label of its own. Both folders are
 [picked from a list](remotes.md#a-folder-of-a-machine-picked-from-a-list) of those the machine has,
 and a place with files of its own is said there, since nothing is mounted over them. Each mount is a row: where it stands, what is wrong with it, what went through it.
 A click on a row opens the mount's own page, where both ends, the mode and the label are changed;

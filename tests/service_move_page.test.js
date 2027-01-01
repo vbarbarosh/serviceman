@@ -39,7 +39,7 @@ test('the page of a move looks at both machines, begins it and leads back', asyn
     assert.deepStrictEqual([page.vm.to, page.vm.looking, page.vm.can_move], ['vps1', true, false]);
     await settled();
     assert.deepStrictEqual([page.vm.looking, page.vm.can_move, page.vm.folder], [false, true, '/srv/notes']);
-    assert.deepStrictEqual(page.vm.steps.map(v => [v.question, v.answer]), [['Where does it go?', 'vps1'], ['Which folder on vps1?', '/srv/notes'], ['What goes with it?', 'looked at']]);
+    assert.deepStrictEqual(page.vm.steps.map(v => [v.name, v.answer]), [['Machine', 'vps1'], ['Folder', '/srv/notes'], ['Files', 'looked at']]);
     assert.deepStrictEqual(page.vm.rows.map(v => [v.title, v.from, v.to, v.size]), [['Its folder, with all that is in it', '/home/user/notes', '', '126MB']]);
     assert.deepStrictEqual(page.vm.lines.map(v => v.text), [
         'notes stops while its files go, and a visitor waits',

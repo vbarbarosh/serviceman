@@ -125,11 +125,11 @@ const service_move_page = {
         },
         steps: function () {
             const is_known = (this.plan !== null) && (this.looking === false) && (this.trouble === '');
-            const out = [{key: 'machine', name: 'Machine', question: 'Where does it go?', says: '', answer: this.to}];
+            const out = [{key: 'machine', name: 'Machine', says: '', answer: this.to}];
             if ((this.plan !== null) && (this.plan.folder !== null) && this.plan.folder.named) {
-                out.push({key: 'folder', name: 'Folder', question: `Which folder on ${this.to}?`, says: '', answer: is_known ? this.plan.folder.to : ''});
+                out.push({key: 'folder', name: 'Folder', says: '', answer: is_known ? this.plan.folder.to : ''});
             }
-            out.push({key: 'goes', name: 'What goes', question: 'What goes with it?', says: '', answer: (is_known && (this.stops_count === 0)) ? 'looked at' : ''});
+            out.push({key: 'goes', name: 'Files', says: '', answer: (is_known && (this.stops_count === 0)) ? 'looked at' : ''});
             return out;
         },
         stops_count: function () {

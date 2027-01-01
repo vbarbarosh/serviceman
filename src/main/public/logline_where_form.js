@@ -85,9 +85,9 @@ const logline_where_form = {
         },
         steps: function () {
             return [
-                {key: 'endpoint', name: 'Address', question: 'Where do the lines go?', says: '', answer: (this.endpoint_said === '') ? this.endpoint : ''},
-                {key: 'token', name: 'Token', question: 'What lets serviceman in?', says: 'serviceman asks Logline with it for the token each remote sends its lines with.', answer: ((this.token !== '') || this.is_kept) ? 'kept in Secrets' : ''},
-                {key: 'viewer', name: 'Viewer', question: 'Where is it read?', says: '', answer: (this.viewer_said === '') ? this.viewer : ''},
+                {key: 'endpoint', name: 'Address', says: '', answer: (this.endpoint_said === '') ? this.endpoint : ''},
+                {key: 'token', name: 'Token', says: 'serviceman asks Logline with it for the token each remote sends its lines with.', answer: ((this.token !== '') || this.is_kept) ? 'kept in Secrets' : ''},
+                {key: 'viewer', name: 'Viewer', says: '', answer: (this.viewer_said === '') ? this.viewer : ''},
             ];
         },
         // What is still missing or wrong, by its step, in their order

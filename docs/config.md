@@ -15,20 +15,20 @@ missing image, a hostname written twice, a duration nobody can read.
 ## Edit from the control page
 
 Services are created and reshaped on the control page itself. **New service** stands in a card of
-its own, as every form that makes something does: one question a screen with a line under it, the
+its own, as every form that makes something does: one step a screen with a line under it, the
 steps in a band above keeping each answer, a click on one going back to it, and **Back**, **Show
 serviceman.json** and **Next** in a bar at its foot, with why **Next** waits beside it. **One
-page** beside **Step by step** puts every question on one page with what **Create** makes beside
-them, **Cancel** and **Create** right under it: that side stays in view however long the questions
-are; the switch keeps every answer. **What** is a tile each: Docker image, App folder, Program,
+page** beside **Step by step** puts every step on one page with what **Create** makes beside
+them, **Cancel** and **Create** right under it: that side stays in view however long the steps
+are; the switch keeps every answer. **Type** is a tile each: Docker image, App folder, Program,
 Folder of files, Database (which opens [Databases](databases.md)), App on a socket, Already
 running. Then where it comes from (the image, the folder, the line that runs it, the socket, or
 where it answers already), the **Machine** for what runs on one, a tile each with whether it is
 online, what it is, how many services it runs and its free memory of all, with a meter of it, and
 **Add a machine**, which opens New remote and comes back with that machine picked; the
-**Address** and who may open it, anyone or signed in behind a wall; and **Check**, a row per
+**Address** and who may open it, anyone or signed in behind a wall; and **Review**, a row per
 answer with **Change**, and the rest at serviceman's defaults. A **Create** serviceman refuses
-says why in red on Check, nothing written, and the button becomes **Create again**.
+says why in red on Review, nothing written, and the button becomes **Create again**.
 **A docker image** asks for the image; the name comes from it
 and the port defaults to the one the image names, or 80. On one machine, as one copy, **Create**
 writes it there as a folder of its own, `services/<name>` as an app folder's, which docker
@@ -58,7 +58,7 @@ page), and the socket file there, `data/sockets/<name>.sock` or `~/<name>.sock` 
 another is typed: serviceman passes every request into that file and never starts or stops the app
 ([something listening on a socket file](#something-listening-on-a-socket-file)). Each gets an
 address made of its name unless one is typed; what runs on a machine, the first one there is, or
-the one it was added from. **Change** under the rest, on Check, opens the whole form, every card,
+the one it was added from. **Change** under the rest, on Review, opens the whole form, every card,
 with what the steps filled in, as does a problem no step shows; an address with a path strips
 its prefix. A service's own
 page says how it stands once, in its head: a pill with its time (`running · up 58s`,
@@ -2488,8 +2488,8 @@ machines; **Open** in the row's menu names them. A program reads the list with
 A load test sends [k6](https://k6.io/) at a service: a number of users asking for one address
 for a while. The **Load tests** page makes them, runs them and keeps what each run measured; this
 is the list it writes. **New test** asks step by step, or on one page: **Target**, the service
-and its address; **Load**, the users, for how long, and the machine it runs from; **Passes when**,
-the 95th percentile and the share of errors; **Check**, with its name. A click on a test opens
+and its address; **Load**, the users, for how long, and the machine it runs from; **Thresholds**,
+the 95th percentile and the share of errors; **Review**, with its name. A click on a test opens
 its own page, `/load-tests/<name>`: **Run now**, **Change**, and its runs, each opening what it
 measured.
 

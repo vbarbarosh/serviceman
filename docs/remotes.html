@@ -1886,8 +1886,8 @@ lists every machine&#39;s volumes under its folders: the folder, open or closed,
 the file takes on the disk. <strong>Close</strong> and <strong>Grow</strong> are in a volume&#39;s row and on its own page; a
 close that something still holds says what holds it, a process or a container, and closes
 nothing; a systemd service&#39;s sandbox, which only sees the mount, holds nothing. <strong>New volume</strong>
-makes one step by step: <strong>Where it is kept</strong>, its machine; <strong>Name</strong>, and the folder it opens at;
-<strong>Size and passphrase</strong>, one you type, kept nowhere; <strong>Check</strong>. <strong>Open…</strong> in its row opens it
+makes one step by step: <strong>Machine</strong>, the one that keeps it; <strong>Name</strong>, and the folder it opens at;
+<strong>Size and passphrase</strong>, one you type, kept nowhere; <strong>Review</strong>. <strong>Open…</strong> in its row opens it
 again: you type it after
 every reboot, and a lost one opens it never. A typed passphrase is hashed with argon2id at the
 cost cryptsetup measures on the machine. Visual Agents makes and opens its own through the API,
@@ -2271,7 +2271,7 @@ client reads any 502, 503, 504 or 52x as &quot;not reachable now&quot;.</p>
 the machines&#39; agents carry it. <code>from</code> is where the service is, <code>to</code> where it shows up. The
 <strong>Forwards</strong> page&#39;s <strong>New forward</strong> asks for them step by step, or on one page: <strong>From</strong>, the
 machine and its port, address or socket; <strong>To</strong>, where it comes out, the two drawn as cards
-joined by an arrow; <strong>Check</strong>, with a label. A
+joined by an arrow; <strong>Review</strong>, with a label. A
 Loki on vps1&#39;s loopback, as a socket file on the laptop:</p>
 <pre><code class="language-json">&quot;forwards&quot;: [
     {&quot;label&quot;: &quot;Loki on vps1&quot;, &quot;from&quot;: {&quot;remote&quot;: &quot;vps1&quot;, &quot;port&quot;: 3100}, &quot;to&quot;: {&quot;remote&quot;: &quot;laptop&quot;, &quot;socket&quot;: &quot;~/repos/loki.sock&quot;}}

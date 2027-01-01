@@ -315,19 +315,19 @@ ${CARDS}
             }
             return Array.from(rows.values(), v => Object.assign(v, {names: NAMES.format(v.names)}));
         },
-        // Who for, its rights, its machines, then Check, which one page has beside it
+        // Its label, its rights, its machines, then Review, which one page has beside it
         steps: function () {
             const out = [
-                {key: 'who', name: 'Who for', question: 'Who is it for?', says: 'Who or what holds it: the agent of a project, a script, a person.', answer: this.label},
-                {key: 'rights', name: 'Rights', question: 'What may it do?', says: RIGHTS_SAYS, answer: this.rights_text},
-                {key: 'where', name: 'Where', question: 'On which machines?', says: 'What it may do, it may do on these.', answer: token_machines_said(this.form_item)},
+                {key: 'who', name: 'Label', says: 'Who or what holds it: the agent of a project, a script, a person.', answer: this.label},
+                {key: 'rights', name: 'Rights', says: RIGHTS_SAYS, answer: this.rights_text},
+                {key: 'where', name: 'Machines', says: 'What it may do, it may do on these.', answer: token_machines_said(this.form_item)},
             ];
             if (this.mode === 'steps') {
-                out.push({key: 'check', name: 'Check', question: 'Check, then make it', says: 'Made, it is shown once to copy: only its hash is kept.', answer: ''});
+                out.push({key: 'check', name: 'Review', says: 'Made, it is shown once to copy: only its hash is kept.', answer: ''});
             }
             return out;
         },
-        // The form's answers as a token is said: for its own lines, and Check's
+        // The form's answers as a token is said: for its own lines, and Review's
         form_item: function () {
             const rights = this.versions_of_none ? this.rights_chosen.filter(v => (v !== 'versions')) : this.rights_chosen;
             return {label: this.label, remotes: this.every ? ['*'] : this.remotes_chosen, rights, folders: this.folders_list, fence_with: this.fence_with, services: this.services_every ? [] : this.services_chosen, apps_own: this.apps_own, apps: (this.token === null) ? null : this.token.apps};

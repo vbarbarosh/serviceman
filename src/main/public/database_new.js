@@ -24,7 +24,7 @@ const ENGINES = {
 const DATABASE_ICON = '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/><path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/>';
 const SERVER_ICON = '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>';
 const BOX_ICON = '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/>';
-// What Adminer is for each engine that has no Adminer of its own, on Check
+// What Adminer is for each engine that has no Adminer of its own, on Review
 const ADMINER_NOTES = {couchdb: 'CouchDB has its own, Fauxton', mongodb: 'not for MongoDB: Adminer speaks SQL'};
 // What each engine is for, under its name on its tile
 const ENGINE_SAYS = {
@@ -35,7 +35,7 @@ const ENGINE_SAYS = {
 };
 
 // New database, step by step: the engine, its version and what it starts with; the machine its
-// data stays on; the apps given it; Check, with the database's name. A database lives in a server of its engine: one already up on that machine, or one
+// data stays on; the apps given it; Review, with the database's name. A database lives in a server of its engine: one already up on that machine, or one
 // Create brings up there first, said step by step as it comes up. A CouchDB is its server, given
 // as its admin; a sample comes in a new server, under its own name. Each app ticked gets it at
 // its next start, as its Data tab would give it.
@@ -227,10 +227,10 @@ const database_new = {
         },
         steps: function () {
             return [
-                {key: 'engine', name: 'Engine', question: 'Which database?', says: '', answer: this.engine_text},
-                {key: 'machine', name: 'Remote', question: 'Where will it run?', says: 'Its data is kept on that machine, in a folder of its own.', answer: this.m.remote},
-                {key: 'given', name: 'Given to', question: 'Which apps get it?', says: `Each gets the database's URL as ${this.env_name} at its next start.`, answer: (this.m.given.length === 0) ? 'none yet' : this.m.given.join(', ')},
-                {key: 'check', name: 'Check', question: (this.mode === 'steps') ? 'Check, then create' : 'Its name', says: '', answer: (this.name_problem === '') ? this.database_name : ''},
+                {key: 'engine', name: 'Engine', says: '', answer: this.engine_text},
+                {key: 'machine', name: 'Machine', says: 'Its data is kept on that machine, in a folder of its own.', answer: this.m.remote},
+                {key: 'given', name: 'Used by', says: `Each gets the database's URL as ${this.env_name} at its next start.`, answer: (this.m.given.length === 0) ? 'none yet' : this.m.given.join(', ')},
+                {key: 'check', name: (this.mode === 'steps') ? 'Review' : 'Name', says: '', answer: (this.name_problem === '') ? this.database_name : ''},
             ];
         },
         name_problem: function () {

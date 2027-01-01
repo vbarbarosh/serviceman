@@ -47,8 +47,8 @@ const shared_mount_form = {
     },
     computed: {
         steps: function () {
-            const place = {key: 'place', name: 'Where', question: 'Where is it there?', says: 'Every machine that mounts it sees the same folder.', answer: this.path};
-            return (this.mount === null) ? [{key: 'machine', name: 'Machine', question: 'Which machine gets it?', says: 'Every machine that mounts it sees the same folder.', answer: this.remote}, place] : [place];
+            const place = {key: 'place', name: 'Folder', says: 'Every machine that mounts it sees the same folder.', answer: this.path};
+            return (this.mount === null) ? [{key: 'machine', name: 'Machine', says: 'Every machine that mounts it sees the same folder.', answer: this.remote}, place] : [place];
         },
     },
     methods: {
