@@ -2128,7 +2128,10 @@ const service_page = {
                 </div>
                 <div class="item-line">
                     <span v-if="(view.title && (view.title !== view.name))">{{ view.title }}</span>
-                    <span>{{ kind_said }}<template v-if="(machine !== null)"> on <button type="button" class="link" :title="machine_title" @click="$emit('remote', machine.name)">{{ machine.name }}</button></template><template v-else>{{ (' ' + machine_said) }}</template><template v-if="(github_at !== '')"> from <a class="mono" :href="view.github" target="_blank" rel="noopener">{{ github_at }}</a></template></span>
+                    <span>{{ kind.word }}</span>
+                    <button v-if="(machine !== null)" type="button" class="link" :title="machine_title" @click="$emit('remote', machine.name)">{{ machine.name }}</button>
+                    <span v-else>{{ machine_said }}</span>
+                    <a v-if="(github_at !== '')" class="mono" :href="view.github" target="_blank" rel="noopener">{{ github_at }}</a>
                     <a v-if="(address.host !== '')" class="mono" :href="address.url" target="_blank" rel="noopener">{{ address.host }}</a>
                     <span v-else>no address</span>
                     <span v-if="(view.auth !== null)" title="Every visitor signs in there first, at every address it has">behind {{ view.auth }}</span>
@@ -2303,14 +2306,6 @@ const service_page = {
         renewed_now: function () {
             return (this.renewed.service === this.view.name) ? this.renewed : RENEWED_NONE;
         },
-        // What it is, as the line under its name begins: a program, a docker image
-        kind_said: function () {
-            const word = this.kind.word.toLowerCase();
-            if (word === 'already running') {
-                return 'already running';
-            }
-            return `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
-        },
         // Where it opens, as its card opens it
         address: function () {
             return service_address(this.view, this.state);
@@ -2432,7 +2427,7 @@ const service_page = {
         inside: function () {
             return service_tab_allowed(this.view, 'files');
         },
-        // The machine it is on, said after its kind; null when no machine's name says it
+        // The machine it is on, beside its kind; null when no machine's name says it
         machine: function () {
             const name = service_machine_of(this.view, this.remotes);
             return this.remotes.find(v => v.name === name) || null;
@@ -2441,10 +2436,10 @@ const service_page = {
         // serviceman's own machine, not known to be one of these
         machine_said: function () {
             if (this.view.remotes.length > 0) {
-                return `on ${this.view.remotes.join(', ')}`;
+                return this.view.remotes.join(', ');
             }
             const answers = (this.view.type === 'external') && (this.view.socket === null);
-            return answers ? `at ${this.view.source.text}` : 'on serviceman\'s own machine';
+            return answers ? this.view.source.text : 'serviceman';
         },
         machine_title: function () {
             return (this.view.remotes.length === 0) ? 'serviceman itself runs there, and keeps it there' : null;

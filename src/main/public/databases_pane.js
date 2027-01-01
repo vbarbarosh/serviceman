@@ -70,8 +70,8 @@ const databases_pane = {
                     </div>
                     <div class="item-line">
                         <span class="tag">{{ engine_text(open_server) }}</span>
-                        <span v-if="server_only">a server on <button type="button" class="link" @click="$emit('remote', open_server.remote)">{{ open_server.title }}</button></span>
-                        <span v-else>in {{ open_server.name }} on <button type="button" class="link" @click="$emit('remote', open_server.remote)">{{ open_server.title }}</button></span>
+                        <span>{{ (server_only ? 'Server' : open_server.name) }}</span>
+                        <button type="button" class="link" @click="$emit('remote', open_server.remote)">{{ open_server.title }}</button>
                     </div>
                 </div>
                 <item-facts :facts="open_facts"/>

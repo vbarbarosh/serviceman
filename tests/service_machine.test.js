@@ -33,19 +33,19 @@ test('the line under a service\'s name says where it is', async function () {
     const names = SERVICES.map(v => v.name);
     const state = state_of();
     assert.deepStrictEqual(await Promise.all(names.map(v => line_of(state, v))), [
-        'a folder of files on vps1 from github.com/you/games',
-        'an app on a socket on vps1',
-        'a program on laptop',
-        'a program on vps1',
-        'a docker image on #gpu',
-        'already running at 192.0.2.1:80',
+        'Folder of files vps1 github.com/you/games',
+        'App on a socket vps1',
+        'Program laptop',
+        'Program vps1',
+        'Docker image #gpu',
+        'Already running 192.0.2.1:80',
     ]);
 
     // serviceman on a machine that is none of these, or not asked yet
     state.remotes = state.remotes.map(v => Object.assign({}, v, {serviceman_here: false}));
     assert.deepStrictEqual(await Promise.all(names.slice(0, 2).map(v => line_of(state, v))), [
-        'a folder of files on serviceman\'s own machine from github.com/you/games',
-        'an app on a socket on serviceman\'s own machine',
+        'Folder of files serviceman github.com/you/games',
+        'App on a socket serviceman',
     ]);
 });
 
@@ -166,11 +166,11 @@ async function page_of(state, name)
     return component_drive(await component_from_file('serviceman.js', 'service_page'), {view: service_of(state, name), state, remotes: state.remotes});
 }
 
-// The first part of the line under a service's name, drawn: what it is and where
+// The first parts of the line under a service's name, drawn: what it is, where, and where its files come from
 async function line_of(state, name)
 {
     const {template, computed} = await component_from_file('serviceman.js', 'service_page');
-    const [line] = /<span>\{\{ kind_said \}\}.*<\/span>/.exec(template);
+    const [line] = /<span>\{\{ kind\.word \}\}<\/span>[^]*?(?=<a v-if="\(address\.host)/.exec(template);
     const view = service_of(state, name);
     return (await text_of({template: line, props: ['view', 'state', 'remotes'], computed}, {view, state, remotes: state.remotes})).trim();
 }

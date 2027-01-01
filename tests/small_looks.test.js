@@ -18,7 +18,7 @@ test('what a head says of a thing is told apart by dots, its title first', funct
     const page = text_of('src/main/public/serviceman.js');
     const from = page.indexOf('<div class="item-line"', page.indexOf('const service_page = {'));
     const line = page.slice(from, page.indexOf('</div>', from));
-    assert.ok(line.indexOf('view.title') < line.indexOf('kind_said'), line);
+    assert.ok(line.indexOf('view.title') < line.indexOf('kind.word'), line);
 });
 
 // A machine named with one long word took the whole row of chips, and a path pushed the page past

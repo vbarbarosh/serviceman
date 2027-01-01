@@ -31,8 +31,9 @@ const database_browse = {
                 </div>
                 <div v-if="(server !== null)" class="item-line">
                     <span class="tag">{{ engine_text }}</span>
-                    <span>in {{ server.name }} on <button type="button" class="link" @click="$emit('remote', server.remote)">{{ server.title }}</button></span>
-                    <span v-if="(user !== '')" class="muted">as <code>{{ user }}</code>, its own user</span>
+                    <span>{{ server.name }}</span>
+                    <button type="button" class="link" @click="$emit('remote', server.remote)">{{ server.title }}</button>
+                    <code v-if="(user !== '')" title="The user it is read as, its own">{{ user }}</code>
                 </div>
             </div>
             <div class="item-acts">

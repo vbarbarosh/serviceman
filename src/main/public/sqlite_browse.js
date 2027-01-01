@@ -32,10 +32,10 @@ const sqlite_browse = {
                 </div>
                 <div class="item-line">
                     <span v-if="(about !== null)" class="tag">SQLite</span>
-                    <span>on <button type="button" class="link" @click="$emit('remote', place.remote)">{{ title }}</button></span>
+                    <button type="button" class="link" @click="$emit('remote', place.remote)">{{ title }}</button>
                     <code class="sqb-path">{{ place.path }}</code>
                     <span v-if="(about !== null)">{{ size_text }}</span>
-                    <span v-if="(about !== null)" class="muted">read only, by its agent</span>
+                    <span v-if="(about !== null)" class="muted">read only</span>
                 </div>
             </div>
             <div class="item-acts">
