@@ -1910,7 +1910,7 @@ is a step with a name of its own: the waiting page and the service page say
 
 with a bar that follows it, and the log keeps every line docker printed as `docker_stdout`.
 
-The numbers come from docker itself, one layer at a time. Three things are worth knowing:
+The numbers come from docker itself, one layer at a time. Four things are worth knowing:
 
 * **docker only draws progress for a terminal.** Through a pipe it drops every message that
   carries a progress bar — see `Display` in moby's `pkg/jsonmessage` — so the pull is run
@@ -1923,6 +1923,7 @@ The numbers come from docker itself, one layer at a time. Three things are worth
   treats the ones it has not as an average of them — an estimate while it lasts, exact by the
   end. Without it the bar would walk backwards every time a new layer arrived.
 * **podman names each layer with its size**, so there the percentage counts the bytes.
+* **A download may take hours.** It is given up once docker printed nothing for ten minutes.
 
 Everything else a start does says so too: `making the container from <image>`, `starting the
 container that is already here`, and, past three seconds of silence, what is being waited for

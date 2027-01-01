@@ -26,6 +26,7 @@ const mounts_counts_apply = require('./mounts_counts_apply');
 const mounts_tell = require('./mounts_tell');
 const program_ended = require('./program_ended');
 const remote_call = require('./remote_call');
+const remote_call_wait = require('./remote_call_wait');
 const remote_devices_keep = require('./remote_devices_keep');
 const remote_linked_known = require('./remote_linked_known');
 const remote_measure = require('./remote_measure');
@@ -304,6 +305,10 @@ function remote_said(app, remote, message)
     // Its page says why the update did not take the moment the machine knows
     if ((message.sender === 'agent_update_failed') && (typeof words.reason === 'string')) {
         remote.state.update_refused = words.reason;
+    }
+    if (typeof message.service === 'string') {
+        // What a call runs for it prints, so it is at work there
+        remote_call_wait.heard(remote, message.service);
     }
     if ((message.service === apt_lane) && (text !== null)) {
         apt_said(app, remote, text);

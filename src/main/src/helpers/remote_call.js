@@ -17,7 +17,7 @@ function remote_call(app, remote, method, params, timeout_ms)
     const wait_ms = (timeout_ms === undefined) ? DEFAULT_TIMEOUT_MS : timeout_ms;
     const out = remote_call_wait(remote, id, wait_ms, method, function () {
         unanswered(app, remote, method, wait_ms);
-    });
+    }, (params === undefined) ? undefined : params.service);
     try {
         link_send_message(state.socket, {type: 'call', id, method, params: (params === undefined) ? {} : params});
     }
