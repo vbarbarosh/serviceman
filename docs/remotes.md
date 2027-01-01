@@ -415,7 +415,8 @@ done on it is under **More ▾**: **Configure**, **Docker**, **Firewall**, **Pro
 **Packages**, **Vulnerabilities**, and **Install** while it is away. On a phone all of them stand
 in one row that a finger moves, with no **More ▾**. While it is away, a red note
 under the head says since when, which services wait for it, and the line to run there to see
-why (`systemctl status serviceman-agent`).
+why: `systemctl --user status serviceman-agent`, without `--user` where root runs the agent, and
+both while serviceman has not heard from the machine since it started.
 
 A machine only named so far, whose agent has not dialled in yet, is not one that went: its page
 and every list say `not connected yet`, in grey, and it is in no count of what is offline. Its

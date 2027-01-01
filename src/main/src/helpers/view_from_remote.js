@@ -1,3 +1,4 @@
+const agent_status_command = require('./agent_status_command');
 const logline_viewer_of = require('./logline_viewer_of');
 const remote_tags = require('./remote_tags');
 const remote_unanswered = require('./remote_unanswered');
@@ -22,6 +23,8 @@ function view_from_remote(remote, now, logline)
         agent_version: state.agent_version,
         agent_built: (state.agent_built === undefined) ? null : state.agent_built,
         update_refused: (state.update_refused === undefined) ? null : state.update_refused,
+        // What shows there how its agent stands, for a person who looks why it is away
+        agent_status_command: agent_status_command(state.resources),
         connected_at: state.connected_at,
         uptime_ms: ((state.phase === 'offline') || (state.connected_at === null)) ? null : at - state.connected_at,
         left_at: state.left_at,

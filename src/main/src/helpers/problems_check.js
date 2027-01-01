@@ -1,3 +1,4 @@
+const agent_status_command = require('./agent_status_command');
 const health_of_firewall = require('./health_of_firewall');
 const health_of_logline = require('./health_of_logline');
 const log_event = require('./log_event');
@@ -47,7 +48,7 @@ async function check(app)
                     remote: remote.name,
                     subject: `${remote.title || remote.name} is offline`,
                     cause: `its agent is not dialled in${(state.last_error === null) ? '' : `: ${state.last_error}`}`,
-                    fix: 'See that the machine is up and its agent runs: systemctl status serviceman-agent there.',
+                    fix: `See that the machine is up and its agent runs: ${agent_status_command(state.resources)} there.`,
                     since: state.left_at,
                 });
             }

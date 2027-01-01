@@ -1628,7 +1628,7 @@ const remote_page = {
     <!-- Not linked: a red note under the head, what waits for it and how to look -->
     <div v-if="(down !== null)" class="item-note" role="status">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>
-        <span><b>{{ down }}</b><span>See that the machine is up and its agent runs: <code>systemctl status serviceman-agent</code></span></span>
+        <span><b>{{ down }}</b><span>See that the machine is up and its agent runs: <code>{{ view.agent_status_command }}</code></span></span>
         <button type="button" @click="check_copy"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg>{{ copied ? 'Copied' : 'Copy' }}</button>
     </div>
     <!-- Walking between tabs keeps each pane as it stands: the folder a file manager is in,
@@ -1969,7 +1969,7 @@ const remote_page = {
             this.$emit('tab', key);
         },
         check_copy: async function () {
-            if (await to_clipboard('systemctl status serviceman-agent')) {
+            if (await to_clipboard(this.view.agent_status_command)) {
                 this.copied = true;
                 setTimeout(() => (this.copied = false), 1500);
             }
