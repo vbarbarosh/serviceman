@@ -57,21 +57,25 @@ with `address | socket file` beside the field where the config gives both ways i
 too** (for mounts, the firewall and updates; it asks your password once), the command with its
 token as dots and **Copy**, and under it what it does: it needs node, keeps its token beside it,
 and comes up again after a reboot where there is systemd. **Other ways**, for a machine where the
-command cannot run, is a tab each, its steps numbered: **No node** (node in `~/bin`, then the
-command above), **By hand** (the agent fetched, then run), **Docker** (the container, and the
-image made from the repo) and **The file** (the agent to download). Every field and command is as
+command cannot run, is a tab each, its steps numbered, each with its command and **Copy**:
+**No node** (node in `~/bin`, then the one command), **By hand** (the agent fetched, then run),
+**Docker** (the image made from the repository, then the container) and **The file** (the agent
+downloaded, taken there, then run). Every field and command is as
 wide as its card, a long one wrapping inside its block; on a phone the field's label is over it,
 and each **Copy** under its command.
 
 ### One file
 
 ```
-curl -fsSL https://serviceman.example.com/api/v1/agent.js -o serviceman-agent.js
-SERVICEMAN_LOG_DIR=serviceman-agent-logs node serviceman-agent.js --url https://serviceman.example.com --token 0c0f…a91b
+mkdir -p ~/serviceman-agent && curl -fsSL https://serviceman.example.com/api/v1/agent.js -o ~/serviceman-agent/agent.js
+SERVICEMAN_LOG_DIR=~/serviceman-agent/logs node ~/serviceman-agent/agent.js --url https://serviceman.example.com --token 0c0f…a91b
 ```
 
+**It has a folder of its own**, the one the install line makes: whatever the agent keeps
+(`servermon.js`, its sockets, `metrics/`) is beside its file, wherever that is.
+
 **The log folder is where the numbers come from.** `SERVICEMAN_LOG_DIR` gives the agent one,
-here `serviceman-agent-logs` beside the file: its own log goes into `agent/` there, and
+here `logs` beside the file: its own log goes into `agent/` there, and
 servermon, which measures the machine every second, into `servermon/`. Without one the machine
 dials in but shows no numbers, as
 [What the host knows about a remote](#what-the-host-knows-about-a-remote) says.
@@ -158,7 +162,7 @@ podman goes on there unseen: stop those services first, or keep podman with
 ### An image
 
 ```
-docker build -f Dockerfile.agent -t serviceman-agent .
+docker build -f Dockerfile.agent -t serviceman-agent https://github.com/vbarbarosh/serviceman.git
 
 docker run -d --name serviceman-agent --restart always \
     --network host \
@@ -1128,7 +1132,7 @@ answers, when the test is over, `{summary, idle_ms, down, up, here, there}`: the
 An agent does not need a port at all:
 
 ```
-node serviceman-agent.js --url unix:///run/serviceman-control.sock --token 0c0f…a91b
+node ~/serviceman-agent/agent.js --url unix:///run/serviceman-control.sock --token 0c0f…a91b
 ```
 
 That is the same door the control page answers on (`control.socket`). Forward it and the machine

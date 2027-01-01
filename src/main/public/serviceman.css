@@ -5754,17 +5754,11 @@ article.ins > * {
     margin: 2px 0 0;
 }
 
-.ins-file {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 14px;
-    align-items: center;
-}
-
-.ins-file .button {
+.ins-steps .button {
     display: inline-flex;
     gap: 7px;
     align-items: center;
+    justify-self: start;
 }
 
 /* On a phone: the label over the field, the ways to dial under it */

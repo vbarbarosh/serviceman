@@ -804,17 +804,20 @@ with <code>address | socket file</code> beside the field where the config gives 
 too</strong> (for mounts, the firewall and updates; it asks your password once), the command with its
 token as dots and <strong>Copy</strong>, and under it what it does: it needs node, keeps its token beside it,
 and comes up again after a reboot where there is systemd. <strong>Other ways</strong>, for a machine where the
-command cannot run, is a tab each, its steps numbered: <strong>No node</strong> (node in <code>~/bin</code>, then the
-command above), <strong>By hand</strong> (the agent fetched, then run), <strong>Docker</strong> (the container, and the
-image made from the repo) and <strong>The file</strong> (the agent to download). Every field and command is as
+command cannot run, is a tab each, its steps numbered, each with its command and <strong>Copy</strong>:
+<strong>No node</strong> (node in <code>~/bin</code>, then the one command), <strong>By hand</strong> (the agent fetched, then run),
+<strong>Docker</strong> (the image made from the repository, then the container) and <strong>The file</strong> (the agent
+downloaded, taken there, then run). Every field and command is as
 wide as its card, a long one wrapping inside its block; on a phone the field&#39;s label is over it,
 and each <strong>Copy</strong> under its command.</p>
 <h3 id="one-file"><a class="anchor" href="#one-file" aria-hidden="true" tabindex="-1">#</a>One file</h3>
-<pre><code>curl -fsSL https://serviceman.example.com/api/v1/agent.js -o serviceman-agent.js
-SERVICEMAN_LOG_DIR=serviceman-agent-logs node serviceman-agent.js --url https://serviceman.example.com --token 0c0f…a91b
+<pre><code>mkdir -p ~/serviceman-agent &amp;&amp; curl -fsSL https://serviceman.example.com/api/v1/agent.js -o ~/serviceman-agent/agent.js
+SERVICEMAN_LOG_DIR=~/serviceman-agent/logs node ~/serviceman-agent/agent.js --url https://serviceman.example.com --token 0c0f…a91b
 </code></pre>
+<p><strong>It has a folder of its own</strong>, the one the install line makes: whatever the agent keeps
+(<code>servermon.js</code>, its sockets, <code>metrics/</code>) is beside its file, wherever that is.</p>
 <p><strong>The log folder is where the numbers come from.</strong> <code>SERVICEMAN_LOG_DIR</code> gives the agent one,
-here <code>serviceman-agent-logs</code> beside the file: its own log goes into <code>agent/</code> there, and
+here <code>logs</code> beside the file: its own log goes into <code>agent/</code> there, and
 servermon, which measures the machine every second, into <code>servermon/</code>. Without one the machine
 dials in but shows no numbers, as
 <a href="#what-the-host-knows-about-a-remote">What the host knows about a remote</a> says.</p>
@@ -927,7 +930,7 @@ neither. A docker installed beside a podman is used from the agent&#39;s next st
 podman goes on there unseen: stop those services first, or keep podman with
 <code>SERVICEMAN_DOCKER=podman</code> in the agent&#39;s <code>env</code>.</p>
 <h3 id="an-image"><a class="anchor" href="#an-image" aria-hidden="true" tabindex="-1">#</a>An image</h3>
-<pre><code>docker build -f Dockerfile.agent -t serviceman-agent .
+<pre><code>docker build -f Dockerfile.agent -t serviceman-agent https://github.com/vbarbarosh/serviceman.git
 
 docker run -d --name serviceman-agent --restart always \
     --network host \
@@ -1971,7 +1974,7 @@ numbers, or <code>link_test_end_error</code> and why.</p>
 <code>stood_ms</code>; each end&#39;s counters <code>before</code> and <code>after</code>.</p>
 <h2 id="dialling-in-over-a-socket-file"><a class="anchor" href="#dialling-in-over-a-socket-file" aria-hidden="true" tabindex="-1">#</a>Dialling in over a socket file</h2>
 <p>An agent does not need a port at all:</p>
-<pre><code>node serviceman-agent.js --url unix:///run/serviceman-control.sock --token 0c0f…a91b
+<pre><code>node ~/serviceman-agent/agent.js --url unix:///run/serviceman-control.sock --token 0c0f…a91b
 </code></pre>
 <p>That is the same door the control page answers on (<code>control.socket</code>). Forward it and the machine
 can be anywhere:</p>

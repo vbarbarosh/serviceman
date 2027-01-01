@@ -7,15 +7,17 @@ const INSTALL_FACTS = ['needs node', 'its token kept beside it', 'up again after
 const INSTALL_WAYS = [{key: 'node', label: 'No node'}, {key: 'hand', label: 'By hand'}, {key: 'docker', label: 'Docker'}, {key: 'file', label: 'The file'}];
 // A machine with no node cannot run the agent, and the whole of node it needs is one file.
 // The archive is unpacked as it arrives and only bin/node is kept, in ~/bin; the install line
-// prints the same command, for the machine's own processor, when it finds no node. Node 24, as
-// agent_install_sh.js says why.
-const NODE_TEXT = 'mkdir -p ~/bin && v=v24.24.0 && curl -fsSL https://nodejs.org/dist/$v/node-$v-linux-x64.tar.xz | tar -xJ -C ~/bin --strip-components=2 node-$v-linux-x64/bin/node';
+// prints the same command when it finds no node. a is the machine's own processor, as node names
+// it. Node 24, as agent_install_sh.js says why.
+const NODE_TEXT = 'mkdir -p ~/bin && v=v24.24.0 a=$(uname -m | sed "s/x86_64/x64/; s/aarch64/arm64/") && curl -fsSL https://nodejs.org/dist/$v/node-$v-linux-$a.tar.xz | tar -xJ -C ~/bin --strip-components=2 node-$v-linux-$a/bin/node';
+const IMAGE_TEXT = 'docker build -f Dockerfile.agent -t serviceman-agent https://github.com/vbarbarosh/serviceman.git';
 
 // The one command that puts the agent on the machine, written with the address this page was
 // opened on and the token from the config, in a card of its own: where it dials, its root half,
 // the command and what it does. The other ways, for a machine where it cannot run (no node, by
 // hand, docker, the file alone), in a second card, a tab each, one shown at a time, its steps
-// numbered. Every field and command fills its card's width, a command wrapping inside its block.
+// numbered, each with its own command: a way is whole by itself and sends nobody to another.
+// Every field and command fills its card's width, a command wrapping inside its block.
 const remote_install = {
     template: `
 <article id="detail" class="ins">
@@ -52,20 +54,21 @@ const remote_install = {
         </div>
         <ol v-if="(way === 'node')" class="ins-steps">
             <li><p><b>Put node in ~/bin</b><span class="muted">one file: nothing is installed, nothing else touched</span></p><snip :text="node_text" prompt/></li>
-            <li><p><b>Then the command above</b></p></li>
+            <li><p><b>Install the agent</b><span class="muted">it finds that node</span></p><snip :text="install_text" :secret="token" prompt/></li>
         </ol>
         <ol v-else-if="(way === 'hand')" class="ins-steps">
-            <li><p><b>Fetch the agent</b><span class="muted">one file, beside you</span></p><snip :text="fetch_text" prompt/></li>
+            <li><p><b>Fetch the agent</b><span class="muted">one file, in a folder of its own</span></p><snip :text="fetch_text" prompt/></li>
             <li><p><b>Run it</b><span class="muted">it dials, and keeps dialling until it is stopped</span></p><snip :text="run_text" :secret="token" prompt/></li>
         </ol>
         <ol v-else-if="(way === 'docker')" class="ins-steps">
-            <li><p><b>Start it as a container</b><span class="muted">where that machine has docker</span></p><snip :text="docker_text" :secret="token" prompt/></li>
-            <li><p><b>No image yet?</b><span class="muted">made from the repo, on that machine</span></p><snip text="docker build -f Dockerfile.agent -t serviceman-agent ." prompt/></li>
+            <li><p><b>Make its image</b><span class="muted">on that machine, from the repository</span></p><snip :text="image_text" prompt/></li>
+            <li><p><b>Start it</b><span class="muted">a container, up again after a reboot</span></p><snip :text="docker_text" :secret="token" prompt/></li>
         </ol>
-        <div v-else class="ins-file">
-            <a class="button" href="/api/v1/agent.js" download><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download the agent file</a>
-            <span class="muted">serviceman-agent.js, one file: run it with node, as By hand says</span>
-        </div>
+        <ol v-else class="ins-steps">
+            <li><p><b>Download the agent</b><span class="muted">one file, to this computer</span></p><a class="button" href="/api/v1/agent.js" download><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>serviceman-agent.js</a></li>
+            <li><p><b>Take it there</b><span class="muted">into a folder of its own, by ssh or any other way</span></p><snip :text="take_text" prompt/></li>
+            <li><p><b>Run it there</b><span class="muted">it dials, and keeps dialling until it is stopped</span></p><snip :text="run_text" :secret="token" prompt/></li>
+        </ol>
     </section>
     </template>
 </article>
@@ -138,19 +141,29 @@ const remote_install = {
         door_url: function () {
             return (this.door.socket === null) ? this.door_where : `unix://${this.door_where}`;
         },
-        // By hand, the two things the command does: the agent fetched, then run
+        // By hand, the two things the command does: the agent fetched, then run. Whatever the
+        // agent keeps is beside its file, so that goes where the command puts it: a folder of
+        // its own
         fetch_text: function () {
-            return (this.door.socket === null)
-                ? `curl -fsSL ${this.door_where}/api/v1/agent.js -o serviceman-agent.js`
-                : `curl -fsSL --unix-socket ${this.door_where} http://localhost/api/v1/agent.js -o serviceman-agent.js`;
+            const fetched = (this.door.socket === null)
+                ? `curl -fsSL ${this.door_where}/api/v1/agent.js`
+                : `curl -fsSL --unix-socket ${this.door_where} http://localhost/api/v1/agent.js`;
+            return `mkdir -p ~/serviceman-agent && ${fetched} -o ~/serviceman-agent/agent.js`;
         },
         // With a log folder beside it, as the command gives one: servermon runs only where the
         // agent keeps one, and without it the machine shows no numbers
         run_text: function () {
-            return `SERVICEMAN_LOG_DIR=serviceman-agent-logs node serviceman-agent.js --url ${this.door_url} --token ${this.token_text}`;
+            return `SERVICEMAN_LOG_DIR=~/serviceman-agent/logs node ~/serviceman-agent/agent.js --url ${this.door_url} --token ${this.token_text}`;
+        },
+        // The file downloaded here, taken to the same folder there
+        take_text: function () {
+            return `ssh ${this.view.name} mkdir -p serviceman-agent && scp ~/Downloads/serviceman-agent.js ${this.view.name}:serviceman-agent/agent.js`;
         },
         node_text: function () {
             return NODE_TEXT;
+        },
+        image_text: function () {
+            return IMAGE_TEXT;
         },
         docker_text: function () {
             const words = ['docker run -d --name serviceman-agent --restart always --network host', '-v /var/run/docker.sock:/var/run/docker.sock', '-v /:/host:ro -e SERVICEMAN_DIR=/host'];
