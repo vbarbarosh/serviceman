@@ -6508,12 +6508,17 @@ main > section:has(.sf-side) {
 }
 
 /* Tiles to pick one from, four a row: a 40 px icon tile, a name and a line; the picked one with
-   a 2 px accent border and a tick. A machine's tile adds its dot and a meter of its memory */
+   a 2 px accent border and a tick. A machine's tile adds its dot and a meter of its memory, and
+   says more: as many a row as the room holds, none narrower than its lines are read in */
 .kind-tiles,
 .machine-cards {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
+}
+
+.machine-cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
 }
 
 .kind-tiles.three {
@@ -7409,8 +7414,7 @@ main > section:has(.sf-side) {
    other */
 @container form-room (max-width: 35.5rem) {
     .kind-tiles,
-    .kind-tiles.three,
-    .machine-cards {
+    .kind-tiles.three {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
     }

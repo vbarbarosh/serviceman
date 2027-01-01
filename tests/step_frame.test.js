@@ -149,7 +149,7 @@ test('a form that asks for a machine draws the machines as tiles', function () {
 test('a machine online says what it is, its services and its free memory, with a meter', async function () {
     const machine_card = await machine_card_of();
     const card = machine_card({name: 'laptop', title: 'this computer', phase: 'online', left_at: null, machine: {mem: {free: 6*GB, total: 16*GB}}}, 'laptop', 4);
-    assert.deepStrictEqual(card.lines, ['this computer · 4 services', '6.0 GB of 16 GB free']);
+    assert.deepStrictEqual(card.lines, ['this computer · 4\u00a0services', '6.0 GB of 16 GB free']);
     assert.strictEqual(card.dot, 'on');
     assert.strictEqual(card.away, false);
     assert.strictEqual(card.meter.low, false);
@@ -159,7 +159,7 @@ test('a machine online says what it is, its services and its free memory, with a
 test('a machine short of memory has its meter orange', async function () {
     const machine_card = await machine_card_of();
     const card = machine_card({name: 'server', title: 'at home', phase: 'online', left_at: null, machine: {mem: {free: 0.4*GB, total: 4*GB}}}, undefined, 1);
-    assert.deepStrictEqual(card.lines, ['at home · 1 service', '410 MB of 4.0 GB free']);
+    assert.deepStrictEqual(card.lines, ['at home · 1\u00a0service', '410 MB of 4.0 GB free']);
     assert.strictEqual(card.meter.low, true);
 });
 
@@ -167,7 +167,7 @@ test('a machine offline says since when, and has no meter', async function () {
     const machine_card = await machine_card_of();
     const left_at = new Date(2026, 9, 19, 8, 12).getTime();
     const card = machine_card({name: 'desktop', title: '', phase: 'offline', left_at, machine: null}, 'server', 2);
-    assert.deepStrictEqual(card.lines, ['2 services', 'offline since 19 Oct 08:12'], 'with its day, for it was not today');
+    assert.deepStrictEqual(card.lines, ['2\u00a0services', 'offline since 19 Oct 08:12'], 'with its day, for it was not today');
     assert.strictEqual(card.dot, 'off');
     assert.strictEqual(card.away, true);
     assert.strictEqual(card.meter, null);
@@ -176,13 +176,13 @@ test('a machine offline says since when, and has no meter', async function () {
 test('a machine that keeps files says its free disk where it says its services', async function () {
     const machine_card = await machine_card_of();
     const card = machine_card({name: 'vps1', title: 'rented', phase: 'online', left_at: null, machine: {mem: {free: 3*GB, total: 8*GB}, disk: {free: 120*GB, total: 160*GB}}}, 'server', 6, true);
-    assert.deepStrictEqual(card.lines, ['rented · 120 GB disk free', '3.0 GB of 8.0 GB free']);
+    assert.deepStrictEqual(card.lines, ['rented · 120\u00a0GB\u00a0disk\u00a0free', '3.0 GB of 8.0 GB free'], 'the disk free stays one word, so the line breaks before it');
 });
 
 test('a machine that never connected says so, its title the same as its name left out', async function () {
     const machine_card = await machine_card_of();
     const card = machine_card({name: 'vps2', title: 'vps2', phase: 'offline', left_at: null, machine: null}, undefined, 0);
-    assert.deepStrictEqual(card.lines, ['0 services', 'not connected yet']);
+    assert.deepStrictEqual(card.lines, ['0\u00a0services', 'not connected yet']);
 });
 
 // Half a window wide, one page left the questions a column narrower than a phone, and they were
@@ -192,7 +192,7 @@ test('what a question is answered in folds by the room it has, not by the window
     assert.match(css, /\n\.sf-body,\n\.sf-sections,\n\.app-data \{\n    container: form-room \/ inline-size;\n\}/, 'the box the questions stand in is what they are measured by');
     const blocks = [...css.matchAll(/\n@(container|media) ([^{]*) \{\n([\s\S]*?)\n\}/g)].map(v => ({by: `${v[1]} ${v[2]}`, text: v[3]}));
     const rules = {
-        '    .machine-cards {\n        grid-template-columns: repeat(2, minmax(0, 1fr));': 'container form-room (max-width: 35.5rem)',
+        '    .kind-tiles.three {\n        grid-template-columns: repeat(2, minmax(0, 1fr));': 'container form-room (max-width: 35.5rem)',
         '    .sf-counts {\n        grid-template-columns: minmax(0, 1fr);': 'container form-room (max-width: 35.5rem)',
         '    .sf-rights .sf-li {\n        flex-wrap: wrap;': 'container form-room (max-width: 44rem)',
         '    .sf-rights .sf-li.tk-under {\n        padding-left: 14px;': 'container form-room (max-width: 44rem)',
@@ -200,4 +200,12 @@ test('what a question is answered in folds by the room it has, not by the window
     for (const [rule, by] of Object.entries(rules)) {
         assert.deepStrictEqual(blocks.filter(v => v.text.includes(rule)).map(v => v.by), [by], rule.trim().split(' {')[0]);
     }
+});
+
+// Four machines a row, whatever the room: on a wide window, beside what the form makes, each tile was
+// 141 px, its name over three lines and its address broken in a word
+test('machines stand as many a row as the room holds, none narrower than its lines are read in', function () {
+    const css = source_of(path.join(PUBLIC, 'serviceman.css'));
+    const columns = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(v => /\.machine-cards\s*(,|$)/.test(v[1].trim())).map(v => v[2].match(/grid-template-columns: (.*);/)).filter(v => v !== null).map(v => v[1]);
+    assert.deepStrictEqual(columns, ['repeat(4, minmax(0, 1fr))', 'repeat(auto-fill, minmax(min(15rem, 100%), 1fr))'], 'the last one is what counts, at every width');
 });

@@ -16,7 +16,10 @@ function machine_card(remote, kind, count, disk)
     const online = (remote.phase === 'online');
     const disk_free = ((disk === true) && (machine !== null) && (machine.disk !== undefined) && (machine.disk.free !== null)) ? machine.disk.free : null;
     const services = (count === 1) ? '1 service' : `${count} services`;
-    const lines = [[(remote.title && (remote.title !== remote.name)) ? remote.title : '', (disk_free === null) ? services : `${size_words(disk_free)} disk free`].filter(v => v !== '').join(' · ')];
+
+    // Kept whole: a line too long for its tile breaks before it, never in "72 GB disk free"
+    const has = ((disk_free === null) ? services : `${size_words(disk_free)} disk free`).replace(/ /g, '\u00a0');
+    const lines = [[(remote.title && (remote.title !== remote.name)) ? remote.title : '', has].filter(v => v !== '').join(' · ')];
     let meter = null;
     if (online === false) {
         lines.push(((remote.left_at === null) || (remote.left_at === undefined)) ? 'not connected yet' : `offline since ${clock_of(remote.left_at)}`);
