@@ -32,6 +32,16 @@ test('a long name in a chip is cut with …, and a long word breaks inside a car
     assert.match(text_of('src/main/public/addresses_pane.js'), /<span class="dt-chip-name">the door of \{\{ place_title \}\}<\/span>/);
 });
 
+// A border round the 4 px of each dot made it touch the next, and the days before servermon came
+// were a chain of empty rings
+test('a machine\'s uptime is dots with room between them, a day not counted a grey one', function () {
+    const styles = text_of('src/main/public/serviceman.css');
+    const dot = styles.match(/\n\.item-uptime-day::before \{\n([^}]*)\}/)[1];
+    assert.match(dot, /\n    width: 4px;\n    height: 4px;\n/);
+    assert.doesNotMatch(dot, /\bborder:/, '* sizes no ::before: a border would add to the 4 px');
+    assert.match(styles, /\n\.item-uptime-day\.unknown::before \{\n    background: var\(--line-strong\);\n\}/);
+});
+
 // A tick box went as wide as its row once it had the focus, and a text box shrank when it was clicked
 test('what has the focus in a form step by step keeps its size', function () {
     const sized = text_of('src/main/public/serviceman.css').match(/^[^{}]*\.step-frame [^{}]*:focus[^{}]*\{[^}]*\bwidth:[^}]*\}/gm);

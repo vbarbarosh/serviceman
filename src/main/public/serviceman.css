@@ -10527,7 +10527,6 @@ article.ov-pane {
     left: 50%;
     width: 4px;
     height: 4px;
-    border: 1px solid transparent;
     border-radius: 50%;
     background: var(--run);
     transform: translate(-50%, -50%);
@@ -10543,8 +10542,7 @@ article.ov-pane {
 }
 
 .item-uptime-day.unknown::before {
-    border-color: var(--muted);
-    background: transparent;
+    background: var(--line-strong);
 }
 
 .item-uptime-dots:hover .item-uptime-day:not(.on)::before {
