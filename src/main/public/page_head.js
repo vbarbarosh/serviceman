@@ -2,9 +2,9 @@ import CATEGORIES from './categories.js';
 import doc_link from './doc_link.js';
 
 // The head of a category's page, as the kit draws it: the category's icon in a tile, its name
-// and a chip with its count, the book that opens its topic in Documentation, one line of what
-// the page is, and its actions on the right, the primary last. What more there is to say, how it
-// works and how to use it, is said there, never on the page itself.
+// and a chip with its count, the book that opens its topic in Documentation, a few words of what
+// the page is where its name is not enough, and its actions on the right, the primary last. What
+// more there is to say, how it works and how to use it, is said there, never on the page itself.
 //
 //     slots   acts: the page's buttons; state: a chip in place of the count; says: the line, for
 //             a page whose line has more than words (Updates: its commands in mono)
@@ -17,7 +17,7 @@ const page_head = {
             <h1>{{ ((title === '') ? item.name : title) }}<span v-if="(count !== null)" class="page-head-count">{{ count }}</span><slot name="state"/></h1>
             <doc-link v-if="(category !== 'docs')" :topic="category" :apart="doc_apart"/>
         </div>
-        <p class="page-head-says"><slot name="says">{{ says }}</slot></p>
+        <p v-if="((says !== '') || ($slots.says !== undefined))" class="page-head-says"><slot name="says">{{ says }}</slot></p>
     </div>
     <div v-if="$slots.acts" class="page-head-acts"><slot name="acts"/></div>
 </div>
@@ -28,8 +28,8 @@ const page_head = {
         category: {type: String, required: true},
         // The chip beside the name; null for none
         count: {type: [Number, String], default: null},
-        // A sentence after the line, for this page alone: what to do on it, as the menus' line
-        // never says (Map: Point at anything…); '' for none
+        // More words after the line, for this page alone, which the menus' line never says (Map:
+        // Hover: links…); '' for none
         more: {type: String, default: ''},
         // A page under the category, not the category itself (Updates under Remotes): its own
         // name and icon (the inside of a 24x24 stroked svg); '' for the category's
@@ -42,9 +42,9 @@ const page_head = {
         item: function () {
             return CATEGORIES.find(v => v.key === this.category);
         },
-        // The line under the name, and this page's sentence after it
+        // The line under the name, and this page's words after it; '' for no line
         says: function () {
-            return (this.more === '') ? `${this.item.says}.` : `${this.item.says}. ${this.more}`;
+            return [this.item.says, this.more].filter(v => v !== '').join('. ');
         },
     },
 };

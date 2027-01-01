@@ -92,7 +92,7 @@ function load_test_run(app, test)
 async function run(app, test, test_run)
 {
     if (test_run.url === null) {
-        throw new Error(`${test.service} has no address to ask — give the test one`);
+        throw new Error(`No address: ${test.service}`);
     }
     const service = app.service_by_name[test.service];
     if ((service !== undefined) && (service_never_started(service) === false)) {
@@ -105,7 +105,7 @@ async function run(app, test, test_run)
         throw new Error(`no remote named ${test.remote}`);
     }
     if (test_run.phase === 'stopping') {
-        throw new Error('stopped before k6 started');
+        throw new Error('Stopped');
     }
     // A .localhost name is serviceman's: from a remote it is reached where serviceman is on the
     // tailnet. A serviceman with no tailnet is reached only from the remote on its own machine.
@@ -113,7 +113,7 @@ async function run(app, test, test_run)
     if (is_localhost_url(test_run.url)) {
         const tailnet = await tailnet_ip_read();
         ip = (tailnet === null) ? '127.0.0.1' : tailnet;
-        test_run.via = (tailnet === null) ? 'the remote\'s own loopback: this serviceman is not on a tailnet' : `serviceman on the tailnet, at ${tailnet}`;
+        test_run.via = (tailnet === null) ? 'loopback' : `tailnet, ${tailnet}`;
     }
     // Its machine is no .localhost name's own, so its requests bring this run's key to be
     // answered there, held only while k6 runs (localhost_name_allowed)
@@ -139,7 +139,7 @@ async function run(app, test, test_run)
     const line = answer.stdout.split('\n').find(v => v.startsWith(k6_summary_mark));
     if (line === undefined) {
         const said = answer.stderr.split('\n').filter(v => v.trim() !== '');
-        throw new Error(`k6 ended with no numbers (exit ${answer.code})${(said.length === 0) ? '' : `: ${said[said.length - 1]}`}`);
+        throw new Error(`k6 failed: exit code ${answer.code}${(said.length === 0) ? '' : `, ${said[said.length - 1]}`}`);
     }
     test_run.result = result_from_export(JSON.parse(line.slice(k6_summary_mark.length)));
     const slow = (test.p95_ms !== null) && (test_run.result.p95_ms >= test.p95_ms);

@@ -32,7 +32,7 @@ const load_test_page = {
     <div class="meter"><i :style="{width: (Math.round(live_ratio*100) + '%')}"/></div>
     <pre v-if="(going.lines.length > 0)" class="lt-lines">{{ going.lines.slice(-12).join('\\n') }}</pre>
 </div>
-<data-table title="Runs" :columns="run_columns" :rows="runs" row_key="id" :name_of="(v => clock_of(v.started_at, state.now))" :row_class="(v => ((load_run_said(v).tone === 'bad') ? 'dt-bad' : []))" :under="[step]" framed :empty_icon="CLOCK_ICON" empty_title="Not run yet" empty="Run it: each run is kept here with what it measured.">
+<data-table title="Runs" :columns="run_columns" :rows="runs" row_key="id" :name_of="(v => clock_of(v.started_at, state.now))" :row_class="(v => ((load_run_said(v).tone === 'bad') ? 'dt-bad' : []))" :under="[step]" framed :empty_icon="CLOCK_ICON" empty_title="No runs">
     <template #cell="{row, column}">
         <name-cell v-if="(column.key === 'when')" :icon="CLOCK_ICON" :name="format_ms_ago(state.now - row.started_at)" :line="note_of(row)" :tone="((row.error === null) ? '' : 'bad')" :title="moment_of(row.started_at)"/>
         <state-pill v-else-if="(column.key === 'result')" :tone="load_run_said(row).tone" :text="load_run_said(row).text"/>
@@ -81,15 +81,15 @@ const load_test_page = {
                 return (run.result === null);
             }
             return [
-                {key: 'when', label: 'When'},
+                {key: 'when', label: 'Started'},
                 {key: 'result', label: 'Result', phone: 'state'},
-                {key: 'reqs', label: 'Answers', fold: 6, hide: result},
-                {key: 'rps', label: 'Per second', fold: 7, hide: result},
+                {key: 'reqs', label: 'Requests', fold: 6, hide: result},
+                {key: 'rps', label: 'Req/s', fold: 7, hide: result},
                 {key: 'med', label: 'Median', fold: 8, hide: result},
-                {key: 'p95', label: '95%', fold: 4, hide: result},
-                {key: 'max', label: 'Slowest', fold: 3, hide: result},
+                {key: 'p95', label: 'p95', fold: 4, hide: result},
+                {key: 'max', label: 'Max', fold: 3, hide: result},
                 {key: 'errors', label: 'Errors', fold: 5, hide: result},
-                {key: 'wake', label: 'Woke in', fold: 2, hide: v => (v.wake_ms === null)},
+                {key: 'wake', label: 'Cold start', fold: 2, hide: v => (v.wake_ms === null)},
             ];
         },
     },
@@ -108,7 +108,7 @@ const load_test_page = {
             return ((run.said === undefined) || (run.said.length === 0)) ? '' : `${run.said[0].count.toLocaleString()} × ${run.said[0].text}`;
         },
         wake_text: function (run) {
-            return (run.wake_ms < 50) ? 'was up' : answer_ms_said(run.wake_ms);
+            return (run.wake_ms < 50) ? 'running' : answer_ms_said(run.wake_ms);
         },
         leave: function () {
             page_under.leave();

@@ -6416,7 +6416,7 @@ article.logline > .page-head {
     border-top: 0;
 }
 
-.sf-section h3 {
+.sf-section > h3 {
     display: flex;
     gap: 10px;
     align-items: center;
@@ -6424,7 +6424,7 @@ article.logline > .page-head {
     font-size: 17px;
 }
 
-.sf-section h3 .sf-num {
+.sf-section > h3 .sf-num {
     width: 26px;
     height: 26px;
     border-width: 1px;
@@ -6515,6 +6515,13 @@ main > section:has(.sf-side) {
     border-top: 1px solid var(--line);
     font-size: 14px;
     overflow-wrap: anywhere;
+}
+
+/* A value of the summary stands right of its name, the values one under another */
+.sum-name {
+    flex: none;
+    width: 68px;
+    color: var(--muted);
 }
 
 .sf-sum-list > :first-child {

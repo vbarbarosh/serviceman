@@ -61,7 +61,7 @@ test('a form that needs a machine or a service says what to add first, where the
         'forward_form.js': ['No machine yet. A forward brings over what one of them has: add a remote first.'],
         'mount_form.js': ['No machine yet. A folder is mounted on one of them: add a remote first.'],
         'door_form.js': ['No machine yet. A door is on one of them: add a remote first.'],
-        'load_test_form.js': ['No service yet. A test is sent at one: add a service first.', 'No machine yet. k6 runs where an agent is: add a remote first.'],
+        'load_test_form.js': ['No services', 'No machines'],
     };
     const service = {name: 'notes', title: '', type: 'docker', remotes: ['laptop'], publish: {hosts: ['notes.localhost']}};
     const remote = Object.assign({}, STATE.remotes[0], {kind: 'laptop', logline: {}});
@@ -83,7 +83,7 @@ async function missing_said(file, state)
     const app = createSSRApp(data, {state, forward: null, mount: null, rule: null, test: null, to: '', machine: '', service: ''});
     app.config.warnHandler = function () {};
     const html = await renderToString(app);
-    return Array.from(html.matchAll(/<p[^>]*>(No (?:machine|service) yet\.[^<]*)<\/p>/g), v => v[1]);
+    return Array.from(html.matchAll(/<p[^>]*>(No (?:machine|service)(?:s| yet\.[^<]*))<\/p>/g), v => v[1]);
 }
 
 async function form_drive(file, props)

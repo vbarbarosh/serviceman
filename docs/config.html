@@ -772,7 +772,7 @@ missing image, a hostname written twice, a duration nobody can read.</p>
 its own, as every form that makes something does: one step a screen with a line under it, the
 steps in a band above keeping each answer, a click on one going back to it, and <strong>Back</strong>, <strong>Show
 serviceman.json</strong> and <strong>Next</strong> in a bar at its foot, with why <strong>Next</strong> waits beside it. <strong>One
-page</strong> beside <strong>Step by step</strong> puts every step on one page with what <strong>Create</strong> makes beside
+page</strong> beside <strong>Steps</strong> puts every step on one page with what <strong>Create</strong> makes beside
 them, <strong>Cancel</strong> and <strong>Create</strong> right under it: that side stays in view however long the steps
 are; the switch keeps every answer. <strong>Type</strong> is a tile each: Docker image, App folder, Program,
 Folder of files, Database (which opens <a href="databases.html">Databases</a>), App on a socket, Already
@@ -3414,11 +3414,10 @@ comes off them.</li>
 <h2 id="load-tests"><a class="anchor" href="#load-tests" aria-hidden="true" tabindex="-1">#</a>Load tests</h2>
 <p>A load test sends <a href="https://k6.io/">k6</a> at a service: a number of users asking for one address
 for a while. The <strong>Load tests</strong> page makes them, runs them and keeps what each run measured; this
-is the list it writes. <strong>New test</strong> asks step by step, or on one page: <strong>Target</strong>, the service
-and its address; <strong>Load</strong>, the users, for how long, and the machine it runs from; <strong>Thresholds</strong>,
-the 95th percentile and the share of errors; <strong>Review</strong>, with its name. A click on a test opens
-its own page, <code>/load-tests/&lt;name&gt;</code>: <strong>Run now</strong>, <strong>Change</strong>, and its runs, each opening what it
-measured.</p>
+is the list it writes. <strong>New test</strong> is in steps, or on one page: <strong>Target</strong>, the service and its
+URL; <strong>Load</strong>, the users, the duration and the machine k6 runs on; <strong>Thresholds</strong>, the 95th
+percentile and the share of errors; <strong>Review</strong>, with its name. A click on a test opens its own
+page, <code>/load-tests/&lt;name&gt;</code>: <strong>Run</strong>, <strong>Change</strong>, and its runs, each opening what it measured.</p>
 <pre><code class="language-json">&quot;load_tests&quot;: [
     {&quot;name&quot;: &quot;whoami&quot;, &quot;service&quot;: &quot;whoami&quot;, &quot;remote&quot;: &quot;laptop&quot;, &quot;vus&quot;: 20, &quot;duration&quot;: &quot;30s&quot;, &quot;p95_ms&quot;: 500, &quot;errors_pct&quot;: 1}
 ]
@@ -3464,9 +3463,9 @@ measured.</p>
 </tr>
 </tbody></table>
 </div>
-<p>k6 runs with the remote&#39;s own network, so a name under <code>.localhost</code> is that remote&#39;s loopback:
-to reach serviceman&#39;s <code>listen</code> there, run it from the remote on the machine serviceman runs on.
-A public name works from any of them. The last 20 runs of each test are kept in
+<p>A name under <code>.localhost</code> is serviceman&#39;s own. With serviceman on a tailnet k6 is sent to it
+there, so any machine will do; without one the name is the machine&#39;s own loopback, and only the
+machine serviceman runs on reaches it. A public name is asked as it is, from any of them. The last 20 runs of each test are kept in
 <code>data/load_test_runs.json</code>.</p>
 
 <footer class="foot">This page is built from <a href="https://github.com/vbarbarosh/serviceman/blob/main/docs/config.md">its source on GitHub</a>. serviceman is MIT licensed.</footer>

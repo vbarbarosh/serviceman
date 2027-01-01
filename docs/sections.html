@@ -1846,16 +1846,17 @@ Logline has it.</li>
 </ul>
 <h3 id="run-one"><a class="anchor" href="#run-one" aria-hidden="true" tabindex="-1">#</a>Run one</h3>
 <ol>
-<li>Press <strong>New test</strong>. <strong>Target</strong> is the service and its address.</li>
+<li>Press <strong>New test</strong>. <strong>Target</strong> is the service and its URL; left empty, the service&#39;s own.</li>
 <li><strong>Load</strong>: how many users, for how long, and the machine they come from.</li>
-<li><strong>Thresholds</strong>: how fast 95% of the answers must be, and how many may fail.</li>
-<li><strong>Review</strong> gives it a name, and <strong>Create test</strong> keeps it. <strong>Run</strong> starts it, and <strong>Stop</strong> ends it
+<li><strong>Thresholds</strong>: <strong>p95</strong>, the time 95% of the answers must come within, and how many may fail.</li>
+<li><strong>Review</strong> gives it a name, and <strong>Create</strong> keeps it. <strong>Run</strong> starts it, and <strong>Stop</strong> ends it
 early.</li>
 </ol>
 <h3 id="good-to-know-15"><a class="anchor" href="#good-to-know-15" aria-hidden="true" tabindex="-1">#</a>Good to know</h3>
 <ul>
 <li>The last 20 runs of each test are kept, each with what it measured.</li>
-<li>A name under <code>.localhost</code> is reached only from the machine serviceman runs on.</li>
+<li>A name under <code>.localhost</code> is reached from any machine with serviceman on a tailnet, else only
+from the one serviceman runs on.</li>
 <li>Start small: a test is real traffic for the service and for its machine.</li>
 </ul>
 <h3 id="read-more-17"><a class="anchor" href="#read-more-17" aria-hidden="true" tabindex="-1">#</a>Read more</h3>

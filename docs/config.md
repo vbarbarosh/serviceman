@@ -18,7 +18,7 @@ Services are created and reshaped on the control page itself. **New service** st
 its own, as every form that makes something does: one step a screen with a line under it, the
 steps in a band above keeping each answer, a click on one going back to it, and **Back**, **Show
 serviceman.json** and **Next** in a bar at its foot, with why **Next** waits beside it. **One
-page** beside **Step by step** puts every step on one page with what **Create** makes beside
+page** beside **Steps** puts every step on one page with what **Create** makes beside
 them, **Cancel** and **Create** right under it: that side stays in view however long the steps
 are; the switch keeps every answer. **Type** is a tile each: Docker image, App folder, Program,
 Folder of files, Database (which opens [Databases](databases.md)), App on a socket, Already
@@ -2487,11 +2487,10 @@ machines; **Open** in the row's menu names them. A program reads the list with
 
 A load test sends [k6](https://k6.io/) at a service: a number of users asking for one address
 for a while. The **Load tests** page makes them, runs them and keeps what each run measured; this
-is the list it writes. **New test** asks step by step, or on one page: **Target**, the service
-and its address; **Load**, the users, for how long, and the machine it runs from; **Thresholds**,
-the 95th percentile and the share of errors; **Review**, with its name. A click on a test opens
-its own page, `/load-tests/<name>`: **Run now**, **Change**, and its runs, each opening what it
-measured.
+is the list it writes. **New test** is in steps, or on one page: **Target**, the service and its
+URL; **Load**, the users, the duration and the machine k6 runs on; **Thresholds**, the 95th
+percentile and the share of errors; **Review**, with its name. A click on a test opens its own
+page, `/load-tests/<name>`: **Run**, **Change**, and its runs, each opening what it measured.
 
 ```json
 "load_tests": [
@@ -2510,7 +2509,7 @@ measured.
 | `p95_ms`     | It passes when 95% of the answers came faster than this. Optional.                          |
 | `errors_pct` | It passes when no more than this share of the answers failed. Optional.                     |
 
-k6 runs with the remote's own network, so a name under `.localhost` is that remote's loopback:
-to reach serviceman's `listen` there, run it from the remote on the machine serviceman runs on.
-A public name works from any of them. The last 20 runs of each test are kept in
+A name under `.localhost` is serviceman's own. With serviceman on a tailnet k6 is sent to it
+there, so any machine will do; without one the name is the machine's own loopback, and only the
+machine serviceman runs on reaches it. A public name is asked as it is, from any of them. The last 20 runs of each test are kept in
 `data/load_test_runs.json`.

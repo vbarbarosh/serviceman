@@ -1,6 +1,14 @@
+import MACHINE_ICONS from './machine_icons.js';
 import machine_tile from './machine_tile.js';
 import machine_tiles from './machine_tiles.js';
 import step_frame from './step_frame.js';
+
+const ICONS = {
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M16 4.5a3.5 3.5 0 0 1 0 7M18 13.8c2 .9 3.5 3 3.5 6.2"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    limit: '<path d="M5 12l5 5 9-10"/>',
+};
 
 // A load test: which service, how many users for how long and from which machine, when it
 // passes, its name: a new one's, step by step, or one there is, changed.
@@ -12,49 +20,47 @@ import step_frame from './step_frame.js';
 // Emits: saved(name), once it is written; cancel
 const load_test_form = {
     template: `
-<step-frame :title="((test === null) ? 'New load test' : ('Change ' + test.name))" :steps="steps" :step="step" :mode="mode_now" :switchable="(test === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((test === null) ? 'Create test' : 'Save')" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
+<step-frame :title="((test === null) ? 'New load test' : ('Change ' + test.name))" :steps="steps" :step="step" :mode="mode_now" :switchable="(test === null)" :can_next="step_ok.ok" :next_title="step_ok.why" :busy="busy" :create_label="((test === null) ? 'Create' : 'Save')" @step="step_go" @mode="mode = $event" @typed="note = ''" @cancel="$emit('cancel')" @create="save">
     <template #target>
         <div class="sf-field">
             <label for="lt-service">Service</label>
             <select id="lt-service" v-model="form.service" @change="form_service_picked">
                 <option v-for="item of service_options" :key="item.value" :value="item.value">{{ item.label }}</option>
             </select>
-            <p v-if="(service_options.length === 0)" class="sf-hint warn">No service yet. A test is sent at one: add a service first.</p>
+            <p v-if="(service_options.length === 0)" class="sf-hint warn">No services</p>
         </div>
         <div class="sf-field">
-            <label for="lt-url">Address</label>
+            <label for="lt-url">URL</label>
             <input id="lt-url" v-model.trim="form.url" class="sf-mono" :placeholder="(address_of(form.service) || 'http://…')" spellcheck="false">
-            <p class="sf-hint">left empty, the test asks the service's own address, the one shown</p>
         </div>
     </template>
     <template #load>
         <div class="sf-counts">
             <div class="sf-count">
-                <label for="lt-vus">Users at once</label>
+                <label for="lt-vus">Users</label>
                 <input id="lt-vus" v-model.number="form.vus" type="number" min="1" max="1000" class="sf-count-value">
-                <input v-model.number="form.vus" type="range" min="1" max="200" aria-label="Users at once">
+                <input v-model.number="form.vus" type="range" min="1" max="200" aria-label="Users">
             </div>
             <div class="sf-count">
-                <label for="lt-for">For</label>
+                <label for="lt-for">Duration</label>
                 <span class="sf-count-value-row"><input id="lt-for" v-model.lazy.trim="form.duration" class="sf-count-value" placeholder="30s" spellcheck="false"></span>
-                <input v-model.number="duration_secs" type="range" min="5" max="600" step="5" aria-label="For, in seconds">
+                <input v-model.number="duration_secs" type="range" min="5" max="600" step="5" aria-label="Duration, in seconds">
             </div>
         </div>
-        <h3 class="sf-sub">Run from</h3>
+        <h3 class="sf-sub">Machine</h3>
         <div v-if="(tiles.length > 0)" class="machine-cards" role="radiogroup" aria-label="The machine k6 runs on">
             <machine-tile v-for="item of tiles" :key="item.value" :item="item" :on="(item.value === form.remote)" @click="form.remote = item.value"/>
         </div>
-        <p v-else class="sf-hint warn">No machine yet. k6 runs where an agent is: add a remote first.</p>
-        <p class="sf-hint">An address under <code>.localhost</code> is serviceman's own: k6 is sent to serviceman over the tailnet, so any machine will do. A public name is asked as it is.</p>
+        <p v-else class="sf-hint warn">No machines</p>
     </template>
     <template #passes>
         <div class="sf-row">
             <div class="sf-field">
-                <label for="lt-p95">95% of answers under, ms</label>
+                <label for="lt-p95">p95, ms</label>
                 <input id="lt-p95" v-model.number="form.p95_ms" type="number" min="1">
             </div>
             <div class="sf-field">
-                <label for="lt-errors">Errors under, %</label>
+                <label for="lt-errors">Errors, %</label>
                 <input id="lt-errors" v-model.number="form.errors_pct" type="number" min="0" max="100" step="0.1">
             </div>
         </div>
@@ -73,8 +79,8 @@ const load_test_form = {
         </div>
     </template>
     <template #summary>
-        <p class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span class="mono">{{ form.name || 'not named yet' }}</span></p>
-        <p v-for="row of check_rows" :key="row.key" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span>{{ row.text }}</span></p>
+        <p class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span class="sum-name">Name</span><span class="mono">{{ form.name || 'no name' }}</span></p>
+        <p v-for="row of sum_rows" :key="row.name" class="sum-line"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="row.icon"/><span class="sum-name">{{ row.name }}</span><span>{{ row.value }}</span></p>
     </template>
     <template #note>
         <span class="bad">{{ note }}</span>
@@ -99,20 +105,32 @@ const load_test_form = {
         // Target, Load, Thresholds, then Review, which on one page is its name alone
         steps: function () {
             const form = this.form;
-            const check = (this.mode_now === 'steps') ? {name: 'Review', says: 'What Create writes, one row an answer.', answer: ''} : {name: 'Name', says: 'It names the test here and in the log.', answer: form.name};
+            const check = (this.mode_now === 'steps') ? {name: 'Review', answer: ''} : {name: 'Name', answer: form.name};
             return [
-                {key: 'target', name: 'Target', says: 'A service of yours; its address, or another one it answers on.', answer: (form.url !== '') ? form.url : form.service},
-                {key: 'load', name: 'Load', says: 'k6 sends them at once, each asking again as soon as it is answered; a sleeping service is woken first.', answer: `${form.vus} users, ${form.duration}`},
-                {key: 'passes', name: 'Thresholds', says: 'Both at once: fast enough, and few enough errors.', answer: `p95 < ${form.p95_ms} ms`},
+                {key: 'target', name: 'Target', answer: (form.url !== '') ? form.url : form.service},
+                {key: 'load', name: 'Load', answer: `${form.vus} users, ${form.duration}`},
+                {key: 'passes', name: 'Thresholds', answer: `p95 < ${form.p95_ms} ms`},
                 Object.assign({key: 'check'}, check),
             ];
         },
         check_rows: function () {
             const form = this.form;
             return [
-                {key: 'target', step: 0, title: 'Target', icon: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>', text: `${form.service}${(form.url === '') ? '' : ` at ${form.url}`}`},
-                {key: 'load', step: 1, title: 'Load', icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M16 4.5a3.5 3.5 0 0 1 0 7M18 13.8c2 .9 3.5 3 3.5 6.2"/>', text: `${form.vus} users for ${form.duration}, from ${form.remote}`},
-                {key: 'passes', step: 2, title: 'Passes when', icon: '<path d="M5 12l5 5 9-10"/>', text: `95% of answers under ${form.p95_ms} ms, errors under ${form.errors_pct}%`},
+                {key: 'target', step: 0, title: 'Target', icon: ICONS.target, text: (form.url === '') ? form.service : form.url},
+                {key: 'load', step: 1, title: 'Load', icon: ICONS.users, text: `${form.vus} users, ${form.duration}, ${form.remote}`},
+                {key: 'passes', step: 2, title: 'Thresholds', icon: ICONS.limit, text: `p95 < ${form.p95_ms} ms, errors < ${form.errors_pct}%`},
+            ];
+        },
+        // The same on one page, a value a line: [{name, icon, value}]
+        sum_rows: function () {
+            const form = this.form;
+            return [
+                {name: 'Target', icon: ICONS.target, value: (form.url === '') ? form.service : form.url},
+                {name: 'Users', icon: ICONS.users, value: form.vus},
+                {name: 'Duration', icon: ICONS.clock, value: form.duration},
+                {name: 'Machine', icon: MACHINE_ICONS.server, value: form.remote || 'none'},
+                {name: 'p95', icon: ICONS.limit, value: `< ${form.p95_ms} ms`},
+                {name: 'Errors', icon: ICONS.limit, value: `< ${form.errors_pct}%`},
             ];
         },
         // What the open step wants before Next
@@ -121,13 +139,13 @@ const load_test_form = {
             const key = this.steps[Math.min(this.step, this.steps.length - 1)].key;
             const is_page = (this.mode_now === 'page');
             if ((is_page || (key === 'target')) && (form.service === '')) {
-                return {ok: false, why: 'A service first'};
+                return {ok: false, why: 'Service required'};
             }
             if ((is_page || (key === 'load')) && ((form.remote === '') || (Number(form.vus) < 1) || (form.duration === ''))) {
-                return {ok: false, why: 'Users, how long, and a machine to run from'};
+                return {ok: false, why: 'Users, duration and machine required'};
             }
             if ((is_page || (key === 'passes')) && ((Number(form.p95_ms) < 1) || (form.errors_pct === ''))) {
-                return {ok: false, why: 'Both numbers first'};
+                return {ok: false, why: 'Both values required'};
             }
             return {ok: true, why: ''};
         },

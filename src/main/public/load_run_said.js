@@ -1,7 +1,7 @@
 // How a run of a load test stands, in a word or two, and its pill's tone: {text, tone}
 function load_run_said(run)
 {
-    const text = {waking: 'waking the service', running: 'running', stopping: 'stopping', passed: 'passed', failed: 'failed', stopped: 'stopped', error: 'did not run'}[run.phase] || run.phase;
+    const text = {waking: 'starting', running: 'running', stopping: 'stopping', passed: 'passed', failed: 'failed', stopped: 'stopped', error: 'error'}[run.phase] || run.phase;
     if (run.phase === 'passed') {
         return {text, tone: 'run'};
     }

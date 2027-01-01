@@ -18,8 +18,8 @@ const step_frame = {
 <div class="step-frame" :class="('sf-as-' + mode)" @input="typed" @change="typed" @click="click_tile">
     <div v-if="(title !== '')" class="sf-head">
         <h1>{{ title }}</h1>
-        <span v-if="switchable" class="seg sf-mode" role="group" aria-label="How the form is shown" title="Every answer is kept when you switch">
-            <button type="button" :class="{on: (mode === 'steps')}" :aria-pressed="(mode === 'steps')" @click="$emit('mode', 'steps')">Step by step</button>
+        <span v-if="switchable" class="seg sf-mode" role="group" aria-label="Layout">
+            <button type="button" :class="{on: (mode === 'steps')}" :aria-pressed="(mode === 'steps')" @click="$emit('mode', 'steps')">Steps</button>
             <button type="button" :class="{on: (mode === 'page')}" :aria-pressed="(mode === 'page')" @click="$emit('mode', 'page')">One page</button>
         </span>
     </div>
@@ -100,10 +100,7 @@ const step_frame = {
             if (this.summary_title !== '') {
                 return this.summary_title;
             }
-            if (this.create_label.startsWith('Save')) {
-                return 'What Save writes';
-            }
-            return this.create_label.startsWith('Create') ? 'What Create makes' : 'What it makes';
+            return this.create_label.startsWith('Save') ? 'Changes' : 'Summary';
         },
     },
     watch: {

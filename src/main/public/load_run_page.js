@@ -6,7 +6,7 @@ const load_run_page = {
     template: `
 <div v-if="has_notes" class="card lt-notes">
     <p v-if="(run.error !== null)" class="bad">{{ run.error }}</p>
-    <p v-for="note of (run.said || [])" :key="note.text" class="muted">{{ note.count.toLocaleString() }} {{ (note.users ? ((note.count === 1) ? 'user got' : 'users got') : '×') }} {{ note.text }}</p>
+    <p v-for="note of (run.said || [])" :key="note.text" class="muted">{{ note.count.toLocaleString() }} {{ (note.users ? ((note.count === 1) ? 'user:' : 'users:') : '×') }} {{ note.text }}</p>
 </div>
 <div v-if="(run.log_kept === true)" class="card">
     <div class="card-head"><h2>Log</h2></div>
@@ -20,7 +20,7 @@ const load_run_page = {
         run: {type: Object, required: true},
     },
     data: function () {
-        return {log: null, note: 'loading…', bad: false};
+        return {log: null, note: 'Loading…', bad: false};
     },
     computed: {
         has_notes: function () {
@@ -41,7 +41,7 @@ const load_run_page = {
                 this.note = (await answer.json()).error;
             }
             catch {
-                this.note = 'the log did not come — serviceman did not answer';
+                this.note = 'Failed to load the log: no response';
             }
             this.bad = true;
         },

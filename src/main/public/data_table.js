@@ -129,10 +129,10 @@ const data_table = {
     <div v-if="empty_big" class="dt-empty-big">
         <span class="dt-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="empty_icon"/></span>
         <h3>{{ empty_title }}</h3>
-        <p>{{ empty }}</p>
+        <p v-if="(empty !== '')">{{ empty }}</p>
         <slot name="empty_act"/>
     </div>
-    <p v-else-if="(is_read && (rows.length === 0))" class="muted data-table-empty"><slot name="empty">{{ ((framed && (empty_title !== '')) ? 'Nothing matches.' : empty) }}</slot></p>
+    <p v-else-if="(is_read && (rows.length === 0))" class="muted data-table-empty"><slot name="empty">{{ ((framed && (empty_title !== '')) ? 'No matches' : (empty || 'None')) }}</slot></p>
     <slot v-else-if="is_read" name="rows" :rows="rows_shown">
     <fold-table v-slot="fold" :order="fold_order">
         <table class="data-table" :class="{'dt-bare': (head === false), 'dt-framed': framed}" :aria-rowcount="(is_long ? (rows_shown.length + 1) : undefined)">
@@ -236,7 +236,7 @@ const data_table = {
         columns: {type: Array, required: true},
         rows: {type: Array, required: true},
         row_key: {type: [String, Function], default: 'key'},
-        empty: {type: String, default: 'Nothing here yet.'},
+        empty: {type: String, default: ''},
         under: {type: Array, default: null},
         name_of: {type: Function, default: null},
         opens: {type: Function, default: null},

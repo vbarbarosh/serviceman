@@ -683,16 +683,17 @@ Many visitors at once, to see how a service holds: how fast it answers, and how 
 
 ### Run one
 
-1. Press **New test**. **Target** is the service and its address.
+1. Press **New test**. **Target** is the service and its URL; left empty, the service's own.
 2. **Load**: how many users, for how long, and the machine they come from.
-3. **Thresholds**: how fast 95% of the answers must be, and how many may fail.
-4. **Review** gives it a name, and **Create test** keeps it. **Run** starts it, and **Stop** ends it
+3. **Thresholds**: **p95**, the time 95% of the answers must come within, and how many may fail.
+4. **Review** gives it a name, and **Create** keeps it. **Run** starts it, and **Stop** ends it
    early.
 
 ### Good to know
 
 - The last 20 runs of each test are kept, each with what it measured.
-- A name under `.localhost` is reached only from the machine serviceman runs on.
+- A name under `.localhost` is reached from any machine with serviceman on a tailnet, else only
+  from the one serviceman runs on.
 - Start small: a test is real traffic for the service and for its machine.
 
 ### Read more

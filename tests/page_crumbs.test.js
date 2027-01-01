@@ -82,7 +82,8 @@ test('the categories: seven in the menu, each with its name, words, icon and gro
     assert.strictEqual(new Set(categories.map(v => v.key)).size, categories.length, 'no key twice');
     for (const item of [...categories, HOME]) {
         assert.match(item.key, /^[a-z-]+$/);
-        assert.strictEqual((item.name !== '') && (item.says !== '') && (item.icon !== ''), true, `${item.key} says what it is`);
+        assert.strictEqual((item.name !== '') && (item.icon !== ''), true, `${item.key} says what it is`);
+        assert.doesNotMatch(item.says, /[.:;]/, `${item.key}: a label under the name, or nothing, never a sentence`);
         assert.doesNotMatch(item.icon, /<script|on[a-z]+=/i, `${item.key}: an icon is shapes only`);
     }
     assert.strictEqual(categories.every(v => v.group !== ''), true);

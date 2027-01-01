@@ -26,7 +26,7 @@ const doc_page = {
         </div>
     </nav>
     <page-head category="docs" :title="doc.name" :icon="item.icon">
-        <template #says>{{ item.says }}.</template>
+        <template v-if="(item.says !== '')" #says>{{ item.says }}</template>
         <template v-if="(section !== null)" #acts><button type="button" @click="$emit('pick', section.key)">Open {{ section.name }}</button></template>
     </page-head>
     <nav v-if="(doc.parts.length > 0)" class="doc-parts" aria-label="On this page">
