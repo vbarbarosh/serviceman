@@ -770,10 +770,10 @@ dialled. The visitor sees no difference.</p>
 <h2 id="add-a-remote"><a class="anchor" href="#add-a-remote" aria-hidden="true" tabindex="-1">#</a>Add a remote</h2>
 <p><strong>New remote</strong> on the control page asks in three steps, step by step or on one page. <strong>Name</strong>:
 its name and a title for the page (its tags, which a service can ask for as <code>#eu</code> instead of a
-name, are written in the config, for now); <strong>Next</strong> makes the token for you and writes it to the config. <strong>Connect</strong>: the two lines to
-run on that machine, the agent fetched and started with this host&#39;s address, its token and a
-log folder beside it (<code>serviceman-agent-logs</code>, where servermon writes the machine&#39;s numbers), each
-numbered with a <strong>Copy</strong> of its own, the token cut short where it is shown; the page waits, live,
+name, are written in the config, for now); <strong>Next</strong> makes the token for you and writes it to the config. <strong>Connect</strong>: the one command to
+run on that machine, as the user that will run its services, its token as dots and a <strong>Copy</strong>
+beside it. It is the command of the machine&#39;s <strong>Install</strong> tab: the agent goes into a folder of its
+own, <code>~/serviceman-agent</code>, and is kept up by systemd, where there is one. The page waits, live,
 until that agent dials in, and moves on by itself to <strong>Connected</strong>: the machine online, and what it
 said of itself (system, cores, memory, agent), with <strong>Put a service on it</strong>, New service with that
 machine picked. The remote is under <strong>Remotes</strong> from <strong>Next</strong> on, <code>not connected yet</code> until then,
@@ -1326,7 +1326,7 @@ so a restart or an update of the agent leaves it running, and finds it again by 
 line. The agent looks every minute: one that is gone, an older text, or one silent for half a
 minute is started again
 (<code>servermon_begin</code>). <code>bin/uninstall</code> stops it. It runs wherever the agent keeps a log folder:
-the install line, the two lines of <strong>Connect</strong> and <strong>By hand</strong>, <code>bin/serviceman-agent</code> and the
+the install line, the lines of <strong>By hand</strong>, <code>bin/serviceman-agent</code> and the
 agent&#39;s docker image all give it one. An agent
 with <code>SERVICEMAN_LOG_DIR</code> unset or <code>none</code> has no servermon and so no numbers; <code>bin/status</code>, the
 Overview and Health say so.</p>

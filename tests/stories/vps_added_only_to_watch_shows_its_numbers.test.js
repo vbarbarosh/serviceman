@@ -1,4 +1,5 @@
 const assert = require('assert');
+const child_process = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -22,17 +23,17 @@ describe('VPS added only to watch shows its numbers | stories', function () {
         assert.deepStrictEqual(added.body.notes, ['remote vps1: new remote, waiting for its agent to dial in']);
         assert.deepStrictEqual((await rig.call('GET', '/api/v1/status')).body.remotes.map(v => [v.name, v.phase]), [['vps1', 'offline']]);
 
-        // The two lines Connect gives, run on the VPS: the agent fetched from serviceman, then
-        // run with the token and a log folder beside it
-        const given = (await rig.page_lines(token)).split('\n');
-        assert.strictEqual(given[0], `curl -fsSL http://127.0.0.1:${rig.control_port}/api/v1/agent.js -o serviceman-agent.js`);
-        const run = given[1].match(/^SERVICEMAN_LOG_DIR=(\S+) node serviceman-agent\.js --url \S+ --token (\S+)$/);
-        assert.ok(run !== null, `the second line runs the agent with a log folder: ${given[1]}`);
-        const fetched = await rig.call('GET', '/api/v1/agent.js');
-        assert.strictEqual(fetched.status, 200);
-        const file = path.join(rig.dir, 'serviceman-agent.js');
-        fs.writeFileSync(file, fetched.body);
-        const vps = rig.machine_start({file, token: run[2], env: {SERVICEMAN_LOG_DIR: run[1]}});
+        // The command Connect gives, run on the VPS in the home folder: systemd is told to keep
+        // the agent up, and starts it as its unit says
+        const home = home_make(rig.dir);
+        const said = command_run(await rig.page_command(token), home);
+        assert.match(said, /the agent is up — systemctl --user status serviceman-agent/);
+        const dir = path.join(home, 'serviceman-agent');
+        const unit = fs.readFileSync(path.join(home, '.config', 'systemd', 'user', 'serviceman-agent.service'), 'utf8');
+        assert.ok(unit.includes(`EnvironmentFile=${dir}/env\nExecStart=${process.execPath} ${dir}/agent.js\n`), unit);
+        const env = env_read(path.join(dir, 'env'));
+        assert.strictEqual(env.SERVICEMAN_TOKEN, token);
+        const vps = rig.machine_start({file: path.join(dir, 'agent.js'), dir, token, env});
 
         await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes[0].phase === 'online', 'vps1 dials in');
         await rig.until(async () => (await rig.call('GET', '/api/v1/status')).body.remotes[0].machine.mem.free !== null, 'vps1 sends its numbers');
@@ -50,7 +51,11 @@ describe('VPS added only to watch shows its numbers | stories', function () {
         assert.ok(machine.load >= 0, `its load: ${machine.load}`);
         assert.ok((machine.mem.free > 0) && (machine.mem.free <= machine.mem.total), 'its free memory');
         assert.ok((machine.disk.free > 0) && (machine.disk.free <= machine.disk.total), 'its free disk');
-        assert.ok(fs.readdirSync(path.join(vps.dir, run[1], 'servermon')).some(v => /^\d{8}\.jsonl$/.test(v)), 'servermon writes beside the agent');
+        assert.ok(fs.readdirSync(path.join(dir, 'logs', 'servermon')).some(v => /^\d{8}\.jsonl$/.test(v)), 'servermon writes beside the agent');
+
+        // All of it is in the one folder: the home folder has nothing else new in sight
+        assert.ok(['agent.js', 'env', 'logs', 'servermon.js', 'status.sock'].every(v => fs.existsSync(path.join(dir, v))), `the agent's folder: ${fs.readdirSync(dir)}`);
+        assert.deepStrictEqual(fs.readdirSync(home).filter(v => !v.startsWith('.')).sort(), ['notes.txt', 'serviceman-agent']);
 
         // Nothing more than the machine: no service, no container on it
         assert.deepStrictEqual(status.services, []);
@@ -75,3 +80,32 @@ describe('VPS added only to watch shows its numbers | stories', function () {
     });
 
 });
+
+// Ann's home folder on the VPS, a file of hers in it
+function home_make(dir)
+{
+    const out = path.join(dir, 'home');
+    fs.mkdirSync(out);
+    fs.writeFileSync(path.join(out, 'notes.txt'), 'hers');
+    return out;
+}
+
+// What `command` says, run in `home` as a person runs it, not as root. The VPS's systemd is a
+// stand-in that says yes, so nothing is set up on the computer the tests run on
+function command_run(command, home)
+{
+    const bin = fs.mkdtempSync(path.join(path.dirname(home), 'bin-'));
+    const stand_ins = {id: 'if [ "$1" = -u ]; then echo 1000; else echo ann; fi', loginctl: 'echo Linger=yes', sudo: 'exit 1', systemctl: 'exit 0'};
+    for (const [name, body] of Object.entries(stand_ins)) {
+        fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, {mode: 0o755});
+    }
+    const env = {HOME: home, PATH: [bin, path.dirname(process.execPath), '/usr/bin', '/bin'].join(':')};
+    return child_process.execFileSync('sh', ['-c', command], {cwd: home, env, encoding: 'utf8'});
+}
+
+// An env file as systemd reads it, a name and a value a line
+function env_read(file)
+{
+    const lines = fs.readFileSync(file, 'utf8').trim().split('\n');
+    return Object.fromEntries(lines.map(v => [v.slice(0, v.indexOf('=')), v.slice(v.indexOf('=') + 1)]));
+}

@@ -23,7 +23,7 @@ const UNTIL_MS = 15000;
 // first, as Stop on the page does, then the agents with their servermons, and serviceman.
 //
 //     json   the config, as serviceman.json holds it
-//     out    {dir, config_path, port, control_port, lines, call, visit, page_lines,
+//     out    {dir, config_path, port, control_port, lines, call, visit, page_command,
 //            machine_start, serviceman_stop, serviceman_start, until}:
 //            port the door that serves the services, control_port the page's, lines
 //            serviceman's log so far, one line each
@@ -80,21 +80,21 @@ async function story_rig(t, json)
         visit: function (host, url_path) {
             return fetch_host({port: doors.port, host, path: url_path, token: null});
         },
-        // The two lines Connect of New remote gives to run on a machine, written by the page's
-        // own form with this serviceman's address and the remote's token
+        // The command Connect of New remote gives to run on a machine, written by the page's own
+        // form with this serviceman's address and the remote's token
         //
-        //     await rig.page_lines('0c0f…a91b')
-        //     'curl -fsSL http://127.0.0.1:…/api/v1/agent.js -o serviceman-agent.js\nSERVICEMAN_LOG_DIR=…'
-        page_lines: async function (token) {
+        //     await rig.page_command('0c0f…a91b')
+        //     'curl -fsSL http://127.0.0.1:…/api/v1/install.sh | sh -s -- --token 0c0f…a91b'
+        page_command: async function (token) {
             const form = (await import(path.join(PUBLIC, 'remote_form.js'))).default;
-            return form.computed.lines_text.call({agent_url: `http://127.0.0.1:${doors.control_port}`, model: {token}});
+            return form.computed.install_text.call({agent_url: `http://127.0.0.1:${doors.control_port}`, model: {token}});
         },
-        // A machine's agent dialled in with its token, as the two lines the page gives run it:
-        // `file` the agent fetched (this repository's own unless given), `argv` more of its
-        // arguments, `env` what the line sets before it (a log folder starts servermon),
+        // A machine's agent dialled in with its token: `file` the agent fetched (this
+        // repository's own unless given), `dir` the folder it lives in (a new one unless given),
+        // `argv` more of its arguments, `env` what is set for it (a log folder starts servermon),
         // `docker: null` for an agent that is given no docker and finds what the machine has
         //
-        //     rig.machine_start({token, file: 'serviceman-agent.js', env: {SERVICEMAN_LOG_DIR: 'logs'}})
+        //     rig.machine_start({token, file: '…/serviceman-agent/agent.js', dir: '…/serviceman-agent', env: {SERVICEMAN_LOG_DIR: 'logs'}})
         //     {process, dir, lines, ended}: dir the folder it runs in, lines what it said so
         //     far, ended a promise of its exit
         machine_start: function (options) {
@@ -167,7 +167,7 @@ async function page_call(control_port, method, url_path, body)
 // a machine
 function machine_start(dir, control_port, options)
 {
-    const agent_dir = fs.mkdtempSync(path.join(dir, 'machine-'));
+    const agent_dir = (options.dir === undefined) ? fs.mkdtempSync(path.join(dir, 'machine-')) : options.dir;
     const file = (options.file === undefined) ? AGENT : options.file;
     const argv = [file, '--url', `http://127.0.0.1:${control_port}`, '--token', options.token].concat((options.docker === null) ? [] : ['--docker', DOCKER_BIN]).concat((options.argv === undefined) ? [] : options.argv);
     const agent = child_process.spawn(process.execPath, argv, {

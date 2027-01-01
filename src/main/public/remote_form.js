@@ -6,6 +6,7 @@ import format_ms_ago from './format_ms_ago.js';
 import machine_icons from './machine_icons.js';
 import settled from './settled.js';
 import size_words from './size_words.js';
+import snippet from './snippet.js';
 import state_pill from './state_pill.js';
 import state_read from './state_read.js';
 import step_frame from './step_frame.js';
@@ -25,7 +26,7 @@ const KINDS = [
 ];
 
 // Adding a machine that carries services, without touching the config text: a new one step by
-// step, its name, then the lines to run there while the page waits for its agent; a machine
+// step, its name, then the command to run there while the page waits for its agent; a machine
 // that exists, a card a setting, each saved alone
 const remote_form = {
     template: `
@@ -48,17 +49,13 @@ const remote_form = {
             </div>
         </template>
         <template #connect>
-            <p v-if="(saved_name === null)" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Create remote keeps it with a token of its own; then the two lines to run there are here, and the page waits for its agent.</span></p>
+            <p v-if="(saved_name === null)" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Create remote keeps it with a token of its own; then the command to run there is here, and the page waits for its agent.</span></p>
             <p v-else-if="(agent_url === null)" class="sf-info"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>The config gives agents a socket file and no port: its page's <b>Install</b> tab says how to bring it there.</span></p>
             <template v-else>
-                <div v-for="(line, index) of lines" :key="index" class="sf-code">
-                    <span class="sf-code-no">{{ index + 1 }}</span>
-                    <code :title="line.shown">{{ line.shown }}</code>
-                    <button type="button" @click="line_copy(index)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg>{{ (copied_line === index) ? 'Copied' : 'Copy' }}</button>
-                </div>
+                <snip :text="install_text" :secret="model.token" prompt primary/>
                 <div v-if="(joined === null)" class="sf-waiting" role="status">
                     <span class="spin"/>
-                    <span><b>Waiting for {{ saved_name }} to dial in…</b><span class="muted">This page moves on by itself once it does. It needs node and nothing else; its page's Install tab keeps it up across reboots.</span></span>
+                    <span><b>Waiting for {{ saved_name }} to dial in…</b><span class="muted">This page moves on by itself once it does. The agent needs node; all of it goes into <code>~/serviceman-agent</code>.</span></span>
                 </div>
             </template>
         </template>
@@ -184,8 +181,8 @@ const remote_form = {
     </template>
 </article>
 `,
-    components: {'state-pill': state_pill, 'step-frame': step_frame},
-    // control, tailnet: where a new agent dials, for the lines a new machine is given; named_by:
+    components: {snip: snippet, 'state-pill': state_pill, 'step-frame': step_frame},
+    // control, tailnet: where a new agent dials, for the command a new machine is given; named_by:
     // what in the config names a machine that exists, [{kind, name}] (remote_named_by); boards:
     // every app board, as the config file writes it
     props: ['original', 'control', 'tailnet', 'named_by', 'boards'],
@@ -227,8 +224,6 @@ const remote_form = {
             // The services keeping this machine, when it would not go
             blockers: [],
             copied: false,
-            // The line of Connect just copied
-            copied_line: null,
             // A new one: the step open, how the form is shown; its name once it is kept, and what
             // its agent said once it dialled in
             step: 0,
@@ -242,7 +237,7 @@ const remote_form = {
         steps: function () {
             return [
                 {key: 'name', name: 'Name', question: 'What do you call this machine?', says: 'A service names its machine by this.', answer: (this.saved_name === null) ? '' : this.saved_name},
-                {key: 'connect', name: 'Connect', question: (this.saved_name === null) ? 'Connect it' : `Run these two lines on ${this.saved_name}`, says: 'As the user that will run its services; the agent then dials in by itself.', answer: (this.joined === null) ? '' : 'agent dialled in'},
+                {key: 'connect', name: 'Connect', question: (this.saved_name === null) ? 'Connect it' : `Run this command on ${this.saved_name}`, says: 'As the user that will run its services; the agent then dials in by itself.', answer: (this.joined === null) ? '' : 'agent dialled in'},
                 {key: 'connected', name: 'Connected', question: (this.joined === null) ? 'Connected' : `${this.saved_name} is here`, says: '', answer: ''},
             ];
         },
@@ -252,12 +247,6 @@ const remote_form = {
                 return this.name_ok;
             }
             return (this.joined === null) ? {ok: false, why: 'Waiting for its agent to dial in'} : {ok: true, why: ''};
-        },
-        // The two lines to run there, each as shown, its token cut short, and as copied
-        lines: function () {
-            const token = this.model.token;
-            const short = (token.length > 12) ? `${token.slice(0, 6)}…${token.slice(-4)}` : token;
-            return this.lines_text.split('\n').map(v => ({text: v, shown: v.replace(token, short)}));
         },
         // When its agent dialled in, by serviceman's clock
         joined_ago: function () {
@@ -299,10 +288,10 @@ const remote_form = {
             const port = ((this.control === undefined) || (this.control === null)) ? null : this.control.port;
             return (port === null) ? null : agent_url_of(this.tailnet, port);
         },
-        // The agent fetched, then run with a log folder beside it: servermon runs only where the
-        // agent keeps one, and without it the machine shows no numbers
-        lines_text: function () {
-            return `curl -fsSL ${this.agent_url}/api/v1/agent.js -o serviceman-agent.js\nSERVICEMAN_LOG_DIR=serviceman-agent-logs node serviceman-agent.js --url ${this.agent_url} --token ${this.model.token}`;
+        // The one command of its Install tab: the agent in a folder of its own, kept up by systemd,
+        // with the log folder its numbers come from
+        install_text: function () {
+            return `curl -fsSL ${this.agent_url}/api/v1/install.sh | sh -s -- --token ${this.model.token}`;
         },
         // The boards it opens, in the config's order, and those ticked while Boards is open
         boards_here: function () {
@@ -609,14 +598,6 @@ const remote_form = {
                 this.busy = false;
             }
         },
-        line_copy: async function (index) {
-            if (await to_clipboard(this.lines[index].text)) {
-                this.copied_line = index;
-                setTimeout(this.copied_forget, 1500);
-                return;
-            }
-            this.report('the clipboard would not take it', true);
-        },
         click_another_one: function () {
             this.model.token = token_make();
         },
@@ -631,7 +612,6 @@ const remote_form = {
         },
         copied_forget: function () {
             this.copied = false;
-            this.copied_line = null;
         },
         // The open card's Save for its name, title or token: the page reads the entry again once
         // it is kept, and the card stands closed with what it now says

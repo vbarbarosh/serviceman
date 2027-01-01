@@ -7085,47 +7085,9 @@ main > section:has(.sf-side) {
     font-weight: 650;
 }
 
-/* Lines to run elsewhere: each numbered, with its own Copy, a long one wrapping inside its block
-   as the Install tab's commands do, so the whole of it can be read before it is run */
-.sf-code {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: var(--code);
-    font: 13.5px ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.sf-code > code {
-    flex: 1;
-    min-width: 0;
-    background: none;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.sf-code-no {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: var(--panel-2);
-    color: var(--muted);
-    font: 700 13px system-ui, sans-serif;
-}
-
-.sf-code > button {
-    flex: none;
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    height: 30px;
-    font: 600 13px system-ui, sans-serif;
+/* The command a new machine is given is as wide as its step */
+.rf .snip {
+    max-width: none;
 }
 
 /* Waiting for something outside the page: a ring that turns, and what it waits for */
