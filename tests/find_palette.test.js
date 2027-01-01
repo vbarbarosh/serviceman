@@ -61,6 +61,16 @@ test('the search: words in any order, and what is named so before what is about 
     assert.ok((await found('shop asleep')).includes('service: my_shop | shop.example.com · asleep'), 'in the word the other pages say');
 });
 
+// It opened the page of a service named "*"
+test('the search: a rule of "*" is by hostname, and opens the rule', async function () {
+    const remotes = [{name: 'vps1', title: 'Falkenstein', phase: 'online', tags: [], latency_ms: null, inbound: {'*.apps.example.com': {service: '*'}, 'shop.example.com': {service: 'my_shop'}}}];
+    const palette = await palette_drive({state: Object.assign({}, STATE, {boards: [], remotes}), query: 'example.com falkenstein'});
+    assert.deepStrictEqual(palette.matched.map(v => [v.text, v.sub, v.target]), [
+        ['*.apps.example.com', '→ by hostname, Falkenstein', {kind: 'page', path: '/networking/*.apps.example.com%40vps1'}],
+        ['shop.example.com', '→ my_shop, Falkenstein', {kind: 'service', name: 'my_shop'}],
+    ]);
+});
+
 // Copied out of a browser with whatever is behind it: its host is looked for, and where the port
 // is known too, that one comes first
 test('the search: an address pasted whole', async function () {

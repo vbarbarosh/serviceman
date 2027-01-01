@@ -148,7 +148,10 @@ const find_palette = {
                 const rule_by_host = (remote.inbound === undefined) ? {} : remote.inbound;
                 for (const host of Object.keys(rule_by_host)) {
                     const service = rule_by_host[host].service;
-                    out.push({kind: 'address', key: `address ${remote.name} ${host}`, text: host, sub: `→ ${service}, ${remote.title || remote.name}`, words: [service, remote.name], phase: null, target: {kind: 'service', name: service}});
+
+                    // "*" is whichever app the name is an address of, no one service: it opens the rule
+                    const target = (service === '*') ? {kind: 'page', path: path_of(['networking', `${host}@${remote.name}`])} : {kind: 'service', name: service};
+                    out.push({kind: 'address', key: `address ${remote.name} ${host}`, text: host, sub: `→ ${(service === '*') ? 'by hostname' : service}, ${remote.title || remote.name}`, words: [service, remote.name], phase: null, target});
                 }
             }
 

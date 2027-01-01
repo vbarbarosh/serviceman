@@ -181,6 +181,43 @@ test('Addresses: a door\'s row knows its own wall and its service\'s, and the wa
     assert.deepStrictEqual(page.walls.map(v => v.name), ['authwall']);
 });
 
+// "*" is whichever app the name is an address of. The page took it for a service that is gone: a
+// red dot, and Disable wrote the rule back with no service, which serviceman refuses
+test('Addresses: a rule of "*" is by hostname, and is disabled as it is written', async function () {
+    const rule = {service: '*', off: false, auth: 'authwall'};
+    const remote = {name: 'vps1', title: 'vps1', inbound: {'*.apps.example.com': rule}};
+    const page = await addresses_of({
+        listen: {port: 3001},
+        apps: {auth: null},
+        app_ports: {},
+        tailnet: null,
+        services: [service('authwall', {publish: {hosts: [], strip_prefix: false}})],
+        remotes: [remote],
+    });
+    const [row] = page.rows_all;
+    assert.deepStrictEqual([row.service_title, row.phase], ['by hostname', null]);
+
+    const sent = [];
+    const fetch_before = global.fetch;
+    global.fetch = async function (url, options) {
+        if ((options !== undefined) && (options.method === 'PUT')) {
+            sent.push(JSON.parse(options.body).remote.inbound);
+        }
+        return Response.json({text: JSON.stringify({remotes: [remote]})});
+    };
+    try {
+        await page.turn(row, false);
+        await page.guard(row, null);
+    }
+    finally {
+        global.fetch = fetch_before;
+    }
+    assert.deepStrictEqual(sent, [
+        {'*.apps.example.com': {service: '*', off: true, auth: 'authwall'}},
+        {'*.apps.example.com': '*'},
+    ]);
+});
+
 async function addresses_of(state)
 {
     const page = (await import(path.join(PUBLIC, 'addresses_pane.js'))).default;

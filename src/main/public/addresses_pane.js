@@ -52,6 +52,7 @@ const addresses_pane = {
             <span v-if="(column.key === 'address')" :title="way_mark_title(row)">
                 <name-cell :icon="WAY_ICONS[way_class(row)]" :tile="WAY_TONES[way_class(row)]" :name="row.address" :line="line_of(row, more)" :tone="WAY_TONES[way_class(row)]" mono/>
             </span>
+            <span v-else-if="((column.key === 'service') && (row.service === '*'))">{{ row.service_title }}</span>
             <button v-else-if="(column.key === 'service')" type="button" class="link dt-state" @click="$emit('select', row.service)"><span class="dot" :class="row.phase"/>{{ row.service_title }}</button>
             <span v-else-if="(column.key === 'who')" :title="way_title(row)">{{ way_who(row) }}</span>
             <button v-else-if="(column.key === 'set_in')" type="button" class="link" @click="set_in_open(row)">{{ set_in_words(row) }}</button>
@@ -166,6 +167,11 @@ const addresses_pane = {
                     // everywhere, which comes first
                     row.rule_auth = ((rule.auth === undefined) || (rule.auth === null)) ? null : rule.auth;
                     row.service_auth = ((service === null) || (service.auth === null) || (service.auth === undefined)) ? null : service.auth;
+
+                    // "*" is whichever app the name is an address of, no one service
+                    if (rule.service === '*') {
+                        Object.assign(row, {service: '*', service_title: 'by hostname', phase: null});
+                    }
                     out.push(row);
                 }
             }
