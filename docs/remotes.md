@@ -511,7 +511,7 @@ last answer for each. Its **Overview** tab
 shows what no other tab of its page shows: its history, a card for the
 machine (how long it is up, its temperature, its battery and
 [its /dev/kvm](#devkvm-for-its-apps) and [its video card](#the-video-card-for-its-apps) among them,
-while it is online), and its raw state folded away
+while it is online, and [all its hardware](#its-hardware)), and its raw state folded away
 at the end; a
 machine away since before serviceman started has a line saying so there, and its raw state. What
 has a tab
@@ -879,6 +879,37 @@ to do it by hand and opens the tab that does.
 answers the machines being looked at; `POST /api/v1/security/mend` `{"remote", "mend"}`
 (`ssh_passwords_off`, `ssh_passwords_on`, `auto_updates_on`) is a click, one at a time a
 machine, and answers once the machine has been looked at again.
+
+## Its hardware
+
+Under its first block, **System**, the **Machine** card of a machine's **Overview** tells all of its
+hardware, a block for each part. **Copy to clipboard** in the card's head takes all of it as text, System
+and the folded lists too, to paste into a question or a bug report. A block with nothing to say is not
+there: a rented machine has no battery, a Raspberry Pi no PCI.
+
+| Block           | What it says                                                                  | Where the agent reads it |
+|-----------------|-------------------------------------------------------------------------------|--------------------------|
+| **Processor**   | Model, cores and threads, speed, cache, instruction sets, virtualization, governor, microcode; that the machine is a virtual one. | `/proc/cpuinfo`, `/sys/devices/system/cpu` |
+| **Memory**      | How much; each module's size, kind, speed, maker, part number and slot; slots used, ECC, swap. | `/proc/meminfo`, `/proc/swaps`, the table of the BIOS as udev keeps it (`/run/udev/data/+dmi:id`, systemd 246 or newer) |
+| **Video card**  | Name, memory, driver, link, VBIOS, the screens on it; that it is asleep.      | `/sys/bus/pci/devices`, `/sys/class/drm`; NVIDIA's memory from `nvidia-smi` |
+| **Motherboard** | Computer, board, chassis, chipset, BIOS, UEFI and Secure Boot, TPM.           | `/sys/class/dmi/id`, `/sys/firmware`, `/proc/device-tree/model` |
+| **Disks**       | Each disk's model, size, kind, how it is attached, firmware; each raid and how many disks it misses. | `/sys/block` |
+| **Network**     | Each card, its driver, whether it is up and how fast.                         | `/sys/class/net` |
+| **Sound**       | Each card and its chip.                                                       | `/proc/asound/cards`, `/sys/class/sound` |
+| **Battery**     | Model, what it holds of what it held new, cycles.                             | `/sys/class/power_supply` |
+| **USB**, **PCI** | Everything on them, folded: a row with their count, which a press opens.     | `/sys/bus/usb/devices`, `/sys/bus/pci/devices` |
+
+Names of what is on PCI come from the machine's `pci.ids`, or from udev where it has none; with neither
+the card shows the numbers.
+
+It is read as the agent's user, with no root, and nothing is started for it but `nvidia-smi`. What names
+this one machine is never read: no serial number, no UUID, no asset tag, no address of a network card. And
+what sleeps is not woken: of a video card at rest its link is not asked, nor `nvidia-smi` anything.
+
+It is read when the Overview opens and when the machine comes back, by
+`GET /api/v1/remotes/<name>/hardware`, the owner's alone, and is in no beat and not in the status.
+serviceman keeps the last answer in memory, and the card shows it while the machine is away. An older agent
+has none, and the card says to update it.
 
 ## /dev/kvm for its apps
 

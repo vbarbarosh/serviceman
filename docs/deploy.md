@@ -555,6 +555,7 @@ the control hostname over the service port.
 | `POST /api/v1/remotes`                   | Add a remote.                                   |
 | `PUT /api/v1/remotes/<name>`             | Reshape one.                                    |
 | `DELETE /api/v1/remotes/<name>`          | Take one away, unless a service names it.       |
+| `GET /api/v1/remotes/<name>/hardware`   | [What it is made of](remotes.md#its-hardware), read on it now; the last answer with `away: true` while it is away. |
 | `POST /api/v1/remotes/<name>/devices/open` | Open a device it keeps closed to the apps on it: [`{"device": "/dev/kvm"}`](remotes.md#devkvm-for-its-apps), or `"gpu"`, [its video card](remotes.md#the-video-card-for-its-apps). |
 | `GET /api/v1/tokens`                     | The agents' tokens, what each may do and when it was last used; those revoked whose history is kept. |
 | `GET /api/v1/fence_check?remote=&folder=&with=` | Whether machines can make [a fence](#a-fenced-terminal) around these folders; `with=internet` and `with=ai-box` ask for one with them. `remote` and `folder` come as many times as there are. It answers each by its name, `{"laptop": {"said": null, "command": null}}`, or why not and the command that mends it. |

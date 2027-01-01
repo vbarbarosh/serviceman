@@ -88,6 +88,10 @@ of its own, and a change to how serviceman works is weighed against them.
   use, in words and as it was asked, what was refused with the reason, and it is all still there
   once the token is revoked, on the page and in files `zcat` reads →
   `token_tells_what_an_agent_did_with_it_even_once_revoked.md`, `token_tells_what_an_agent_did_with_it_even_once_revoked.test.js`
+- Ned asks on a forum why a game runs on the slow video card of his notebook: **Copy to clipboard** on
+  the notebook's page gives him all its hardware as text, its second card named and asleep, with no serial
+  number in it, and it is still there to copy once the notebook is closed →
+  `notebooks_hardware_is_copied_to_ask_about_it_elsewhere.md`, `notebooks_hardware_is_copied_to_ask_about_it_elsewhere.test.js`
 - Nils sees what his coding agent did in a terminal of his VPS in the night: every line it entered
   is in its token's history, a password typed at a prompt that hides it only as so many
   characters, and a press on a line plays the terminal from there; a file `asciinema` plays and

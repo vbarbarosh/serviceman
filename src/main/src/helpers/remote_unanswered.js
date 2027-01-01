@@ -3,7 +3,7 @@ const link_carrying = require('./link_carrying');
 // What a machine answers in a blink: what the host asks it every minute, and what a page asks
 // it to show. None of them takes a machine a second; the slow ones, an upgrade, a pull, a
 // delete of a big folder, are not here.
-const QUICK = ['ping', 'stats', 'metrics', 'uptime', 'resources', 'fs_list', 'fs_stat', 'fs_room', 'file_part_stat', 'file_part_finish', 'file_part_remove', 'dir_create', 'fs_rename', 'link_create', 'proc_list', 'port_list', 'disk_list', 'term_list', 'ufw'];
+const QUICK = ['ping', 'stats', 'metrics', 'uptime', 'hardware', 'resources', 'fs_list', 'fs_stat', 'fs_room', 'file_part_stat', 'file_part_finish', 'file_part_remove', 'dir_create', 'fs_rename', 'link_create', 'proc_list', 'port_list', 'disk_list', 'term_list', 'ufw'];
 
 // How long one of them may go without its answer before the machine is said not to answer
 const SAID_AFTER_MS = 10000;

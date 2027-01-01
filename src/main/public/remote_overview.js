@@ -1,14 +1,11 @@
 import clock_of from './clock_of.js';
-import format_ms from './format_ms.js';
-import overview_card from './overview_card.js';
 import remote_charts from './remote_charts.js';
-import remote_device from './remote_device.js';
+import remote_machine from './remote_machine.js';
 import remote_unanswered_said from './remote_unanswered_said.js';
 import to_clipboard from './to_clipboard.js';
 
 // How long the Copy button says it copied
 const COPIED_MS = 1500;
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // A remote's Overview tab: what no other tab of its page shows. Its history, the machine as a
 // card, and the raw state folded away at the end; its name, its state, its CPU, memory and disk
@@ -24,53 +21,7 @@ const remote_overview = {
         <p v-if="servermon_text" class="alert">{{ servermon_text }}</p>
         <p v-if="(view.machine === null)" class="muted">Nothing is known about this machine yet: what it is and its history show here once its agent dials in.</p>
         <remote-charts v-if="(view.machine !== null)" :view="view" :charts="charts" @range="$emit('range', $event)" @tab="$emit('tab', $event)"/>
-        <overview-card v-if="(view.machine !== null)" icon="monitor" title="Machine">
-            <template #aside>{{ view.machine.hostname }}</template>
-            <div>
-                <dt>System</dt>
-                <dd>{{ (view.machine.os || view.machine.platform) }}</dd>
-            </div>
-            <div v-if="view.machine.os">
-                <dt>Kernel</dt>
-                <dd>{{ view.machine.platform }} · {{ view.machine.arch }}</dd>
-            </div>
-            <div v-else>
-                <dt>Arch</dt>
-                <dd>{{ view.machine.arch }}</dd>
-            </div>
-            <!-- What moves is said of a machine that is here: one away is up no more -->
-            <template v-if="(view.phase === 'online')">
-                <div v-if="(view.machine.uptime_ms !== null)">
-                    <dt>Up</dt>
-                    <dd>{{ format_ms(view.machine.uptime_ms) }}, since {{ day_of(Date.now() - view.machine.uptime_ms) }}</dd>
-                </div>
-                <div v-if="((view.machine.temperature !== null) && (view.machine.temperature !== undefined))">
-                    <dt>Temperature</dt>
-                    <dd>{{ view.machine.temperature.c }}°C<span class="muted"> · {{ view.machine.temperature.of }}</span></dd>
-                </div>
-                <div v-if="((view.machine.battery !== null) && (view.machine.battery !== undefined))">
-                    <dt>Battery</dt>
-                    <dd>{{ view.machine.battery.percent }}%<span class="muted"> · {{ view.machine.battery.status }}</span></dd>
-                </div>
-            </template>
-            <div v-if="((view.machine.tailnet !== null) && (view.machine.tailnet !== undefined))">
-                <dt>Tailnet</dt>
-                <dd><code v-if="(view.machine.tailnet.name !== null)">{{ view.machine.tailnet.name }}</code><template v-if="((view.machine.tailnet.name !== null) && (view.machine.tailnet.ip !== null))"> · </template><code v-if="(view.machine.tailnet.ip !== null)">{{ view.machine.tailnet.ip }}</code></dd>
-            </div>
-            <div v-if="(addresses.length > 0)">
-                <dt>Addresses</dt>
-                <dd><template v-for="(address, i) in addresses" :key="address"><template v-if="(i > 0)"> · </template><code>{{ address }}</code></template></dd>
-            </div>
-            <div>
-                <dt>Docker</dt>
-                <dd>
-                    <span v-if="(view.machine.docker !== null)">{{ view.machine.docker }}</span>
-                    <span v-else class="bad">none — a service on it cannot start</span>
-                </dd>
-            </div>
-            <remote-device :key="('kvm-' + view.name)" :view="view" device="/dev/kvm"/>
-            <remote-device :key="('gpu-' + view.name)" :view="view" device="gpu"/>
-        </overview-card>
+        <remote-machine v-if="(view.machine !== null)" :key="('machine-' + view.name)" :view="view" @tab="$emit('tab', $event)"/>
         <details class="card ov-raw" :open="raw_open">
             <summary @click.prevent="raw_toggle"><svg class="fold-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b>Raw state</b><span class="muted">everything serviceman knows of it, as JSON</span><button type="button" @click.stop.prevent="raw_copy">{{ (copied ? 'Copied' : 'Copy') }}</button></summary>
             <pre v-if="raw_open">{{ raw }}</pre>
@@ -78,7 +29,7 @@ const remote_overview = {
     </div>
 </article>
 `,
-    components: {'overview-card': overview_card, 'remote-charts': remote_charts, 'remote-device': remote_device},
+    components: {'remote-charts': remote_charts, 'remote-machine': remote_machine},
     // charts: History's numbers as its page reads them, the head's reading among them
     // (remote_charts says their shape); @range: a span picked in History's head
     props: ['view', 'charts'],
@@ -107,17 +58,11 @@ const remote_overview = {
             }
             return null;
         },
-        addresses: function () {
-            const found = this.view.machine.addresses;
-            return Array.isArray(found) ? found : [];
-        },
         raw: function () {
             return JSON.stringify(this.view, null, 4);
         },
     },
     methods: {
-        day_of,
-        format_ms,
         raw_toggle: function () {
             this.raw_open = (this.raw_open === false);
         },
@@ -135,12 +80,5 @@ const remote_overview = {
         clearTimeout(this.copied_timer);
     },
 };
-
-// A day as the Machine card says it: 8 October
-function day_of(ms)
-{
-    const at = new Date(ms);
-    return `${at.getDate()} ${MONTHS[at.getMonth()]}`;
-}
 
 export default remote_overview;

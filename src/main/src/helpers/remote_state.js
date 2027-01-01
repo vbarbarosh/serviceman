@@ -93,6 +93,8 @@ function remote_state(stood)
         metrics: {},
         // Its uptime by day as last read, shown while it is away the same way
         uptime: null,
+        // Its hardware as last read, and when: shown while it is away the same way
+        hardware: null,
         // Both read every half minute by serviceman itself: true while that read is on its way
         metrics_keeping: false,
         calls: {},

@@ -10682,6 +10682,71 @@ article.ov-pane {
     white-space: nowrap;
 }
 
+.ov-card-head > h2 {
+    flex: none;
+}
+
+.ov-card-head > .ov-card-action {
+    flex: none;
+    margin-left: auto;
+}
+
+.ov-card-action > button {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+/* The Machine card in blocks: a title over the facts of each, a thin line between two */
+.ov-block + .ov-block {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+p.ov-block {
+    margin-bottom: 0;
+}
+
+.ov-block > h3 {
+    margin: 0;
+    font-size: 14px;
+}
+
+/* The columns stand under each other from block to block, however few facts one has */
+.card-body > .ov-block > .facts {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(14rem, (100% - 80px)/4)), 1fr));
+    margin-top: 12px;
+}
+
+/* A long block folded: its title and its count, which a press opens, its mark turned down */
+.ov-block-fold {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ov-block-fold > .fold-mark {
+    color: var(--link);
+    transition: transform .2s ease;
+}
+
+.ov-block-fold[aria-expanded="true"] > .fold-mark {
+    transform: rotate(90deg);
+}
+
+.ov-block-fold > .muted {
+    font-weight: 400;
+}
+
 .ov-go {
     margin-left: auto;
     white-space: nowrap;

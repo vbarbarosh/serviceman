@@ -729,7 +729,7 @@ img {
 <li><a href="config.html">Config</a></li>
 <li><a href="how-it-works.html">How it works</a></li>
 <li><a href="logs.html">The log</a></li>
-<li class="current"><a href="remotes.html" aria-current="page">Remotes</a><ul class="toc"><li><a href="#add-a-remote">Add a remote</a></li><li><a href="#put-the-agent-on-the-machine">Put the agent on the machine</a></li><li><a href="#what-the-installer-leaves-on-the-machine">What the installer leaves on the machine</a></li><li><a href="#newer-agents-find-their-way-over">Newer agents find their way over</a></li><li><a href="#keep-it-up">Keep it up</a></li><li><a href="#a-kind-of-machine-not-one-machine">A kind of machine, not one machine</a></li><li><a href="#a-machine-that-adds-itself">A machine that adds itself</a></li><li><a href="#run-a-service-there">Run a service there</a></li><li><a href="#what-the-host-knows-about-a-remote">What the host knows about a remote</a></li><li><a href="#its-updates">Its updates</a></li><li><a href="#a-restart-from-the-page">A restart from the page</a></li><li><a href="#its-ports-and-its-firewall">Its ports and its firewall</a></li><li><a href="#its-security">Its security</a></li><li><a href="#devkvm-for-its-apps">/dev/kvm for its apps</a></li><li><a href="#the-video-card-for-its-apps">The video card for its apps</a></li><li><a href="#its-vulnerabilities">Its vulnerabilities</a></li><li><a href="#its-encrypted-volumes">Its encrypted volumes</a></li><li><a href="#when-something-is-wrong">When something is wrong</a></li><li><a href="#when-the-machine-is-away">When the machine is away</a></li><li><a href="#testing-its-link">Testing its link</a></li><li><a href="#dialling-in-over-a-socket-file">Dialling in over a socket file</a></li><li><a href="#reaching-this-host">Reaching this host</a></li><li><a href="#a-machine-that-takes-the-traffic">A machine that takes the traffic</a></li><li><a href="#a-port-or-a-socket-from-one-machine-to-another">A port or a socket from one machine to another</a></li><li><a href="#through-a-reverse-proxy">Through a reverse proxy</a></li><li><a href="#what-the-token-buys">What the token buys</a></li><li><a href="#not-built-yet">Not built yet</a></li></ul></li>
+<li class="current"><a href="remotes.html" aria-current="page">Remotes</a><ul class="toc"><li><a href="#add-a-remote">Add a remote</a></li><li><a href="#put-the-agent-on-the-machine">Put the agent on the machine</a></li><li><a href="#what-the-installer-leaves-on-the-machine">What the installer leaves on the machine</a></li><li><a href="#newer-agents-find-their-way-over">Newer agents find their way over</a></li><li><a href="#keep-it-up">Keep it up</a></li><li><a href="#a-kind-of-machine-not-one-machine">A kind of machine, not one machine</a></li><li><a href="#a-machine-that-adds-itself">A machine that adds itself</a></li><li><a href="#run-a-service-there">Run a service there</a></li><li><a href="#what-the-host-knows-about-a-remote">What the host knows about a remote</a></li><li><a href="#its-updates">Its updates</a></li><li><a href="#a-restart-from-the-page">A restart from the page</a></li><li><a href="#its-ports-and-its-firewall">Its ports and its firewall</a></li><li><a href="#its-security">Its security</a></li><li><a href="#its-hardware">Its hardware</a></li><li><a href="#devkvm-for-its-apps">/dev/kvm for its apps</a></li><li><a href="#the-video-card-for-its-apps">The video card for its apps</a></li><li><a href="#its-vulnerabilities">Its vulnerabilities</a></li><li><a href="#its-encrypted-volumes">Its encrypted volumes</a></li><li><a href="#when-something-is-wrong">When something is wrong</a></li><li><a href="#when-the-machine-is-away">When the machine is away</a></li><li><a href="#testing-its-link">Testing its link</a></li><li><a href="#dialling-in-over-a-socket-file">Dialling in over a socket file</a></li><li><a href="#reaching-this-host">Reaching this host</a></li><li><a href="#a-machine-that-takes-the-traffic">A machine that takes the traffic</a></li><li><a href="#a-port-or-a-socket-from-one-machine-to-another">A port or a socket from one machine to another</a></li><li><a href="#through-a-reverse-proxy">Through a reverse proxy</a></li><li><a href="#what-the-token-buys">What the token buys</a></li><li><a href="#not-built-yet">Not built yet</a></li></ul></li>
 <li><a href="shared-folders.html">Shared folders</a></li>
 <li><a href="databases.html">Databases</a></li>
 <li><a href="mounts.html">Mounts</a></li>
@@ -1213,7 +1213,7 @@ last answer for each. Its <strong>Overview</strong> tab
 shows what no other tab of its page shows: its history, a card for the
 machine (how long it is up, its temperature, its battery and
 <a href="#devkvm-for-its-apps">its /dev/kvm</a> and <a href="#the-video-card-for-its-apps">its video card</a> among them,
-while it is online), and its raw state folded away
+while it is online, and <a href="#its-hardware">all its hardware</a>), and its raw state folded away
 at the end; a
 machine away since before serviceman started has a line saying so there, and its raw state. What
 has a tab
@@ -1630,6 +1630,75 @@ to do it by hand and opens the tab that does.</p>
 answers the machines being looked at; <code>POST /api/v1/security/mend</code> <code>{&quot;remote&quot;, &quot;mend&quot;}</code>
 (<code>ssh_passwords_off</code>, <code>ssh_passwords_on</code>, <code>auto_updates_on</code>) is a click, one at a time a
 machine, and answers once the machine has been looked at again.</p>
+<h2 id="its-hardware"><a class="anchor" href="#its-hardware" aria-hidden="true" tabindex="-1">#</a>Its hardware</h2>
+<p>Under its first block, <strong>System</strong>, the <strong>Machine</strong> card of a machine&#39;s <strong>Overview</strong> tells all of its
+hardware, a block for each part. <strong>Copy to clipboard</strong> in the card&#39;s head takes all of it as text, System
+and the folded lists too, to paste into a question or a bug report. A block with nothing to say is not
+there: a rented machine has no battery, a Raspberry Pi no PCI.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>What it says</th>
+<th>Where the agent reads it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Processor</strong></td>
+<td>Model, cores and threads, speed, cache, instruction sets, virtualization, governor, microcode; that the machine is a virtual one.</td>
+<td><code>/proc/cpuinfo</code>, <code>/sys/devices/system/cpu</code></td>
+</tr>
+<tr>
+<td><strong>Memory</strong></td>
+<td>How much; each module&#39;s size, kind, speed, maker, part number and slot; slots used, ECC, swap.</td>
+<td><code>/proc/meminfo</code>, <code>/proc/swaps</code>, the table of the BIOS as udev keeps it (<code>/run/udev/data/+dmi:id</code>, systemd 246 or newer)</td>
+</tr>
+<tr>
+<td><strong>Video card</strong></td>
+<td>Name, memory, driver, link, VBIOS, the screens on it; that it is asleep.</td>
+<td><code>/sys/bus/pci/devices</code>, <code>/sys/class/drm</code>; NVIDIA&#39;s memory from <code>nvidia-smi</code></td>
+</tr>
+<tr>
+<td><strong>Motherboard</strong></td>
+<td>Computer, board, chassis, chipset, BIOS, UEFI and Secure Boot, TPM.</td>
+<td><code>/sys/class/dmi/id</code>, <code>/sys/firmware</code>, <code>/proc/device-tree/model</code></td>
+</tr>
+<tr>
+<td><strong>Disks</strong></td>
+<td>Each disk&#39;s model, size, kind, how it is attached, firmware; each raid and how many disks it misses.</td>
+<td><code>/sys/block</code></td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td>Each card, its driver, whether it is up and how fast.</td>
+<td><code>/sys/class/net</code></td>
+</tr>
+<tr>
+<td><strong>Sound</strong></td>
+<td>Each card and its chip.</td>
+<td><code>/proc/asound/cards</code>, <code>/sys/class/sound</code></td>
+</tr>
+<tr>
+<td><strong>Battery</strong></td>
+<td>Model, what it holds of what it held new, cycles.</td>
+<td><code>/sys/class/power_supply</code></td>
+</tr>
+<tr>
+<td><strong>USB</strong>, <strong>PCI</strong></td>
+<td>Everything on them, folded: a row with their count, which a press opens.</td>
+<td><code>/sys/bus/usb/devices</code>, <code>/sys/bus/pci/devices</code></td>
+</tr>
+</tbody></table>
+</div>
+<p>Names of what is on PCI come from the machine&#39;s <code>pci.ids</code>, or from udev where it has none; with neither
+the card shows the numbers.</p>
+<p>It is read as the agent&#39;s user, with no root, and nothing is started for it but <code>nvidia-smi</code>. What names
+this one machine is never read: no serial number, no UUID, no asset tag, no address of a network card. And
+what sleeps is not woken: of a video card at rest its link is not asked, nor <code>nvidia-smi</code> anything.</p>
+<p>It is read when the Overview opens and when the machine comes back, by
+<code>GET /api/v1/remotes/&lt;name&gt;/hardware</code>, the owner&#39;s alone, and is in no beat and not in the status.
+serviceman keeps the last answer in memory, and the card shows it while the machine is away. An older agent
+has none, and the card says to update it.</p>
 <h2 id="devkvm-for-its-apps"><a class="anchor" href="#devkvm-for-its-apps" aria-hidden="true" tabindex="-1">#</a>/dev/kvm for its apps</h2>
 <p>A program that emulates a phone or a computer wants the processor&#39;s virtualization, <code>/dev/kvm</code>, and
 an app run in an image is given it where its settings ask

@@ -114,6 +114,7 @@ const remote_containers_running = require('../helpers/remote_containers_running'
 const remote_devices_keep = require('../helpers/remote_devices_keep');
 const remote_disk = require('../helpers/remote_disk');
 const remote_file_read = require('../helpers/remote_file_read');
+const remote_hardware_read = require('../helpers/remote_hardware_read');
 const remote_is_busy = require('../helpers/remote_is_busy');
 const remote_kind_of = require('../helpers/remote_kind_of');
 const remote_metrics_read = require('../helpers/remote_metrics_read');
@@ -242,6 +243,7 @@ const RE_STREAM = /^\/api\/v1\/streams\/([^/]+)$/;
 const RE_REMOTE_TERMINALS = /^\/api\/v1\/remotes\/([^/]+)\/terminals(\/.*)?$/;
 const RE_REMOTE_METRICS = /^\/api\/v1\/remotes\/([^/]+)\/metrics$/;
 const RE_REMOTE_UPTIME = /^\/api\/v1\/remotes\/([^/]+)\/uptime$/;
+const RE_REMOTE_HARDWARE = /^\/api\/v1\/remotes\/([^/]+)\/hardware$/;
 const RE_REMOTE_DEVICE_OPEN = /^\/api\/v1\/remotes\/([^/]+)\/devices\/open$/;
 const RE_REMOTE_RESTART = /^\/api\/v1\/remotes\/([^/]+)\/restart$/;
 const RE_REMOTE_PORTS = /^\/api\/v1\/remotes\/([^/]+)\/ports$/;
@@ -749,6 +751,11 @@ async function control_answer(app, req, res)
     const remote_uptime = RE_REMOTE_UPTIME.exec(url.pathname);
     if ((remote_uptime !== null) && (req.method === 'GET')) {
         await handle_remote_uptime(app, res, route_param(remote_uptime[1]), url.searchParams.get('days'));
+        return;
+    }
+    const remote_hardware = RE_REMOTE_HARDWARE.exec(url.pathname);
+    if ((remote_hardware !== null) && (req.method === 'GET')) {
+        await remote_hardware_answer(app, res, route_param(remote_hardware[1]));
         return;
     }
     const remote_terminals = RE_REMOTE_TERMINALS.exec(url.pathname);
@@ -2094,6 +2101,38 @@ async function handle_remote_uptime(app, res, name, days_text)
     }
     try {
         const answer = await remote_uptime_read(app, remote, days);
+        send_json(res, 200, Object.assign({}, answer, {away: false}));
+    }
+    catch (error) {
+        send_json(res, 502, {error: error.message});
+    }
+}
+
+// GET /api/v1/remotes/<name>/hardware
+// What the machine is made of, as its agent reads it when this is asked: no beat carries it. The last
+// answer is kept here and given while the machine is away, with `away: true`.
+async function remote_hardware_answer(app, res, name)
+{
+    const remote = app.remote_by_name[name];
+    if (remote === undefined) {
+        send_json(res, 404, {error: `no remote named ${JSON.stringify(name)}`});
+        return;
+    }
+    const kept = remote.state.hardware;
+    if (remote.state.phase !== 'online') {
+        if (kept === null) {
+            send_json(res, 409, {error: `${name} is not connected, and its hardware is read on it`});
+            return;
+        }
+        send_json(res, 200, Object.assign({}, kept, {away: true}));
+        return;
+    }
+    if (remote_can(remote, 'hardware') === false) {
+        send_json(res, 400, {error: `the agent on ${name} is from before reading the hardware: an update brings it`, old_agent: true});
+        return;
+    }
+    try {
+        const answer = await remote_hardware_read(app, remote);
         send_json(res, 200, Object.assign({}, answer, {away: false}));
     }
     catch (error) {

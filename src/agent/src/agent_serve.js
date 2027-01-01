@@ -20,6 +20,7 @@ const agent_fs_mounts = require('./agent_fs_mounts');
 const agent_fs_rename = require('./agent_fs_rename');
 const agent_fs_room = require('./agent_fs_room');
 const agent_fs_stat = require('./agent_fs_stat');
+const agent_hardware = require('./agent_hardware');
 const agent_link = require('./agent_link');
 const agent_link_create = require('./agent_link_create');
 const agent_logline = require('./agent_logline');
@@ -119,7 +120,7 @@ const UPTIME_DAYS_MOST = 90;
 
 // What the host asks for every half minute, and every time it measures the link. These would
 // bury everything worth reading, so they are done quietly.
-const QUIET = ['ping', 'dir_modes', 'net_counters', 'stats', 'metrics', 'uptime', 'resources', 'shell_resize', 'fs_list', 'fs_stat', 'fs_room', 'file_part_stat', 'fence_check', 'proc_list', 'port_list', 'disk_list', 'disk_usage', 'disk_usage_progress', 'package_list', 'term_list', 'sqlite_read'];
+const QUIET = ['ping', 'dir_modes', 'net_counters', 'stats', 'metrics', 'uptime', 'hardware', 'resources', 'shell_resize', 'fs_list', 'fs_stat', 'fs_room', 'file_part_stat', 'fence_check', 'proc_list', 'port_list', 'disk_list', 'disk_usage', 'disk_usage_progress', 'package_list', 'term_list', 'sqlite_read'];
 
 // The work worth bracketing: a line that fetches a repo, an image that has to come down, a
 // shell line somebody wrote. It takes seconds, so a reader wants to see it start and wait.
@@ -502,6 +503,9 @@ async function method_run(options, state, method, params, say, group)
     }
     if (method === 'uptime') {
         return await uptime_read(params, group);
+    }
+    if (method === 'hardware') {
+        return await agent_hardware();
     }
     if (method === 'resources') {
         return await agent_resources(options);
