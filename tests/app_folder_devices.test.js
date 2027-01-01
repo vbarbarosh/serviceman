@@ -2,6 +2,8 @@ const agent_device_open = require('../src/agent/src/agent_device_open');
 const app_folder_rig = require('./app_folder_rig');
 const assert = require('assert');
 const card_make = require('./card_make');
+const component_drive = require('./component_drive');
+const component_from_file = require('./component_from_file');
 const fs = require('fs');
 const kvm_stand_in = require('./kvm_stand_in');
 const net = require('net');
@@ -61,8 +63,8 @@ test('a call that asks for /dev/kvm gets it, one that does not gets none, and a 
     const gid = String(fs.statSync(process.env.SERVICEMAN_TEST_KVM).gid);
     assert.deepStrictEqual(made.map(devices_of), [`--device /dev/kvm --group-add ${gid}`, '']);
 
-    // The address is read for a new app alone, as its image is: neither what it asks for nor what
-    // it leaves out changes one that is there
+    // /dev/kvm is read for a new app alone, as its image is: neither what the address asks for nor
+    // what it leaves out changes one that is there
     const next = await rig.put('phone', FILES);
     assert.deepStrictEqual([next.status, next.body.devices, await rig.page_of('phone')], [200, ['/dev/kvm'], [200, 'open']]);
     const asked = await rig.put('plain', FILES, {devices: '/dev/kvm,/dev/sda'});
@@ -233,6 +235,92 @@ test('an app that asks for the video card is given each of its nodes that is ope
     const next = await rig.put('pictures', FILES_CARD);
     assert.deepStrictEqual([next.status, next.body.devices, await rig.page_of('pictures')], [200, ['gpu'], [200, '/dev/dri/renderD128']]);
     assert.deepStrictEqual([await devices_in_status(rig), await gpu_nodes_in_status(rig)], [{gpu: 'open'}, {'/dev/dri/renderD128': 'open', '/dev/kfd': 'closed'}]);
+});
+
+// An app made with none, before it had a use for one say, learns to compute on a card
+test('a new version that asks for the video card gives it to an app that has none, and no version takes it away', async function (t) {
+    const {rig, card} = await card_machine_make(t, AMD);
+    assert.strictEqual((await rig.put('pictures', FILES_CARD)).status, 201);
+    assert.deepStrictEqual(await rig.page_of('pictures'), [200, 'the processor']);
+    const before = rig.config_kept().services[0];
+    const given = `run --device /dev/dri/renderD128 --group-add ${fs.statSync(path.join(card, 'dev/dri/renderD128')).gid}`;
+    assert.deepStrictEqual(await version_put(rig, 'pictures', {devices: 'gpu'}), [200, ['gpu'], '/dev/dri/renderD128', [given]]);
+    assert.deepStrictEqual(rig.config_kept().services, [Object.assign({}, before, {devices: ['gpu']})]);
+    assert.deepStrictEqual(await version_put(rig, 'pictures', {}), [200, ['gpu'], '/dev/dri/renderD128', ['start']]);
+    assert.deepStrictEqual(await version_put(rig, 'pictures', {devices: 'gpu'}), [200, ['gpu'], '/dev/dri/renderD128', ['start']]);
+    assert.strictEqual(rig.app.log_lines.filter(v => v.includes('[service_gpu_given] service=pictures')).length, 1);
+
+    // Of the rest it names nothing is read, and a save of another app finds this one as it was
+    assert.strictEqual((await rig.put('plain', FILES_CARD)).status, 201);
+    assert.deepStrictEqual(await version_put(rig, 'plain', {devices: '/dev/kvm,gpu,/dev/sda'}), [200, ['gpu'], '/dev/dri/renderD128', [given]]);
+    assert.deepStrictEqual(rig.app.log_lines.filter(v => v.includes('[config_change]')).map(v => v.replace(/^.*change=/, '')), ['"pictures: new service"', '"plain: new service"']);
+    assert.strictEqual(rig.app.service_by_name.pictures.state.instances[0].phase, 'running');
+
+    // On a machine with none it is a wish as a new app's is: the container is the one it had
+    card_make(card, {});
+    assert.strictEqual((await rig.put('later', FILES_CARD)).status, 201);
+    assert.deepStrictEqual(await version_put(rig, 'later', {devices: 'gpu'}), [200, ['gpu'], 'the processor', ['start']]);
+});
+
+// As its page saves it. Beside /dev/kvm the devices left say nothing of a card: one was taken off, or
+// there never was one
+test('the video card taken off an app by hand stays off whatever its versions ask for, beside /dev/kvm too, until the tick is back', async function (t) {
+    const rig = await app_folder_rig(t, {}, []);
+    const card = card_make(path.join(rig.dir, 'card'), AMD);
+    const kvm = path.join(rig.dir, 'kvm');
+    fs.writeFileSync(kvm, '', {mode: 0o660});
+    await rig.machine_start('vps1', Object.assign({SERVICEMAN_STATS_MS: '200'}, kvm_stand_in(kvm, card)));
+    async function asked(name) {
+        const answer = await rig.put(name, FILES_CARD, {devices: '/dev/kvm,gpu'});
+        const entry = rig.config_kept().services.find(v => (v.name === name));
+        return [answer.status, answer.body.devices, entry.devices, entry.gpu, (await rig.page_of(name))[1]];
+    }
+
+    assert.strictEqual((await rig.put('phone', FILES_CARD, {devices: '/dev/kvm'})).status, 201);
+    assert.deepStrictEqual(await asked('phone'), [200, ['/dev/kvm', 'gpu'], ['/dev/kvm', 'gpu'], undefined, '/dev/dri/renderD128'], 'it never had one');
+    await ticks_save(rig, 'phone', ['/dev/kvm']);
+    assert.deepStrictEqual(await asked('phone'), [200, ['/dev/kvm'], ['/dev/kvm'], false, 'the processor']);
+    await ticks_save(rig, 'phone', ['/dev/kvm', 'gpu']);
+    assert.deepStrictEqual(await asked('phone'), [200, ['/dev/kvm', 'gpu'], ['/dev/kvm', 'gpu'], undefined, '/dev/dri/renderD128']);
+
+    assert.strictEqual((await rig.put('pictures', FILES_CARD, {devices: 'gpu'})).status, 201);
+    await ticks_save(rig, 'pictures', []);
+    assert.deepStrictEqual(await asked('pictures'), [200, [], undefined, false, 'the processor']);
+    assert.deepStrictEqual(await asked('pictures'), [200, [], undefined, false, 'the processor'], 'nor does the one after');
+    assert.strictEqual(rig.app.log_lines.some(v => v.includes('[service_gpu_error]')), false, 'left off as it was told, which is no error');
+});
+
+// The version before never asked for it, and may not start with it either
+test('a new version that asks for the video card and does not start leaves its app with none', async function (t) {
+    const {rig} = await card_machine_make(t, AMD);
+    const ends = [app_folder_rig.file('bin/run', '#!/bin/sh\necho this card has no memory for the model\nexit 3\n', 0o755)];
+    const fails = [app_folder_rig.file('bin/configure', '#!/bin/sh\nexit 4\n', 0o755)].concat(FILES_CARD);
+    assert.strictEqual((await rig.put('pictures', FILES_CARD)).status, 201);
+    const before = rig.config_kept();
+    for (const [files, step, runs] of [[fails, 'configure', 0], [ends, 'start', 2]]) {
+        const made = devices_of_runs(rig).length;
+        const failed = await rig.put('pictures', files, {devices: 'gpu'});
+        assert.deepStrictEqual([failed.status, failed.body.step, failed.body.kept], [502, step, 'old'], JSON.stringify(failed.body));
+        assert.deepStrictEqual([rig.config_kept(), await rig.page_of('pictures')], [before, [200, 'the processor']]);
+        assert.deepStrictEqual(devices_of_runs(rig).slice(made).map(v => v.includes('renderD128')), [true, false].slice(0, runs));
+    }
+    assert.deepStrictEqual(rig.app.log_lines.filter(v => v.includes('[service_gpu_')).map(v => v.replace(/^.*\[(service_gpu_\w+)\]/, '$1')), ['service_gpu_given service=pictures', 'service_gpu_taken_back service=pictures']);
+
+    // Put right, the next one has it
+    assert.deepStrictEqual((await version_put(rig, 'pictures', {devices: 'gpu'})).slice(0, 3), [200, ['gpu'], '/dev/dri/renderD128']);
+});
+
+test('a config that cannot be written is no reason to refuse a version that asks for the video card', async function (t) {
+    const {rig} = await card_machine_make(t, AMD);
+    const file = path.join(rig.dir, 'serviceman.json');
+    assert.strictEqual((await rig.put('pictures', FILES_CARD)).status, 201);
+    const text = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, '{"services": [');
+    assert.deepStrictEqual(await version_put(rig, 'pictures', {devices: 'gpu'}), [200, [], 'the processor', ['start']]);
+    assert.ok(rig.app.log_lines.some(v => v.includes('[service_gpu_error] service=pictures reason=')));
+    assert.strictEqual(fs.readFileSync(file, 'utf8'), '{"services": [', 'what a person is writing there stays');
+    fs.writeFileSync(file, text);
+    assert.deepStrictEqual((await version_put(rig, 'pictures', {devices: 'gpu'})).slice(0, 3), [200, ['gpu'], '/dev/dri/renderD128']);
 });
 
 // The card is a wish: what computes on one computes on the processor without it
@@ -450,6 +538,26 @@ function refusal(error)
 function devices_of_runs(rig)
 {
     return rig.docker_commands().filter(v => v.startsWith('run -d ')).map(devices_of);
+}
+
+// A new version of an app, and what came of it: the answer's status and devices, what the app computes
+// on, and how docker started it, 'start' for the container it had or 'run' with what a new one was given
+async function version_put(rig, name, given)
+{
+    const before = rig.docker_commands().length;
+    const answer = await rig.put(name, FILES_CARD, given);
+    const started = rig.docker_commands().slice(before).filter(v => /^(run -d|start) /.test(v));
+    return [answer.status, answer.body.devices, (await rig.page_of(name))[1], started.map(v => (v.startsWith('start ') ? 'start' : `run ${devices_of(v)}`))];
+}
+
+// The ticks of an app's Settings as a person leaves them, saved as its page saves them
+async function ticks_save(rig, name, devices)
+{
+    const original = rig.config_kept().services.find(v => (v.name === name));
+    const form = component_drive(await component_from_file('service_form.js', 'service_form'), {original, defaults: {}, names: [], remotes: [], tied: [], stands: 'served', start: ''});
+    form.draft.devices = devices;
+    const saved = await rig.call('PUT', `/api/v1/services/${name}`, {service: form.entry_of(form.m)});
+    assert.strictEqual(saved.status, 200, JSON.stringify(saved.body));
 }
 
 // What of a docker line is about devices

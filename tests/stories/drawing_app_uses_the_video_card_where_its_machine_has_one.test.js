@@ -1,6 +1,8 @@
 const agent_device_open = require('../../src/agent/src/agent_device_open');
 const assert = require('assert');
 const card_make = require('../card_make');
+const component_drive = require('../component_drive');
+const component_from_file = require('../component_from_file');
 const crypto = require('crypto');
 const events = require('events');
 const fetch_host = require('../fetch_host');
@@ -74,6 +76,13 @@ describe('Drawing app uses the video card where its machine has one | stories', 
         const recipes = await zip_sent(rig, 'recipes', app_of('A cake'), 'desktop', '');
         assert.deepStrictEqual([recipes.status, recipes.body.devices, await page_of(rig, 'recipes')], [201, [], 'A cake on the processor']);
 
+        // Its next version asks, and has it; taken off on its page, the one after does without
+        const photo = await zip_sent(rig, 'recipes', app_of('A cake off a photo'), 'desktop', '&devices=gpu');
+        assert.deepStrictEqual([photo.status, photo.body.devices, await page_of(rig, 'recipes')], [200, ['gpu'], 'A cake off a photo on the video card']);
+        await card_taken_off(rig, 'recipes');
+        const later = await zip_sent(rig, 'recipes', app_of('A pie off a photo'), 'desktop', '&devices=gpu');
+        assert.deepStrictEqual([later.status, later.body.devices, await page_of(rig, 'recipes')], [200, [], 'A pie off a photo on the processor']);
+
         await asleep(rig, 'drawing');
         card_make(card, {});
         assert.strictEqual(await page_of(rig, 'drawing'), 'A cat on the processor', 'the card is out, and it starts');
@@ -127,6 +136,16 @@ async function page_of(rig, name)
 async function service_of(rig, name)
 {
     return (await rig.call('GET', '/api/v1/status')).body.services.find(v => (v.name === name));
+}
+
+// The tick of the card taken off in the app's Settings, and Save, as the page sends it
+async function card_taken_off(rig, name)
+{
+    const original = JSON.parse(fs.readFileSync(rig.config_path, 'utf8')).services.find(v => (v.name === name));
+    const form = component_drive(await component_from_file('service_form.js', 'service_form'), {original, defaults: {}, names: [], remotes: [], tied: [], stands: 'served', start: ''});
+    form.draft.devices = form.draft.devices.filter(v => (v !== 'gpu'));
+    const saved = await rig.call('PUT', `/api/v1/services/${name}`, {service: form.entry_of(form.m)});
+    assert.strictEqual(saved.status, 200, JSON.stringify(saved.body));
 }
 
 // Put to sleep, as Stop does

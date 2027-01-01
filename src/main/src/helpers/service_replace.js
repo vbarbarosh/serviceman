@@ -9,6 +9,7 @@ const service_commits = require('./service_commits');
 const service_compose_folder = require('./service_compose_folder');
 const service_ensure_running = require('./service_ensure_running');
 const service_env_kept = require('./service_env_kept');
+const service_gpu_give = require('./service_gpu_give');
 const service_hold = require('./service_hold');
 const service_now = require('./service_now');
 const service_phase = require('./service_phase');
@@ -56,7 +57,9 @@ const SAID_LINES = 40;
 // `env` is what the new version changes of its variables (service_env_kept.change), undefined for
 // nothing. They are there before bin/configure runs, and go back with the version before. `commit` is
 // the one its files are of (commit_from_zip), kept once it runs; undefined or null when not known.
-async function service_replace(app, service, env, commit)
+// `wants_gpu` says that it asks for the video card: an app that has none is given one before the new
+// version starts (service_gpu_give), and the version before is without it again.
+async function service_replace(app, service, env, commit, wants_gpu)
 {
     const folder = service_version_folder(service);
     if (folder === null) {
@@ -68,9 +71,9 @@ async function service_replace(app, service, env, commit)
     }
     const instance = service.state.instances[0];
 
-    // For the way back: renames, what changed places so far, [from, to] each, and env_before, the
-    // variables kept before the new version's
-    const swap = {remote: null, folder, fresh: `${folder}.new`, old: `${folder}.old`, renames: [], env_before: undefined, data_dropped: false};
+    // For the way back: renames, what changed places so far, [from, to] each, env_before, the
+    // variables kept before the new version's, and gpu_given, whether it was given the video card
+    const swap = {remote: null, folder, fresh: `${folder}.new`, old: `${folder}.old`, renames: [], env_before: undefined, gpu_given: false, data_dropped: false};
     log_event(app, 'service_replace_begin', {service: service.name, folder, was: service_phase(service)});
     service.state.work = 'taking its new version';
     service.state.doing = service.state.work;
@@ -78,7 +81,7 @@ async function service_replace(app, service, env, commit)
     try {
         swap.remote = (instance.remote === null) ? remote_reserve(app, service, instance, []) : remote_from_instance(app, service, instance);
         await folder_check(app, swap);
-        const failed = await new_version_start(app, service, swap, env);
+        const failed = await new_version_start(app, service, swap, env, wants_gpu);
         if (failed !== null) {
             throw await old_version_start(app, service, swap, failed);
         }
@@ -128,7 +131,7 @@ async function folder_check(app, {remote, folder, fresh, old})
 //
 //     {message, step, said, back_error}
 //     back_error   why the version before could not be put back, null when it is there
-async function new_version_start(app, service, swap, env)
+async function new_version_start(app, service, swap, env, wants_gpu)
 {
     let failed = null;
 
@@ -139,6 +142,9 @@ async function new_version_start(app, service, swap, env)
                 swap.env_before = service_env_kept.change(app, service, env);
             }
             await app_folder_setup(app, swap.remote, service, swap.folder);
+            if (wants_gpu) {
+                swap.gpu_given = await service_gpu_give(app, service.name);
+            }
 
             // A different program now: whatever it gave up on before is history, and the
             // starts that waited for the replace find it so
@@ -183,6 +189,9 @@ async function old_version_back(app, service, swap, failed)
         await folder_swap_undo(app, swap);
         if (swap.env_before !== undefined) {
             service_env_kept.write(app, service.name, swap.env_before);
+        }
+        if (swap.gpu_given) {
+            await service_gpu_give.undo(app, service.name);
         }
         if ((failed.step === 'start') && (service_compose_folder(service) !== null)) {
             await compose_leftovers_remove(app, service, swap.remote);

@@ -34,6 +34,8 @@ const tar_stream = require('./tar_stream');
 //     env     what it changes of the app's variables (service_replace), undefined for nothing
 //     github  for the zip GitHub made of a repository, {name, folder}: you/tools, and the folder of
 //             it that is the app, tools/lab, '' for all of it. undefined for any other zip
+//     wants_gpu
+//             whether the new version asks for the video card (service_replace)
 //
 //     {data_dropped, data_files, files, bytes}
 //     data_dropped  what service_replace says: a data/ among the new files was set aside
@@ -42,7 +44,7 @@ const tar_stream = require('./tar_stream');
 //
 // What fails before the swap is thrown with step, check or send; after it, as service_replace throws
 // it.
-async function service_zip_replace(app, service, zip, token, signal, env, github)
+async function service_zip_replace(app, service, zip, token, signal, env, github, wants_gpu)
 {
     const folder = service_version_folder(service);
     if (folder === null) {
@@ -94,7 +96,7 @@ async function service_zip_replace(app, service, zip, token, signal, env, github
         step = null;
         // Nothing waits between the two: service_replace takes the service before its first
         // await, so no other zip comes between the files sent and their swap
-        const done = await service_replace(app, service, env, commit_from_zip(zip));
+        const done = await service_replace(app, service, env, commit_from_zip(zip), wants_gpu);
         log_event(app, 'service_zip_end_ok', {service: service.name, files: read.files, bytes: read.bytes, data_files: read.data_files});
         return {data_dropped: done.data_dropped, data_files: read.data_files, files: read.files, bytes: read.bytes};
     }

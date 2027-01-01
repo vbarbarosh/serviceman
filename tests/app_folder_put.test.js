@@ -227,7 +227,7 @@ test('a new version that fails says why, the app stays the token\'s, and the nex
     const app_folder_put = put_over(function () {
         throw Object.assign(new Error('shop: it broke, and the version before is back'), told);
     });
-    await assert.rejects(app_folder_put(rig.app, 'shop', {remote: '', image: '', title: '', start: '', env: {}}, 'shop.zip', undefined, new AbortController().signal), Object.assign({message: 'shop: it broke, and the version before is back', status: 502}, told));
+    await assert.rejects(app_folder_put(rig.app, 'shop', {remote: '', image: '', devices: [], title: '', start: '', env: {}}, 'shop.zip', undefined, new AbortController().signal), Object.assign({message: 'shop: it broke, and the version before is back', status: 502}, told));
     assert.strictEqual(rig.app.files_sending.size, 0);
 });
 

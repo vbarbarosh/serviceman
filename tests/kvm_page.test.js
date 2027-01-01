@@ -60,6 +60,37 @@ test('an app\'s form gives it the video card beside /dev/kvm, and a Save says it
     }
 });
 
+// With none in its devices an app may as well never have had a card, and its next version would be given one
+test('the video card taken off in an app\'s form leaves a word of it in the entry, and the tick put back takes it away', async function () {
+    const both = Object.assign({}, GIVEN, {devices: ['/dev/kvm', 'gpu']});
+    const card = Object.assign({}, PHONE, {devices: ['gpu']});
+    const off = Object.assign({}, PHONE, {gpu: false});
+    const cases = [
+        [card, [], off],
+        [both, ['/dev/kvm'], Object.assign({}, GIVEN, {gpu: false})],
+        [both, ['gpu'], card],
+        [both, [], off],
+        [off, [], off],
+        [off, ['/dev/kvm'], Object.assign({}, GIVEN, {gpu: false})],
+        [off, ['gpu'], card],
+        [PHONE, [], PHONE],
+    ];
+    for (const [entry, devices, saved] of cases) {
+        const form = await form_of(entry, {});
+        form.draft.devices = devices;
+        assert.deepStrictEqual(form.entry_of(form.m), saved, JSON.stringify([entry, devices]));
+        assert.deepStrictEqual(JSON.parse(form.config_text), saved, 'the page shows what Save writes');
+    }
+
+    // On the machine itself it is given none, and another kind reads no such word
+    for (const [entry, change] of [[card, {image: ''}], [card, {type: 'docker', command: ''}], [off, {type: 'docker', command: ''}]]) {
+        const form = await form_of(entry, {});
+        Object.assign(form.draft, change);
+        const {devices, gpu} = form.entry_of(form.m);
+        assert.deepStrictEqual([devices, gpu], [undefined, undefined], JSON.stringify(change));
+    }
+});
+
 // Neither form asks it of a program on the machine itself, and Settings shows it unasked only where it
 // is given
 test('a new app\'s form and the one that changes it have the tick beside the image', async function () {

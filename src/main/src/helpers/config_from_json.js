@@ -462,6 +462,8 @@ function service_from_json(json, service_defaults, base_dir, label)
 
         // What of its machine that image's container is given beside the folder: ['/dev/kvm', 'gpu']
         out.devices = devices_from_json(json.devices, `${label}.devices`);
+        assert_gpu_off(out, json, label);
+
         // Storage, for a program that keeps something. It lives on one machine, which is why
         // a service with a volume may name only one.
         out.volumes = volumes_from_json(json.volumes, base_dir, `${label}.volumes`, out.name);
@@ -540,6 +542,18 @@ function assert_devices_used(service, json, label)
     }
     if ((service.type !== 'shell') || (service.image === null)) {
         throw new Error(`${label}.devices: only a program run in an image is given a device of its machine`);
+    }
+}
+
+// "gpu": false keeps the video card from an app whatever its versions ask for (service_gpu_give), and
+// says nothing else: what gives it the card is its devices
+function assert_gpu_off(service, json, label)
+{
+    if ((json.gpu === undefined) || (json.gpu === null)) {
+        return;
+    }
+    if ((json.gpu !== false) || service.devices.includes('gpu')) {
+        throw new Error(`${label}.gpu: false keeps the video card from it, and "gpu" in its devices asks for one: the one or the other (got ${JSON.stringify(json.gpu)})`);
     }
 }
 

@@ -69,9 +69,11 @@ const KIND_WORDS = {docker: 'a docker service', external: 'something already run
 // (service_zip_replace), its data/ kept.
 //
 //     given   {remote, image, title, start, beside}, each '' when not said, and devices, those of its
-//             machine it is given, [] for none. For an app that is there only the machine is looked at:
-//             the others are its settings by then, and the owner's, as the boards it is on are: a new
-//             app alone goes on those that have the app `beside` names (boards_app_put).
+//             machine it is given, [] for none. For an app that is there only the machine is looked at,
+//             and whether it asks for the video card, which an app that has none is given
+//             (service_gpu_give): the others are its settings by then, and the owner's, as the boards
+//             it is on are: a new app alone goes on those that have the app `beside` names
+//             (boards_app_put).
 //             And env, the variables it brings (app_env_read), {} for none: they are there before
 //             bin/configure runs, and over those an app that is there has
 //     zip     the path of the zip on this host's disk
@@ -272,7 +274,7 @@ async function version_put(app, service, given, zip, token, signal)
     const caller = (token === undefined) ? undefined : Object.assign({}, token, {services: []});
     try {
         const has_env = (Object.keys(given.env).length > 0);
-        const done = await service_zip_replace(app, service, zip, caller, signal, has_env ? given.env : undefined);
+        const done = await service_zip_replace(app, service, zip, caller, signal, has_env ? given.env : undefined, undefined, given.devices.includes('gpu'));
         if (has_env) {
             await service_env_settle(app, service.name);
         }

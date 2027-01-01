@@ -1698,6 +1698,10 @@ the next visitor through the door starts it again.</p>
 <td>What of its machine that image&#39;s container is given: <code>&quot;/dev/kvm&quot;</code>, <code>&quot;gpu&quot;</code>, the video card, or both, <code>[&quot;/dev/kvm&quot;, &quot;gpu&quot;]</code>; or nothing (<a href="#a-device-of-the-machine">A device of the machine</a>).</td>
 </tr>
 <tr>
+<td><code>gpu</code></td>
+<td><code>false</code>, and nothing else: no version of it is given the video card, whatever it asks for. Its page writes it when the card is taken off (<a href="#the-video-card">The video card</a>).</td>
+</tr>
+<tr>
 <td><code>lifecycle</code></td>
 <td>A line for each moment of its life. See below.</td>
 </tr>
@@ -2052,9 +2056,13 @@ before it where the folder has them. Its own <code>data/</code> is left out and 
 </tr>
 </tbody></table>
 </div>
-<p><code>image</code>, <code>devices</code>, <code>title</code>, <code>start</code> and <code>beside</code> are read for a new app alone. From then on the
-first four are the app&#39;s settings, changed on its page, and its boards are changed on <strong>Boards</strong>: a
-new version leaves them as they are, whatever it says of them, and an app taken off a board stays off.</p>
+<p><code>image</code>, <code>title</code>, <code>start</code>, the <code>/dev/kvm</code> of <code>devices</code> and <code>beside</code> are read for a new app alone. From
+then on the first four are the app&#39;s settings, changed on its page, and its boards are changed on
+<strong>Boards</strong>: a new version leaves them as they are, whatever it says of them, and an app taken off a
+board stays off.</p>
+<p><strong>The video card comes with any version that names it:</strong> an app that has none is given one before that
+version starts, and a version that says nothing of <code>gpu</code> takes none away. Taken off on the app&#39;s page,
+it stays off, whatever is sent later (<a href="#the-video-card">The video card</a>).</p>
 <p><strong>A URL or a token the app needs goes along in a header,</strong> <code>X-App-Env</code>: the base64 of a JSON object of
 names and values. Never in the address, which every log on its way keeps:</p>
 <pre><code>curl -T notes.zip -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;X-App-Env: $(printf &#39;{&quot;APP_URL&quot;:&quot;https://tracker.example.com&quot;}&#39; | base64 -w0)&quot; &quot;https://serviceman.example.com/api/v1/apps/notes/folder?remote=laptop&amp;image=node:26-alpine&quot;
@@ -2494,6 +2502,10 @@ one (<a href="remotes.html#the-video-card-for-its-apps">The video card for its a
 of the card&#39;s time and memory from whatever else draws or computes on it, a desktop too. A card built
 into the processor has no memory of its own and takes the machine&#39;s, and what an app takes of it there
 no memory limit of its container counts.</p>
+<p><strong>A later version may ask for it too</strong> (<a href="#an-app-put-on-a-machine-in-one-call">in one call</a>): an app
+that has none has it from that version&#39;s start on. Where that version does not start, the one before
+goes on without it. Taken off by its tick in <strong>Settings</strong> it stays off: the entry says <code>&quot;gpu&quot;: false</code>
+then, and whatever its versions ask for, only the tick brings it back.</p>
 <h2 id="policy"><a class="anchor" href="#policy" aria-hidden="true" tabindex="-1">#</a>Policy</h2>
 <div class="table-wrap"><table>
 <thead>

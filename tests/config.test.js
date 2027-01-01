@@ -343,6 +343,12 @@ test('a program in an image may be given /dev/kvm and the video card of its mach
         assert.throws(() => service_of({devices}), /^Error: services\[0\]\.devices: a list with \/dev\/kvm or gpu in it, and no other device \(got /, JSON.stringify(devices));
     }
 
+    // What keeps the card from it is false and nothing else, and never beside a card it has
+    assert.deepStrictEqual([{gpu: false}, {gpu: null}, {gpu: false, devices: ['/dev/kvm']}].map(v => service_of(v).devices), [[], [], ['/dev/kvm']]);
+    for (const json of [{gpu: true}, {gpu: 'off'}, {gpu: 0}, {gpu: []}, {gpu: false, devices: ['gpu']}]) {
+        assert.throws(() => service_of(json), /^Error: services\[0\]\.gpu: false keeps the video card from it/, JSON.stringify(json));
+    }
+
     // Where no container of serviceman's is made of it, it would be asked for and never given
     const devices = ['/dev/kvm'];
     assert.throws(() => service_of({image: undefined, devices}), /services\[0\]\.devices: only a program run in an image is given a device of its machine/);

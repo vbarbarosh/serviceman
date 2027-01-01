@@ -2358,6 +2358,18 @@ list, in a bar under its header and first on its Health page.</p>
 <td>An app was put on a machine by one call, a new one or its new version: its name, whether it was new, the machine, its files and bytes, and the <a href="config.html#app-boards">boards</a> it is on.</td>
 </tr>
 <tr>
+<td><code>service_gpu_given</code></td>
+<td>A new version of an app that had no <a href="config.html#the-video-card">video card</a> asked for one: its entry has it now, and the version starts with it.</td>
+</tr>
+<tr>
+<td><code>service_gpu_taken_back</code></td>
+<td>That version did not start: the one before goes on without the card, as it was.</td>
+</tr>
+<tr>
+<td><code>service_gpu_error</code></td>
+<td>The config could not be written for either, and why: the app starts with what its entry says.</td>
+</tr>
+<tr>
 <td><code>board_app_left</code></td>
 <td>A new app sent <code>beside</code> another was left off a board that has that one, and why: its name is something else&#39;s on one of the board&#39;s machines.</td>
 </tr>

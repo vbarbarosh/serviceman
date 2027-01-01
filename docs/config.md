@@ -776,6 +776,7 @@ The agent runs the command on its machine and keeps it alive:
 | `volumes` | The paths it keeps inside its image ([Storage](#storage)). A service with any runs on one named machine. |
 | `user`    | Who it is inside that image: `node:node`, `1000:1000`. Default: whoever runs the agent, by number. |
 | `devices` | What of its machine that image's container is given: `"/dev/kvm"`, `"gpu"`, the video card, or both, `["/dev/kvm", "gpu"]`; or nothing ([A device of the machine](#a-device-of-the-machine)). |
+| `gpu`     | `false`, and nothing else: no version of it is given the video card, whatever it asks for. Its page writes it when the card is taken off ([The video card](#the-video-card)). |
 | `lifecycle` | A line for each moment of its life. See below.                             |
 | `cwd`     | Where it runs. Left out, the agent's `services` folder — or one of its own there when it installs itself. |
 | `env`     | Added to the environment serviceman itself has, after `PORT` (below). What is kept out of the config goes over it: [the variables of an app](#the-variables-of-an-app). |
@@ -1097,9 +1098,14 @@ before it where the folder has them. Its own `data/` is left out and counted, as
 | `start`        | `on_demand`, unless said: the first visit starts it and a quiet spell stops it. `always` keeps it up. |
 | `beside`       | An app that is there already, `mail`: the new one goes last on every [board](#app-boards) that has it. Left out, or with no board that has it, the new one is on none, and that is no error. |
 
-`image`, `devices`, `title`, `start` and `beside` are read for a new app alone. From then on the
-first four are the app's settings, changed on its page, and its boards are changed on **Boards**: a
-new version leaves them as they are, whatever it says of them, and an app taken off a board stays off.
+`image`, `title`, `start`, the `/dev/kvm` of `devices` and `beside` are read for a new app alone. From
+then on the first four are the app's settings, changed on its page, and its boards are changed on
+**Boards**: a new version leaves them as they are, whatever it says of them, and an app taken off a
+board stays off.
+
+**The video card comes with any version that names it:** an app that has none is given one before that
+version starts, and a version that says nothing of `gpu` takes none away. Taken off on the app's page,
+it stays off, whatever is sent later ([The video card](#the-video-card)).
 
 **A URL or a token the app needs goes along in a header,** `X-App-Env`: the base64 of a JSON object of
 names and values. Never in the address, which every log on its way keeps:
@@ -1560,6 +1566,11 @@ It gives no file, no screen and no other program of the machine, but it is share
 of the card's time and memory from whatever else draws or computes on it, a desktop too. A card built
 into the processor has no memory of its own and takes the machine's, and what an app takes of it there
 no memory limit of its container counts.
+
+**A later version may ask for it too** ([in one call](#an-app-put-on-a-machine-in-one-call)): an app
+that has none has it from that version's start on. Where that version does not start, the one before
+goes on without it. Taken off by its tick in **Settings** it stays off: the entry says `"gpu": false`
+then, and whatever its versions ask for, only the tick brings it back.
 
 ## Policy
 
