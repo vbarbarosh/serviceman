@@ -2,9 +2,10 @@
 
 // Appends the machine's load every INTERVAL seconds, one JSON object per
 // line, to DIR/YYYYMMDD.jsonl, a new file each day, the last DAYS kept: read
-// after the server stops answering. Linux only: reads /proc and statfs, and
-// pings with the system ping. The agent writes it beside itself and keeps it
-// running (agent_servermon); it needs node and nothing else.
+// after the server stops answering. Linux only: reads /proc, /sys and statfs,
+// pings with the system ping, and asks nvidia-smi of NVIDIA's cards. The agent
+// writes it beside itself and keeps it running (agent_servermon); it needs node
+// and nothing else.
 const child_process = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,13 +14,17 @@ const DAYS = Number(process.env.DAYS || 30);
 const DIR = process.env.DIR || path.join(__dirname, 'logs', 'servermon');
 const INTERNET_HOSTS = ['1.1.1.1', '8.8.8.8'];
 const INTERVAL = Number(process.env.INTERVAL || 1);
+// nvidia-smi is a program started for each answer: it runs for a fiftieth of the time at most
+const NVIDIA_RESTS = 50;
+// How long after its last use NVIDIA's driver lets a card fall asleep: it looks every 5 s, twice
+const NVIDIA_SLEEP_MS = 11000;
 // Why the agent started this one, said in its first line: none, gone, silent or new version
 const STARTED = process.env.STARTED || null;
 const TZ = process.env.TZ || 'Europe/Chisinau';
 // When the machine booted, in seconds: a gap between two lines with different ones is a reboot
 const BOOT = boot_read();
 
-const state = {slept: 0};
+const state = {slept: 0, gpu_by_name: {}};
 
 main();
 
@@ -65,6 +70,7 @@ async function snapshot_take()
         nets: nets_read(),
         temperature: temperature_read(),
         battery: battery_read(),
+        gpus: gpus_read(),
         tcp: tcp_read(),
         conntrack: conntrack_read(),
         pings: await pings,
@@ -262,6 +268,148 @@ function battery_read()
     return null;
 }
 
+// How busy each video card is, in percent, for those whose driver says it; [] with none. A card is
+// asked beside the lines and none waits for it, so one that hangs holds none back: a line has what
+// the card answered last, null while that answer is due.
+//
+// Asking wakes a card that sleeps and keeps awake one about to, so a laptop's second card would
+// never sleep again: one that sleeps is not asked, it does nothing, and one that may is left alone
+// between two answers for as long as it takes to fall asleep (gpu_rest_ms).
+function gpus_read()
+{
+    const out = [];
+    for (const card of gpu_cards_read()) {
+        const gpu = state.gpu_by_name[card.name] || {busy: null, is_asked: false, rest_until: 0, idle: null};
+        state.gpu_by_name[card.name] = gpu;
+        if (is_gpu_unused(card)) {
+            gpu.busy = 0;
+            gpu.idle = null;
+        }
+        else if (gpu.is_asked) {
+            gpu.busy = null;
+        }
+        else if (performance.now() >= gpu.rest_until) {
+            gpu_ask(card, gpu);
+        }
+        out.push({name: card.name, busy: gpu.busy});
+    }
+    return out;
+}
+
+// The cards whose driver says it, each by its slot, with its folder in /sys and what it is read
+// from: the share amdgpu says, the times i915 and xe count of its parts standing idle, or NVIDIA's
+// own program, the one its driver tells.
+function gpu_cards_read()
+{
+    const out = [];
+    for (const name of names_read('/sys/class/drm').filter(v => /^card\d+$/.test(v))) {
+        const dir = `/sys/class/drm/${name}`;
+        const share_file = `${dir}/device/gpu_busy_percent`;
+        const idle_files = gpu_idle_files_read(dir);
+        if (fs.existsSync(share_file) || (idle_files.length > 0)) {
+            out.push({name: gpu_slot_read(dir) || name, device: `${dir}/device`, share_file, idle_files, is_nvidia: false});
+        }
+    }
+    for (const name of names_read('/sys/bus/pci/drivers/nvidia').filter(v => v.includes(':'))) {
+        out.push({name, device: `/sys/bus/pci/drivers/nvidia/${name}`, share_file: null, idle_files: [], is_nvidia: true});
+    }
+    return out;
+}
+
+// 0000:03:00.0, the slot a card of /sys/class/drm is in: its number there may be another's after the
+// next boot
+function gpu_slot_read(dir)
+{
+    try {
+        return path.basename(fs.realpathSync(`${dir}/device`));
+    }
+    catch {
+        return null;
+    }
+}
+
+// Where Intel's drivers count how long a card's parts stood idle, in ms: i915 in one file, the part
+// that idled least, xe in one for each part
+function gpu_idle_files_read(dir)
+{
+    const files = [`${dir}/power/rc6_residency_ms`];
+    for (const tile of names_read(`${dir}/device`).filter(v => /^tile\d+$/.test(v))) {
+        for (const part of names_read(`${dir}/device/${tile}`).filter(v => /^gt\d+$/.test(v))) {
+            files.push(`${dir}/device/${tile}/${part}/gtidle/idle_residency_ms`);
+        }
+    }
+    return files.filter(v => fs.existsSync(v));
+}
+
+// Whether a card does nothing, told without asking it: it sleeps, or is one of NVIDIA's that no
+// program has open. nvidia-smi would start such a card up, a second of work, to say it does nothing.
+function is_gpu_unused(card)
+{
+    if (line_read(`${card.device}/power/runtime_status`).startsWith('suspend')) {
+        return true;
+    }
+
+    // The module counts whoever has a card open and the modules over it, which are named beside
+    const users = line_read('/sys/module/nvidia/refcnt');
+    return card.is_nvidia && (users !== '') && (Number(users) <= names_read('/sys/module/nvidia/holders').length);
+}
+
+async function gpu_ask(card, gpu)
+{
+    const time0 = performance.now();
+    gpu.is_asked = true;
+    gpu.busy = await gpu_busy_read(card, gpu);
+    gpu.is_asked = false;
+    const answered_at = performance.now();
+    gpu.rest_until = answered_at + gpu_rest_ms(card, answered_at - time0);
+}
+
+async function gpu_busy_read(card, gpu)
+{
+    if (card.is_nvidia) {
+        return await nvidia_busy_ask(card.name);
+    }
+    if (card.idle_files.length > 0) {
+        const prev = gpu.idle;
+        const at = performance.now();
+        const texts = await Promise.all(card.idle_files.map(text_read));
+        gpu.idle = {at, ms: texts.map(Number)};
+        return (prev === null) ? null : gpu_busy_from_idle(prev, gpu.idle);
+    }
+    const share = Number.parseInt(await text_read(card.share_file), 10);
+    return Number.isFinite(share) ? percent_from_ratio(share/100) : null;
+}
+
+// What a card's busiest part did between two readings of how long each stood idle; null where a time
+// went back. One still at zero is a time its driver does not count.
+function gpu_busy_from_idle(prev, next)
+{
+    const idled = next.ms.map((v, i) => v - prev.ms[i]).filter((v, i) => (prev.ms[i] > 0) && (next.ms[i] > 0));
+    const least = Math.min(...idled);
+    return ((idled.length === 0) || (least < 0)) ? null : percent_from_ratio(1 - least/(next.at - prev.at));
+}
+
+function nvidia_busy_ask(name)
+{
+    return new Promise(function (resolve) {
+        child_process.execFile('nvidia-smi', [`--id=${name}`, '--query-gpu=utilization.gpu', '--format=csv,noheader,nounits'], function (error, stdout) {
+            const share = Number.parseInt(stdout, 10);
+            resolve((!error && Number.isFinite(share)) ? percent_from_ratio(share/100) : null);
+        });
+    });
+}
+
+// How long a card is left alone once it has answered: one that may sleep, for as long as it takes to
+// fall asleep, which to the kernel is the delay the card says and up to a quarter more
+function gpu_rest_ms(card, answer_ms)
+{
+    const is_sleepy = (line_read(`${card.device}/power/control`) === 'auto');
+    if (card.is_nvidia) {
+        return Math.max(answer_ms*NVIDIA_RESTS, is_sleepy ? NVIDIA_SLEEP_MS : 0);
+    }
+    return is_sleepy ? Number(line_read(`${card.device}/power/autosuspend_delay_ms`))*1.25 : 0;
+}
+
 function names_read(dir)
 {
     try {
@@ -276,6 +424,17 @@ function line_read(file)
 {
     try {
         return fs.readFileSync(file, 'utf8').trim();
+    }
+    catch {
+        return '';
+    }
+}
+
+// A file whose answer may be long in coming, read beside the rest; '' where it cannot be
+async function text_read(file)
+{
+    try {
+        return await fs.promises.readFile(file, 'utf8');
     }
     catch {
         return '';
@@ -425,6 +584,7 @@ function json_from_snapshots(prev, next)
         conntrack: next.conntrack,
         temperature: next.temperature,
         battery: next.battery,
+        gpus: next.gpus,
         pings: next.pings,
         started: prev ? undefined : STARTED,
     });

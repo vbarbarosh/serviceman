@@ -543,6 +543,24 @@ are a gap in its lines. The cursor runs through every chart at once, so a spike 
 against the others. An agent before 1.9 has no charts, and the pane says how to update it; one
 before 1.32 has no 10m, and History's span says so.
 
+**GPU** is charted beside CPU on a machine whose video card says how busy it is; of several cards it
+is the busiest. With it the charts are eight, all of one width where four stand in a row. servermon
+reads it where the card's driver says it:
+
+| Card        | Where its load is read                                                                          |
+|-------------|-------------------------------------------------------------------------------------------------|
+| AMD         | `/sys/class/drm/card*/device/gpu_busy_percent`                                                  |
+| Intel, i915 | The time it stood idle: `/sys/class/drm/card*/power/rc6_residency_ms`                           |
+| Intel, xe   | The same of each of its parts: `/sys/class/drm/card*/device/tile*/gt*/gtidle/idle_residency_ms` |
+| NVIDIA      | `nvidia-smi --query-gpu=utilization.gpu`, while anything has the card open; 0 while nothing has |
+
+Asking a card wakes it, so one that sleeps is 0% and is not asked. One that may fall asleep (its
+`device/power/control` says `auto`) is left alone between two answers for as long as that takes, its
+`autosuspend_delay_ms` and a quarter more, 11 seconds for NVIDIA's, and the chart holds the last
+answer until then. `nvidia-smi` is a program started for each answer, so it runs for a fiftieth of
+the time at most. A card whose driver says nothing, as a virtual machine's, has no chart, and
+neither has a machine whose agent is from before it.
+
 Each chart says its scale on its lines, inside it: the top and the middle under dashed lines at
 its left, drawn over the lines with a halo of the card's colour, so the words read where a line
 runs through them and the line shows on around them. A share's top is 100%; the rest's is the
@@ -594,7 +612,7 @@ and its title that Configure updates it.
 stopped answering is in it too: CPU and steal, load, memory and swap, how long tasks waited for
 the CPU, memory and disk, every disk's space (a ZFS pool counted once: its folders' used space
 and the pool's free room), busy time and bytes read and written, network in,
-out, drops and errors, open and half-open tcp connections, connections refused at a full queue,
+out, drops and errors, how busy each video card is, open and half-open tcp connections, connections refused at a full queue,
 the conntrack table, temperature, battery, and pings to the gateway and to two internet hosts,
 each line starting with its time and the machine's boot time, and saying how long the machine has
 slept since then; the first line of a servermon says why the agent started it. One JSON line a second into `logs/servermon/<yyyymmdd>.jsonl` beside the agent,

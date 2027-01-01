@@ -22,9 +22,11 @@ const TIMES_GAP_PX = 8;
 // top is 100%, the rest's the highest point rounded up, chart_scale_of) and how a value is said.
 // Memory and All disks are drawn as a share and said as sizes (size: the part and the whole of a
 // point, in bytes): the size taken, and on the scale's lines the whole and its half.
-// A value the machine could not measure is null, and is a gap in its line.
+// A value the machine could not measure is null, and is a gap in its line. GPU is for a machine whose
+// video card says how busy it is (kinds).
 const OVERVIEW_CHARTS = [
     {key: 'cpu', label: 'CPU', icon: 'cpu', unit: 'share', text: percent_text, lines: [{name: 'busy', of: v => share_of(v.cpu, 1)}]},
+    {key: 'gpu', label: 'GPU', icon: 'gpu', unit: 'share', text: percent_text, lines: [{name: 'busy', of: v => share_of(v.gpu, 1)}]},
     {key: 'mem', label: 'Memory', icon: 'memory', unit: 'share', size: {part: v => v.mem, whole: v => v.mem_total}, lines: [{name: 'used', of: v => share_of(v.mem, v.mem_total)}]},
     {key: 'disk', label: 'All disks', icon: 'database', unit: 'share', size: {part: v => v.disk, whole: v => v.disk_total}, lines: [{name: 'used', of: v => share_of(v.disk, v.disk_total)}]},
     {key: 'io', label: 'Disk I/O', icon: 'layers', unit: 'rate', text: format_bps, lines: [{name: 'read', of: v => number_of(v.disk_read)}, {name: 'write', of: v => number_of(v.disk_write)}]},
@@ -33,7 +35,7 @@ const OVERVIEW_CHARTS = [
     {key: 'ping', label: 'Ping', icon: 'pulse', unit: 'ms', text: v => `${Math.round(v)} ms`, lines: [{name: 'to serviceman', of: v => number_of(v.ping)}]},
 ];
 
-// The machine's history, one chart per OVERVIEW_CHARTS entry, over the span picked in its own
+// The machine's history, one chart per OVERVIEW_CHARTS entry it has, over the span picked in its own
 // head, at its right end (charts_range_switch): History's alone, the machine's head charting its
 // ten minutes whatever is picked. It reads nothing itself: the machine's page reads the numbers
 // once a tick, its head's and these (remote_page in serviceman.js). The ten minutes are the head's
@@ -146,12 +148,19 @@ const remote_charts = {
             const range = CHARTS_RANGES.find(v => v.value === this.data.range);
             return (range === undefined) ? '' : `the last ${range.said}`;
         },
+        // The charts this machine has. Its last beat tells of its video card before the numbers are
+        // read, so the charts stand where they will; a span may know of a card that is gone since
+        kinds: function () {
+            const points = (this.data === null) ? [] : this.data.points;
+            const has_gpu = (typeof this.view.machine.gpu_busy === 'number') || points.some(v => (typeof v.gpu === 'number'));
+            return OVERVIEW_CHARTS.filter(v => ((v.key !== 'gpu') || has_gpu));
+        },
         // The lines and the top of the scale: drawn again when the numbers change, not when
         // the mouse moves
         plots: function () {
             const data = this.data;
             const points = (data === null) ? [] : data.points;
-            return OVERVIEW_CHARTS.map(function (chart) {
+            return this.kinds.map(function (chart) {
                 const scale = chart_scale_of(chart.unit, chart_most(chart, points));
                 const paths = chart.lines.map(v => chart_path(v, points, data, scale.top));
                 const levels = (chart.size === undefined) ? {top: scale.top_said, half: scale.half_said} : size_levels(chart.size, points);
@@ -172,7 +181,7 @@ const remote_charts = {
         values: function () {
             const out = {};
             const now = this.now;
-            for (const chart of OVERVIEW_CHARTS) {
+            for (const chart of this.kinds) {
                 const point = (this.point !== null) ? this.point : chart_newest_of(now, v => chart.lines.some(vv => vv.of(v) !== null));
                 out[chart.key] = (point === null) ? null : chart.lines.map(function (line) {
                     const value = line.of(point);

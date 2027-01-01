@@ -1,6 +1,7 @@
 const agent_metrics_average = require('../src/agent/src/agent_metrics_average');
 const agent_metrics_ping = require('../src/agent/src/agent_metrics_ping');
 const agent_metrics_read = require('../src/agent/src/agent_metrics_read');
+const agent_metrics_sample = require('../src/agent/src/agent_metrics_sample');
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -134,6 +135,29 @@ test('a mean counts only the samples that had the number', function () {
     const mean = agent_metrics_average([{at: 1, cpu: 0.2, ping: null}, {at: 2, cpu: 0.4, ping: 30}, {at: 3, cpu: 0.6}], 0);
     assert.deepStrictEqual(mean, {at: 0, cpu: 0.4, ping: 30});
     assert.deepStrictEqual(agent_metrics_average([{at: 1, ping: null}], 0), {at: 0, ping: null});
+});
+
+// The busiest card of each second; the half minute is their mean, over the seconds that said it. A
+// machine with no card, or whose servermon is from before them, has no number of it at all
+test('a machine with a video card has how busy it is in each point, and another has none', function () {
+    servermon_clear();
+    const now = Math.floor(Date.now()/1000)*1000;
+    const cards = [
+        [{name: '0000:00:02.0', busy: 3.2}, {name: '0000:01:00.0', busy: 95}],
+        [{name: '0000:00:02.0', busy: null}, {name: '0000:01:00.0', busy: null}],
+        [{name: '0000:00:02.0', busy: 5.4}, {name: '0000:01:00.0', busy: null}],
+    ];
+    servermon_write('20261031', cards.map((v, i) => Object.assign(servermon_line(now - (3 - i)*1000, 50), {gpus: v})));
+    assert.deepStrictEqual(agent_metrics_read({range: '10m'}).points.map(v => v.gpu), [0.95, null, 0.054]);
+
+    const rows = cards.map(v => Object.assign(servermon_line(now, 50), {gpus: v}));
+    assert.strictEqual(agent_metrics_sample(rows, [], now).gpu, 0.502);
+    for (const gpus of [[], undefined]) {
+        const row = Object.assign(servermon_line(now, 50), {gpus});
+        assert.strictEqual('gpu' in agent_metrics_sample([row, row], [], now), false);
+    }
+    const mean = agent_metrics_average([{at: 1, cpu: 0.2}, {at: 2, cpu: 0.2, gpu: 0.1234}, {at: 3, cpu: 0.2, gpu: 0.2}], 0);
+    assert.deepStrictEqual(mean, {at: 0, cpu: 0.2, gpu: 0.162}, 'the lines from before the card are left out of its mean');
 });
 
 // The ping said at a second of the ten minutes

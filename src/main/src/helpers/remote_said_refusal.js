@@ -45,6 +45,7 @@ const SHAPES = {
         mem_free: 'number?',
         disk_free: 'number?',
         cpu_busy: maybe('number'),
+        gpu_busy: maybe('number'),
         disks: maybe({count: 'number', total: 'number', used: 'number'}),
         battery: maybe({percent: 'number', status: 'text'}),
         temperature: maybe({c: 'number', of: 'text'}),

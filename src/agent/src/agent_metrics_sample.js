@@ -1,12 +1,14 @@
+const agent_gpu_busy_of = require('./agent_gpu_busy_of');
 const agent_metrics_rounded = require('./agent_metrics_rounded');
 
 // servermon's lines said as one point dated `at`: the rates and the cpu as their mean, the rest
 // as the last of them says, and the ping as the mean of `pings`. The half-minute lines are made
-// of thirty of them, the ten-minute chart of one each.
+// of thirty of them, the ten-minute chart of one each. `gpu` is there only for a machine with a
+// video card that says how busy it is.
 function agent_metrics_sample(rows, pings, at)
 {
     const last = rows[rows.length - 1];
-    return agent_metrics_rounded({
+    const sample = {
         at,
         cpu: mean(rows.map(v => (typeof v.cpu === 'number') ? v.cpu/100 : null)),
         load: last.load,
@@ -20,7 +22,11 @@ function agent_metrics_sample(rows, pings, at)
         net_out: mean(rows.map(v => sum_of(v.nets, 'out'))),
         tcp: ((last.tcp === null) || (typeof last.tcp !== 'object')) ? null : last.tcp.open,
         ping: mean(pings),
-    });
+    };
+    if (rows.some(v => Array.isArray(v.gpus) && (v.gpus.length > 0))) {
+        sample.gpu = mean(rows.map(v => agent_gpu_busy_of(v.gpus)));
+    }
+    return agent_metrics_rounded(sample);
 }
 
 // The items' values added up; null when none of them has one

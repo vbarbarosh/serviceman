@@ -7,7 +7,7 @@ function agent_metrics_rounded(sample)
         if (typeof value !== 'number') {
             out[key] = value;
         }
-        else if ((key === 'cpu') || (key === 'load')) {
+        else if ((key === 'cpu') || (key === 'gpu') || (key === 'load')) {
             out[key] = Math.round(value*1000)/1000;
         }
         else {

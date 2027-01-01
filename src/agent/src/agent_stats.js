@@ -1,5 +1,6 @@
 const agent_can = require('./agent_can');
 const agent_doors_state = require('./agent_doors_state');
+const agent_gpu_busy_of = require('./agent_gpu_busy_of');
 const agent_http_serve = require('./agent_http_serve');
 const agent_logline_status = require('./agent_logline_status');
 const agent_servermon_dir = require('./agent_servermon_dir');
@@ -34,6 +35,8 @@ async function agent_stats(options)
         load: (now === null) ? null : now.load,
         // How busy its cores were over servermon's last second, 0 to 1
         cpu_busy: ((now === null) || (now.cpu === null)) ? null : now.cpu/100,
+        // The same of its video card, the busiest of several
+        gpu_busy: (now === null) ? null : agent_gpu_busy_of(now.gpus),
         mem_free: (now === null) ? null : now.mem_total - now.mem_used,
         disk_free: (now === null) ? null : disk_free_of(now.mounts, options.dir),
         // All of its disks together, for a line that says how full the machine is

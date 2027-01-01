@@ -102,6 +102,7 @@ const STATS_ODD = [
     ['disk_free', undefined],
     ['disk_free', true],
     ['cpu_busy', '10%'],
+    ['gpu_busy', [0.1]],
     ['disks', 3],
     ['disks', {count: 1, total: 'all', used: 1}, 'disks.total'],
     ['battery', 'full'],
@@ -215,7 +216,7 @@ test('stats of another shape are left out and said once a link, and the status g
     link_send_message(machine, {type: 'hello', agent: '1.33.7', resources: RESOURCES});
     await wait_until(() => remote.state.phase === 'online');
     const bare = (await status_read(running, 'a hello with no stats')).remotes[0].machine;
-    assert.deepStrictEqual([bare.hostname, bare.mem, bare.disk.free, bare.load, bare.uptime_ms, bare.updates, bare.door], ['laptop', {total: 8*GB, free: null}, 50*GB, null, null, null, null]);
+    assert.deepStrictEqual([bare.hostname, bare.mem, bare.disk.free, bare.load, bare.gpu_busy, bare.uptime_ms, bare.updates, bare.door], ['laptop', {total: 8*GB, free: null}, 50*GB, null, null, null, null, null]);
     for (const [where, value, named] of STATS_ODD) {
         const title = `stats whose ${(where === '') ? 'whole' : where} is ${JSON.stringify(value)}`;
         const said = said_with(STATS, where, value);
@@ -238,11 +239,11 @@ test('stats of another shape are left out and said once a link, and the status g
     for (let i = 0; i < 1000; ++i) {
         link_send_message(machine, {type: 'stats', stats: said_with(STATS, 'uptime_ms', `${i}h`)});
     }
-    link_send_message(machine, {type: 'stats', stats: Object.assign({}, STATS, {can: ['apt']})});
+    link_send_message(machine, {type: 'stats', stats: Object.assign({}, STATS, {can: ['apt'], gpu_busy: 0.42})});
     await wait_until(() => remote.state.stats !== null);
     assert.deepStrictEqual(link_errors(running), ['remote=laptop reason=stats_shape part=stats then="left out, and said once for this link"']);
     const view = (await status_read(running, 'good stats after odd ones')).remotes[0];
-    assert.deepStrictEqual([view.machine.mem.free, view.machine.load, view.machine.uptime_ms, view.machine.can], [4*GB, 0.5, 60000, ['apt']], 'good stats are kept again');
+    assert.deepStrictEqual([view.machine.mem.free, view.machine.load, view.machine.gpu_busy, view.machine.uptime_ms, view.machine.can], [4*GB, 0.5, 0.42, 60000, ['apt']], 'good stats are kept again');
 });
 
 // A machine booting says hello before its docker daemon answers: while it has no docker it is

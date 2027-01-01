@@ -191,6 +191,40 @@ test('History draws what its page read, and says what it shows', async function 
     assert.strictEqual(old.data, null);
 });
 
+// A video card that says how busy it is has a chart of its own after CPU's; a machine with none, or whose
+// agent is from before it, has the seven. It is there from the machine's last beat on, before any
+// number is read, so no chart moves when they come
+test('a machine with a video card has its chart, after CPU\'s, and another has not', async function () {
+    const remote_charts = await module_of('remote_charts');
+    const view = view_of(CAN, '1.40.1');
+    const with_card = Object.assign({}, view, {machine: Object.assign({}, view.machine, {gpu_busy: 0})});
+    const ten = answer_of('10m', 1000, 600);
+    const busy = Object.assign({}, ten, {points: ten.points.map((v, i) => Object.assign({}, v, {gpu: (i === 599) ? null : i/1000}))});
+
+    function vm_drawn(shown, data) {
+        return vm_of(remote_charts, {view: shown, charts: {range: '10m', data, now: data, error: null, old: false, loading: (data === undefined)}});
+    }
+
+    function keys(vm) {
+        return vm.plots.map(v => v.key).join(' ');
+    }
+
+    assert.strictEqual(keys(vm_drawn(view, ten)), 'cpu mem disk io net tcp ping');
+    assert.strictEqual(keys(vm_drawn(view, undefined)), 'cpu mem disk io net tcp ping');
+    assert.strictEqual(keys(vm_drawn(with_card, undefined)), 'cpu gpu mem disk io net tcp ping', 'before the first answer');
+    assert.strictEqual(keys(vm_drawn(view, busy)), 'cpu gpu mem disk io net tcp ping', 'a card its last beat had no answer of');
+
+    const vm = vm_drawn(with_card, busy);
+    const plot = vm.plots.find(v => v.key === 'gpu');
+    assert.deepStrictEqual([plot.label, plot.top, plot.half], ['GPU', '100%', '50%']);
+    assert.strictEqual(vm.values.gpu[0].said, '60%', 'the newest point that says it');
+    vm.hover_at = busy.points[200].at + 500;
+    assert.strictEqual(vm.values.gpu[0].said, '20%', 'the point under the cursor');
+    vm.hover_at = busy.points[599].at + 500;
+    assert.strictEqual(vm.values.gpu[0].said, '—', 'a second it did not say');
+    assert.strictEqual(vm_drawn(with_card, ten).values.gpu, null, 'no number yet');
+});
+
 // An agent from before since/until names its charts' span from and to, and calls the ten
 // minutes' `after` since: serviceman says what it answers in the names of now, the page reads
 // one kind; an answer of now is passed on as it is

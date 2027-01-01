@@ -10250,7 +10250,7 @@ article.ov-pane {
 }
 
 /* Seven charts, four a row at most: CPU, the first, takes what the others leave of the rows, so
-   no place stands empty at any width */
+   no place stands empty at any width. With a video card's they are eight, and leave it less. */
 .ov-chart-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -10265,11 +10265,19 @@ article.ov-pane {
     .ov-chart:first-child {
         grid-column: 1 / -1;
     }
+
+    .ov-chart:first-child:nth-last-child(8) {
+        grid-column: auto;
+    }
 }
 
 @container ov-charts (min-width: 68rem) {
     .ov-chart-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .ov-chart:first-child:nth-last-child(8) {
+        grid-column: span 2;
     }
 }
 
@@ -10280,6 +10288,10 @@ article.ov-pane {
 
     .ov-chart:first-child {
         grid-column: span 2;
+    }
+
+    .ov-chart:first-child:nth-last-child(8) {
+        grid-column: auto;
     }
 }
 

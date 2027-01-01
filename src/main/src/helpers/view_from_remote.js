@@ -112,6 +112,8 @@ function machine_of(state)
         load: (stats === null) ? null : stats.load,
         // null from an agent that does not measure it yet
         cpu_busy: ((stats === null) || (stats.cpu_busy === undefined)) ? null : stats.cpu_busy,
+        // null too for a machine with no video card that says how busy it is
+        gpu_busy: ((stats === null) || (stats.gpu_busy === undefined)) ? null : stats.gpu_busy,
         battery: ((stats === null) || (stats.battery === undefined)) ? null : stats.battery,
         temperature: ((stats === null) || (stats.temperature === undefined)) ? null : stats.temperature,
         // Where the numbers above come from: servermon running, off or silent. null from an
