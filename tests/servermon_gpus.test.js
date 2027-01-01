@@ -158,8 +158,9 @@ test.describe('servermon says how busy the video cards are', {concurrency: true}
             machine.card_add('card0', '0000:03:00.0', {});
             child_process.execFileSync('mkfifo', [file]);
 
-            // A pipe is read to its end only while nobody opens it again
-            const slow = child_process.spawn('sh', ['-c', 'while :; do { sleep 0.1; echo 34; } > "$0"; sleep 0.05; done', file], {stdio: 'ignore'});
+            // A pipe is read to its end only while nobody opens it again: each answer has a pipe of its own, the
+            // next one in its place from the moment it is read
+            const slow = child_process.spawn('sh', ['-c', 'while :; do { mkfifo "$0.new"; mv "$0.new" "$0"; sleep 0.1; echo 34; } > "$0"; done', file], {stdio: 'ignore'});
             try {
                 await machine.gpus_wait(v => (v.length > 0) && (v[0].busy === 34));
                 const reads = machine.reads().length;
