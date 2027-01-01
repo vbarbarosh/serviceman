@@ -36,7 +36,8 @@ const load_test_page = {
     <template #cell="{row, column}">
         <name-cell v-if="(column.key === 'when')" :icon="CLOCK_ICON" :name="format_ms_ago(state.now - row.started_at)" :line="note_of(row)" :tone="((row.error === null) ? '' : 'bad')" :title="moment_of(row.started_at)"/>
         <state-pill v-else-if="(column.key === 'result')" :tone="load_run_said(row).tone" :text="load_run_said(row).text"/>
-        <span v-else-if="(column.key === 'wake')">{{ wake_text(row) }}</span>
+        <span v-else-if="((column.key === 'wake') && (row.wake_ms !== null))">{{ wake_text(row) }}</span>
+        <template v-else-if="(row.result === null)"/>
         <template v-else-if="(column.key === 'reqs')">{{ row.result.reqs.toLocaleString() }}</template>
         <template v-else-if="(column.key === 'rps')">{{ Math.round(row.result.rps).toLocaleString() }}</template>
         <template v-else-if="(column.key === 'med')">{{ answer_ms_said(row.result.med_ms) }}</template>
