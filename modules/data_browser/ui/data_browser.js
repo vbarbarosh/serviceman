@@ -178,10 +178,11 @@ const data_browser = {
                 </div>
                 <div class="dbr-find-acts">
                     <button type="submit" class="primary" :disabled="offline" :title="((mode === 'find') ? '' : 'Ctrl+Enter')" data-words="Find Run">{{ (mode === 'find') ? 'Find' : 'Run' }}</button>
-                    <button v-if="asked_any" type="button" @click="reset">Reset</button>
+                    <button type="button" :disabled="(asked_any === false)" @click="reset">Reset</button>
                     <button v-if="(mode === 'find')" type="button" class="link" :aria-expanded="(options ? 'true' : 'false')" data-words="Options Hide&nbsp;options" @click="options = !options">{{ options ? 'Hide options' : 'Options' }}</button>
-                    <span v-if="(recent_shown.length > 0)" class="dbr-recent-wrap">
-                        <button type="button" class="link" :aria-expanded="(recent_open ? 'true' : 'false')" @click="recent_open = (recent_open === false)">Recent ▾</button>
+                    <!-- In its place before the first query is kept too: coming with it, it pushed Find aside -->
+                    <span class="dbr-recent-wrap">
+                        <button type="button" class="link" :disabled="(recent_shown.length === 0)" :title="((recent_shown.length === 0) ? 'No queries' : null)" :aria-expanded="(recent_open ? 'true' : 'false')" @click="recent_open = (recent_open === false)">Recent ▾</button>
                         <span v-if="recent_open" class="dbr-recent" role="menu">
                             <button v-for="(item, index) of recent_shown" :key="index" type="button" role="menuitem" :title="recent_title(item)" @click="recent_run(item)"><span class="dbr-recent-mode">{{ (item.mode === 'find') ? 'find' : words.pipeline_word }}</span><code>{{ recent_text(item) }}</code></button>
                         </span>
@@ -212,10 +213,10 @@ const data_browser = {
                     <option v-for="value of LIMITS" :key="value" :value="value">{{ value }} per page</option>
                 </select>
                 <span class="dbr-pager">
-                    <button v-if="(last_skip !== null)" type="button" :disabled="(busy || (page.skip === 0))" aria-label="First page" @click="click_first">‹‹ First</button>
+                    <button type="button" :disabled="(busy || (page.skip === 0))" aria-label="First page" @click="click_first">‹‹ First</button>
                     <button type="button" :disabled="(busy || (page.skip === 0))" aria-label="Previous page" @click="page_go(-1)">‹</button>
                     <button type="button" :disabled="(busy || (next_skip === null))" aria-label="Next page" @click="page_go(1)">›</button>
-                    <button v-if="(last_skip !== null)" type="button" :disabled="(busy || (next_skip === null) || (page.skip >= last_skip))" :title="last_title" aria-label="Last page" @click="click_last">Last ››</button>
+                    <button type="button" :disabled="(busy || (last_skip === null) || (next_skip === null) || (page.skip >= last_skip))" :title="last_title" aria-label="Last page" @click="click_last">Last ››</button>
                 </span>
             </div>
             <p v-else-if="busy" class="muted dbr-say"><span class="spin"/>Loading…</p>
@@ -407,14 +408,18 @@ const data_browser = {
             return ((this.page.count !== null) && (next >= this.page.count)) ? null : next;
         },
         // Where the last page begins, the one that holds the last row at the page size chosen,
-        // by the page's count; null with no count, a query's page or a count stopped at 5 s, which
-        // has no First and no Last
+        // by the page's count; null with no count, a query's page or a count stopped at 5 s: Last
+        // is disabled then
         last_skip: function () {
             return this.last_skip_of(this.page.count);
         },
-        // Last's rows, as the page's range says them: none for a collection with none
+        // Last's rows, as the page's range says them: none for a collection with none; or why there is
+        // no Last
         last_title: function () {
-            if ((this.last_skip === null) || (this.page.count === 0)) {
+            if (this.last_skip === null) {
+                return 'Not counted';
+            }
+            if (this.page.count === 0) {
                 return null;
             }
             return `${(this.last_skip + 1).toLocaleString('en-US')}–${this.page.count.toLocaleString('en-US')}`;

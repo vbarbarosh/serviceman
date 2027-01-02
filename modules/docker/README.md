@@ -182,10 +182,10 @@ Before the File Manager is shown in place of the list, the page reads the folder
 that refuses (a container with no `find`, say) leaves the list where it is, with the reason.
 The tab last shown is kept for the page, whichever remote it shows next, and for a reload.
 
-The page shows Files and Shell on each running container when the host gives `files_base` and
-`shell_url`; the shell is the host's own door, which joins `docker exec` to the Terminal module
-(`terminal_attach`). The page imports both modules, `file_manager/` and `terminal/`, from the
-host's import map.
+The page shows Files and Shell on each container when the host gives `files_base` and
+`shell_url`, greyed until it runs; the shell is the host's own door, which joins `docker exec`
+to the Terminal module (`terminal_attach`). The page imports both modules, `file_manager/` and
+`terminal/`, from the host's import map.
 
 ## Plugging it into a host
 

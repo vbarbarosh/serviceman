@@ -1015,10 +1015,10 @@ and in no &quot;used by&quot;. The folder on the remote is not used: a rootful d
 <p>Before the File Manager is shown in place of the list, the page reads the folder once; one
 that refuses (a container with no <code>find</code>, say) leaves the list where it is, with the reason.
 The tab last shown is kept for the page, whichever remote it shows next, and for a reload.</p>
-<p>The page shows Files and Shell on each running container when the host gives <code>files_base</code> and
-<code>shell_url</code>; the shell is the host&#39;s own door, which joins <code>docker exec</code> to the Terminal module
-(<code>terminal_attach</code>). The page imports both modules, <code>file_manager/</code> and <code>terminal/</code>, from the
-host&#39;s import map.</p>
+<p>The page shows Files and Shell on each container when the host gives <code>files_base</code> and
+<code>shell_url</code>, greyed until it runs; the shell is the host&#39;s own door, which joins <code>docker exec</code>
+to the Terminal module (<code>terminal_attach</code>). The page imports both modules, <code>file_manager/</code> and
+<code>terminal/</code>, from the host&#39;s import map.</p>
 <h2 id="plugging-it-into-a-host"><a class="anchor" href="#plugging-it-into-a-host" aria-hidden="true" tabindex="-1">#</a>Plugging it into a host</h2>
 <pre><code>const docker_serve = require(&#39;../modules/docker/server/docker_serve&#39;);
 

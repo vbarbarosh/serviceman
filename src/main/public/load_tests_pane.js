@@ -47,14 +47,14 @@ const load_tests_pane = {
                 <dt>Thresholds</dt>
                 <dd>{{ pass_text(row) }}</dd>
             </div>
-            <div v-if="(via_of(row.name) !== null)" class="wide">
+            <div class="wide">
                 <dt>Via</dt>
-                <dd>{{ via_of(row.name) }}</dd>
+                <dd :class="{muted: (via_of(row.name) === null)}">{{ (via_of(row.name) || '—') }}</dd>
             </div>
         </template>
         <template #actions="{row, ask}">
-            <button v-if="(going_of(row.name) === null)" type="button" class="primary" :disabled="busy" @click="run(row)">Run</button>
-            <button v-else type="button" :disabled="(busy || (going_of(row.name).phase === 'stopping'))" @click="stop(row)">Stop</button>
+            <button v-if="(going_of(row.name) === null)" type="button" class="primary" :disabled="busy" data-words="Run Stop" @click="run(row)">Run</button>
+            <button v-else type="button" :disabled="(busy || (going_of(row.name).phase === 'stopping'))" data-words="Run Stop" @click="stop(row)">Stop</button>
             <button type="button" @click="click_change(row)">Change…</button>
             <button type="button" class="danger" :disabled="(busy || (going_of(row.name) !== null))" @click="ask('Delete ' + row.name + '? All runs are deleted.', 'Delete', () => remove(row))">Delete…</button>
         </template>
@@ -82,8 +82,8 @@ const load_tests_pane = {
                 {key: 'service', label: 'Target', room: 16, fold: 3},
                 {key: 'remote', label: 'Remote', room: 14, fold: 1},
                 {key: 'load', label: 'Load', room: 16, fold: 2, phone: 'hide'},
-                {key: 'p95', label: 'p95', room: 9, fold: 5, align: 'right', phone: 'hide', hide: v => (this.result_of(v) === null)},
-                {key: 'rps', label: 'Req/s', room: 9, fold: 4, align: 'right', phone: 'hide', hide: v => (this.result_of(v) === null)},
+                {key: 'p95', label: 'p95', room: 9, fold: 5, align: 'right', phone: 'hide'},
+                {key: 'rps', label: 'Req/s', room: 9, fold: 4, align: 'right', phone: 'hide'},
                 {key: 'last', label: 'Status', room: 22, phone: 'state'},
             ];
         },

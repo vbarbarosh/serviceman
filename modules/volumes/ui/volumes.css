@@ -38,7 +38,7 @@
     display: inline-block;
 }
 
-/* A cell's second line: what the state waits for, what the file takes on the disk */
+/* A cell's second line: what the file takes on the disk */
 .vol-line {
     display: block;
 }

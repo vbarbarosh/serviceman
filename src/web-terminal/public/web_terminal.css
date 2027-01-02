@@ -80,7 +80,6 @@ header nav a {
 
 header nav a.now {
     color: var(--fg);
-    font-weight: 600;
 }
 
 .muted {

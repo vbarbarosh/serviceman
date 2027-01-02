@@ -827,7 +827,7 @@ const remote_configure = {
             <p v-else class="muted"><template v-if="restart_wanted">Restart required. </template>{{ up_said }}</p>
             <p v-if="(restart_line() !== null)" :class="((restart_line().tone === '') ? 'muted' : restart_line().tone)"><span v-if="restart_line().underway" class="spin"/>{{ restart_line().text }}</p>
         </section>
-        <section class="card cfg-card" :class="{'cfg-pictured': (shot !== null)}">
+        <section class="card cfg-card">
             <div class="card-head cfg-head">
                 <h2><span class="cfg-icon" v-html="icon('monitor')"></span>Screen</h2>
                 <button v-if="(known && shot_able)" type="button" class="cfg-act" :disabled="(shooting || offline)" data-words="Screenshot Capturing…" @click="shoot"><span v-if="shooting" class="spin"/>{{ (shooting ? 'Capturing…' : 'Screenshot') }}</button>

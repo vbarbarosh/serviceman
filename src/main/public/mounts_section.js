@@ -48,8 +48,8 @@ const mounts_section = {
             <state-pill v-else-if="(column.key === 'now')" :tone="pill_of(row)" :text="word_of(row)"/>
         </template>
         <template #actions="{row, ask}">
-            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Enable</button>
-            <button v-else type="button" :disabled="busy" @click="turn(row, false)">Disable</button>
+            <button v-if="row.off" type="button" :disabled="busy" data-words="Enable Disable" @click="turn(row, true)">Enable</button>
+            <button v-else type="button" :disabled="busy" data-words="Enable Disable" @click="turn(row, false)">Disable</button>
             <button type="button" class="danger" :disabled="busy" @click="ask('Remove ' + row.label + '? Files are kept', 'Remove', () => drop(row))">Remove…</button>
         </template>
         <template #page="{row}">
@@ -166,10 +166,11 @@ const mounts_section = {
             }
             return (item.error === null) ? '' : `failed ${format_ms_ago(this.state.now - item.error_at)}: ${item.error}`;
         },
-        // What went through it: how many are open, then the bytes each way
+        // What went through it: how many are open, then the bytes each way; two lines before the
+        // first too, so that it moves nothing under them
         through_lines: function (item) {
             if (item.total === 0) {
-                return ['none'];
+                return ['none', '\u00a0'];
             }
             return [`${item.open} open`, `↑ ${format_bytes(item.bytes_sent)} ↓ ${format_bytes(item.bytes_back)}`];
         },

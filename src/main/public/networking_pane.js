@@ -54,8 +54,8 @@ const networking_pane = {
             <state-pill v-else-if="(column.key === 'state')" :tone="row.state.tone" :text="row.state.text" :title="row.state.hint"/>
         </template>
         <template #actions="{row, ask}">
-            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Enable</button>
-            <button v-else type="button" :disabled="busy" @click="turn(row, false)">Disable</button>
+            <button v-if="row.off" type="button" :disabled="busy" data-words="Enable Disable" @click="turn(row, true)">Enable</button>
+            <button v-else type="button" :disabled="busy" data-words="Enable Disable" @click="turn(row, false)">Disable</button>
             <button type="button" class="danger" :disabled="busy" @click="ask('Remove ' + row.host + '?', 'Remove', () => drop(row))">Remove…</button>
         </template>
         <template #page="{row}">

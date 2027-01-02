@@ -3,7 +3,8 @@ const component_drive = require('./component_drive');
 const component_live = require('../modules/data_browser/tests/component_live');
 const path = require('path');
 const test = require('node:test');
-const {nextTick} = require('vue');
+const {createSSRApp, nextTick} = require('vue');
+const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', 'src', 'main', 'public');
 const TOKEN = {id: 'a1', label: 'the notes agent', rotated_at: null, revoked_at: null, used_at: '2026-12-23T15:41:07.123Z'};
@@ -205,6 +206,16 @@ test('the chart has a bar for each day up to today, a month at least, and for ea
     assert.deepStrictEqual([october.bars.filter(v => (v.uses > 0)).map(v => v.label), october.says], [['03:00–03:00: 1 use'], '25 Oct: most 1, 03:00']);
 });
 
+// The first Earlier brought Later beside it, and pushed it from under the pointer
+test('Earlier and Later stand over a chart longer than its room, disabled at its ends', async function () {
+    const now = Date.parse('2026-12-23T15:41:07.123Z');
+    const hours = {'2026-09-01T10': hour_of(3)};
+    const ends = [0, 1, 3].map(v => chart_acts({hours, now}, {back: v}));
+    assert.deepStrictEqual(await Promise.all(ends), [['Earlier', 'Later -'], ['Earlier', 'Later'], ['Earlier -', 'Later']]);
+    assert.deepStrictEqual(await chart_acts({hours: {'2026-12-23T15': hour_of(1)}, now}), [], 'all of it is in sight');
+    assert.deepStrictEqual(await chart_acts({hours, now, day: new Date(2026, 8, 1).getTime()}), ['All days']);
+});
+
 test('a bar picks its day, then its hour, and an hour again lets go of it; a day with nothing in it picks nothing', async function () {
     const now = Date.parse('2026-12-23T15:41:07.123Z');
     const [day, hour] = [new Date(2026, 11, 22).getTime(), new Date(2026, 11, 22, 23).getTime()];
@@ -396,6 +407,20 @@ async function chart_of(props)
     const out = component_drive(await page_of('token_uses_chart'), props);
     Object.assign(out, {$nextTick: nextTick, $refs: {room: {querySelectorAll: () => buttons_of(out)}}});
     return out;
+}
+
+// The buttons at the end of its head by their words, a disabled one with a dash after it
+async function chart_acts(props, data)
+{
+    const chart = await page_of('token_uses_chart');
+    const page = Object.assign({}, chart, {
+        data: function () {
+            return Object.assign(chart.data.call(this), data);
+        },
+    });
+    const html = await renderToString(createSSRApp(page, props));
+    const head = html.slice(0, html.indexOf('</p>'));
+    return Array.from(head.matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g), v => `${v[2]}${/ disabled/.test(v[1]) ? ' -' : ''}`);
 }
 
 // Its bars as the buttons they are drawn as: one focused says so on the chart

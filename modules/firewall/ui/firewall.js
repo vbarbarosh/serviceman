@@ -114,8 +114,8 @@ const firewall = {
                     </template>
                     <template #actions="{row}">
                         <span v-if="(pending[row.key] !== undefined)" class="muted"><span class="spin"/>{{ pending[row.key] }}</span>
-                        <button v-else-if="(row.verdict.kind === 'closed')" type="button" :disabled="(busy || offline)" :title="('ufw allow ' + row.port + '/' + row.proto)" @click="port_allow(row)">Allow</button>
-                        <button v-else-if="(row.verdict.kind === 'open' && closable(row))" type="button" :disabled="(busy || offline)" :title="('Delete ufw ' + row.verdict.rule.command)" @click="port_close(row)">Close</button>
+                        <button v-else-if="(row.verdict.kind === 'closed')" type="button" :disabled="(busy || offline)" :title="('ufw allow ' + row.port + '/' + row.proto)" data-words="Allow Close" @click="port_allow(row)">Allow</button>
+                        <button v-else-if="(row.verdict.kind === 'open' && closable(row))" type="button" :disabled="(busy || offline)" :title="('Delete ufw ' + row.verdict.rule.command)" data-words="Allow Close" @click="port_close(row)">Close</button>
                         <span v-else-if="row.verdict.docker" class="muted" :title="DOCKER_SAID">Docker</span>
                         <span v-else-if="(row.verdict.kind === 'open')" class="muted" title="Default policy or a wider rule">other rule</span>
                     </template>

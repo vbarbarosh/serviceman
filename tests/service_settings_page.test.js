@@ -60,6 +60,23 @@ test('Save writes all of it in one request, says Saved for a moment, and restart
 });
 
 // The status may have it before the answer is here, and the page that asked was found by its old name
+// Save and restart came where Save was, and pushed it aside, as what was changed waits for a restart
+test('Save stays where it is whatever was changed, Save and restart beside it', async function (t) {
+    door_as(t);
+    const page = await page_of(t, NOTES);
+    async function acts_of(stands) {
+        page.given.stands = stands;
+        const html = await page_drawn(page);
+        const bar = html.slice(html.indexOf('<div class="svc-foot-acts">'));
+        return Array.from(bar.matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g), v => `${v[2]}${/ class="primary"/.test(v[1]) ? ' *' : ''}${/ disabled/.test(v[1]) ? ' -' : ''}`);
+    }
+    page.vm.m.title = 'My notes';
+    assert.deepStrictEqual(await acts_of('up'), ['Cancel', 'Save *', 'Save and restart -'], 'taken at once');
+    page.vm.m.port = '8090';
+    assert.deepStrictEqual(await acts_of('up'), ['Cancel', 'Save', 'Save and restart *'], 'taken at its next start');
+    assert.deepStrictEqual(await acts_of('asleep'), ['Cancel', 'Save *', 'Save and restart -'], 'nothing runs');
+});
+
 test('a new name is told before it is sent, and told to be nothing when it is not taken', async function (t) {
     const door = door_as(t);
     const page = await page_of(t, NOTES);

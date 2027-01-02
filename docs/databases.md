@@ -96,9 +96,9 @@ A MongoDB's, a PostgreSQL's or a MySQL's page has **Browse** in its head, which 
 at `/databases/<server>/<database>/browse`: the [Data](../modules/data_browser/README.md) module
 on it. Its collections down the left, each with how many documents it holds; a click opens one,
 its documents as a table, 50 a page, a column for each key found in them, and ‹ › for the pages,
-with **‹‹ First** and **Last ››** beside them once they are counted (a find's are, when that
-takes under 5 s; a pipeline's never are): Last reads the page that holds the last one, as many
-as there are when it is clicked, never an empty page.
+with **‹‹ First** and **Last ››** beside them, Last greyed until they are counted (a find's are,
+when that takes under 5 s; a pipeline's never are): it reads the page that holds the last one, as
+many as there are when it is clicked, never an empty page.
 Plain words find them, `ann berlin`, in whatever field each is, or a filter does, typed as the
 MongoDB shell types it, `{status: 'active', joined: {$gte: ISODate('2025-06-01')}}`; **Options**
 opens two more, `{joined: -1}` and `{name: 1,
@@ -130,7 +130,7 @@ page, opened with no condition, counts them; the database's head counts the same
 `status = 'active' AND joined > '2025-06-01'`, and
 **Options** opens `joined DESC` and `name, email`; a click on a header orders by
 it. **Query**, where Aggregate is, runs a `SELECT` typed whole, joins and `GROUP BY` and all, a
-page at a time, with ‹ › alone: its rows are not counted. A cell shows its value as a MongoDB
+page at a time, with Last ›› greyed: its rows are not counted. A cell shows its value as a MongoDB
 document's does, a number whole to its last
 digit (`2.50`, `9007199254740993`); a row's page is its JSON, with **Copy**. Each read is a
 `READ ONLY` transaction as the database's own user, signed in over its container's `127.0.0.1`,

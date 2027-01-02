@@ -48,8 +48,8 @@ const service_doors = {
         <template #actions="{row, ask}">
             <a v-if="(row.url !== null)" role="menuitem" :href="row.url" target="_blank" rel="noopener">Open ↗</a>
             <template v-if="(row.pattern === null)">
-                <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Enable</button>
-                <button v-else type="button" :disabled="busy" @click="turn(row, false)">Disable</button>
+                <button v-if="row.off" type="button" :disabled="busy" data-words="Enable Disable" @click="turn(row, true)">Enable</button>
+                <button v-else type="button" :disabled="busy" data-words="Enable Disable" @click="turn(row, false)">Disable</button>
                 <button type="button" class="danger" :disabled="busy" @click="ask('Remove ' + row.host + '?', 'Remove', () => drop(row))">Remove…</button>
             </template>
         </template>

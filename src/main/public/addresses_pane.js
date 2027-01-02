@@ -71,8 +71,8 @@ const addresses_pane = {
         </template>
         <!-- A door's name is answered or set aside: serviceman's own always are answered -->
         <template #actions="{row}">
-            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Enable</button>
-            <button v-else type="button" :disabled="busy" @click="turn(row, false)">Disable</button>
+            <button v-if="row.off" type="button" :disabled="busy" data-words="Enable Disable" @click="turn(row, true)">Enable</button>
+            <button v-else type="button" :disabled="busy" data-words="Enable Disable" @click="turn(row, false)">Disable</button>
         </template>
     </data-table>
 </article>

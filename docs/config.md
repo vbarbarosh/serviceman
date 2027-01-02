@@ -150,9 +150,9 @@ Nothing is saved as you type. The first change brings a bar to the foot of the w
 by the label of its field (`port 8080 → 8090`, a variable by its name alone), with **Cancel**, which
 takes all of it back, and **Save**, which writes all of it at once. A save writes the config file and
 applies it, starts nothing stopped and restarts nothing running. What runs, where it runs and what it
-keeps are taken at its next start: a running service offers **Save** and **Save and restart**, which
-restarts it once on what was saved, and a stopped one stays stopped and runs it at
-its next Start. Its addresses, its policy and its instances are taken at once; a new name stops it and
+keeps are taken at its next start: **Save and restart**, beside Save, restarts a running service
+once on what was saved, and is greyed when there is nothing to restart it for; a stopped one stays
+stopped and runs it at its next Start. Its addresses, its policy and its instances are taken at once; a new name stops it and
 starts it again under that name. Only the fields you fill land in the file, and what no field shows
 (`run_args`, `args`, `argv`, a key written by hand) stays in the file as it was. A service made
 another kind loses what the kind it was alone reads (`run_args` and `args`, or `argv`).

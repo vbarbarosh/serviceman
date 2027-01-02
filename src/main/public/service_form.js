@@ -640,9 +640,9 @@ const SETTINGS = `
     </div>
     <changes-bar :changes="foot_changes" :saving="(saving !== '')" :saved="saved_says" :note="foot_says" :bad="bad" :warns="save_way.warns">
         <button type="button" :disabled="(saving !== '')" @click="cancel">Cancel</button>
-        <button v-if="save_way.restart" type="button" :title="save_way.says" :disabled="(saving !== '')" data-words="Save Saving…" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'Saving…' : 'Save' }}</button>
-        <button v-if="save_way.restart" type="button" class="primary" :disabled="(saving !== '')" data-words="Save&nbsp;and&nbsp;restart Saving…" @click="save(true)"><span v-if="(saving === 'restart')" class="spin"/>{{ (saving === 'restart') ? 'Saving…' : 'Save and restart' }}</button>
-        <button v-else type="button" class="primary" :title="save_way.says" :disabled="(saving !== '')" data-words="Save Saving…" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'Saving…' : 'Save' }}</button>
+        <button type="button" :class="{primary: (save_way.restart === false)}" :title="save_way.says" :disabled="(saving !== '')" data-words="Save Saving…" @click="save(false)"><span v-if="(saving === 'later')" class="spin"/>{{ (saving === 'later') ? 'Saving…' : 'Save' }}</button>
+        <!-- In its place whatever was changed, disabled where nothing is to restart: Save stays put -->
+        <button v-if="['docker', 'shell'].includes(model.type)" type="button" :class="{primary: save_way.restart}" :title="(save_way.restart ? '' : save_way.says)" :disabled="((save_way.restart === false) || (saving !== ''))" data-words="Save&nbsp;and&nbsp;restart Saving…" @click="save(true)"><span v-if="(saving === 'restart')" class="spin"/>{{ (saving === 'restart') ? 'Saving…' : 'Save and restart' }}</button>
     </changes-bar>
 </div>
 <p v-else-if="(creating === false)" class="muted under-reading"><span class="spin"/>Loading…</p>
@@ -819,8 +819,8 @@ const service_form = {
                 <span v-if="(section.summary.warn !== '')" class="svc-warn">{{ section.summary.warn }}</span>
             </span>
             <span class="list-right">
-                <button v-if="(section.open === false)" type="button" @click="section_open(section.id)">Change</button>
-                <button v-else-if="(section.must === false)" type="button" @click="section_close(section.id)">Reset</button>
+                <button v-if="(section.open === false)" type="button" data-words="Change Reset" @click="section_open(section.id)">Change</button>
+                <button v-else-if="(section.must === false)" type="button" data-words="Change Reset" @click="section_close(section.id)">Reset</button>
             </span>
         </div>
         <div v-if="section.open" class="grid svc-body">

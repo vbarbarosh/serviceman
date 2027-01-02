@@ -107,6 +107,14 @@ test('a problem has its place in the top bar, and moves no page', function () {
     assert.match(rule_of('#problems-bar'), /\n {4}height: 32px;/);
 });
 
+// The first byte made a line more of it, and moved the form under it
+test('traffic has its two lines before the first byte too', async function () {
+    for (const name of ['forwards_section', 'mounts_section']) {
+        const {through_lines} = (await page_file(name)).methods;
+        assert.deepStrictEqual([{total: 0}, {open: 1, total: 2, bytes_sent: 1, bytes_back: 1}].map(v => through_lines(v).length), [2, 2], name);
+    }
+});
+
 // The box of the newest lines grew with each of them, and moved what is under it
 test('the newest lines of a service have room for all there can be', function () {
     const kept = Number(/\nconst SAID_LINES = (\d+);/.exec(fs.readFileSync(path.join(ROOT, 'src', 'main', 'src', 'helpers', 'view_from_service.js'), 'utf8'))[1]);
@@ -114,6 +122,17 @@ test('the newest lines of a service have room for all there can be', function ()
     const line = Number(/\n {4}line-height: ([\d.]+);/.exec(rule)[1]);
     const room = Number(/\n {4}min-height: calc\(([\d.]+)em \+ 28px\);/.exec(rule)[1]);
     assert.ok(Math.abs(room - kept*line) < .01, `${kept} lines of ${line}em in ${room}em`);
+});
+
+// A word in bold is wider, a sorted header had no room for its arrow, and the screen's card took a
+// row of its own as its picture came: each press moved what stood beside it
+test('what a press marks takes no more room than before', function () {
+    for (const [selector, file] of [['.seg button.on', 'src/main/public/serviceman.css'], ['header nav a.now', 'src/web-terminal/public/web_terminal.css']]) {
+        assert.doesNotMatch(rule_of(selector, file), /\n {4}(?:border|font|margin|padding)/, selector);
+    }
+    assert.match(rule_of('.dbr-arrow', 'modules/data_browser/ui/data_browser.css'), /\n {4}display: inline-block;\n {4}width: 2ch;/);
+    assert.match(rule_of('.svc-foot-change b'), /\n {4}display: inline-block;\n {4}min-width: 5\.5em;/, 'one change and two');
+    assert.match(page_text('serviceman'), /<section class="card cfg-card">\n *<div class="card-head cfg-head">\n *<h2>.*<\/span>Screen<\/h2>/);
 });
 
 // Every list of a table's columns in the page's files, the modules' and the manifests items-view
@@ -168,10 +187,10 @@ function tab_said(tab)
     return tab.disabled ? `${tab.key} -` : tab.key;
 }
 
-// The first rule of the page's stylesheet for that selector alone
-function rule_of(selector)
+// The first rule of a stylesheet, the page's unless another is named, for that selector alone
+function rule_of(selector, file = 'src/main/public/serviceman.css')
 {
-    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, file), 'utf8');
     const from = css.indexOf(`\n${selector} {\n`);
     assert.notStrictEqual(from, -1, selector);
     return css.slice(from, css.indexOf('\n}\n', from) + 3);

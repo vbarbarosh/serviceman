@@ -370,8 +370,12 @@
     color: var(--fg);
 }
 
+/* Its room is there in every header, so a sort moves no column */
 .dbr-arrow {
+    display: inline-block;
+    width: 2ch;
     color: var(--accent);
+    text-align: right;
 }
 
 .dbr-table td {

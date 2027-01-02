@@ -52,8 +52,8 @@ const forwards_section = {
             <state-pill v-else-if="(column.key === 'now')" :tone="pill_of(row)" :text="said_of(row).word"/>
         </template>
         <template #actions="{row, ask}">
-            <button v-if="row.off" type="button" :disabled="busy" @click="turn(row, true)">Enable</button>
-            <button v-else type="button" :disabled="busy" @click="turn(row, false)">Disable</button>
+            <button v-if="row.off" type="button" :disabled="busy" data-words="Enable Disable" @click="turn(row, true)">Enable</button>
+            <button v-else type="button" :disabled="busy" data-words="Enable Disable" @click="turn(row, false)">Disable</button>
             <button type="button" class="danger" :disabled="busy" @click="ask('Remove ' + row.label + '? Open connections are cut', 'Remove', () => drop(row))">Remove…</button>
         </template>
         <template #page="{row}">
@@ -190,10 +190,11 @@ const forwards_section = {
             const left = (80 - (values.length - 1)*step);
             return values.map((v, index) => `${(left + index*step).toFixed(1)},${(17 - (v/top)*16).toFixed(1)}`).join(' ');
         },
-        // What went through it: how many connections, then the bytes each way
+        // What went through it: how many connections, then the bytes each way; two lines before the
+        // first too, so that it moves nothing under them
         through_lines: function (item) {
             if (item.total === 0) {
-                return ['none'];
+                return ['none', '\u00a0'];
             }
             return [`${item.open} open, ${item.total} total`, `↑ ${format_bytes(item.bytes_sent)} ↓ ${format_bytes(item.bytes_back)}`];
         },

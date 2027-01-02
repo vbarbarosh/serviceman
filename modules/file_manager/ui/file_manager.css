@@ -235,6 +235,15 @@ input.fm-typed {
     overflow-wrap: anywhere;
 }
 
+/* The name ticked takes what the bar has left and is cut there: the buttons stand at the bar's end,
+   in one place for every name and any number of them */
+.fm-bar > .fm-chosen {
+    flex: 1 1 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 p.fm-note {
     margin: 0;
     overflow-wrap: anywhere;
@@ -809,28 +818,6 @@ p.fm-foot {
     white-space: nowrap;
 }
 
-.svc-status {
-    display: flex;
-    flex-direction: column;
-    gap: .6rem;
-    padding: 1rem;
-}
-
-.svc-status p,
-.svc-status pre {
-    margin: 0;
-}
-
-.svc-status dl {
-    grid-template-columns: 10rem minmax(0, 1fr);
-    margin: 0;
-}
-
-.svc-status .meter {
-    max-width: none;
-    margin: 0;
-}
-
 .svc-host,
 .svc-copy {
     display: block;
@@ -864,12 +851,15 @@ p.fm-foot {
         flex-wrap: wrap;
     }
 
+    .fm-bar > .fm-chosen {
+        flex-basis: 100%;
+    }
+
     .svc-head > b {
         width: auto;
     }
 
-    .form .svc-body,
-    .svc-status dl {
+    .form .svc-body {
         grid-template-columns: minmax(0, 1fr);
     }
 

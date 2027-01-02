@@ -4,6 +4,8 @@ const node_module = require('module');
 const path = require('path');
 const test = require('node:test');
 const url = require('url');
+const {createSSRApp} = require('vue');
+const {renderToString} = require('vue/server-renderer');
 
 const PUBLIC = path.join(__dirname, '..', '..', '..', 'src', 'main', 'public');
 const UI = url.pathToFileURL(path.join(__dirname, '..', 'ui')).href;
@@ -129,6 +131,16 @@ test('Free space says why it cannot be asked, or what is not known yet', async f
     }
 });
 
+// Files and Shell went as a container stopped, and Start came where Files was
+test('a container has the same buttons whatever state it is in, what cannot be pressed now disabled', async function () {
+    const stopped = Object.assign(container('b', null, null), {state: 'exited'});
+    assert.deepStrictEqual(await acts_of([container('a', null, null), stopped, Object.assign(container('c', null, null), {state: 'exited', own: true})]), [
+        ['Files', 'Shell', 'Stop', 'Restart', 'Remove… - Running'],
+        ['Files - Not running', 'Shell - Not running', 'Start', 'Restart - Not running', 'Remove…'],
+        ['Files - Not running', 'Shell - Not running'],
+    ]);
+});
+
 // The tab of one remote, alive, at this address under it. Its host answers with two projects and
 // a container of none; `disk` is the count, never answered without one; `streams` are the runs it
 // keeps, each read as far as host.say has said it
@@ -210,6 +222,21 @@ function host_make({disk, streams})
             return Response.json({items: lists[asked.slice('/b/'.length)]});
         },
     };
+}
+
+// Each container's buttons by their words, a disabled one with a dash and why after it
+async function acts_of(containers)
+{
+    const docker = (await import('../ui/docker.js')).default;
+    const rows = {props: ['items'], template: '<ul><li v-for="item of items" :key="item.id"><slot name="actions" :item="item" :ask="() => {}"/></li></ul>'};
+    const page = Object.assign({}, docker, {
+        components: Object.assign({}, docker.components, {'items-view': rows}),
+        data: function () {
+            return Object.assign(docker.data.call(this), {containers});
+        },
+    });
+    const html = await renderToString(createSSRApp(page, {base: '/b', offline: false, theme: 'dark', streams: '/s', files_base: () => '/files', shell_url: () => '/shell'}));
+    return Array.from(html.matchAll(/<li>(.*?)<\/li>/gs), v => Array.from(v[1].matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g), vv => `${vv[2]}${/ disabled/.test(vv[1]) ? ` - ${/ title="([^"]*)"/.exec(vv[1])[1]}` : ''}`));
 }
 
 function container(name, project, dir)

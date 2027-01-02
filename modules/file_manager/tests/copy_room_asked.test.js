@@ -29,9 +29,9 @@ test('copies that do not fit are one question, of what fits of them or nothing',
     assert.strictEqual(said.panel, false, 'and the panel of the copies under way does not count them');
 });
 
-test('one that has room by now says so, one of which nothing fits offers nothing of it, and a disk short of inodes says that', async function () {
+test('one that has room by now says so, one of which nothing fits has its button disabled, and a disk short of inodes says that', async function () {
     assert.deepStrictEqual((await page_read([asking('films', {bytes_free: 120*GB, fits: true})])).cards, ['Copy films to VPS in Frankfurt, media 5,210 files · 40.0GB Enough space on VPS in Frankfurt Needed 80.0GB Free 120GB Copy all Cancel']);
-    assert.deepStrictEqual((await page_read([asking('films', {fit_files: 0, fit_bytes: 0})])).acts, ['Cancel']);
+    assert.deepStrictEqual((await page_read([asking('films', {fit_files: 0, fit_bytes: 0})])).acts, ['Copy what fits -', 'Cancel']);
     assert.match((await page_read([asking('films', {bytes_free: 900*GB, inodes_free: 1200, fit_files: 1100})])).cards[0], /Needed 80\.0GB Free 900GB Inodes needed 5,210 Inodes free 1,200 Fits 1,100 files/);
 });
 
@@ -71,7 +71,8 @@ function asking(name, short)
 }
 
 // The laptop's Files as a person reads them: {cards, acts, panel, html}, the questions as their
-// words, their buttons, and whether the panel of the copies is there
+// words, their buttons, a disabled one with a dash after it, and whether the panel of the copies is
+// there
 async function page_read(items)
 {
     const file_manager = (await import('../ui/file_manager.js')).default;
@@ -84,7 +85,7 @@ async function page_read(items)
     const cards = Array.from(html.matchAll(/<div class="card fm-uploads fm-room">(.*?)<\/div><\/div>/gs), v => v[1]);
     return {
         cards: cards.map(words_of),
-        acts: cards.flatMap(v => Array.from(v.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs), vv => words_of(vv[1]))),
+        acts: cards.flatMap(v => Array.from(v.matchAll(/<button\b([^>]*)>(.*?)<\/button>/gs), vv => `${words_of(vv[2])}${/ disabled/.test(vv[1]) ? ' -' : ''}`)),
         html,
         panel: /fm-copy-summary/.test(cards.reduce((text, v) => text.replace(v, ''), html)),
     };

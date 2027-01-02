@@ -187,11 +187,11 @@ test('a row\'s page says it is one of the table, or of the query\'s', async func
     assert.deepStrictEqual(said, ['big', 'the query\'s', 'big', 'the pipeline\'s']);
 });
 
-// ‹‹ First and Last ›› beside ‹ ›, as the page draws them, where the rows were counted: First
-// disabled on the first page, as ‹ is, and Last on the page that holds the last row, as › is,
-// which it reads at the page size chosen. A query's page, and a find whose count was stopped,
-// have neither; a table of one page and one with no row have every button disabled.
-test('First and Last: disabled on the first and the last page, only where the rows were counted', async function (t) {
+// ‹‹ First and Last ›› beside ‹ ›, as the page draws them: First disabled on the first page, as ‹
+// is, and Last on the page that holds the last row, as › is, which it reads at the page size
+// chosen. A query's page and a find whose count was stopped do not know where that is, and Last
+// waits disabled; a table of one page and one with no row have every button disabled.
+test('First and Last: disabled on the first and the last page, Last while the rows are not counted too', async function (t) {
     const data_browser = await ui_import('data_browser.js');
     storage_kept(t);
     const found = {count: 1000000, counted: true, cut: null};
@@ -244,15 +244,15 @@ test('First and Last: disabled on the first and the last page, only where the ro
     await read(vm.click_last);
     assert.deepStrictEqual([asks.at(-1), vm.range_text], ['documents 1000000 200', '1,000,001–1,000,001 of 1,000,001']);
 
-    // Its count stopped at 5 s: no First and no Last, nor on a query's page, which is not counted
+    // Its count stopped at 5 s: no Last to go to, nor on a query's page, which is not counted
     found.counted = false;
     await read(vm.page_go, -1);
-    assert.deepStrictEqual(await pager_of(data_browser, vm), ['‹', '›']);
+    assert.deepStrictEqual(await pager_of(data_browser, vm), ['‹‹ First', '‹', '›', 'Last ›› disabled Not counted']);
     vm.mode = 'aggregate';
     vm.pipeline = 'SELECT id FROM big';
     await read(vm.find);
     await read(vm.page_go, 1);
-    assert.deepStrictEqual([asks.at(-1), await pager_of(data_browser, vm)], ['aggregate 200 200', ['‹', '›']]);
+    assert.deepStrictEqual([asks.at(-1), await pager_of(data_browser, vm)], ['aggregate 200 200', ['‹‹ First', '‹', '›', 'Last ›› disabled Not counted']]);
 
     // A table of one page: nothing to go to, nor in one with no row
     found.count = 30;
@@ -345,6 +345,22 @@ test('Last with rows deleted or added since they were counted: the page that hol
     assert.deepStrictEqual([asks, vm.range_text], [['aggregate 50'], 'No more rows']);
 });
 
+// Recent came with the first query kept, and pushed Find from under the pointer
+test('Find, Reset, Options and Recent stand in their places before the first query is kept too', async function (t) {
+    const data_browser = await ui_import('data_browser.js');
+    storage_kept(t);
+    t.mock.method(globalThis, 'fetch', async function () {
+        return answer(200, {items: [{id: 1}], columns: ['id'], count: 1, more: false, skip: 0, limit: 50, took_ms: 1, cut: false});
+    });
+    const vm = vm_of(data_browser, {base: '/b', engine: 'postgresql'});
+    vm.collections = [{name: 'big', type: 'table', count: 1, estimated: false, bytes: 1, indexes: 1, key: ['id']}];
+    await read(vm.collection_open, 'big');
+    assert.deepStrictEqual(await find_acts_of(data_browser, vm), ['Find', 'Reset disabled', 'Options', 'Recent ▾ disabled No queries']);
+
+    await read(vm.sort_by, 'id');
+    assert.deepStrictEqual(await find_acts_of(data_browser, vm), ['Find', 'Reset', 'Options', 'Recent ▾']);
+});
+
 // The component's data, its props, its computed parts and its methods on one object, as Vue
 // gives them to its template; $emit, $nextTick and $refs do nothing here
 function vm_of(component, props)
@@ -359,9 +375,21 @@ function vm_of(component, props)
     return vm;
 }
 
-// The page's ‹‹ First ‹ › Last ›› as Vue draws them for the state `vm` holds: each one's text,
-// `disabled` after one that is, and its title
+// The page's ‹‹ First ‹ › Last ››
 async function pager_of(component, vm)
+{
+    return buttons_of(component, vm, '<span class="dbr-pager">', '</span>');
+}
+
+// The buttons after the words to find
+async function find_acts_of(component, vm)
+{
+    return buttons_of(component, vm, '<div class="dbr-find-acts">', '</div>');
+}
+
+// The buttons from one mark of the page to the next other one, as Vue draws them for the state `vm`
+// holds: each one's text, `disabled` after one that is, and its title
+async function buttons_of(component, vm, from, to)
 {
     const state = {};
     for (const key of Object.keys(component.data())) {
@@ -369,9 +397,9 @@ async function pager_of(component, vm)
     }
     const app = createSSRApp(Object.assign({}, component, {data: () => state}), {base: vm.base, engine: vm.engine});
     const html = await renderToString(app);
-    const pager = html.slice(html.indexOf('<span class="dbr-pager">'), html.indexOf('</span>', html.indexOf('<span class="dbr-pager">')));
+    const part = html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from)));
     const out = [];
-    for (const button of pager.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)) {
+    for (const button of part.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)) {
         const title = /title="([^"]*)"/.exec(button[1]);
         out.push([button[2], / disabled[ >]/.test(`${button[1]}>`) ? 'disabled' : '', (title === null) ? '' : title[1]].filter(v => v !== '').join(' '));
     }

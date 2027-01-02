@@ -204,10 +204,10 @@ const file_manager = {
                 <button type="button" @click="mode = ''">Cancel</button>
             </template>
             <template v-else-if="(chosen_names.length > 0)">
-                <b>{{ chosen_text }}</b>
+                <b class="fm-chosen" :title="chosen_text">{{ chosen_text }}</b>
                 <button v-for="act of chosen_acts" :key="act.act" type="button" class="primary" :disabled="(offline || (act.refusal !== undefined))" :title="((act.refusal === undefined) ? act.title : act.refusal)" @click="click_act(act, chosen_file)">{{ act.label }}</button>
                 <a class="button" :href="download_url" download>Download</a>
-                <button v-if="(chosen_names.length === 1)" type="button" :disabled="offline" @click="mode_open('rename')">Rename</button>
+                <button type="button" :disabled="(offline || (chosen_names.length > 1))" :title="((chosen_names.length > 1) ? 'One at a time' : null)" @click="mode_open('rename')">Rename</button>
                 <button type="button" :disabled="offline" @click="mode_open('move')">Move…</button>
                 <button v-if="copy_able" type="button" :disabled="offline" @click="mode_open('copy')">Copy…</button>
                 <button type="button" class="danger" :disabled="offline" @click="mode_open('delete')">Delete…</button>
@@ -261,8 +261,8 @@ const file_manager = {
     </div>
     <copy-progress v-if="(queue.copies.length > 0)" :copy="upload_copy">
         <template #acts>
-            <button v-if="(queue.copying && (queue.paused === false))" type="button" @click="queue.pause()">Pause</button>
-            <button v-if="queue.paused" type="button" class="primary" @click="queue.resume()">Resume</button>
+            <button v-if="(queue.copying && (queue.paused === false))" type="button" data-words="Pause Resume" @click="queue.pause()">Pause</button>
+            <button v-if="queue.paused" type="button" class="primary" data-words="Pause Resume" @click="queue.resume()">Resume</button>
             <button v-if="queue.copying" type="button" @click="queue.stop()">Cancel</button>
             <button v-else type="button" class="fm-icon" title="Close" aria-label="Close" @click="queue.clear()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </template>
@@ -282,8 +282,7 @@ const file_manager = {
         <p class="fm-room-what">{{ ask.text }}</p>
         <div class="fm-facts"><span v-for="fact of ask.facts" :key="fact.name"><b>{{ fact.name }}</b> {{ fact.said }}</span></div>
         <div class="fm-room-acts">
-            <button v-if="ask.fits" type="button" class="primary" :disabled="acting" @click="copy_fit(ask)">Copy all</button>
-            <button v-else-if="(ask.fit_files > 0)" type="button" class="primary" :disabled="acting" @click="copy_fit(ask)">Copy what fits</button>
+            <button type="button" class="primary" :disabled="(acting || ((ask.fits === false) && (ask.fit_files === 0)))" :title="(((ask.fits === false) && (ask.fit_files === 0)) ? 'Nothing fits' : null)" data-words="Copy&nbsp;all Copy&nbsp;what&nbsp;fits" @click="copy_fit(ask)">{{ (ask.fits ? 'Copy all' : 'Copy what fits') }}</button>
             <button type="button" :disabled="acting" @click="copy_refuse(ask)">Cancel</button>
         </div>
     </div>
@@ -291,8 +290,8 @@ const file_manager = {
          All of them are one copy, as Uploads is: one count, Pause, the file on its way -->
     <copy-progress v-if="(transfers_here.length > 0)" ref="copies" :copy="transfer_copy">
         <template #acts>
-            <button v-if="(transfer_going && (transfers_paused === false))" type="button" @click="transfers_pause">Pause</button>
-            <button v-if="(transfer_going && transfers_paused)" type="button" class="primary" @click="transfers_resume">Resume</button>
+            <button v-if="(transfer_going && (transfers_paused === false))" type="button" data-words="Pause Resume" @click="transfers_pause">Pause</button>
+            <button v-if="(transfer_going && transfers_paused)" type="button" class="primary" data-words="Pause Resume" @click="transfers_resume">Resume</button>
             <button v-if="transfer_going" type="button" data-words="Cancel&nbsp;all Cancel" @click="transfers_cancel">{{ ((transfers_here.filter(transfer_going_of).length > 1) ? 'Cancel all' : 'Cancel') }}</button>
             <button v-else type="button" class="fm-icon" title="Close" aria-label="Close" @click="transfers_clear"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </template>

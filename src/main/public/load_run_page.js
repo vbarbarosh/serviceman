@@ -1,5 +1,5 @@
 // The rest of a load test's run on its page: why it did not run, what k6 complained of, and its
-// whole log, asked for as the page opens.
+// log: the last lines while it goes, then the whole of it, asked for once it is kept.
 //
 //     run    the run, as the status has it
 const load_run_page = {
@@ -8,10 +8,11 @@ const load_run_page = {
     <p v-if="(run.error !== null)" class="bad">{{ run.error }}</p>
     <p v-for="note of (run.said || [])" :key="note.text" class="muted">{{ note.count.toLocaleString() }} {{ (note.users ? ((note.count === 1) ? 'user:' : 'users:') : '×') }} {{ note.text }}</p>
 </div>
-<div v-if="(run.log_kept === true)" class="card">
+<div v-if="((run.log_kept === true) || (run.lines.length > 0))" class="card">
     <div class="card-head"><h2>Log</h2></div>
     <div class="card-body">
-        <p v-if="(log === null)" :class="(bad ? 'bad' : 'muted')"><span v-if="(bad === false)" class="spin"/>{{ note }}</p>
+        <pre v-if="(run.ended_at === null)" class="lt-lines">{{ run.lines.slice(-12).join('\\n') }}</pre>
+        <p v-else-if="(log === null)" :class="(bad ? 'bad' : 'muted')"><span v-if="(bad === false)" class="spin"/>{{ note }}</p>
         <pre v-else ref="log" class="lt-lines lt-log">{{ log }}</pre>
     </div>
 </div>
@@ -25,6 +26,14 @@ const load_run_page = {
     computed: {
         has_notes: function () {
             return (this.run.error !== null) || ((this.run.said !== undefined) && (this.run.said.length > 0));
+        },
+    },
+    watch: {
+        // It ended while its page was open
+        'run.log_kept': function (kept) {
+            if (kept) {
+                this.log_read();
+            }
         },
     },
     methods: {

@@ -53,11 +53,10 @@ const volumes = {
         </template>
         <template #empty_act><button type="button" class="primary" @click="click_new_volume"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New volume</button></template>
         <template #cell-state="{item}">
-            <span class="vol-state">
+            <span class="vol-state" :title="state_of(item).note">
                 <span class="dot" :class="{running: (item.state === 'open'), failed: (item.state === 'missing')}"/>
                 {{ state_of(item).text }}
             </span>
-            <small v-if="(state_of(item).note !== '')" class="muted vol-line">{{ state_of(item).note }}</small>
         </template>
         <template #cell-used="{item}">
             <span class="vol-numbers">
@@ -67,13 +66,13 @@ const volumes = {
         </template>
         <template #actions="{item: row}">
             <span v-if="(pending[row.key] !== undefined)" class="muted"><span class="spin"/>{{ pending[row.key] }}</span>
-            <template v-else-if="(row.state === 'open')">
-                <button type="button" :disabled="row.offline" @click="grow_show(row)">Grow…</button>
-                <button type="button" :disabled="row.offline" @click="close(row)">Close</button>
-            </template>
-            <template v-else-if="((row.state === 'closed') || (row.state === 'missing'))">
-                <button v-if="((row.state === 'closed') && (row.passphrase === true))" type="button" :disabled="row.offline" @click="open_show(row)">Open…</button>
-                <button type="button" class="danger" :disabled="row.offline" @click="delete_start(row)">Delete</button>
+            <!-- The same ones whatever state it is in, Open and Close in one place: what cannot be
+                 pressed now is disabled -->
+            <template v-else>
+                <button v-if="(row.state === 'open')" type="button" :disabled="row.offline" data-words="Open… Close" @click="close(row)">Close</button>
+                <button v-else type="button" :disabled="(row.offline || (row.state !== 'closed') || (row.passphrase !== true))" :title="((row.state !== 'closed') ? state_of(row).text : ((row.passphrase === true) ? null : 'Key required'))" data-words="Open… Close" @click="open_show(row)">Open…</button>
+                <button type="button" :disabled="(row.offline || (row.state !== 'open'))" :title="((row.state === 'open') ? null : 'Not open')" @click="grow_show(row)">Grow…</button>
+                <button type="button" class="danger" :disabled="(row.offline || (['closed', 'missing'].includes(row.state) === false))" :title="((row.state === 'open') ? 'Open' : null)" @click="delete_start(row)">Delete</button>
             </template>
         </template>
         <!-- Under a volume: the form that grows or opens it, and what the remote said -->

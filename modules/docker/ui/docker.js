@@ -42,10 +42,11 @@ const docker = {
             <span class="dt-chips">
                 <button v-for="item of TABS" :key="item.value" type="button" class="chip" :class="{on: (tab === item.value)}" @click="tab_open(item.value)">{{ item.label }} <span class="muted">{{ count_of(item.value) }}</span></button>
             </span>
-            <button v-if="(run !== null)" type="button" class="chip dk-run-chip" :class="{bad: (run.phase === 'failed')}" :title="(run.title + ': ' + run.phase)" @click="run_open"><span v-if="(run.phase === 'running')" class="spin"/><i v-else aria-hidden="true"/>{{ run_word }}</button>
             <span v-if="((note !== '') && (listed !== null))" :class="(bad ? 'bad' : 'muted')"><span v-if="(bad === false)" class="spin"/>{{ note }}</span>
             <span v-else-if="(tab === 'containers' && containers !== null)" class="muted">{{ summary }}</span>
             <div class="list-acts">
+                <!-- It comes and goes in the row's empty part, before what stands at its end -->
+                <button v-if="(run !== null)" type="button" class="chip dk-run-chip" :class="{bad: (run.phase === 'failed')}" :title="(run.title + ': ' + run.phase)" @click="run_open"><span v-if="(run.phase === 'running')" class="spin"/><i v-else aria-hidden="true"/>{{ run_word }}</button>
                 <template v-if="(pruning !== '')">
                     <span class="bad">{{ PRUNE_ASKS[pruning] }}</span>
                     <button type="button" class="danger" data-words="Delete Remove" @click="prune(pruning)">{{ ((pruning === 'volumes') ? 'Delete' : 'Remove') }}</button>
@@ -136,18 +137,16 @@ const docker = {
             <div><dt>Id</dt><dd><code>{{ short_id(item.id) }}</code></dd></div>
         </template>
         <template #actions="{item, ask}">
-            <template v-if="(item.state === 'running')">
-                <button v-if="files_able" type="button" :disabled="running_now" @click="container_open(item, 'files')">Files</button>
-                <button v-if="shell_able" type="button" :disabled="running_now" @click="container_open(item, 'shell')">Shell</button>
-            </template>
+            <!-- The same ones whatever state it is in, Stop and Start in one place: what cannot be
+                 pressed now is disabled -->
+            <button v-if="files_able" type="button" :disabled="((item.state !== 'running') || running_now)" :title="stopped_said(item)" @click="container_open(item, 'files')">Files</button>
+            <button v-if="shell_able" type="button" :disabled="((item.state !== 'running') || running_now)" :title="stopped_said(item)" @click="container_open(item, 'shell')">Shell</button>
             <span v-if="item.own" class="muted">managed</span>
-            <template v-else-if="(item.state !== 'running')">
-                <button type="button" :disabled="(acting !== '' || running_now || offline)" @click="container_act(item, 'start')">Start</button>
-                <button type="button" class="danger" :disabled="(acting !== '' || running_now || offline)" title="Image and volumes stay" @click="ask('Remove the container?', 'Remove', () => container_act(item, 'remove'))">Remove…</button>
-            </template>
             <template v-else>
-                <button type="button" :disabled="(acting !== '' || running_now || offline)" @click="container_act(item, 'restart')">Restart</button>
-                <button type="button" :disabled="(acting !== '' || running_now || offline)" @click="container_act(item, 'stop')">Stop</button>
+                <button v-if="(item.state === 'running')" type="button" :disabled="(acting !== '' || running_now || offline)" data-words="Start Stop" @click="container_act(item, 'stop')">Stop</button>
+                <button v-else type="button" :disabled="(acting !== '' || running_now || offline)" data-words="Start Stop" @click="container_act(item, 'start')">Start</button>
+                <button type="button" :disabled="((item.state !== 'running') || acting !== '' || running_now || offline)" :title="stopped_said(item)" @click="container_act(item, 'restart')">Restart</button>
+                <button type="button" class="danger" :disabled="((item.state === 'running') || acting !== '' || running_now || offline)" :title="((item.state === 'running') ? 'Running' : 'Image and volumes stay')" @click="ask('Remove the container?', 'Remove', () => container_act(item, 'remove'))">Remove…</button>
             </template>
         </template>
     </items-view>
@@ -596,6 +595,10 @@ const docker = {
             finally {
                 this.busy = false;
             }
+        },
+        // Why what a container does only while it runs cannot be pressed
+        stopped_said: function (item) {
+            return (item.state === 'running') ? null : 'Not running';
         },
         container_act: async function (item, action) {
             this.acting = item.id;

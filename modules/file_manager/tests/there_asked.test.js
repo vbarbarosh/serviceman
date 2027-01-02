@@ -122,6 +122,18 @@ test('the question stands in the bar with the files under it, each as it is ther
     assert.deepStrictEqual((await bar_draw({})).acts, [], 'with nothing asked the bar is as it was');
 });
 
+// Rename went with the second file ticked, and a long name pushed every button to the next row
+test('the buttons for what is ticked are the same for one and for many, after the name', async function () {
+    const items = ['notes.txt', 'plan.md'].map(v => ({name: v, kind: 'file', size: null, mtime_ms: 1}));
+    const one = await bar_draw({items, chosen: {'notes.txt': true}});
+    const two = await bar_draw({items, chosen: {'notes.txt': true, 'plan.md': true}});
+    assert.match(one.html, /<b class="fm-chosen" title="notes\.txt">notes\.txt<\/b>/);
+    assert.match(two.html, /<b class="fm-chosen" title="2 items">2 items<\/b>/);
+    assert.ok(one.text.includes(' notes.txt Download Rename Move… Delete… '), one.text);
+    assert.ok(two.text.includes(' 2 items Download Rename Move… Delete… '), two.text);
+    assert.deepStrictEqual([one, two].map(v => /<button type="button"([^>]*)>Rename</.exec(v.html)[1]), ['', ' disabled title="One at a time"']);
+});
+
 // One file was asked about in a folder's words: "Delete notes.txt? A folder goes with everything
 // in it, and nothing brings it back."
 test('Delete says what goes with what is ticked: a folder takes all it holds', async function () {
@@ -236,6 +248,7 @@ async function bar_draw(data, props = {})
     });
     const html = await renderToString(createSSRApp(page, Object.assign({base: '/fs', start: '', offline: false}, props)));
     return {
+        html,
         text: words_of(html),
         acts: Array.from(html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)).map(v => words_of(v[1])).filter(v => /^(Skip existing|Overwrite|Cancel)$/.test(v)),
     };

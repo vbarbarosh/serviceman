@@ -3771,7 +3771,8 @@ button:has(.spin) {
    the start, so nothing beside it moves: data-words has all of them, a space between, a word of
    several parts with no-break spaces, laid out unseen above the one shown. In a button with an
    icon the word alone has it, in a span. A word at work has room for its ring. Contained, they
-   have no baseline: what stands in a row with the button lines up with the word shown */
+   have no baseline: what stands in a row with the button lines up with the word shown. A row that
+   lets a long value break anywhere would have them as narrow as a letter: they do not break */
 [data-words]::before {
     content: attr(data-words);
     contain: layout;
@@ -3781,9 +3782,10 @@ button:has(.spin) {
     overflow: hidden;
     visibility: hidden;
     white-space: normal;
+    overflow-wrap: normal;
 }
 
-[data-words*="…"]::before {
+[data-words*="ing…"]::before {
     padding-left: 1.25em;
 }
 
@@ -3804,7 +3806,7 @@ span[data-words] {
     display: inline-block;
 }
 
-span[data-words*="…"]::before {
+span[data-words*="ing…"]::before {
     padding-left: 0;
 }
 
@@ -8150,7 +8152,10 @@ main > section:has(.sf-side) {
     margin-top: 4px;
 }
 
+/* As wide for one change as for twelve: what is changed stands after it */
 .svc-foot-change b {
+    display: inline-block;
+    min-width: 5.5em;
     color: var(--busy-text);
 }
 
@@ -9659,7 +9664,6 @@ button.chip.on {
 .seg button.on {
     background: var(--sel);
     color: var(--link);
-    font-weight: 600;
 }
 
 .card {
@@ -10324,10 +10328,6 @@ article.ov-pane {
 }
 
 /* What a load test that runs has done so far, over its lines: three numbers in a row */
-.svc-status > .lt-live {
-    grid-template-columns: repeat(3, minmax(0, 12rem));
-}
-
 .lt-head {
     display: flex;
     flex-wrap: wrap;
@@ -11110,27 +11110,19 @@ article.cfg > p {
     gap: 1rem;
 }
 
-/* The agent's card, the tallest, at the left of the others; a picture of the screen, with a row
-   of its own, leaves it the two over it */
+/* The agent's card, the tallest, at the left of two others; the screen's, the last, has a row of
+   its own before a picture is in it too: Screenshot stays where it was pressed */
 @container cfg (min-width: 54rem) {
     .cfg-pair {
-        grid-template-rows: auto auto 1fr;
+        grid-template-rows: auto 1fr;
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .cfg-pair > .cfg-card:first-child {
-        grid-row: span 3;
-    }
-
-    .cfg-pair:has(> .cfg-pictured) {
-        grid-template-rows: auto 1fr;
-    }
-
-    .cfg-pair:has(> .cfg-pictured) > .cfg-card:first-child {
         grid-row: span 2;
     }
 
-    .cfg-pair > .cfg-pictured {
+    .cfg-pair > .cfg-card:last-child {
         grid-column: 1 / -1;
     }
 }
