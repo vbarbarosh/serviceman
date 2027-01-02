@@ -99,9 +99,18 @@ function small_of(size, point, dim)
         return '';
     }
     if (size === null) {
-        return dim ? `at ${clock_of(point.at)}` : '';
+        return dim ? when_said(point.at) : '';
     }
     return `of ${size_short(size.whole(point))}`;
+}
+
+// When a number was read, in the room there is beside it: at 11:02 today, 18 Nov another day. Its
+// hour is in the title then
+function when_said(at)
+{
+    const clock = clock_of(at);
+    const day = clock.split(' ').slice(0, 2).join(' ');
+    return (day === clock) ? `at ${clock}` : day;
 }
 
 // The least and the most of a chart, as its number is said: 23%, 4 to 97%, 21 to 38 GB, 512 MB
@@ -149,8 +158,10 @@ function said_facts(view)
     const disk_share = (disks === null) ? shares.disk : disks.used/disks.total;
     const disk_total = (disks === null) ? machine.disk.total : disks.total;
     const disk_used = (disks !== null) ? disks.used : ((shares.disk === null) ? null : machine.disk.total - machine.disk.free);
-    const at = ((online === false) && (view.left_at !== null)) ? `at ${clock_of(view.left_at)}` : '';
-    const title = online ? 'Now' : 'Last known';
+    const left = (online === false) && (view.left_at !== null);
+    const at = left ? when_said(view.left_at) : '';
+    const last = left ? `Last known, ${clock_of(view.left_at)}` : 'Last known';
+    const title = online ? 'Now' : last;
     return [
         {label: 'CPU', value: percent(shares.cpu), small: online ? '' : at, share: shares.cpu, dim: (online === false), title},
         {label: 'Memory', value: size_said(mem_used), small: (mem.total > 0) ? `of ${size_short(mem.total)}` : '', whole: true, share: shares.memory, dim: (online === false), title},

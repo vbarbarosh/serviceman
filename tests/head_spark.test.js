@@ -1,4 +1,6 @@
 const assert = require('assert');
+const component_drive = require('./component_drive');
+const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
 const {createSSRApp} = require('vue');
@@ -140,6 +142,11 @@ test('a head with no reading says the agent\'s Memory and Disk in sizes', async 
     const away = remote_facts({phase: 'away', left_at: Date.UTC(2026, 10, 20, 19, 0), machine}, null);
     assert.deepStrictEqual(away.map(v => [v.value, v.dim]), [['23%', true], ['6 GB', true], ['100 GB', true]]);
     assert.strictEqual(away[1].small, 'of 8 GB');
+
+    // "at 20 Nov 19:00" beside the number ran over the line and into Memory
+    const days = remote_facts({phase: 'away', left_at: new Date(2026, 10, 20, 19, 0).getTime(), machine}, null)[0];
+    assert.deepStrictEqual([days.small, days.title], ['20 Nov', 'Last known, 20 Nov 19:00']);
+    assert.match(remote_facts({phase: 'away', left_at: Date.now(), machine}, null)[0].small, /^at \d\d:\d\d$/);
     const silent = remote_facts({phase: 'online', machine: Object.assign({}, machine, {cpu_busy: null, mem: {free: null, total: 8*GB}})}, null);
     assert.deepStrictEqual(silent.map(v => v.value), ['—', '—', '100 GB'], 'a number it does not say');
 });
@@ -170,6 +177,27 @@ test('a service\'s head says whose Memory it is, and a remote\'s own head does n
     const said = await slim_of(of_service);
     assert.match(said, /^Requests 2 laptop CPU 40% Mem \S+ GB Disk \S+ GB$/);
     assert.match(await slim_of(remote_facts(view, null)), /^CPU 40% Mem \S+ GB Disk \S+ GB$/);
+});
+
+// "3 remotes 127.0.0.1:41337" ran out of the card on a database's page
+test('a note too long to stand beside its value has a line of its own in a head', async function () {
+    const pane = await module_of('databases_pane');
+    const server = {name: 'postgresql-1', engine: 'postgresql', version: '17', remote: 'vps1', title: 'vps1', online: false, read_at: Date.UTC(2026, 10, 20, 19, 0), phase: 'up', port: 41337, forwards: [], databases: []};
+    const page = Object.assign(component_drive(pane, {place: {page: 'database', server: 'postgresql-1', database: 'shop'}, state: {}}), {view: {servers: [server], machines: [], public: null}});
+    assert.deepStrictEqual(page.open_facts.map(v => [v.label, v.small !== '', v.under]), [['Size', true, true], ['Tables', true, true], ['Access', true, true]]);
+
+    const html = await renderToString(createSSRApp(await module_of('item_facts'), {facts: page.open_facts}));
+    assert.match(html, /<small class="mono under">127\.0\.0\.1:41337<\/small>/);
+    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
+    assert.match(css, /\n\.item-facts dd small\.under \{\n {4}display: block;\n/);
+});
+
+// On a window of 1280 px a service's name was squeezed to a letter a line, its numbers over it
+test('a head with four numbers or more has them under its name in a wider head than one with three', async function () {
+    const css = fs.readFileSync(path.join(PUBLIC, 'serviceman.css'), 'utf8');
+    const rules = /\n@container item-card \(min-width: 72\.01rem\) and \(max-width: 90rem\) \{\n([^]*?)\n\}\n/.exec(css)[1];
+    assert.match(rules, /\.item-top:has\(> \.item-facts > :nth-child\(4\)\) \{\n {8}flex-wrap: wrap;/);
+    assert.match(rules, /\.item-facts:has\(> :nth-child\(4\)\) \{[^}]*\n {8}order: 3;\n {8}width: calc\(100% \+ 13px\);/);
 });
 
 // What a head's facts are called, as it draws them

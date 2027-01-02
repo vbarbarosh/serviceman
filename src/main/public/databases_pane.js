@@ -369,8 +369,8 @@ const databases_pane = {
             // Its remote away: the numbers as last read, dimmed, with when
             const read = ((server.online === false) && (server.read_at !== null) && (server.read_at !== undefined)) ? `at ${clock_of(server.read_at)}` : '';
             const dim = (server.online === false);
-            out.push({label: 'Size', icon: ICONS.size, value: (database === null) ? '—' : database_rows.size(database.bytes), small: read, share: null, dim, title: ''});
-            out.push({label: TABLES_WORDS[server.engine] || 'Tables', icon: couch ? ICONS.users : ICONS.tables, value: (database === null) ? '—' : String(database.tables), small: read, share: null, dim, title: ''});
+            out.push({label: 'Size', icon: ICONS.size, value: (database === null) ? '—' : database_rows.size(database.bytes), small: read, under: true, share: null, dim, title: ''});
+            out.push({label: TABLES_WORDS[server.engine] || 'Tables', icon: couch ? ICONS.users : ICONS.tables, value: (database === null) ? '—' : String(database.tables), small: read, under: true, share: null, dim, title: ''});
             out.push(this.reached_fact);
             return out;
         },
@@ -383,7 +383,7 @@ const databases_pane = {
             const own = (server.port === null) ? [] : [`${server.title}: 127.0.0.1:${server.port}`];
             const brought = this.machine_forwards.map(v => `${this.machine_title(v.to.remote)}: ${this.end_text(v.to)}`);
             const opened = (this.public_port === null) ? [] : [`Public: ${this.public_address_text}:${this.public_port.to.port}`];
-            return {label: 'Access', icon: ICONS.reached, value: (this.public_port === null) ? value : 'public', small: (server.port === null) ? '' : `127.0.0.1:${server.port}`, share: null, mono: true, title: own.concat(brought, opened).join('\n')};
+            return {label: 'Access', icon: ICONS.reached, value: (this.public_port === null) ? value : 'public', small: (server.port === null) ? '' : `127.0.0.1:${server.port}`, under: true, share: null, mono: true, title: own.concat(brought, opened).join('\n')};
         },
         // The remotes its port may be brought to: every one but its own, where it is already
         forward_machines: function () {

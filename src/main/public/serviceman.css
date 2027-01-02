@@ -2367,6 +2367,12 @@ main > section:has(> #page > #detail.fm) {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* An address has no room beside its value: it ran out of the card */
+.item-facts dd small.under {
+    display: block;
+    margin-left: 0;
+}
+
 /* The last number known of a remote that is away: dim, with no bar */
 .item-facts dd.dim {
     color: var(--muted);
@@ -2491,6 +2497,38 @@ main > section:has(> #page > #detail.fm) {
     /* The charts stand on one line, though a value beside has a line more */
     .item-facts > div > .spark,
     .item-facts > div > .meter {
+        margin-top: auto;
+    }
+}
+
+/* Four numbers and more, as a service has, leave the name no room sooner than a remote's three do:
+   it was squeezed to a letter a line, and they ran over it. They go under it in a wider head, as
+   above */
+@container item-card (min-width: 72.01rem) and (max-width: 90rem) {
+    .item-top:has(> .item-facts > :nth-child(4)) {
+        flex-wrap: wrap;
+    }
+
+    .item-facts:has(> :nth-child(4)) {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+        order: 3;
+        width: calc(100% + 13px);
+        margin: 0 0 0 -13px;
+        clip-path: inset(0 0 0 13px);
+    }
+
+    .item-facts:has(> :nth-child(4)) > div {
+        display: flex;
+        flex-direction: column;
+        width: auto;
+        padding: 12px 12px 0;
+        border-top: 1px solid var(--line);
+        border-left: 1px solid var(--line);
+    }
+
+    .item-facts:has(> :nth-child(4)) > div > .spark,
+    .item-facts:has(> :nth-child(4)) > div > .meter {
         margin-top: auto;
     }
 }
