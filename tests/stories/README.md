@@ -76,6 +76,10 @@ of its own, and a change to how serviceman works is weighed against them.
   puts the shop on the databases' network, and `docker compose up -d` makes it from them; a
   folder with an override of its own refuses the pick →
   `docker_folder_takes_a_picked_database_into_its_env.md`, `docker_folder_takes_a_picked_database_into_its_env.test.js`
+- Kurt's coding agent called its first try of an app for his runs `test1`, and he kept it: one line gives
+  it the name `runs`, it opens there with every run in it, the agent's next try goes up as `test1` at
+  once, and a name another app has is refused in words →
+  `app_of_a_coding_agent_takes_a_better_name_and_its_old_one_is_free_again.md`, `app_of_a_coding_agent_takes_a_better_name_and_its_old_one_is_free_again.test.js`
 - Lena removes the database she made to try something: it goes with its user, the MySQL it was in
   stays up, her shop goes on with its own beside it, and the app that still picks the one gone
   says so at its start →
@@ -88,6 +92,10 @@ of its own, and a change to how serviceman works is weighed against them.
   use, in words and as it was asked, what was refused with the reason, and it is all still there
   once the token is revoked, on the page and in files `zcat` reads →
   `token_tells_what_an_agent_did_with_it_even_once_revoked.md`, `token_tells_what_an_agent_did_with_it_even_once_revoked.test.js`
+- Milo's coding agent puts his app of open issues on a second remote: it has the tracker's address and
+  his token from the first, with nothing typed again, takes his next token over the same way, no answer
+  and no log line has either, and another agent of his that asks for them is refused →
+  `app_of_a_coding_agent_opens_on_a_second_remote_with_the_address_and_token_of_the_first.md`, `app_of_a_coding_agent_opens_on_a_second_remote_with_the_address_and_token_of_the_first.test.js`
 - Ned asks on a forum why a game runs on the slow video card of his notebook: **Copy** on
   the notebook's page gives him all its hardware as text, its second card named and asleep, with no serial
   number in it, and it is still there to copy once the notebook is closed →
@@ -118,6 +126,10 @@ of its own, and a change to how serviceman works is weighed against them.
   time the line is answered the app is on the board his laptop has the diary on, and opens there; he
   takes it off by hand, and its next version leaves it off →
   `new_app_of_an_agent_is_on_the_laptops_board_by_itself.md`, `new_app_of_an_agent_is_on_the_laptops_board_by_itself.test.js`
+- Petra takes the app of her garden off her VPS for the winter, and in March her coding agent puts it
+  back by the line that made it: it opens with all she wrote last year, a version that does not start
+  costs her none of it, and another agent is not given the folder →
+  `app_of_a_coding_agent_taken_off_a_remote_is_put_back_with_its_data.md`, `app_of_a_coding_agent_taken_off_a_remote_is_put_back_with_its_data.test.js`
 - Pia copies the photos of her holiday to her server without knowing how its folders are called:
   **Copy…** shows them under the field, a press goes into one and Enter finishes a name begun,
   a name with a slip in it is said not to be there, and the photos land beside those of the other

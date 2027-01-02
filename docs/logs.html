@@ -2355,7 +2355,7 @@ list, in a bar under its header and first on its Health page.</p>
 </tr>
 <tr>
 <td><code>app_folder_put</code></td>
-<td>An app was put on a remote by one call, a new one or its new version: its name, whether it was new, the remote, its files and bytes, and the <a href="config.html#app-boards">boards</a> it is on.</td>
+<td>An app was put on a remote by one call, a new one or its new version: its name, whether it was new, the remote, its files and bytes, and the <a href="config.html#app-boards">boards</a> it is on. <code>back=true</code> for one that took <a href="config.html#an-app-removed-and-put-back">the folder it had before</a>; <code>env_of=</code> the app whose <a href="config.html#the-variables-another-app-has">variables</a> were asked for, and <code>env_copied=</code> the names of those copied.</td>
 </tr>
 <tr>
 <td><code>service_gpu_given</code></td>
@@ -2378,8 +2378,32 @@ list, in a bar under its header and first on its Health page.</p>
 <td>A new app failed on its way, and something of it could not be taken away: <code>left=</code> what, its container, its folder or its variables, and why.</td>
 </tr>
 <tr>
+<td><code>app_folder_rename_begin</code></td>
+<td>A call gives an app on a remote <a href="config.html#another-name-for-an-app">another name</a>: both names, the remote, and how the app stood.</td>
+</tr>
+<tr>
+<td><code>app_folder_rename_end_ok</code></td>
+<td>It has it, and <code>was_up=true</code> runs under it again.</td>
+</tr>
+<tr>
+<td><code>app_folder_rename_back</code></td>
+<td>It could not be given it, at which step and why: the old name is put back.</td>
+</tr>
+<tr>
+<td><code>app_folder_rename_back_error</code></td>
+<td>Something could not be put back, and why: <code>left=</code> the folder that stayed at its new place.</td>
+</tr>
+<tr>
+<td><code>app_folder_rename_end_error</code></td>
+<td>How that ended, as the call was answered.</td>
+</tr>
+<tr>
+<td><code>app_title_put</code></td>
+<td>An app on a remote was given another title, or none, and nothing of it was restarted.</td>
+</tr>
+<tr>
 <td><code>app_env_put</code></td>
-<td>A call changed <a href="config.html#the-variables-of-an-app">the variables of an app</a>, and it runs with them, or will: <code>set=</code> and <code>taken=</code>, the names. Never a value.</td>
+<td>A call changed <a href="config.html#the-variables-of-an-app">the variables of an app</a>, and it runs with them, or will: <code>set=</code> and <code>taken=</code>, the names, and <code>env_of=</code> the app those it lacked were copied from. Never a value.</td>
 </tr>
 <tr>
 <td><code>app_env_save</code></td>

@@ -1,5 +1,6 @@
 const app_address_of = require('./app_address_of');
 const app_apply_config = require('./app_apply_config');
+const app_taking_said = require('./app_taking_said');
 const app_token_refusal = require('./app_token_refusal');
 const commit_from_zip = require('./commit_from_zip');
 const config_file_save = require('./config_file_save');
@@ -59,7 +60,7 @@ async function app_files_put(app, name, zip, token, signal, github)
         throw failure(409, 'No config file');
     }
     if (app.files_sending.has(name)) {
-        throw failure(409, `Busy: upload in progress`);
+        throw failure(409, `Busy: ${app_taking_said(app, name)}`);
     }
     app.files_sending.add(name);
     try {

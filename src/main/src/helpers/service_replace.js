@@ -101,6 +101,13 @@ async function service_replace(app, service, env, commit, wants_gpu)
     return {data_dropped: swap.data_dropped};
 }
 
+// What an app that takes back the folder it had before goes through as well (app_folder_put):
+// {remote, folder, fresh, old, renames, data_dropped} is a swap of its folder
+service_replace.folder_check = folder_check;
+service_replace.folder_swap = folder_swap;
+service_replace.folder_swap_undo = folder_swap_undo;
+service_replace.old_version_remove = old_version_remove;
+
 // Refused before anything is stopped: there is nothing to put in place, or a replace before
 // this one did not finish. A <folder>.old that is there is told by what it holds: data/ leaves it
 // for the version put in its place before anything else happens to that one, so one with a data/,

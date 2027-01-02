@@ -25,21 +25,30 @@ function app_env_read(bytes)
         throw failure(`Env is not a JSON object like ${EXAMPLE}`);
     }
     for (const name of Object.keys(out)) {
-        if (RE_NAME.test(name) === false) {
-            throw failure(`Invalid name ${JSON.stringify(name)}: letters, digits and _, no digit first`);
-        }
-        if (NAMES_GIVEN.includes(name)) {
-            throw failure(`${name} is reserved`);
-        }
-        if ((out[name] !== null) && (typeof out[name] !== 'string')) {
-            throw failure(`${name}: text or null required`);
-        }
-        if ((out[name] !== null) && RE_VALUE_BROKEN.test(out[name])) {
-            throw failure(`${name}: line breaks not allowed`);
+        const refused = app_env_read.refusal(name, out[name]);
+        if (refused !== '') {
+            throw failure(refused);
         }
     }
     return out;
 }
+
+// What is wrong with one of them, '' for nothing
+app_env_read.refusal = function (name, value) {
+    if (RE_NAME.test(name) === false) {
+        return `Invalid name ${JSON.stringify(name)}: letters, digits and _, no digit first`;
+    }
+    if (NAMES_GIVEN.includes(name)) {
+        return `${name} is reserved`;
+    }
+    if ((value !== null) && (typeof value !== 'string')) {
+        return `${name}: text or null required`;
+    }
+    if ((value !== null) && RE_VALUE_BROKEN.test(value)) {
+        return `${name}: line breaks not allowed`;
+    }
+    return '';
+};
 
 // Those of the header X-App-Env, the same JSON as base64; none without it
 app_env_read.header = function (text) {

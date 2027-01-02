@@ -1050,11 +1050,14 @@ may send to (<code>GET /api/v1/apps</code>); <code>apps_read</code> lists every 
 sends none. <code>app_folders</code> makes small web apps on its remotes and gives them their new versions
 (<code>PUT /api/v1/apps/&lt;name&gt;/folder</code>,
 <a href="config.html#an-app-put-on-a-remote-in-one-call">An app put on a remote in one call</a>), sets
-<a href="config.html#the-variables-of-an-app">their variables</a>, whose values it cannot read back, lists them,
-and starts, stops and removes them. An app it makes runs in a container that sees the app&#39;s own
-folder and nothing else of the remote&#39;s disk, but what it sends is a program that runs there and
-reaches the network from there, and, where it asks for them and the remote keeps them open, the
-processor&#39;s virtualization, <code>/dev/kvm</code>, and the video card
+<a href="config.html#the-variables-of-an-app">their variables</a>, whose values it cannot read back, copies them
+<a href="config.html#the-variables-another-app-has">from one of them to another</a>, gives them
+<a href="config.html#another-name-for-an-app">another name</a>, lists them, and starts, stops and removes them.
+It <a href="config.html#an-app-removed-and-put-back">puts back</a> an app it made and that was removed, in the
+folder that one left, <code>data/</code> in it, and is refused the folder of any other. An app it makes runs in a
+container that sees the app&#39;s own folder and nothing else of the remote&#39;s disk, but what it sends is
+a program that runs there and reaches the network from there, and, where it asks for them and the
+remote keeps them open, the processor&#39;s virtualization, <code>/dev/kvm</code>, and the video card
 (<a href="config.html#a-device-of-the-remote">a device of the remote</a>). Sent <code>beside</code> an app, a new one goes
 on the <a href="config.html#app-boards">boards</a> that have that app, one the token need not see, and so answers
 at its name on the remotes they are published on, which it need not see either; the answer names
@@ -1063,7 +1066,8 @@ those boards. It reads and changes no board otherwise.
 token makes: another&#39;s is refused, the owner&#39;s or another token&#39;s
 (<a href="mcp.html#the-token">Apps from a coding agent</a>). <strong>Write</strong> does not: every app of files is its to
 replace and every app folder on its remotes its to update, and those run in an image its to start,
-stop and remove, yours among them. An app of files or on a socket is removed by you, whoever made it.
+stop, rename and remove, and their variables its to copy, yours among them. An app of files or on a
+socket is removed by you, whoever made it.
 <code>forwards</code> reads and writes the <a href="config.html#forwards">forwards</a>
 between its remotes, both ends on them (<code>GET</code> and <code>PUT /api/v1/forwards</code>), and leaves every
 other forward as it was: a way to whatever listens on their loopback and in their sockets, as
@@ -1471,12 +1475,16 @@ the control hostname over the service port.</p>
 <td>The apps a caller may send to, or with <code>apps_read</code> see: <a href="config.html#an-app-sent-to-serviceman">of files, on a socket</a>, and <a href="config.html#an-app-put-on-a-remote-in-one-call">on a remote</a>.</td>
 </tr>
 <tr>
-<td><code>PUT /api/v1/apps/&lt;name&gt;/folder?remote=&amp;image=&amp;devices=&amp;beside=</code></td>
-<td><a href="config.html#an-app-put-on-a-remote-in-one-call">An app put on a remote</a>, or its new version: the zip of its folder as the body, its variables in the header <code>X-App-Env</code>.</td>
+<td><code>PUT /api/v1/apps/&lt;name&gt;/folder?remote=&amp;image=&amp;devices=&amp;beside=&amp;env_of=</code></td>
+<td><a href="config.html#an-app-put-on-a-remote-in-one-call">An app put on a remote</a>, or its new version: the zip of its folder as the body, its variables in the header <code>X-App-Env</code>, and those <a href="config.html#the-variables-another-app-has">another app has</a> by its name.</td>
 </tr>
 <tr>
-<td><code>PUT /api/v1/apps/&lt;name&gt;/env</code></td>
-<td>Set <a href="config.html#the-variables-of-an-app">the variables of an app</a>: <code>{&quot;APP_URL&quot;: &quot;https://example.com&quot;}</code>, <code>null</code> to take one away. It answers their names.</td>
+<td><code>PUT /api/v1/apps/&lt;name&gt;/env?of=</code></td>
+<td>Set <a href="config.html#the-variables-of-an-app">the variables of an app</a>: <code>{&quot;APP_URL&quot;: &quot;https://example.com&quot;}</code>, <code>null</code> to take one away, and with <code>of</code> copy those another app has. It answers their names.</td>
+</tr>
+<tr>
+<td><code>PATCH /api/v1/apps/&lt;name&gt;</code></td>
+<td>Give such an app <a href="config.html#another-name-for-an-app">another name or title</a>: <code>{&quot;name&quot;: &quot;pad&quot;}</code>.</td>
 </tr>
 <tr>
 <td><code>DELETE /api/v1/apps/&lt;name&gt;</code></td>

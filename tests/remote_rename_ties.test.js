@@ -17,8 +17,8 @@ const CONFIG = {listen: {host: '127.0.0.1', port: 0}, control: {host: 'servicema
 const STATE = {
     'control_tokens.json': [
         {id: 'a1', label: 'reader', sha256: control_token_hash(READER), remotes: ['vps1'], rights: ['status'], folders: [], services: []},
-        {id: 'a2', label: 'both', sha256: control_token_hash('both'), remotes: ['vps2', 'vps1'], rights: ['status'], folders: [], services: []},
-        {id: 'a3', label: 'every', sha256: control_token_hash('every'), remotes: ['*'], rights: ['status'], folders: [], services: []},
+        {id: 'a2', label: 'both', sha256: control_token_hash('both'), remotes: ['vps2', 'vps1'], rights: ['status'], folders: [], services: [], apps: [], apps_left: [{name: 'notes', remote: 'vps2', folder: '/srv/services/notes'}]},
+        {id: 'a3', label: 'every', sha256: control_token_hash('every'), remotes: ['*'], rights: ['status'], folders: [], services: [], apps: [], apps_left: [{name: 'notes', remote: 'vps1', folder: '/srv/services/notes'}, {name: 'pad', remote: 'vps2', folder: '/srv/services/pad'}]},
     ],
     'databases.json': {servers: [{name: 'shop', engine: 'mysql', version: '8.4', remote: 'vps1', root: 'secret', users: {}, phase: 'up', port: 33060}, {name: 'blog', engine: 'mysql', version: '8.4', remote: 'vps2', root: 'secret', users: {}, phase: 'up', port: 33061}]},
     'remote_kinds.json': {vps1: 'home', vps2: 'laptop'},
@@ -72,6 +72,9 @@ test('a remote removed leaves every token, and a remote that takes its name is o
     assert.strictEqual((await call(port, 'DELETE', '/api/v1/remotes/vps1')).status, 200);
     const [reader, both, every] = (await call(port, 'GET', '/api/v1/tokens')).body.tokens;
     assert.deepStrictEqual([reader, both, every].map(v => [v.label, v.remotes]), [['reader', []], ['both', ['vps2']], ['every', ['*']]]);
+
+    // Nor has any the folder that an app of its own left on it
+    assert.deepStrictEqual(state_read(app, ['control_tokens.json'])['control_tokens.json'].map(v => (v.apps_left || []).map(vv => vv.name)), [[], ['notes'], ['pad']]);
 
     // What the page has read of a token goes back whole with one field changed, and is taken
     const saved = await call(port, 'PUT', '/api/v1/tokens/a2', {body: {label: 'vps2 alone', remotes: both.remotes, rights: both.rights}});

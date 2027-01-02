@@ -1171,6 +1171,7 @@ before it where the folder has them. Its own `data/` is left out and counted, as
 | `title`        | What its card says over the name; left out, nothing.                                |
 | `start`        | `on_demand`, unless said: the first visit starts it and a quiet spell stops it. `always` keeps it up. |
 | `beside`       | An app that is there already, `mail`: the new one goes last on every [board](#app-boards) that has it. Left out, or with no board that has it, the new one is on none, and that is no error. |
+| `env_of`       | Another app on a remote, `mail`: the variables it has and this one lacks are copied from it ([The variables another app has](#the-variables-another-app-has)). Read for a new version too. Left out, none. |
 
 `image`, `title`, `start`, the `/dev/kvm` of `devices` and `beside` are read for a new app alone. From
 then on the first four are the app's settings, changed on its page, and its boards are changed on
@@ -1188,7 +1189,8 @@ names and values. Never in the address, which every log on its way keeps:
 
 They are variables of its environment from its first start on, there before `bin/configure` runs. A new
 version sent without the header leaves them as they are ([The variables of an
-app](#the-variables-of-an-app)).
+app](#the-variables-of-an-app)). What an app that is there was given already need not be said again:
+`env_of` names that app.
 
 **A name serviceman has not seen** becomes an app folder on that remote, in the agent's `services`
 folder. Its files are sent, `bin/configure` and `bin/build` run, and only then is it written into
@@ -1225,7 +1227,10 @@ for a new version:
 (`null` off it), and `public` is its name outside (`null` with no apps domain). `boards` is the names
 of the [boards](#app-boards) it is on, `[]` for none, and `env` the names of its variables, never a
 value. `files` and `bytes` are what went to the remote, `data_files` how many files of the zip's own
-`data/` stayed out (`null` for none), and `service` is the app as the page shows it.
+`data/` stayed out (`null` for none), and `service` is the app as the page shows it. Two more are there
+only when there is something to say: `env_left`, for a call with `env_of`, the names
+[it did not copy](#the-variables-another-app-has), and `"back": true` for a new app that took
+[the folder it had before](#an-app-removed-and-put-back).
 
 **What fails says where, and what was printed there:**
 
@@ -1259,23 +1264,86 @@ A new app that fails leaves nothing: no entry in the config or on a board, no co
 folder, so the name is free for the next try. With its remote gone in the middle, what could not be
 taken away is named in the error. A sender that hangs up before the app is started leaves nothing
 either; a step on its way there runs to its end first, and from its start on the app goes up with
-nobody waiting.
+nobody waiting. One that took back the folder it had before leaves that as it found it.
 
 **The apps, and what is done with them,** with the same token:
 
 | Call                                  | What it does                                                    |
 |---------------------------------------|------------------------------------------------------------------|
-| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public, boards}`, `boards` the names of the [boards](#app-boards) it is on; one on a remote has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image`, `tailnet` and `env`, the names of its variables, beside them. With `apps_read` alone `image` and `env` are left out. |
+| `GET /api/v1/apps`                    | The apps, each `{name, kind, address, public, boards}`, `boards` the names of the [boards](#app-boards) it is on; one on a remote has the kind `folder`, and `remote`, `phase` (how it stands: `running`, `stopped`, `failed` and what is between), `image`, `tailnet` and `env`, the names of its variables, beside them. With `apps_read` alone `image` and `env` are left out. Beside `apps`, `"env_of": true` says that this serviceman copies [the variables another app has](#the-variables-another-app-has). |
 | `PUT /api/v1/apps/<name>/env`         | Sets [its variables](#the-variables-of-an-app) with no new version of it. |
 | `POST /api/v1/services/<name>/stop`   | Stops it: `202`, and `phase` says when it is done. A visit starts it again. |
 | `POST /api/v1/services/<name>/start`  | Starts it: `202`, the same way.                                 |
+| `PATCH /api/v1/apps/<name>`           | Gives it [another name or title](#another-name-for-an-app).      |
 | `DELETE /api/v1/apps/<name>`          | Stops it and takes it out of serviceman, with its address.       |
 
 Removed, an app leaves its folder on its remote, `data/` in it, and its container there, stopped:
-nothing but a person deletes what an app kept. While that folder holds files, a new app of the same
-name on that remote is refused with a `409` that names it: take the folder away first, or give the
-app another name. serviceman forgets its variables; the stopped container has those it was started
-with until it goes too, `docker rm serviceman-<name>`.
+nothing but a person deletes what an app kept. serviceman forgets its variables; the stopped container
+has those it was started with until it goes too, `docker rm serviceman-<name>`.
+
+### An app removed and put back
+
+The token that made an app may put it back where it was, whoever removed it: a new app of the same name
+on the same remote, by the same call, takes the folder that one left. The zip's files go in the place
+of the old ones and `data/` stays, as for [a new version](#a-new-version-of-an-app-folder); then it is
+configured, built and started as any new app. The answer has `"made": true` and `"back": true`. Its
+variables, its settings and its boards are those of a new app: the call gives them again, or names
+[an app that has the same variables](#the-variables-another-app-has) in `env_of`.
+
+One that fails leaves the folder as it was: the old files, and `data/`, with what the new one changed in
+it before it failed. The next try finds it there.
+
+Whose folder it is is kept with the token, in `data/control_tokens.json`, until it is taken back, is
+seen to be gone or empty, or is another service's. A token revoked takes that along. **Any other folder
+that holds files is refused** with a `409` that names it: one that another token's app left or nobody's,
+and every one of them to the owner's own call. Take it away first, or give the app another name.
+
+### Another name for an app
+
+An app put on a remote by that call gets another name, another title, or both, by one more:
+
+    curl -X PATCH -H "Authorization: Bearer $TOKEN" -d '{"name": "pad", "title": "My pad"}' https://serviceman.example.com/api/v1/apps/notes
+
+It answers `200` with what the app's own call says of where it is, all of it under the new name:
+`name`, `remote`, `image`, `devices`, `address`, `tailnet`, `public`, `boards`, `env` and `service`.
+One that runs is stopped for it and runs again, answering, by then; one that sleeps, or was stopped,
+stays so. Who comes to its old address meanwhile waits, and gets the app.
+
+**All it has goes along:** its folder on the remote, `services/notes` is `services/pad` there, `data/`
+in it; what it keeps beside that, its variables and its secrets; its settings, its place on the boards,
+the addresses made of its name, the door rules and the forwards that name it, and its place among the
+apps of the token that made it. A line of the config that names a folder of the app, a file browser's
+say, names the new one. A folder that is not the app's own one in `services` stays where it is. The
+next version goes to `/api/v1/apps/pad/folder`, and `notes` is free at once, on that remote too.
+
+A `title` alone restarts nothing, and `""` takes the title away. A name and a title it has already
+change nothing.
+
+**What is refused** changes nothing, and says the step `check`:
+
+| Status | What for                                                                                       |
+|--------|------------------------------------------------------------------------------------------------|
+| `400`  | Neither a `name` nor a `title`, or one that is no text. A name an app may not have.           |
+| `403`  | A token: an app it did not make, one that runs on its remote itself, or on a remote it does not see. |
+| `404`  | No app of that name.                                                                           |
+| `409`  | The new name is another service's, or something of an app that was there has it on the remote: a folder with files in it, a container. The app runs in no image: it is renamed on its page. It is being made, takes a zip or variables, moves, or is being renamed already: both names take no other call until that is over. Its remote is offline, which a `title` alone does not mind. Something is mounted in its folder. |
+
+**A rename that fails on its way is taken back:** the app has its old name again, with all it had, and
+runs under it if it ran. The answer is a `502`, as the app's own call says what failed: `error`,
+`said`, the last 40 lines the app printed, and `step`, which is `stop` while it was being stopped,
+`rename` while its folder and its config were given the new name, and `start` for an app that did not
+answer under it:
+
+```
+{
+    "error": "notes did not start under the name pad, and runs under its old one again: its program ended (code 3) before anything answered",
+    "step": "start",
+    "said": ["no licence for pad"]
+}
+```
+
+With its remote gone in the middle there may be no way back: the error says which name it has. A caller
+that hangs up stops nothing: the rename goes on to its end.
 
 ### The variables of an app
 
@@ -1313,8 +1381,9 @@ to [the version before](#a-new-version-of-an-app-folder), and that one has the v
 | Status | What for                                                                                       |
 |--------|------------------------------------------------------------------------------------------------|
 | `400`  | No JSON object of names and texts. A name that is not letters, digits and `_`, or begins with a digit. `HOME`, `PATH`, `PORT` and `SERVICEMAN_SECRETS`, which serviceman or the image sets. A name a database or a folder picked on its **Data** tab fills. A value with a line break: docker reads them a line each. |
-| `403`  | A token: an app it did not make, or one that runs on its remote itself. The owner may set those of any program. |
-| `409`  | Its remote is offline, or has an agent from before these variables: the remote's page says how it updates. The app is taking a zip or other variables, is moving to another remote, or is being fetched again. |
+| `403`  | A token: an app it did not make, or one that runs on its remote itself. The owner may set those of any program. The app named in `env_of` or `of` is another's, or on a remote the token does not see. |
+| `404`  | No app of that name, or of the one named in `env_of` or `of`.                                  |
+| `409`  | Its remote is offline, or has an agent from before these variables: the remote's page says how it updates. The app is taking a zip or other variables, is moving to another remote, or is being fetched again. The app named in `env_of` or `of` is no app folder run in an image, or is being renamed. |
 | `413`  | All the variables of the app together are above 8192 bytes, written as JSON. A proxy on the way may take a shorter header than that: `/env` has them in the body. |
 
 **No value is ever said back:** not in an answer, an error, a line of serviceman's log or [what a token
@@ -1327,6 +1396,29 @@ serviceman keeps them in `data/secrets.json`, mode 600, beside [the secrets](#se
 them to docker as a person would, `docker run --env-file <file>`: a file with a line `NAME=value` for
 each, mode 600, in the agent's folder for as long as that command runs. From then on the container has
 them as docker keeps any variable, and `docker inspect` shows them to who may run docker there.
+
+### The variables another app has
+
+An app on one more remote, or a second one that reads the same tracker, needs what the first was
+given. `env_of` in the address of [the app's own call](#an-app-put-on-a-remote-in-one-call) names the
+first, and so does `of` in the call for [its variables](#the-variables-of-an-app):
+
+    curl -T notes.zip -H "Authorization: Bearer $TOKEN" "https://serviceman.example.com/api/v1/apps/notes-2/folder?remote=vps1&image=node:26-alpine&env_of=notes"
+    curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{}' "https://serviceman.example.com/api/v1/apps/notes-2/env?of=notes"
+
+What `notes` has and `notes-2` lacks is copied, name by name, inside serviceman: no value leaves it, and
+`bin/configure` finds them there. What comes in `X-App-Env`, or in the body, goes over a copy, `null`
+there keeps one from being made, and what `notes-2` has stays as it is. They are copies: a new value
+given to one of the two later is not the other's. An app that has them all is not restarted for it.
+
+They are the variables `notes` runs with, those of its `env` in the config too. Some are its own and stay
+with it, and `env_left` in the answer names them, `[]` for none: what a database or a folder picked on its
+**Data** tab fills, what serviceman or the image sets (`PATH`, `PORT`), and a value of the config with a
+line break in it. Its [secrets](#secrets) are no variables: they are neither copied nor named.
+
+Whoever may send a new version of `notes` may copy from it, and nobody else: a version would read them
+anyway. An app that fails with the copies is answered as one that fails with any others, and they are
+taken from it again.
 
 ### When a service ran
 

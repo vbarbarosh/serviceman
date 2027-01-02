@@ -655,13 +655,19 @@ list, in a bar under its header and first on its Health page.
 | `config_saved`               | The config was written, with the hash of what went in.                    |
 | `config_change`              | What the new config did to the running services.                          |
 | `app_files_put`              | An app of files got a zip: its name, whether it was new, its files and bytes. |
-| `app_folder_put`             | An app was put on a remote by one call, a new one or its new version: its name, whether it was new, the remote, its files and bytes, and the [boards](config.md#app-boards) it is on. |
+| `app_folder_put`             | An app was put on a remote by one call, a new one or its new version: its name, whether it was new, the remote, its files and bytes, and the [boards](config.md#app-boards) it is on. `back=true` for one that took [the folder it had before](config.md#an-app-removed-and-put-back); `env_of=` the app whose [variables](config.md#the-variables-another-app-has) were asked for, and `env_copied=` the names of those copied. |
 | `service_gpu_given`          | A new version of an app that had no [video card](config.md#the-video-card) asked for one: its entry has it now, and the version starts with it. |
 | `service_gpu_taken_back`     | That version did not start: the one before goes on without the card, as it was. |
 | `service_gpu_error`          | The config could not be written for either, and why: the app starts with what its entry says. |
 | `board_app_left`             | A new app sent `beside` another was left off a board that has that one, and why: its name is something else's on one of the board's remotes. |
 | `app_folder_unmake_error`    | A new app failed on its way, and something of it could not be taken away: `left=` what, its container, its folder or its variables, and why. |
-| `app_env_put`                | A call changed [the variables of an app](config.md#the-variables-of-an-app), and it runs with them, or will: `set=` and `taken=`, the names. Never a value. |
+| `app_folder_rename_begin`    | A call gives an app on a remote [another name](config.md#another-name-for-an-app): both names, the remote, and how the app stood. |
+| `app_folder_rename_end_ok`   | It has it, and `was_up=true` runs under it again.                          |
+| `app_folder_rename_back`     | It could not be given it, at which step and why: the old name is put back. |
+| `app_folder_rename_back_error` | Something could not be put back, and why: `left=` the folder that stayed at its new place. |
+| `app_folder_rename_end_error` | How that ended, as the call was answered.                                |
+| `app_title_put`              | An app on a remote was given another title, or none, and nothing of it was restarted. |
+| `app_env_put`                | A call changed [the variables of an app](config.md#the-variables-of-an-app), and it runs with them, or will: `set=` and `taken=`, the names, and `env_of=` the app those it lacked were copied from. Never a value. |
 | `app_env_save`               | One of them was typed over on the app's page, or `taken=true` away: its name. The next start has it. |
 | `app_env_forgotten`          | A service is gone from the config, or another took its name, and the variables kept for it are gone too. |
 | `app_env_settle_error`       | Variables kept for an app are in its `env` in the config too, and could not be taken out of there, and why. The ones kept win all the same. |

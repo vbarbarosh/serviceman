@@ -43,8 +43,10 @@ function app_from_config(config)
         fs_grant_key: crypto.randomBytes(32),
         // One change to the config file at a time, whoever is writing it
         config_lock: Promise.resolve(),
-        // The apps a zip of files is being put in place for now: one at a time each
+        // The apps a zip of files is being put in place for now: one at a time each. One being
+        // renamed is here too, under both its names, and in apps_renaming (app_folder_rename)
         files_sending: new Set(),
+        apps_renaming: new Set(),
         // The apps being made on a remote now, by name, until the config has them: what their
         // steps print there is kept with them (app_folder_put, service_said)
         apps_making: Object.create(null),

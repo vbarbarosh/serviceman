@@ -35,6 +35,8 @@ function state_from_service(service)
         stop_promise: null,
         // Work on its folder that every start waits for: a new version being put in place
         hold_promise: null,
+        // Its name now, once a rename put another definition in the place of this one (service_now)
+        renamed_to: null,
         // How long the last copy took to answer, from the order to start to the first reply.
         // It is what a visitor waits through, and what the autoscaler has to start ahead of.
         cold_start_ms: null,

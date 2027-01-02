@@ -24,20 +24,7 @@ const volume_keep_root = require('./volume_keep_root');
 // Gives whether it was up until then, for the new name to go on from there.
 async function service_storage_rename(app, service, name)
 {
-    if (is_storing(service) === false) {
-        const lost = service.state.instances.find(v => v.phase === 'lost');
-        if (lost !== undefined) {
-            throw failure(409, `${lost.remote} is offline`);
-        }
-        return false;
-    }
-    const moves = [];
-    for (const remote of remote_candidates(app, service)) {
-        const move = await move_of(app, remote, service.name, name);
-        if (move !== null) {
-            moves.push(move);
-        }
-    }
+    const moves = await moves_of(app, service, name);
     if (moves.length === 0) {
         return false;
     }
@@ -57,6 +44,28 @@ async function service_storage_rename(app, service, name)
         log_event(app, 'service_storage_renamed', {service: service.name, name, remote: remote.name, from, to});
     }
     return was_up;
+}
+
+// What there is to move, [{remote, from, to}], or the refusal, thrown, with nothing touched yet
+service_storage_rename.moves = moves_of;
+
+async function moves_of(app, service, name)
+{
+    const out = [];
+    if (is_storing(service) === false) {
+        const lost = service.state.instances.find(v => v.phase === 'lost');
+        if (lost !== undefined) {
+            throw failure(409, `${lost.remote} is offline`);
+        }
+        return out;
+    }
+    for (const remote of remote_candidates(app, service)) {
+        const move = await move_of(app, remote, service.name, name);
+        if (move !== null) {
+            out.push(move);
+        }
+    }
+    return out;
 }
 
 function is_storing(service)

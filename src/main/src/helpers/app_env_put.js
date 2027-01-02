@@ -1,5 +1,7 @@
 const app_env_check = require('./app_env_check');
+const app_env_of = require('./app_env_of');
 const app_folder_put = require('./app_folder_put');
+const app_taking_said = require('./app_taking_said');
 const doors_tell = require('./doors_tell');
 const is_service_up = require('./is_service_up');
 const log_event = require('./log_event');
@@ -17,7 +19,10 @@ const SAID_LINES = 40;
 
 // The variables of a program changed, with no new version of it: {NAME: value}, null for one to take
 // away (app_env_read), the rest staying. One that runs is restarted with them, and this waits until it
-// answers; one that does not finds them at its next start. Answers the names it has then.
+// answers; one that does not finds them at its next start. `from` names the app that those it then
+// still lacks are copied from, '' for none, and token is whose call it is, undefined for the owner's
+// (app_env_of). Answers {env, env_left}: the names it has then, and those of `from` that were not
+// copied, undefined without one.
 //
 // One that does not start with them has the ones before again and is started with those, as a new
 // version that fails gives way to the one before (service_replace): a token that expired is not an app
@@ -26,16 +31,17 @@ const SAID_LINES = 40;
 // What is thrown carries status, step (check, or start once it was asked to stop) and said, the last
 // lines it printed; of a start that failed, kept as well: 'old' when it runs with the ones before,
 // null when it does not.
-async function app_env_put(app, name, changes)
+async function app_env_put(app, name, asked, from, token)
 {
     const service = app.service_by_name[name];
     if (service === undefined) {
         throw app_folder_put.failure(404, 'check', `No app named ${name}`);
     }
     const remote = taken_check(app, service);
+    const {env: changes, left: env_left} = (from === '') ? {env: asked} : app_env_of(app, token, name, from, asked);
     app_env_check(app, remote, service, changes);
     if (JSON.stringify(service_env_kept.merge(app, service, changes)) === JSON.stringify(service_env_kept(app, name) || {})) {
-        return service_env_names(app, service);
+        return {env: service_env_names(app, service), env_left};
     }
 
     // The zip of a new version is not taken meanwhile, nor a second change
@@ -57,8 +63,8 @@ async function app_env_put(app, name, changes)
     }
     await service_env_settle(app, name);
     const names = Object.keys(changes).sort();
-    log_event(app, 'app_env_put', {service: name, set: names.filter(v => (changes[v] !== null)), taken: names.filter(v => (changes[v] === null))});
-    return service_env_names(app, service_now(app, service));
+    log_event(app, 'app_env_put', {service: name, set: names.filter(v => (changes[v] !== null)), taken: names.filter(v => (changes[v] === null)), env_of: from || undefined});
+    return {env: service_env_names(app, service_now(app, service)), env_left};
 }
 
 // The remote it runs on, there to take them, with nothing else under way on it
@@ -68,7 +74,7 @@ function taken_check(app, service)
         throw app_folder_put.failure(409, 'check', `No env: ${service.name} is not a program`);
     }
     if (app.files_sending.has(service.name)) {
-        throw app_folder_put.failure(409, 'check', 'Busy: upload in progress');
+        throw app_folder_put.failure(409, 'check', `Busy: ${app_taking_said(app, service.name)}`);
     }
     if (service.state.work !== null) {
         throw app_folder_put.failure(409, 'check', `Busy: ${service.state.work}`);

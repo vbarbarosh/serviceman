@@ -3,7 +3,7 @@ const fs = require('fs');
 
 // Every token made for a caller of the control door, the owner's aside:
 //
-//     {id, label, sha256, remotes, rights, folders, fence_with, services, apps_own, apps, made_at}
+//     {id, label, sha256, remotes, rights, folders, fence_with, services, apps_own, apps, apps_left, made_at}
 //
 // remotes   the remotes it sees, by name; ['*'] for every remote, those added later too
 // rights    what it may do with them: the reads, status and metrics among them, terminals,
@@ -21,6 +21,8 @@ const fs = require('fs');
 //           apps; false or missing for any app of files, as a token made before it had
 // apps      the apps it made, by name, in the order it made them, kept to them or not
 //           (control_token_app_made); missing until it makes one
+// apps_left  the folders that apps it made left on their remotes when they were removed,
+//           {name, remote, folder}, its to take back (control_token_app_left); missing until one does
 //
 // Read once and kept on the app; a file that is missing or not a list is no tokens at all.
 function control_tokens_read(app)

@@ -8,6 +8,7 @@ const object_from_line = require('../../../helpers/object_from_line');
 const FIELDS = [
     {method: 'PUT', re: /^\/api\/v1\/forwards$/, fields: ['forwards']},
     {method: 'PUT', re: /^\/api\/v1\/apps\/[^/]+\/socket$/, fields: ['socket', 'remote']},
+    {method: 'PATCH', re: /^\/api\/v1\/apps\/[^/]+$/, fields: ['name', 'title']},
 ];
 const TEXT_MAX = 1000;
 const VALUE_MAX = 8000;

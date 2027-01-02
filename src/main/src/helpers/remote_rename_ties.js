@@ -11,10 +11,10 @@ const shared_write = require('./shared_write');
 const vulnerabilities_kept = require('./vulnerabilities_kept');
 
 // What the state folder keeps under a remote's name, moved to its new one: what it is drawn
-// as, when its CVEs were found and seen, the tokens that see it, the databases and the shared
-// folders on it, how its link stood last, and that it joined already. A remote that takes the
-// old name later finds none of it there. Nothing is moved in the config: a remote that is named
-// elsewhere in it keeps its name until it no longer is.
+// as, when its CVEs were found and seen, the tokens that see it, the folders their apps left on
+// it, the databases and the shared folders on it, how its link stood last, and that it joined
+// already. A remote that takes the old name later finds none of it there. Nothing is moved in the
+// config: a remote that is named elsewhere in it keeps its name until it no longer is.
 //
 //     before  the old name; after the new one
 //
@@ -51,7 +51,8 @@ function remote_rename_ties(app, before, after)
     if (remotes_claimed_read(app).has(before)) {
         remote_claimed_mark(app, after);
     }
-    if (tokens.some(v => v.remotes.includes(before))) {
+    const has_left = items_move(tokens.flatMap(v => v.apps_left || []));
+    if (has_left || tokens.some(v => v.remotes.includes(before))) {
         control_tokens_write(app, tokens.map(v => Object.assign({}, v, {remotes: names_move(v.remotes)})));
     }
     if (items_move(databases.servers)) {

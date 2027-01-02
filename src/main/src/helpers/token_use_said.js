@@ -18,7 +18,8 @@ const ROUTES = [
     {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'upload app', what: v => route_param(v.found[1])},
     {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/socket$/, did: 'add socket app', what: v => route_param(v.found[1])},
     {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/folder$/, did: 'deploy app', what: app_put_said},
-    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/env$/, did: 'set env', what: v => route_param(v.found[1])},
+    {method: 'PUT', re: /^\/api\/v1\/apps\/([^/]+)\/env$/, did: 'set env', what: app_env_said},
+    {method: 'PATCH', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'rename app', what: app_rename_said},
     {method: 'DELETE', re: /^\/api\/v1\/apps\/([^/]+)$/, did: 'remove app', what: v => route_param(v.found[1])},
     {method: 'POST', re: /^\/api\/v1\/services\/([^/]+)\/start$/, did: 'start app', what: v => route_param(v.found[1])},
     {method: 'POST', re: /^\/api\/v1\/services\/([^/]+)\/stop$/, did: 'stop app', what: v => route_param(v.found[1])},
@@ -126,8 +127,22 @@ function signal_of(term, signal)
 // An app sent to run on a remote: its name, and the remote where that is said
 function app_put_said(v)
 {
-    const [name, remote] = [route_param(v.found[1]), word_of(v.query.get('remote'))];
-    return (remote === '') ? name : `${name} on ${remote}`;
+    const [name, remote, from] = [route_param(v.found[1]), word_of(v.query.get('remote')), word_of(v.query.get('env_of'))];
+    return `${(remote === '') ? name : `${name} on ${remote}`}${(from === '') ? '' : `, env of ${from}`}`;
+}
+
+// An app given variables: its name, and the app that those it lacked were copied from
+function app_env_said(v)
+{
+    const [name, from] = [route_param(v.found[1]), word_of(v.query.get('of'))];
+    return (from === '') ? name : `${name}, env of ${from}`;
+}
+
+// An app renamed: its name, and the one it was to have; its new title, where that is all it was given
+function app_rename_said(v)
+{
+    const name = route_param(v.found[1]);
+    return pair_of(name, v.asked.name) || ((typeof v.asked.title === 'string') ? `${name}, title ${v.asked.title}` : name);
 }
 
 // The forwards a token keeps, by their labels: all of them are written each time

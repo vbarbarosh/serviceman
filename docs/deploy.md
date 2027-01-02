@@ -257,11 +257,14 @@ Even on this host, and through the control socket, nothing gets in without a tok
   sends none. `app_folders` makes small web apps on its remotes and gives them their new versions
   (`PUT /api/v1/apps/<name>/folder`,
   [An app put on a remote in one call](config.md#an-app-put-on-a-remote-in-one-call)), sets
-  [their variables](config.md#the-variables-of-an-app), whose values it cannot read back, lists them,
-  and starts, stops and removes them. An app it makes runs in a container that sees the app's own
-  folder and nothing else of the remote's disk, but what it sends is a program that runs there and
-  reaches the network from there, and, where it asks for them and the remote keeps them open, the
-  processor's virtualization, `/dev/kvm`, and the video card
+  [their variables](config.md#the-variables-of-an-app), whose values it cannot read back, copies them
+  [from one of them to another](config.md#the-variables-another-app-has), gives them
+  [another name](config.md#another-name-for-an-app), lists them, and starts, stops and removes them.
+  It [puts back](config.md#an-app-removed-and-put-back) an app it made and that was removed, in the
+  folder that one left, `data/` in it, and is refused the folder of any other. An app it makes runs in a
+  container that sees the app's own folder and nothing else of the remote's disk, but what it sends is
+  a program that runs there and reaches the network from there, and, where it asks for them and the
+  remote keeps them open, the processor's virtualization, `/dev/kvm`, and the video card
   ([a device of the remote](config.md#a-device-of-the-remote)). Sent `beside` an app, a new one goes
   on the [boards](config.md#app-boards) that have that app, one the token need not see, and so answers
   at its name on the remotes they are published on, which it need not see either; the answer names
@@ -270,7 +273,8 @@ Even on this host, and through the control socket, nothing gets in without a tok
   token makes: another's is refused, the owner's or another token's
   ([Apps from a coding agent](mcp.md#the-token)). **Write** does not: every app of files is its to
   replace and every app folder on its remotes its to update, and those run in an image its to start,
-  stop and remove, yours among them. An app of files or on a socket is removed by you, whoever made it.
+  stop, rename and remove, and their variables its to copy, yours among them. An app of files or on a
+  socket is removed by you, whoever made it.
   `forwards` reads and writes the [forwards](config.md#forwards)
   between its remotes, both ends on them (`GET` and `PUT /api/v1/forwards`), and leaves every
   other forward as it was: a way to whatever listens on their loopback and in their sockets, as
@@ -544,8 +548,9 @@ the control hostname over the service port.
 | `POST /api/v1/services/<name>/pull`      | Fetch its images again; remake what runs on an older one. |
 | `GET /api/v1/services/<name>/uptime?since=` | [Uptime](config.md#when-a-service-ran): when it ran, slept or failed since a time in ms, and why. |
 | `GET /api/v1/apps`                       | The apps a caller may send to, or with `apps_read` see: [of files, on a socket](config.md#an-app-sent-to-serviceman), and [on a remote](config.md#an-app-put-on-a-remote-in-one-call). |
-| `PUT /api/v1/apps/<name>/folder?remote=&image=&devices=&beside=` | [An app put on a remote](config.md#an-app-put-on-a-remote-in-one-call), or its new version: the zip of its folder as the body, its variables in the header `X-App-Env`. |
-| `PUT /api/v1/apps/<name>/env`            | Set [the variables of an app](config.md#the-variables-of-an-app): `{"APP_URL": "https://example.com"}`, `null` to take one away. It answers their names. |
+| `PUT /api/v1/apps/<name>/folder?remote=&image=&devices=&beside=&env_of=` | [An app put on a remote](config.md#an-app-put-on-a-remote-in-one-call), or its new version: the zip of its folder as the body, its variables in the header `X-App-Env`, and those [another app has](config.md#the-variables-another-app-has) by its name. |
+| `PUT /api/v1/apps/<name>/env?of=`        | Set [the variables of an app](config.md#the-variables-of-an-app): `{"APP_URL": "https://example.com"}`, `null` to take one away, and with `of` copy those another app has. It answers their names. |
+| `PATCH /api/v1/apps/<name>`              | Give such an app [another name or title](config.md#another-name-for-an-app): `{"name": "pad"}`. |
 | `DELETE /api/v1/apps/<name>`             | Take such an app away; its folder stays on its remote. |
 | `GET /api/v1/services/<name>/move?to=`   | What [moving it to another remote](config.md#moving-a-service-to-another-remote) would do; `folder` and `use` as below. |
 | `POST /api/v1/services/<name>/move`      | Move it there: `to`, `folder`, `use`.           |

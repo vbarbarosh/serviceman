@@ -37,6 +37,8 @@ function service_move_entry(json, name, move)
     return {dropped: dropped.map(v => v.label), added: move.forwards.map(v => v.label)};
 }
 
+service_move_entry.FIELDS = FIELDS;
+
 // A value of an entry with every path of `paths` in it, whole or with something under it, at its new
 // place: /home/user/notes and /home/user/notes/data, never /home/user/notes-old
 service_move_entry.paths_put = function (value, paths) {

@@ -81,6 +81,9 @@ async function app_apply_config(app, config, given)
     const next_services = [];
     // The names that are new services, a rename's new name aside: no token made them yet
     const made = [];
+
+    // The services gone from the config, one renamed aside
+    const removed = [];
     // The docker folders whose picked databases changed: their start writes them into the folder
     const repicked = [];
     for (const item of config.services) {
@@ -91,6 +94,7 @@ async function app_apply_config(app, config, given)
             continue;
         }
         const service = Object.assign({}, item, {state: state_from_service(item)});
+        const renamed_from = Object.keys(renamed).find(v => (renamed[v] === item.name));
         // A changed definition is the same service: what it served so far stays counted
         if (old !== undefined) {
             counters_apply(service, counters_from_service(old));
@@ -98,8 +102,12 @@ async function app_apply_config(app, config, given)
             // Its folder is being worked on (service_hold): this one starts after that as well
             service_hold.follow(old, service);
         }
-        else if (Object.values(renamed).includes(item.name) === false) {
+        else if (renamed_from === undefined) {
             made.push(item.name);
+        }
+        else if (app.service_by_name[renamed_from] !== undefined) {
+            // The folder of one renamed is being given the new name: the same
+            service_hold.follow(app.service_by_name[renamed_from], service);
         }
         if ((old_item !== undefined) && (service_compose_folder(item) !== null) && (JSON.stringify(old_item.databases) !== JSON.stringify(item.databases))) {
             repicked.push(service);
@@ -127,9 +135,11 @@ async function app_apply_config(app, config, given)
                 }
             }
             services_held.rename(app, service.name, renamed_to);
+            service.state.renamed_to = renamed_to;
             note(`${service.name}: renamed to ${renamed_to}${left}`);
         }
         else if (config.services.some(v => v.name === service.name) === false) {
+            removed.push(service);
             services_held.set(app, service.name, false);
             service_moves.forget(app, service.name);
             service_commits.forget(app, service.name);
@@ -156,7 +166,7 @@ async function app_apply_config(app, config, given)
         path: running.path,
     });
     app.services = next_services;
-    control_tokens_apps_sweep(app, made);
+    control_tokens_apps_sweep(app, made, removed);
     control_tokens_remotes_sweep(app, remotes_made);
     service_env_kept.sweep(app, made);
     // A remote whose definition changed is a new object with a new link; an instance on it

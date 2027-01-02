@@ -22,8 +22,8 @@ test('a token kept to the apps it makes makes, lists, starts, stops and removes 
     function listed(name, more) {
         return Object.assign({name, kind: 'folder', address: `http://${name}.localhost:${rig.port}/`, public: null, boards: [], remote: 'vps1', phase: 'running', image: 'node:26-alpine', tailnet: null, env: []}, more);
     }
-    assert.deepStrictEqual((await rig.call('GET', '/api/v1/apps', undefined, token)).body, {apps_own: true, apps: [listed('notes')]});
-    assert.deepStrictEqual((await rig.call('GET', '/api/v1/apps')).body, {apps_own: false, apps: ['owners', 'notes', 'board'].map(v => listed(v))});
+    assert.deepStrictEqual((await rig.call('GET', '/api/v1/apps', undefined, token)).body, {apps_own: true, env_of: true, apps: [listed('notes')]});
+    assert.deepStrictEqual((await rig.call('GET', '/api/v1/apps')).body, {apps_own: false, env_of: true, apps: ['owners', 'notes', 'board'].map(v => listed(v))});
 
     // Stopped, it says so, and a visit or Start brings it up again
     async function phase_after(act) {
@@ -58,13 +58,14 @@ test('a token kept to the apps it makes makes, lists, starts, stops and removes 
     const files = await rig.call('PUT', '/api/v1/apps/page', Buffer.from('PK'), token);
     assert.deepStrictEqual([files.status, files.body.error], [403, 'the token "an agent" may not send an app of files']);
 
-    // Removed, it is out of the config and off the token's list; its folder stays
+    // Removed, it is out of the config and off the token's list; its folder stays, for this token's next
+    // app of the name alone
     const removed = await rig.call('DELETE', '/api/v1/apps/notes', undefined, token);
     assert.deepStrictEqual([removed.status, removed.body.ok], [200, true], JSON.stringify(removed.body));
     assert.deepStrictEqual([rig.tokens_kept()[0].apps, (await rig.call('GET', '/api/v1/apps', undefined, token)).body.apps, fs.existsSync(path.join(rig.folder_of('notes'), 'bin', 'run'))], [[], [], true]);
-    const again = await rig.put('notes', app_files('Notes 3'), {}, token);
-    assert.deepStrictEqual([again.status, again.body.error], [409, `Folder in use: ${rig.folder_of('notes')} on vps1`]);
     assert.deepStrictEqual(await rig.call('DELETE', '/api/v1/apps/notes', undefined, token), {status: 404, body: {error: 'No app named notes'}});
+    const again = await rig.put('notes', app_files('Notes 3'), {}, other);
+    assert.deepStrictEqual([again.status, again.body.error], [409, `Folder in use: ${rig.folder_of('notes')} on vps1`]);
 });
 
 test('a token not kept to its apps has every app folder run in an image on the remotes it sees, and nothing else', async function (t) {
@@ -161,7 +162,7 @@ test('a token revoked while its app is made is cut, and nothing of the app is le
 });
 
 test('the right of the app folders is what its routes need, and it lists the apps with the apps right', function () {
-    const asked = [['PUT', '/api/v1/apps/notes/folder'], ['PUT', '/api/v1/apps/notes/env'], ['DELETE', '/api/v1/apps/notes'], ['POST', '/api/v1/services/notes/start'], ['POST', '/api/v1/services/notes/stop'], ['GET', '/api/v1/apps']];
-    assert.deepStrictEqual(asked.map(v => control_route_right(...v)).map(v => [v.right, v.under]), [['app_folders', null], ['app_folders', null], ['app_folders', null], ['app_folders', null], ['app_folders', null], ['apps_read', ['apps', 'app_folders']]]);
+    const asked = [['PUT', '/api/v1/apps/notes/folder'], ['PUT', '/api/v1/apps/notes/env'], ['PATCH', '/api/v1/apps/notes'], ['DELETE', '/api/v1/apps/notes'], ['POST', '/api/v1/services/notes/start'], ['POST', '/api/v1/services/notes/stop'], ['GET', '/api/v1/apps']];
+    assert.deepStrictEqual(asked.map(v => control_route_right(...v)).map(v => [v.right, v.under]), [['app_folders', null], ['app_folders', null], ['app_folders', null], ['app_folders', null], ['app_folders', null], ['app_folders', null], ['apps_read', ['apps', 'app_folders']]]);
     assert.deepStrictEqual([['POST', '/api/v1/apps/notes/folder'], ['GET', '/api/v1/apps/notes/folder'], ['GET', '/api/v1/apps/notes/env'], ['POST', '/api/v1/services/notes/restart'], ['DELETE', '/api/v1/services/notes']].map(v => control_route_right(...v)), [null, null, null, null, null]);
 });

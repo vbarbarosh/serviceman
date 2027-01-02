@@ -124,7 +124,7 @@ test('an agent\'s token sees its remotes alone, does only what it was given, and
         const answer = await call(running, method, asked, null, made.token);
         assert.deepStrictEqual([answer.status, JSON.parse(answer.body).error], [403, 'the token "the notes agent" has no right to this'], `${method} ${asked}`);
     }
-    for (const [method, asked, may_not] of [['POST', '/api/v1/services/x/start', 'start or stop an app'], ['POST', '/api/v1/services/x/stop', 'start or stop an app'], ['DELETE', '/api/v1/apps/x', 'remove an app'], ['PUT', '/api/v1/apps/x/folder', 'make an app that runs on a remote']]) {
+    for (const [method, asked, may_not] of [['POST', '/api/v1/services/x/start', 'start or stop an app'], ['POST', '/api/v1/services/x/stop', 'start or stop an app'], ['PATCH', '/api/v1/apps/x', 'rename an app'], ['DELETE', '/api/v1/apps/x', 'remove an app'], ['PUT', '/api/v1/apps/x/folder', 'make an app that runs on a remote']]) {
         const answer = await call(running, method, asked, null, made.token);
         assert.deepStrictEqual([answer.status, JSON.parse(answer.body).error], [403, `the token "the notes agent" may not ${may_not}`], `${method} ${asked}`);
     }
