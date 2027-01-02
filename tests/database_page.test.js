@@ -144,6 +144,22 @@ test('a database\'s page says each part as drawn', async function () {
     assert.deepStrictEqual(removes(), ['Delete server mongodb-1. The container and its volume are deleted']);
 });
 
+// An old link, or one removed elsewhere with its page open: the page said the server had none, and that
+// only its container and its volume went with it, over a list of the databases in it
+test('a database that is gone is said by its name, and its server is not said to be empty', async function (t) {
+    const server = {name: 'postgresql-1', engine: 'postgresql', version: '17', remote: 'vps1', title: 'vps1', online: true, phase: 'up', port: 5432, forwards: [], databases: [{name: 'shop', bytes: 1, tables: 1, apps: [], envs: {}, user: 'shop'}]};
+    const page = await pane_live(t, {page: 'database', server: 'postgresql-1', database: 'gone'}, [server]);
+    assert.deepStrictEqual([page.vm.none_said, page.vm.removes.map(v => v.said)], ['Not found: gone', ['All data is deleted. No backup']]);
+
+    // The server's own address, once a database is in it
+    page.props.place = {page: 'database', server: 'postgresql-1', database: ''};
+    await nextTick();
+    assert.deepStrictEqual([page.vm.none_said, page.vm.removes.map(v => v.said)], ['', ['All data is deleted. No backup']]);
+
+    page.vm.view = Object.assign({}, page.vm.view, {servers: [Object.assign({}, server, {databases: []})]});
+    assert.deepStrictEqual([page.vm.none_said, page.vm.removes.map(v => v.said)], ['No databases', ['The container and its volume are deleted']]);
+});
+
 // /databases/<server>/<database>/give, a link kept or a reload: the page of the apps to give it to,
 // or why there is none
 test('the apps to give a database to are shown once it can be given, and why not until then', async function (t) {

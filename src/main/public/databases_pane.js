@@ -82,11 +82,11 @@ const databases_pane = {
             </div>
         </div>
         <p v-if="(note !== '')" :class="(bad ? 'bad' : 'muted')">{{ note }}</p>
-        <!-- A server with no database in it: one card, with its button -->
-        <section v-if="server_only" class="card db-server-empty">
+        <!-- A server with no database in it, or none of that name: one card, with its button -->
+        <section v-if="server_only" v-show="(none_said !== '')" class="card db-server-empty">
             <div class="db-empty">
                 <span class="db-empty-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" v-html="DATABASE_ICON"/></span>
-                <b>No databases</b>
+                <b>{{ none_said }}</b>
                 <button type="button" class="primary" @click="new_in_it"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Database</button>
             </div>
         </section>
@@ -336,6 +336,14 @@ const databases_pane = {
         server_only: function () {
             return (this.open_database === null) && (this.open_server.phase === 'up') && (this.open_server.online !== false);
         },
+        // What its page says in a database's place: none in it, or none of the name asked; '' at the
+        // server's own address once it has some, which are listed under it
+        none_said: function () {
+            if (this.open_server.databases.length === 0) {
+                return 'No databases';
+            }
+            return (this.place.database === '') ? '' : `Not found: ${this.place.database}`;
+        },
         // Browse, the database's data, read and changed as its own user: a MongoDB's, a
         // PostgreSQL's or a MySQL's, and one serviceman made, which has that user
         browse_shown: function () {
@@ -535,7 +543,7 @@ const databases_pane = {
                 const name = this.open_database.name;
                 out.push({what: 'database', name, title: `Delete ${name}`, said: 'All data is deleted. No backup', rows: this.drop_rows, asked: (asked === 'database')});
             }
-            const said = this.server_only ? 'The container and its volume are deleted' : 'All data is deleted. No backup';
+            const said = (this.server_only && (server.databases.length === 0)) ? 'The container and its volume are deleted' : 'All data is deleted. No backup';
             out.push({what: 'server', name: server.name, title: `Delete server ${server.name}`, said, rows: this.remove_rows, asked: (asked === 'server')});
             return out;
         },
